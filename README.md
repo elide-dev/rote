@@ -5,13 +5,14 @@ facts about code once, compose them under exact dependency bindings and
 context, and retrieve only the verified information a tool needs.
 
 This repository holds the Rote specification, written in
-[Bikeshed](https://speced.github.io/bikeshed/). Draft 0.9 extends
-[specification 0.8](https://github.com/elide-dev/rote/blob/0dc8e55545533ba2e4b103288daa5cf7f75440fc/spec/index.bs)
-with bounded batch query access, safe optional SIMD execution, derived compute
-layouts, and scalar/vector equivalence and performance evidence. The pinned
-Bebop wire format and canonical bytes remain unchanged. It retains public search
-projections, trusted-artifact backfill, incremental maintenance, and evolving
-type and resolution support from 0.8.
+[Bikeshed](https://speced.github.io/bikeshed/). Draft 0.10 extends
+[specification 0.9](https://github.com/elide-dev/rote/blob/4f45ce863c56bc6a3ad752a88c41d0ad084892ab/spec/index.bs)
+with a bounded launch profile and experiments that test whether Rote's complexity
+earns its cost. Start with one ecosystem, three operations, selected views, and
+conservative invalidation. Formal proofs are staged; storage layouts are measured
+before selection; optional representations require a consumer and evidence.
+Strict Bebop primitive rules, exact bindings, coverage, admission, and lifecycle
+protections remain intact.
 The [format comparison](https://elide-dev.github.io/rote/#format-tradeoffs) explains the
 storage, query, and interchange tradeoffs behind these choices.
 It is a design proposal, with no implementation, benchmark, conformance, or
@@ -19,7 +20,8 @@ registration claim.
 
 ## Revision history
 
-- **0.9:** [Current specification](spec/index.bs), adding batch query execution and SIMD correctness and evaluation requirements.
+- **0.10:** [Current specification](spec/index.bs), narrowing the launch profile, staging formal assurance and layout selection, and defining a numbered experiment program.
+- **0.9:** [Pinned specification](https://github.com/elide-dev/rote/blob/4f45ce863c56bc6a3ad752a88c41d0ad084892ab/spec/index.bs) and [content revision](https://github.com/elide-dev/rote/commit/0bf32e3c24e83875bf88218152de81cd1050aa19), adding batch queries and format tradeoffs; [publishing-link correction](https://github.com/elide-dev/rote/commit/4f45ce863c56bc6a3ad752a88c41d0ad084892ab).
 - **0.8:** [Pinned specification](https://github.com/elide-dev/rote/blob/0dc8e55545533ba2e4b103288daa5cf7f75440fc/spec/index.bs) and [complete revision](https://github.com/elide-dev/rote/commit/0dc8e55545533ba2e4b103288daa5cf7f75440fc), adding search projections, backfill, and incremental maintenance.
 - **0.7:** [Pinned specification](https://github.com/elide-dev/rote/blob/db3efdca430980fcf3f9d5005ae636845c10a0f2/spec/index.bs) and [complete revision](https://github.com/elide-dev/rote/commit/db3efdca430980fcf3f9d5005ae636845c10a0f2).
 - **Initial conceptual draft:** [Pinned specification](https://github.com/elide-dev/rote/blob/e0d99ac0b92337d521716a4bda521c07c0193bc2/spec/index.bs).
@@ -47,6 +49,25 @@ mise run dev      # rebuild on change and serve http://localhost:8080
 | `mise run update` | Refreshes Bikeshed's cross-reference and bibliography data. |
 | `mise run clean` | Removes `dist/` and rendered diagrams. |
 
+## Experiments
+
+[Ten numbered experiment briefings](experiments/README.md) cover useful coverage,
+codec choice, storage layout, normalization, invalidation, trust operations,
+query execution, search, compatibility, and the complete pilot. **The experiment
+directories contain briefings only; no experiments or measurements exist yet.**
+
+```sh
+mise run experiments-list      # show planned versus implemented experiments
+mise run experiments-validate  # validate briefings and test the common runner
+mise run experiments           # build/check/run implementations; report skips
+mise exec -- make -C experiments run ONLY=01-canonical-codecs REQUIRE_IMPLEMENTED=1
+```
+
+Future experiments can use any language behind a Makefile. The runner resolves
+each experiment's mise environment and stops on failure. Briefing-only entries
+are explicitly skipped; strict mode rejects them. See the
+[implementation and evidence contract](experiments/README.md) before adding code.
+
 ## Layout
 
 | Path | Contents |
@@ -56,6 +77,8 @@ mise run dev      # rebuild on change and serve http://localhost:8080
 | `spec/diagrams/*.mmd` | Mermaid diagram sources. The first `%%` comment is the diagram's accessible label; use a descriptive sentence. |
 | `spec/copyright.include` | Copyright line in the page header (Elide Technologies, Inc.); replaces Bikeshed's default CC0 text. |
 | `tools/diagrams.ts` | Renders the diagrams, run by Elide. No browser needed. |
+| `experiments/` | Numbered briefing-only experiments, common Makefile, and execution/evidence contract. |
+| `tools/experiments.py` | Shared dispatcher; `tools/test_experiments.py` verifies its behavior using temporary fixtures. |
 | `mise.toml`, `mise.lock` | Tool versions, their checksums, and the tasks above. |
 | `pyproject.toml`, `uv.lock` | The pinned Bikeshed and its Python dependencies. |
 | `package.json`, `aube-lock.yaml` | The npm package used by `tools/`, installed by Elide. |

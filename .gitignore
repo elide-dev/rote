@@ -9,3 +9,8 @@
 /.venv/
 /.dev/
 .DS_Store
+
+# Local experiment builds, raw runs, and Python runner state
+/experiments/[0-9]*-*/build/
+/experiments/[0-9]*-*/results/
+__pycache__/

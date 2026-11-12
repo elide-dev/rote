@@ -67,3 +67,26 @@ run = "uv run --locked bikeshed update"
 [tasks.clean]
 description = "Remove build outputs"
 run = "rm -rf dist spec/diagrams/*.svg"
+
+[tasks.experiments]
+description = "Build, check, and run implemented experiments; report briefing-only skips"
+run = "make -C experiments run"
+
+[tasks.experiments-list]
+description = "List numbered experiment briefings and implementation status"
+run = "make -C experiments list"
+
+[tasks.experiments-build]
+description = "Build all implemented experiments"
+run = "make -C experiments build"
+
+[tasks.experiments-check]
+description = "Build and check all implemented experiments"
+run = "make -C experiments check"
+
+[tasks.experiments-validate]
+description = "Validate experiment scaffolding and test the common runner"
+run = [
+  "make -C experiments validate",
+  "uv run --locked python -m unittest discover -s tools -p test_experiments.py",
+]

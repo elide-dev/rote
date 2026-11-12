@@ -32,6 +32,9 @@ jobs:
       - name: Check
         run: mise run check
 
+      - name: Validate experiment scaffold
+        run: mise run experiments-validate
+
       - name: Build
         run: mise run build
 

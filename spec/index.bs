@@ -1,5 +1,5 @@
 <pre class="metadata">
-Title: Rote 0.9: Distributed Software Indexing
+Title: Rote 0.10: Distributed Software Indexing
 Shortname: rote
 Level: none
 Status: LD
@@ -11,6 +11,7 @@ Abstract: Immutable units and typed layers compose under exact dependency bindin
 Abstract: Graph resolution overlaps bounded asynchronous retrieval and per-object verification.
 Abstract: Explicit backfill and incremental maintenance keep public facts and optional search projections current as language and resolution support evolves.
 Abstract: Bounded column batches support scalar and SIMD query execution without hardware-dependent canonical bytes.
+Abstract: A bounded pilot measures useful reuse and lifecycle correctness before expanding profiles, representations, or assurance claims.
 Markup Shorthands: markdown yes
 Indent: 2
 Local Boilerplate: copyright yes
@@ -72,21 +73,22 @@ Local Boilerplate: copyright yes
 </style>
 
 <p class="draft-status">
-  Draft specification 0.9, extending <a href="https://github.com/elide-dev/rote/blob/0dc8e55545533ba2e4b103288daa5cf7f75440fc/spec/index.bs">Rote specification 0.8</a> (November 2026).
-  This revision specifies batch query access, safe SIMD execution, optional compute layouts, and the evidence needed to choose them.
+  Draft specification 0.10, extending <a href="https://github.com/elide-dev/rote/blob/4f45ce863c56bc6a3ad752a88c41d0ad084892ab/spec/index.bs">Rote specification 0.9</a> (November 2026).
+  This revision narrows the initial implementation, stages formal assurance and layout decisions, and defines experiments that can justify or reject added complexity.
   No implementation, benchmark, conformance, or registration claim is made.
 </p>
 
 # Purpose and architecture # {#scope-and-revision}
 
 Rote is a distributed software indexing system: content-addressed, composable semantic indexes for code, delivered over ordinary HTTP.
-This specification is the standalone 0.9 design contract, building on specification 0.8 and briefing 0.7; earlier versions remain historical evidence and do not supply unstated normative requirements.
+This specification is the standalone 0.10 design contract, building on specification 0.9 and briefing 0.7; earlier versions remain historical evidence and do not supply unstated normative requirements.
 
 A dependency contributes reusable declarations, structured types, documentation, references, and analysis under a declared interpretation context.
 A project binds those units to its exact dependency instances and adds private workspace facts and annotations.
 Tools retrieve the verified objects needed for an operation and report the scope and coverage of their answer.
 
-The architecture fixes strict canonical Bebop, immutable schemas, linked typed extensions, and a canonical Merkle hierarchy.
+The architecture retains strict canonical Bebop as the current encoding choice, immutable schemas, linked typed extensions, and a canonical Merkle hierarchy.
+Concrete storage layouts and any additional representations are selected through the [[#bounded-launch-profile]], with canonical Cap'n Proto still a required encoding comparator before freeze.
 The operator controls public publication; realms control private authority and access.
 Graph exploration and retrieval overlap, while acceptance remains specific to the object, operation, and current solver revision.
 The <a href="#adopted-decisions-and-implementation-scope">decision register</a> distinguishes these commitments from optional capabilities and future work.
@@ -95,9 +97,31 @@ The <a href="#adopted-decisions-and-implementation-scope">decision register</a> 
 The <a href="#decisions-and-evidence-needed">open decisions and required evidence</a> identify what remains before interoperability or production claims are possible.
 The <a href="#rejected-proposals">rejected proposals</a> record why generic observed-input action keys and keyed private identifiers are outside the baseline.
 
+## Changes in 0.10 ## {#revision-0-10}
+
+<strong>Prove useful reuse before expanding the system.</strong>
+The initial pilot covers one ecosystem, a bounded set of actual build contexts, three named operations, a trusted-artifact backfill, an incremental update, and a withdrawal.
+It measures applicability and avoided local work alongside latency, storage, and operational cost.
+Package counts and codec microbenchmarks alone do not establish product value.
+
+This revision changes implementation obligations in four places:
+
+- <strong>Selected views first.</strong> Lazy queries under exact selections are sufficient initially; history-independent normalized roots are required only when that capability is offered.
+- <strong>Measured storage layouts.</strong> The aligned-range design becomes a named candidate, with independently partitioned facets and explicit dictionary scopes permitted under distinct profiles.
+  Deterministic identities, bounded access, authenticated coverage, and exact subject bindings remain required.
+- <strong>Staged formal assurance.</strong> Executable references, conformance vectors, and differential fuzzing remain required for implemented capabilities.
+  Full machine-checked proofs are a separately declared assurance claim, rather than a universal prerequisite for the first supported profile.
+- <strong>Controlled expansion.</strong> Each additional modality, materialization, schema variant, or optimization needs a consumer, owner, budget, and acceptance evidence.
+  Conservative invalidation remains the baseline; an absent optional capability does not authorize weaker answers.
+
+The [[#experiment-program]] maps these decisions to ten numbered experiment briefings.
+They contain no results or implementations yet.
+The strict Bebop primitive rules remain unchanged; this revision does not reinterpret bytes under an existing schema or encoding profile.
+Public authentication, admission, coverage, withdrawal, and confidentiality requirements remain in force.
+
 ## Changes in 0.9 ## {#revision-0-9}
 
-This revision makes batch query execution an explicit design contract in [[#batch-query-execution]].
+Version 0.9 made batch query execution an explicit design contract in [[#batch-query-execution]].
 Readers expose bounded typed columns so query engines can filter batches and retrieve richer values only for selected rows.
 Scalar execution remains the reference; SIMD kernels and aligned compute buffers are optional implementations of the same operations.
 The specification defines bounds, presence, dictionary scope, numerical semantics, and differential checks, then requires comparisons of direct scans and materialization before profile freeze.
@@ -122,11 +146,13 @@ Search hosting is optional, and its physical indexes and ranking outputs remain 
 
 ## Revision history ## {#revision-history}
 
-This draft supersedes the <a href="https://github.com/elide-dev/rote/blob/0dc8e55545533ba2e4b103288daa5cf7f75440fc/spec/index.bs">committed 0.8 specification</a>.
+This draft supersedes the <a href="https://github.com/elide-dev/rote/blob/4f45ce863c56bc6a3ad752a88c41d0ad084892ab/spec/index.bs">committed 0.9 specification</a>.
+The <a href="https://github.com/elide-dev/rote/commit/0bf32e3c24e83875bf88218152de81cd1050aa19">0.9 content revision</a> added batch queries and format comparisons; the <a href="https://github.com/elide-dev/rote/commit/4f45ce863c56bc6a3ad752a88c41d0ad084892ab">following link correction</a> records the deployed site address.
+The preceding <a href="https://github.com/elide-dev/rote/blob/0dc8e55545533ba2e4b103288daa5cf7f75440fc/spec/index.bs">committed 0.8 specification</a> remains available.
 The <a href="https://github.com/elide-dev/rote/commit/0dc8e55545533ba2e4b103288daa5cf7f75440fc">0.8 revision commit</a> preserves the search, backfill, and incremental-maintenance additions.
 The preceding <a href="https://github.com/elide-dev/rote/blob/db3efdca430980fcf3f9d5005ae636845c10a0f2/spec/index.bs">committed 0.7 specification</a> remains available.
 The <a href="https://github.com/elide-dev/rote/commit/db3efdca430980fcf3f9d5005ae636845c10a0f2">0.7 revision commit</a> preserves its specification, diagrams, bibliography, and build tooling together.
-The current additions are summarized in [[#revision-0-9]]; the <a href="https://github.com/elide-dev/rote/commits/main/spec/index.bs">specification commit history</a> records subsequent edits.
+The current changes are summarized in [[#revision-0-10]]; the <a href="https://github.com/elide-dev/rote/commits/main/spec/index.bs">specification commit history</a> records subsequent edits.
 
 The earlier <a href="https://github.com/elide-dev/rote/blob/e0d99ac0b92337d521716a4bda521c07c0193bc2/spec/index.bs">conceptual draft</a> and the <a href="https://gist.github.com/sgammon/03003543b90493589e522f6f43db9ae8/6b8f706c70760090654483a3d20559467fd413c2">0.7 design briefing</a> remain historical references.
 These links preserve the design's lineage; earlier documents do not add unstated requirements to this revision.
@@ -149,9 +175,10 @@ A <strong>layer</strong> adds typed claims over existing subjects without modify
   <figcaption>Reusable units and independent layers form a selected project view under exact bindings, context, and policy.</figcaption>
 </figure>
 
-Two roots describe the result.
+Two roots distinguish a selection from an optional normalized result.
 <code>[=SelectionRoot=]</code> records the admitted inputs, their scope and projections, context, and selection and trust policies.
 <code>[=NormalizedIndexRoot=]</code> identifies the resulting canonical facts and coverage, independently of their production history.
+The pilot can use <code>[=SelectionRoot=]</code> alone; a normalized root is materialized only when that capability is implemented.
 Different selections can converge on the same normalized content; that equality does not transfer authority or access rights between them.
 
 Discovery, retrieval, and semantic use have separate conditions.
@@ -173,6 +200,7 @@ Private data, identifiers, queries, and derived metadata remain subject to their
 - **Implement query execution:** follow [[#column-wise-leaf-pages]], [[#batch-query-execution]], and [[#batch-query-evidence]].
 - **Review format choices:** use [[#format-tradeoffs]] to distinguish canonical storage, query execution, and producer interchange.
 - **Plan implementation and review:** use [[#adopted-decisions-and-implementation-scope]], [[#implementation-path]], and [[#decisions-and-evidence-needed]].
+- **Run the pilot and experiments:** start with [[#bounded-launch-profile]] and [[#experiment-program]].
 
 ## Product contract and implementation scope ## {#product-contract-and-implementation-scope}
 
@@ -1059,7 +1087,7 @@ See the [BLAKE3 project](https://github.com/BLAKE3-team/BLAKE3) and [Bao specifi
 Every canonical object is encoded in the Rote strict Bebop profile, a project-owned profile of Bebop that admits exactly one encoding per value. [[ROTE-S47]] [[ROTE-S48]] [[ROTE-S49]] [[ROTE-S50]]
 
 Note: The planned implementation is in-house, through truffledata.
-This implementation choice does not replace the profile, proof, or conformance requirements below.
+This implementation choice does not replace the profile, conformance, or declared assurance requirements below.
 
 ## Formats considered and tradeoffs ## {#format-tradeoffs}
 
@@ -1175,7 +1203,7 @@ The choice is evaluated under [[#freeze]] and [[#batch-query-evidence]], includi
   Host adapters MUST normalize supported host values into this domain before encoding and MUST reject values without a defined mapping.
   Distinct host map keys that collapse to one canonical key MUST be rejected rather than resolved by iteration order.
 - <strong id="req-assure-2">ASSURE-2</strong> Before freeze, a profile MUST enumerate the primitive types it admits from the pinned Bebop 2026 revision and specify their value ranges, widths and canonical encodings.
-  Unsupported upstream types MUST remain unsupported until their semantics, proof obligations and vectors are supplied.
+  Unsupported upstream types MUST remain unsupported until their semantics, applicable assurance evidence and vectors are supplied under [[#assurance]].
   Boolean encodings MUST be exactly `00` and `01`; nonzero alternatives accepted by a general Bebop reader are noncanonical here.
   A newly supported upstream feature MUST NOT silently change an existing <code>[=SpecId=]</code> or encoding profile.
 - <strong id="req-assure-3">ASSURE-3</strong> Indexed-message validation MUST check reserved control bits, permitted directory kinds, minimal boundary width, canonical directory choice, tag ordering and uniqueness, rank/count consistency, and exact bounded consumption of every present field.
@@ -1283,24 +1311,37 @@ Every size, threshold and cap named here is a profile constant.
 
 ## Partitioning ## {#partitioning}
 
+<p class="note" role="note"><strong>Layout selection is evidence-driven.</strong> The <em>aligned-range profile</em> shares declaration ranges across facets and uses key/count boundaries.
+It is a candidate to compare with simpler independently partitioned facets, not a universal layout selected by this revision.
+Every chosen profile still fixes deterministic boundaries and authenticated coverage; the same facts under different partitioning profiles need not have the same root.</p>
+
 - <strong id="req-store-1">STORE-1</strong> An encoder MUST sort a facet's records by storage ordering key.
 - <strong id="req-store-2">STORE-2</strong> No party may treat the visibility class as part of <code>[=SymbolKey=]</code> or as an access control.
-- <strong id="req-store-3">STORE-3</strong> An encoder MUST end a logical declaration range at a record when a profile-fixed hash of the record's key meets the threshold, subject to profile-fixed minimum and maximum declaration counts.
-  A facet leaf within a range MUST use the same kind of key-and-count boundary rule over that facet's full ordered record keys, with profile-fixed leaf limits.
-- <strong id="req-store-4">STORE-4</strong> The logical-range and facet-leaf boundary rules MUST read keys and counts only.
-  A profile MUST make those count limits compatible with its maximum encoded row size and leaf byte limit (<a href="#req-route-4">ROUTE-4</a>).
-  Rationale: one key set has one partition regardless of worker order or record payload size. Count clamps bound leaf cardinality; they do not guarantee worst-case edit locality. An insertion can move many forced maximum-count boundaries.
-- <strong id="req-store-5">STORE-5</strong> An encoder MUST compute one logical partition per unit over the declaration keys and MUST apply its ordered ranges to the declaration, type, documentation and occurrence facets.
-  Each facet record MUST map to one owning declaration range by its schema-defined key; other facets MUST declare their mapping or their separate key domain in the profile.
+- <strong id="req-store-3">STORE-3</strong> A partitioning profile MUST define deterministic range and leaf boundaries from ordered canonical records and profile constants, independent of production history.
+  In the aligned-range profile, an encoder MUST end a logical declaration range at a record when a profile-fixed hash of the record's key meets the threshold, subject to profile-fixed minimum and maximum declaration counts.
+  Its facet leaves MUST use the same kind of key-and-count boundary rule over their full ordered record keys, including any secondary keys, with profile-fixed leaf limits.
+- <strong id="req-store-4">STORE-4</strong> The aligned-range profile's logical-range and facet-leaf boundary rules MUST read keys and counts only.
+  It MUST make those count limits compatible with its maximum encoded row size and leaf byte limit (<a href="#req-route-4">ROUTE-4</a>).
+  Other profiles MAY use deterministic byte-aware boundaries if they define the exact encoding inputs, stopping rule, oversized-row handling, and canonical grouping before claiming interoperability.
+  Every candidate MUST measure metadata, cold retrieval, and edit amplification before freeze; an alternative boundary rule MUST have a distinct profile identity.
+  Rationale: under the aligned-range profile, one key set has one partition regardless of worker order or record payload size.
+  Count clamps bound leaf cardinality; they do not guarantee worst-case edit locality.
+  An insertion can move many forced maximum-count boundaries.
+- <strong id="req-store-5">STORE-5</strong> An encoder using the aligned-range profile MUST compute one logical partition per unit over the declaration keys and apply its ordered ranges to the declaration, type, documentation and occurrence facets.
+  Each aligned record MUST map to one owning declaration range by its schema-defined key; other facets MUST declare their mapping or separate key domain.
+  A profile MAY instead partition facets independently, but MUST bind each facet's complete key-domain inventory and define joins through exact subject identities and context rather than coincident row positions or range numbers.
 - <strong id="req-store-6">STORE-6</strong> Every aligned facet MUST have one descriptor per logical range: an explicit empty descriptor, one leaf, or the root of a bounded ordered subtree of leaves within that range.
-  A sparse facet MUST retain empty descriptors and MUST NOT merge logical ranges.
-  A dense facet MUST subdivide only within a logical range, using <a href="#req-store-3">STORE-3</a> over its full facet keys, including schema-defined secondary keys where one declaration has several records.
+  A sparse aligned facet MUST retain empty descriptors and MUST NOT merge logical ranges.
+  A dense aligned facet MUST subdivide only within a logical range, using <a href="#req-store-3">STORE-3</a> over its full facet keys, including schema-defined secondary keys where one declaration has several records.
   Transport packs MAY combine independently addressed leaves from several ranges.
 - <strong id="req-store-7">STORE-7</strong> An encoder MUST replace an eligible payload above the profile's outlining size with a reference to its separately hashed object, and MUST inline an eligible child below the inlining size only where its schema permits inlining, never across a facet or a label.
   Schema requirements for independent annotation identity take precedence over inlining.
   The resulting inline row, including keys and references, MUST fit the profile's row bound.
   An outlined value above the object byte cap MUST use a schema-defined canonical chunked representation or be reported as unsupported/resource-limited; it MUST NOT be silently omitted from a complete range.
-- <strong id="req-store-8">STORE-8</strong> An encoder MUST NOT emit a unit-wide string or prefix table; interning is local to a leaf.
+- <strong id="req-store-8">STORE-8</strong> A profile MUST define dictionary scope, canonical entry ordering, reference interpretation, and bounds.
+  The aligned-range candidate uses leaf-local interning and MUST NOT emit a unit-wide string or prefix table.
+  An alternative profile MAY use bounded shared dictionaries only when their exact identities and reference domains are authenticated, bootstrap and lookup costs remain bounded, and rebuild and edit-amplification costs are measured.
+  Dictionary sharing MUST respect authorization and label boundaries; an identifier from one dictionary MUST NOT acquire meaning in another.
 
 ## Range and size invariants ## {#range-and-size-invariants}
 
@@ -1315,7 +1356,7 @@ Every size, threshold and cap named here is a profile constant.
 - <strong id="req-route-4">ROUTE-4</strong> Before a profile is frozen, it MUST define compatible maximum key/reference sizes, inline-row size, leaf record count, dictionary size and metadata overhead such that every conforming leaf fits the canonical-byte cap.
   Dictionary and offset overhead MUST be included.
   The encoder MUST enforce these limits before materializing an oversized leaf.
-  Content-dependent emergency byte cuts are not an alternative partition rule.
+  Ad hoc emergency byte cuts cannot replace the profile's declared boundary algorithm.
 - <strong id="req-route-5">ROUTE-5</strong> Every routing level MUST respect the profile's node-byte and fanout bounds.
   Clients MAY impose stricter aggregate fetch, memory and traversal budgets and MUST distinguish a local resource limit from malformed data; neither permits a completeness claim over unvisited ranges.
 - <strong id="req-route-6">ROUTE-6</strong> Profiles MUST state their expected edit-locality assumptions and MUST NOT claim worst-case local updates from count clamps alone.
@@ -1330,18 +1371,18 @@ Every size, threshold and cap named here is a profile constant.
     <tr><th>Object</th><th>Content</th></tr>
   </thead>
   <tbody>
-    <tr><td>Partition table</td><td>Complete ordered logical-range descriptors with authenticated lower/upper bounds, directly or through bounded routing nodes</td></tr>
-    <tr><td>Facet root</td><td>One descriptor per logical range: empty, leaf <code>[=ObjectId=]</code>, or subtree <code>[=ObjectId=]</code>; record count and coverage state</td></tr>
+    <tr><td>Partition table</td><td>Complete ordered range descriptors for the declared key domain, directly or through bounded routing nodes; shared across aligned facets or explicitly bound per independent facet</td></tr>
+    <tr><td>Facet root</td><td>Complete range inventory: empty, leaf <code>[=ObjectId=]</code>, or subtree <code>[=ObjectId=]</code>; authenticated bounds, record count and coverage state</td></tr>
     <tr><td>Delivery directory</td><td>Entries keyed by canonical <code>[=ObjectId=]</code>: <code>[=RepresentationId=]</code>, codec, dictionary identifier, transfer length, canonical length, pack range; a large directory is a bounded authenticated tree</td></tr>
     <tr><td>Root bundle</td><td>Unit-root object, top routing objects or their authenticated references, capability vector, top delivery metadata and required bindings; exact bundle bytes have their own digest</td></tr>
   </tbody>
 </table>
 </div>
 
-- <strong id="req-store-9">STORE-9</strong> A unit MUST have exactly one logical partition table, represented directly or as a canonical routing tree.
-  Each aligned facet MUST have exactly one range descriptor for every table range, in the same order.
-  Physical node and leaf boundaries within those descriptors need not coincide between facets.
-- <strong id="req-store-10">STORE-10</strong> A client MUST resolve a key by ordered search through the authenticated logical partition and relevant facet subtree.
+- <strong id="req-store-9">STORE-9</strong> A unit MUST authenticate the complete partition inventory and key domains required by its profile, directly or through canonical routing trees.
+  The aligned-range profile MUST have exactly one shared logical partition table and exactly one descriptor in each aligned facet for every table range, in the same order.
+  An independently partitioned facet MUST bind its own complete range inventory; physical node and leaf boundaries need not coincide between facets.
+- <strong id="req-store-10">STORE-10</strong> A client MUST resolve a key by ordered search through the authenticated partition for the requested facet and its relevant subtree.
   Once prerequisite descriptors are available, independent child fetches MUST be schedulable concurrently; a solver-integrated client MUST NOT wait for the entire dependency graph or unit to be fetched.
   A client MAY search exported and internal visibility runs concurrently, prioritizing exported results; it MUST apply the profile's logical lookup precedence and check every required run before claiming absence.
   Physical response order MUST NOT choose semantic precedence.
@@ -1609,6 +1650,10 @@ Its small set of schemas and verification rules is shipped with the implementati
 Selection records which inputs a consumer admits under its policy and exact context.
 Normalization produces canonical facts from those inputs, resolving overlap and conflicts according to fixed rules.
 The two results have distinct identities because input history and final content answer different questions.
+
+<p class="note" role="note"><strong>Initial implementation: selected views.</strong> A consumer can answer scoped queries from admitted objects under <code>[=SelectionRoot=]</code> without implementing a normalizer.
+It reports the exact selection, bindings, and coverage and makes no history-independent-result claim.
+The normalization rules apply when that capability is implemented; materializing a <code>[=NormalizedIndexRoot=]</code> is not a prerequisite for the pilot.</p>
 
 <figure class="diagram" id="fig-selection-and-normalization">
   <div class="diagram-canvas" tabindex="0" role="region" aria-label="Selection and normalization diagram">
@@ -2300,8 +2345,10 @@ See [RFC 9162, Merkle proofs](https://www.rfc-editor.org/rfc/rfc9162.html#sectio
 
 # Assurance # {#assurance}
 
-The strict Bebop profile and canonicalization algorithms have separate proof obligations.
-This section defines those obligations and the planned executable specifications and differential checks; it does not claim that the proofs or implementations already exist.
+The strict Bebop profile and canonicalization algorithms have separate correctness obligations.
+Executable reference implementations, positive and negative vectors, and differential checks are the initial assurance path for supported capabilities.
+Machine-checked proofs are staged by capability and claimed coverage; their absence does not waive correctness, and tests are not proofs.
+This section does not claim that the proofs or implementations already exist.
 
 ## Properties ## {#properties}
 
@@ -2313,7 +2360,8 @@ This section defines those obligations and the planned executable specifications
 - <strong id="req-proof-4">PROOF-4</strong> Views: every zero-copy accessor returns what decode-then-project returns.
 - <strong id="req-proof-5">PROOF-5</strong> History independence: normalization, sort order, partition boundaries and logical Merkle roots are deterministic functions of the facts, scope, context, coverage, applicable profiles and effective conflict/normalization rules, independent of production history or worker scheduling.
   Those rules are explicit algorithm inputs or fixed by a committed profile; trust-policy identities and derivation history remain outside normalized content.
-- <strong id="req-proof-6">PROOF-6</strong> The profile MUST have properties <a href="#req-proof-1">PROOF-1</a> to <a href="#req-proof-5">PROOF-5</a> whether or not a proof of them exists.
+- <strong id="req-proof-6">PROOF-6</strong> Every implemented capability MUST satisfy its applicable properties in <a href="#req-proof-1">PROOF-1</a> to <a href="#req-proof-5">PROOF-5</a> whether or not a proof exists.
+  An implementation that offers selected views without normalization MUST NOT claim a history-independent normalized result; canonical objects and their partitioning remain deterministic under their profiles.
 
 Under the same schema/header and encoding profile, <a href="#req-proof-1">PROOF-1</a> and <a href="#req-proof-2">PROOF-2</a> give a one-to-one correspondence between canonical values and accepted canonical bytes.
 Equal bytes have equal identifiers; accepting a matching digest as byte identity additionally relies on the selected hash's collision resistance.
@@ -2321,19 +2369,21 @@ This is a cryptographic assumption, not a proof of extractor correctness or arbi
 
 ## Executable specifications and differential testing ## {#plan}
 
-- <strong id="req-proof-7">PROOF-7</strong> The project MUST maintain machine-checked specifications proving <a href="#req-proof-1">PROOF-1</a> to <a href="#req-proof-5">PROOF-5</a>.
-  Codec and accessor proofs MUST cover the admitted primitives and schema constructs; normalization, ordering, partitioning and Merkle construction MUST have separate algorithm specifications and proofs of their history-independence obligations.
-  Schema induction alone MUST NOT be claimed to establish those algorithms.
-  Lean 4 remains a candidate.
+- <strong id="req-proof-7">PROOF-7</strong> A release MUST publish an assurance inventory identifying supported capabilities, executable references, conformance vectors, differential checks, any machine-checked proofs, and known gaps.
+  Machine-checked specifications MAY be introduced in stages and are not a universal prerequisite for the first profile freeze.
+  A formal-assurance claim MUST identify the exact primitives, schemas, algorithms, properties, and assumptions covered by its proofs.
+  Codec/schema induction MUST NOT be claimed to prove normalization, ordering, partitioning, or Merkle history independence; those require their own algorithm evidence.
 - <strong id="req-proof-8">PROOF-8</strong> The codec specification MUST be executable as an encoder and strict decoder over the canonical value domain.
-  Reference normalizer, partitioner and logical Merkle algorithms MUST also be executable for their corresponding conformance fixtures and differential checks.
+  Each implemented normalizer, partitioner and logical Merkle algorithm MUST also have an executable reference for its corresponding conformance fixtures and differential checks.
 - <strong id="req-proof-9">PROOF-9</strong> The project MUST use the executable specification as the oracle for differential fuzzing of the production parser under matched supported schemas, profiles and configured resource limits.
   Within that comparison domain, canonical acceptance/rejection and accepted values MUST agree.
   An explicit local resource refusal MUST be checked against the configured budget and recorded separately from malformed-input rejection; it MUST NOT conceal a semantic disagreement or be counted as a successful canonical verdict.
 - <strong id="req-proof-10">PROOF-10</strong> The project MUST treat an oracle disagreement as a release-blocking defect.
-- <strong id="req-proof-11">PROOF-11</strong> Before admitting a new primitive or schema construct, the project MUST extend the affected codec/accessor proofs and test vectors.
-  A change to normalization, ordering, partitioning or Merkle construction MUST update the corresponding algorithm proofs and fixtures; a new schema alone does not discharge them.
-- <strong id="req-proof-12">PROOF-12</strong> The project MAY defer verification of the production implementation until the profile is frozen.
+- <strong id="req-proof-11">PROOF-11</strong> Before admitting a new primitive or schema construct, the project MUST extend the affected executable references and positive, negative, and differential conformance vectors.
+  A change to normalization, ordering, partitioning or Merkle construction MUST update its corresponding reference and fixtures; a new schema alone does not discharge them.
+  If a formal-assurance claim is retained, the affected proofs MUST be extended before the new behavior is included in that claim; otherwise the assurance inventory MUST explicitly narrow the claim.
+- <strong id="req-proof-12">PROOF-12</strong> Formal verification of a production implementation MAY be deferred independently of profile freeze.
+  A proof of a reference model MUST NOT be described as a proof of the production implementation, extractor correctness, or useful ecosystem coverage.
 
 <figure class="diagram" id="fig-plan">
   <div class="diagram-canvas" tabindex="0" role="region" aria-label="Plan diagram">
@@ -2341,7 +2391,7 @@ This is a cryptographic assumption, not a proof of extractor correctness or arbi
   path: diagrams/plan.svg
   </pre>
   </div>
-  <figcaption>Machine-checked properties apply to the specified model. Differential fuzzing supplies implementation evidence; it does not prove the production parser, extractor or all possible executions correct.</figcaption>
+  <figcaption>Executable references and differential checks support the initial release. Optional machine-checked proofs carry explicit coverage and assumptions; neither path alone establishes extractor correctness or useful reuse.</figcaption>
 </figure>
 
 # Interoperability # {#interoperability}
@@ -2431,14 +2481,15 @@ Optional capabilities do not become prerequisites merely because their correctne
     <tr><td><a href="#lifecycle">D4: lifecycle controls and a fuzzed, safe parser</a></td><td>Retained, with explicit stale-use, derivation invalidation, purge and bounded verification rules.</td></tr>
     <tr><td><a href="#signatures">D5: existing signing ecosystems</a></td><td>Retained; no new signature primitive. Exact signing and bootstrap profiles remain to be frozen.</td></tr>
     <tr><td><a href="#canonical-encoding">Strict canonical Bebop, exact schemas and linked typed extension</a></td><td>Retained, using pinned Bebop 2026 indexed-format evidence; operation compatibility and batched annotations are explicit.</td></tr>
-    <tr><td><a href="#assurance">Machine-checked specification and executable oracle</a></td><td>Retained; codec, accessor, partitioner and normalizer obligations are distinguished.</td></tr>
+    <tr><td><a href="#assurance">Executable references and staged formal assurance</a></td><td>Required references, vectors, and differential checks for implemented capabilities; machine-checked proofs have explicit coverage and can be staged independently of initial freeze.</td></tr>
     <tr><td><a href="#merkle-hierarchy">Merkle hierarchy and client composition</a></td><td>Adopted design invariant: canonical leaves and parents, independently verifiable subtrees, transport-independent identities, and separate selected versus normalized results.</td></tr>
-    <tr><td><a href="#bounded-hierarchical-lookup">Storage routing</a></td><td>One logical declaration partition with bounded per-range facet subtrees; unconditional one-hop claims are retired.</td></tr>
+    <tr><td><a href="#bounded-hierarchical-lookup">Storage routing</a></td><td>Bounded authenticated range inventories are required. Shared aligned ranges and independent facet partitions are candidates with distinct profiles; selection follows measured lookup, metadata, and edit costs.</td></tr>
     <tr><td><a href="#trust-policy-and-verification-order">Trust before normalization</a></td><td>Retained; local composition and matching hashes confer no new authority or authorization. Acceptance checks are per subject/operation, not a whole-graph I/O barrier.</td></tr>
     <tr><td><a href="#pipelined-graph-resolution-and-retrieval">Pipelined graph resolution</a></td><td>Adopted: asynchronous revision-scoped demand, parallel retrieval, per-object verified readiness, bounded cache-only speculation and safe backtracking. Required for solver-integrated retrieval; no solver or duplex protocol is required of static hosts.</td></tr>
     <tr><td><a href="#backfill-and-incremental-maintenance">Backfill and incremental maintenance</a></td><td>Adopted: explicit operator campaigns over exact trusted artifact inventories, resumable and coalesced work, revision-safe replacement, and capability backfill. Existing admission rules remain unchanged.</td></tr>
     <tr><td><a href="#search-projections">Search projections</a></td><td>Optional service capability with adopted correctness rules: exact subject bindings, distinct content and membership, typed relationship postings, scoped retrieval, and rebuildable indexes. No backend or model is selected.</td></tr>
     <tr><td><a href="#batch-query-execution">Batch query execution</a></td><td>Bounded bulk column access for leaf-query consumers; scalar semantics with optional SIMD and derived compute buffers. Canonical wire bytes remain hardware-independent; optimization requires conformance and end-to-end evidence.</td></tr>
+    <tr><td><a href="#bounded-launch-profile">Bounded launch and expansion</a></td><td>One ecosystem and three named operations first; measure useful reuse, incremental correctness, and withdrawal before expanding the support matrix.</td></tr>
     <tr><td><a href="#rejected-proposals">Former D6 proposals</a></td><td>Both rejected in [[#rejected-proposals]].</td></tr>
   </tbody>
 </table>
@@ -2452,12 +2503,86 @@ Optional capabilities do not become prerequisites merely because their correctne
   </thead>
   <tbody>
     <tr><td>Baseline</td><td>Trusted bootstrap; canonical known-schema interpretation; opaque byte relay; authenticated whole-object/Merkle delivery; explicit scope/context/coverage; conservative reuse; public operator publication; private authorization and lifecycle checks. A deployment implements only the producer, relay, consumer or realm roles it advertises.</td></tr>
-    <tr><td>Optional capabilities</td><td>Fine-grained incrementality, normalization memo exchange, exported-name filters, compression dictionaries, surface/delta packs, duplex sessions, edge execution, live editor service, campaign scheduling, public search hosting, and specialized native materialization. Implementing one requires its applicable safety and semantic rules, not every optional capability.</td></tr>
+    <tr><td>Optional capabilities</td><td>Materialized history-independent normalization, fine-grained incrementality, normalization memo exchange, exported-name filters, compression dictionaries, surface/delta packs, duplex sessions, edge execution, live editor service, campaign scheduling, public search hosting, SIMD, derived compute buffers, and specialized native materialization. Implementing one requires its applicable safety and semantic rules, not every optional capability.</td></tr>
     <tr><td>Optional layout work</td><td>Independently hashed column groups and sub-object proof formats. Whole-leaf derivation of projected canonical objects already fits the baseline.</td></tr>
-    <tr><td>Future consideration</td><td>Separate contributor submissions, nominated-builder attestations and consumer-selected quorum acceptance. No contributor tier, self-nomination or consensus-based public write authority is enabled in 0.9.</td></tr>
+    <tr><td>Future consideration</td><td>Separate contributor submissions, nominated-builder attestations and consumer-selected quorum acceptance. No contributor tier, self-nomination or consensus-based public write authority is enabled in 0.10.</td></tr>
   </tbody>
 </table>
 </div>
+
+## Bounded launch profile ## {#bounded-launch-profile}
+
+<strong>The first milestone is a useful end-to-end pilot.</strong>
+Its initial operation set is declaration lookup with documentation, exported-name prefix lookup, and exact-context references.
+Experiment 00 selects the ecosystem, actual build contexts, corpus, and measurable budgets; it may recommend changing or narrowing that operation set through an explicit profile revision.
+The pilot uses admitted immutable objects, exact selected views, whole-object validation, scalar column access, and conservative invalidation.
+It does not depend on eager normalization, embeddings, native IDE artifacts, SIMD, or a general-purpose query engine.
+
+- <strong id="req-launch-1">LAUNCH-1</strong> Before claiming pilot acceptance, the project MUST publish one versioned launch profile naming its ecosystem, bounded contexts and artifact inventory, three operations, supported schemas and recipes, trust policy, resource budgets, evaluation corpus, and acceptance thresholds.
+  Thresholds and comparator configuration MUST be recorded before the scored run; a changed evaluation contract MUST be identified as a new revision.
+  Every unsupported operation, context, or schema MUST remain explicit; broader ecosystem support MUST NOT be inferred from the pilot.
+- <strong id="req-launch-2">LAUNCH-2</strong> Acceptance MUST measure applicable operation coverage and avoided local extraction or analysis, alongside cold and warm latency, transfer, validation, storage, production, and refresh costs.
+  Comparisons MUST use equivalent requested operations and coverage against an identified local baseline, including representative real dependency closures and configurations under <a href="#req-flow-2">FLOW-2</a>.
+  Refused artifacts, missing context variants, partial results, and local fallback work MUST remain in the denominator and cost accounting.
+  Failure to meet the declared usefulness or cost thresholds MUST result in a documented narrowing, redesign, or stop decision, not a package-count success claim.
+- <strong id="req-launch-3">LAUNCH-3</strong> The pilot MUST demonstrate an exact trusted-artifact backfill, the three declared queries, an incremental version or content update, a resolution-capability change, and a withdrawal through the complete serving path.
+  A clean rebuild and completed incremental execution MUST agree on supported facts, results, bindings, and coverage; newly resolved references without a previous target edge MUST be included.
+  Interrupted work, stale completions, and withdrawn inputs MUST NOT restore stale results.
+- <strong id="req-launch-4">LAUNCH-4</strong> Each enabled derived representation MUST have an identified consumer, owner, source and conversion identities, resource budget, and tested invalidation and rebuild path.
+  A representation whose dependencies cannot be tracked precisely MUST use conservative invalidation or be omitted; incomplete dependency tracking MUST NOT justify reuse.
+  Whole-view or whole-unit recomputation MAY satisfy the baseline when measured within the launch budget.
+- <strong id="req-launch-5">LAUNCH-5</strong> The launch profile MUST enumerate its supported combinations of schema, context, recipe, resolution capability, and operation, with compatibility and retirement behavior.
+  Expansion MUST have a concrete consumer and acceptance evidence for incremental correctness, lifecycle behavior, and operational cost; the availability of an optional format or kernel alone is insufficient.
+  Unimplemented optional capabilities and unavailable experiment strategies MUST be reported as unmeasured, not passed.
+- <strong id="req-launch-6">LAUNCH-6</strong> The pilot MUST exercise the authentication, expiry, rollback, withdrawal, and authority-transition behavior of its declared trust policy, including dependency outages and restart.
+  A public deployment MUST satisfy the public log and freshness requirements in [[#lifecycle]]; this revision does not authorize an implicit log or witness bypass.
+  A local simulation or narrower experimental trust model MUST identify its reduced assumptions and MUST NOT claim public-profile conformance or the omitted guarantees.
+
+<div class="note" role="note">
+<p><strong>Keep the correctness boundary; reduce the work inside it.</strong>
+Exact bindings, bounded validation, explicit coverage, honest unknown results, and safe withdrawal remain required.
+The pilot can support fewer contexts, maintain fewer derived forms, and recompute more conservatively while retaining those properties.</p>
+</div>
+
+<figure class="diagram" id="fig-evidence-path">
+  <div class="diagram-canvas" tabindex="0" role="region" aria-label="Evidence gates from a bounded pilot to profile expansion">
+  <pre class="include-raw">
+  path: diagrams/evidence-path.svg
+  </pre>
+  </div>
+  <figcaption>Record acceptance criteria before measuring. Failed usefulness or correctness evidence leads to a narrower design or a stop decision; optional features require their own evidence.</figcaption>
+</figure>
+
+## Experiment program ## {#experiment-program}
+
+<em>This program is non-normative; its briefings are implementation work plans.</em>
+The <a href="https://github.com/elide-dev/rote/tree/main/experiments">experiments directory</a> contains numbered briefings and a common Make/mise runner.
+Every experiment starts as a briefing only; skipped placeholders are not successful measurements.
+The numbering is a stable reading and scheduling order, not a requirement to implement all ten before a pilot.
+Begin with 00, implement only the codec, layout, and maintenance work needed by 09, and expand the other comparisons when their capabilities are in scope.
+
+<div class="table-scroll" role="region" aria-label="Experiments and the decisions they inform" tabindex="0">
+<table class="data" id="table-experiments">
+  <caption>Experiments that can justify or reject complexity</caption>
+  <thead><tr><th scope="col">Experiment</th><th scope="col">Decision and required evidence</th></tr></thead>
+  <tbody>
+    <tr><th scope="row"><a href="https://github.com/elide-dev/rote/tree/main/experiments/00-useful-coverage">00 — Useful coverage</a></th><td>Choose one ecosystem and three operations; measure actual applicability, context fragmentation, local fallback, and avoided work.</td></tr>
+    <tr><th scope="row"><a href="https://github.com/elide-dev/rote/tree/main/experiments/01-canonical-codecs">01 — Canonical codecs</a></th><td>Compare strict Bebop with canonical Cap'n Proto under identical semantics, including validation, mapping, allocation, compression, and implementation effort; scope any formal-proof claim separately.</td></tr>
+    <tr><th scope="row"><a href="https://github.com/elide-dev/rote/tree/main/experiments/02-storage-layout">02 — Storage layout</a></th><td>Compare aligned ranges with simple independent facets; measure dictionaries, outlining, object counts, cold reads, and adversarial edit amplification.</td></tr>
+    <tr><th scope="row"><a href="https://github.com/elide-dev/rote/tree/main/experiments/03-selection-and-normalization">03 — Selection and normalization</a></th><td>Establish whether eager normalized roots save useful work over lazy selected views, including conflicts, overlapping inputs, and provenance costs.</td></tr>
+    <tr><th scope="row"><a href="https://github.com/elide-dev/rote/tree/main/experiments/04-incremental-invalidation">04 — Incremental invalidation</a></th><td>Compare conservative and selective updates with clean rebuilds; include unknown-to-known resolution, restart, stale completions, and withdrawal.</td></tr>
+    <tr><th scope="row"><a href="https://github.com/elide-dev/rote/tree/main/experiments/05-trust-and-freshness">05 — Trust and freshness</a></th><td>Measure the complete acceptance path, renewal work, outages, offline deadlines, rollback, key transitions, and withdrawal delay.</td></tr>
+    <tr><th scope="row"><a href="https://github.com/elide-dev/rote/tree/main/experiments/06-query-execution">06 — Query execution</a></th><td>Compare direct scalar scans, implemented SIMD kernels, and optional aligned materialization with equivalent results and all conversion costs.</td></tr>
+    <tr><th scope="row"><a href="https://github.com/elide-dev/rote/tree/main/experiments/07-search-projections">07 — Search projections</a></th><td>Start with lexical discovery and exact bindings; add source-pattern, vector, and relationship modalities only when useful coverage repays their cost.</td></tr>
+    <tr><th scope="row"><a href="https://github.com/elide-dev/rote/tree/main/experiments/08-evolution-and-compatibility">08 — Evolution and compatibility</a></th><td>Bound the support matrix; test mixed versions, exact schemas, adapters, capability backfills, retirement, and migration cost.</td></tr>
+    <tr><th scope="row"><a href="https://github.com/elide-dev/rote/tree/main/experiments/09-end-to-end-pilot">09 — End-to-end pilot</a></th><td>Combine a trusted backfill, three queries, an update, a resolver upgrade, and withdrawal under the launch budgets; record proceed, narrow, redesign, or stop.</td></tr>
+  </tbody>
+</table>
+</div>
+
+Each implemented experiment records input identities, profile and code revisions, toolchains, host/runtime, workload, limits, raw measurements, correctness checks, and a decision.
+Synthetic fixtures can test correctness and hostile cases; they cannot by themselves establish useful ecosystem coverage.
+No experiment is authorized to publish artifacts or alter external trust infrastructure merely because it is runnable.
 
 ## Implementation path ## {#implementation-path}
 
@@ -2466,28 +2591,16 @@ The steps below organize the existing obligations by what they enable.
 They are not delivery dates or a requirement to implement every optional capability.
 Work can proceed in parallel where its prerequisites are available.
 
-1. **Make the contracts executable.**
-  Define the canonical value domain, supported primitives, exact schemas, and identifier descriptors.
-  Build executable codec, partitioning, and normalization specifications, with positive and negative vectors and the proof obligations in [[#assurance]].
-  Include the subject, field, and relation mappings needed by any advertised search projection.
-  The envelope and hash choices remain open in [[#decision-dec-1]] and [[#decision-dec-2]].
-2. **Establish the verified core path.**
-  Exercise trusted bootstrap, whole-object validation, bounded Merkle routing, and exact-context composition over static HTTP.
-  Keep byte verification, schema validation, and semantic acceptance distinct.
-  Leaf-query readers expose bounded column batches with scalar reference operations; exercise optional SIMD and compute layouts against them under [[#batch-query-evidence]].
-  Conservative invalidation provides the initial reuse path.
-3. **Exercise the project workflow.**
-  Make the [[#worked-project-workflow]] concrete with exact instances, context gaps, authorized realm fallback, and coverage transitions.
-  Integrate revision-scoped solver demand and per-object readiness, including the cancellation, saturation, and backtracking cases in <a href="#req-pipe-12">PIPE-12</a>.
-4. **Validate publication, maintenance, and continued use.**
-  Exercise artifact matching, deterministic extraction and gating, signing, private authorization, key rotation, expiry, withdrawal, and purge.
-  Exercise a trusted-artifact backfill, incremental replacement, and historical capability backfill under [[#backfill-and-incremental-maintenance]].
-  Search deployments also establish the quality and maintenance evidence in [[#search-evaluation]].
-  Resolve the production policy choices in [[#decisions-and-evidence-needed]] for the roles the deployment advertises.
-5. **Measure, then freeze a profile.**
-  Collect the [[#freeze-evidence]] and end-to-end measurements required by <a href="#req-perf-7">PERF-7</a>.
-  Compare optional accelerators against the same core path and coverage.
-  Freeze concrete schemas, algorithms, constants, and wire rules only when their required evidence exists.
+1. **Choose the useful slice.** Run experiment 00 to identify one ecosystem, actual contexts, three operations, the local baseline, and budgets.
+  Record a versioned evaluation contract before a scored run; stop or narrow if useful coverage is inadequate.
+2. **Build the smallest executable core.** Implement the necessary primitive/schema subset, reference codec, bounded storage, selected views, and scalar readers.
+  Use experiments 01 and 02 to compare encodings and layouts; keep unresolved envelope and hash choices explicit under [[#decision-dec-1]] and [[#decision-dec-2]].
+3. **Make updates and withdrawal correct.** Implement derivation inventories and conservative invalidation, then exercise experiments 04 and 05 for the pilot's trust domain.
+  Add solver/fetch integration under <a href="#req-pipe-12">PIPE-12</a> only where the client implements that role.
+4. **Run the complete pilot.** Use experiment 09 for backfill, queries, updates, resolution change, and withdrawal against the declared local baseline.
+  Evaluate the supported compatibility matrix under experiment 08; record costs and failures with the useful results.
+5. **Freeze the measured profile, then expand.** Resolve the applicable open decisions and [[#freeze-evidence]].
+  Enable normalization, SIMD/materialization, search modalities, native adapters, or stronger formal-assurance claims only with the corresponding evidence and maintenance owner.
 
 # Rejected proposals # {#rejected-proposals}
 
@@ -2546,12 +2659,14 @@ Decision identifiers in this section are register labels, not additional normati
   This blocks the initial identity/profile freeze, not the Merkle architecture.</p>
 </div>
 
-## DEC-3 — Projection granularity ## {#decision-dec-3}
+## DEC-3 — Storage layout and projection granularity ## {#decision-dec-3}
 
 <div class="issue decision" id="issue-dec-3">
-  <p><strong>DEC-3 recommendation.</strong> Require whole-leaf verification and canonical client projections initially; enable independently hashed column groups only if projection-heavy measurements justify them.</p>
-  <p><strong>Tradeoff and blocking scope.</strong> Smaller reads and projection-specific identities cost additional child descriptors, dictionaries and alignment checks.
-  This affects an optional layout profile; byte-range proof support remains separately specified optional work.</p>
+  <p><strong>DEC-3 recommendation.</strong> Begin with whole-object verification and lazy selected views.
+  Compare aligned declaration ranges with simple independent facet partitions, then choose the smallest bounded layout meeting the pilot's lookup and update budgets.
+  Materialized projections and independently hashed column groups require separate measured benefit.</p>
+  <p><strong>Tradeoff and blocking scope.</strong> Smaller reads and additional reuse cost descriptors, dictionaries, alignment checks, and rewrite work.
+  Freeze a concrete partitioning profile only after experiment 02; optional sub-object proofs remain separate work.</p>
 </div>
 
 ## DEC-4 — Operator signing and anchor recovery ## {#decision-dec-4}
@@ -2567,6 +2682,8 @@ Decision identifiers in this section are register labels, not additional normati
 
 <div class="issue decision" id="issue-dec-5">
   <p><strong>DEC-5 recommendation.</strong> Prefer an existing compatible log/witness implementation where it meets the requirements; name the actual log identity, independent witnesses, thresholds and migration policy.</p>
+  <p>Exercise the full acceptance and outage path in experiment 05 before public rollout.
+  A narrower simulated policy can measure costs but does not satisfy omitted public requirements; changing those guarantees requires an explicit later profile decision.</p>
   <p><strong>Tradeoff and blocking scope.</strong> Running infrastructure versus integration cost; stronger witness requirements affect availability.
   The documented split-view guarantee depends on the chosen witness assumptions and cannot be supplied by inclusion proofs alone.</p>
 </div>
@@ -2592,6 +2709,7 @@ Decision identifiers in this section are register labels, not additional normati
 
 <div class="issue decision" id="issue-dec-8">
   <p><strong>DEC-8 recommendation.</strong> Launch with a small measured set of verification/language profiles and useful portable surfaces; fill exact-context gaps in realms.
+  Start with the single ecosystem and bounded support matrix of [[#bounded-launch-profile]], using experiment 00 to set usefulness and cost thresholds.
   Activate publisher bundles only where package matching, distribution and admission fixtures are complete.
   Keep continuity-bound matching disabled unless an ecosystem profile explicitly approves it.</p>
   <p><strong>Tradeoff and blocking scope.</strong> Breadth and onboarding speed versus usable exact-context coverage and verifiable authority.
@@ -2630,8 +2748,10 @@ Decision identifiers in this section are register labels, not additional normati
 
 ## Evidence required before profile freeze ## {#freeze-evidence}
 
-The following tasks establish the schemas, limits, correctness, and performance evidence needed to freeze a profile.
-Their completion criteria do not select numerical defaults in advance of that evidence.
+The following tasks establish the schemas, limits, correctness, and performance evidence needed to freeze a profile for its declared capabilities.
+Implemented core behavior and enabled capabilities require their corresponding evidence; absent optional capabilities do not require implementation or successful benchmarks.
+An unavailable required comparator remains an evidence gap, while unavailable optional strategies are reported as unmeasured under <a href="#req-perf-8">PERF-8</a>.
+Formal proofs are scoped under [[#assurance]]; the bounded pilot's acceptance thresholds are recorded before its scored run.
 
 <div class="table-scroll" role="region" aria-label="Engineering evidence and completion criteria" tabindex="0">
 <table class="data" id="table-23">
@@ -2640,14 +2760,14 @@ Their completion criteria do not select numerical defaults in advance of that ev
     <tr><th>Evidence or specification</th><th>Completion criterion</th></tr>
   </thead>
   <tbody>
-    <tr><td>Partitioning and Merkle profile</td><td>Fix canonical grouping, fanout, depth, row/leaf limits, inline thresholds and empty-range rules; demonstrate byte-limit compatibility and benchmark ordinary/adversarial edit locality.</td></tr>
+    <tr><td>Partitioning and Merkle profile</td><td>Compare the aligned-range candidate with simple independent facets in experiment 02; fix the chosen grouping, bounds, dictionary scope, and empty-range rules, with measured cold reads and ordinary/adversarial edit locality.</td></tr>
     <tr><td>Complete wire schemas and primitive subset</td><td>Publish the exact supported Bebop 2026 types, canonical primitive/temporal rules, bootstrap objects, routing and compatibility descriptors; provide cross-language positive and negative vectors.</td></tr>
     <tr><td>Batch query access and execution</td><td>Define bounded column views, presence and dictionary contracts, backing-storage lifetimes, and operation semantics; pass scalar/bulk differential checks and publish the direct-scan/materialization comparisons in [[#batch-query-evidence]]. No SIMD instruction set or new wire padding is required.</td></tr>
-    <tr><td>Assurance implementation</td><td>Select proof tooling after validating executable-oracle usefulness and fuzzing throughput; separate codec/view and partition/normalizer proofs and define canonical abstract values.</td></tr>
+    <tr><td>Assurance implementation</td><td>Provide executable references, vectors, and differential checks for supported capabilities and publish an assurance inventory. Select proof tooling and extend machine-checked coverage only with an explicit formal-assurance claim.</td></tr>
     <tr><td>End-to-end performance</td><td>Measure cold/warm lookup, metadata and proof bytes, references, projections, composition, incremental edits, verification/decompression allocation, browser/WASM behavior and optional-feature break-even points; include <a href="#req-pipe-12">PIPE-12</a> solver/fetch overlap and head-of-line barriers.</td></tr>
     <tr><td>Solver/fetch integration</td><td>Fix the local adapter's demand/readiness semantics, reconcile revisions under backtracking and saturation, prove per-object authentication for any streaming pack, and measure speculation/concurrency budgets. The asynchronous contract is adopted; numerical budgets and optional bundle layouts are engineering work, not a new trust-tier decision.</td></tr>
     <tr><td>Aggregate resource budgets</td><td>Bound hostile archives, fetches, graph traversals, signatures, normalization and concurrent work; test lower-limit client behavior and deterministic partial execution.</td></tr>
-    <tr><td>Ecosystem adoption</td><td>Survey actual lockfiles, artifact variants, signing/matching availability and exact-context applicability; identify which portable operations remain useful when precise facets are unavailable.</td></tr>
+    <tr><td>Useful launch coverage</td><td>Pass the predeclared operation coverage, avoided-work, and cost thresholds in experiments 00 and 09 on real projects; include admission failures, context gaps, and local fallback in the accounting.</td></tr>
     <tr><td>Lifecycle and operations</td><td>Exercise missed key rotations, compromised authorities, stale/offline views, shared-object purge, incompatible upgrades, log/witness failures and renewal volume at intended catalog size.</td></tr>
     <tr><td>Backfill and incremental convergence</td><td>Compare clean and incremental facts, documents, and postings; exercise restart, retries, out-of-order work, shared demand, context gaps, and capability upgrades over a fixed trusted-artifact inventory.</td></tr>
     <tr><td>Public search profile</td><td>Fix subject boundaries, source-pattern semantics, text and embedding configuration, corpus revisions, and operation coverage; measure retrieval quality, duplicate handling, backfill cost, update lag, and withdrawal suppression under [[#search-evaluation]].</td></tr>

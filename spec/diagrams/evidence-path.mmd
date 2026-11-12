@@ -1,0 +1,8 @@
+%% A bounded pilot records acceptance criteria, measures useful coverage and correctness, and either proceeds to profile freeze or narrows, redesigns, or stops; expansion requires new evidence.
+flowchart TD
+  S[One ecosystem and three operations] --> C[Record corpus and acceptance criteria]
+  C --> P[Build bounded pilot]
+  P --> M[Measure coverage cost and correctness]
+  M -->|meets criteria| F[Freeze supported profile]
+  M -->|misses criteria| N[Narrow redesign or stop]
+  F --> E[Evaluate each proposed expansion]

@@ -1,7 +1,7 @@
-%% A machine-checked specification yields proofs and an executable oracle against which the production parser is differentially fuzzed.
+%% Executable reference implementations drive differential checks; optional machine-checked proofs state their covered properties separately.
 flowchart TD
-  SP[Machine-checked specification] --> PR[Proofs of properties]
-  SP --> OR[Executable oracle]
+  SP[Specified values and algorithms] --> OR[Executable reference]
+  SP --> PR[Optional proofs with explicit coverage]
   FZ[Fuzzer inputs] --> OR
   FZ --> PP[Production parser]
   OR --> CM[Compare verdict and value]

@@ -151,6 +151,22 @@
     "title": "Apache Parquet File Format",
     "href": "https://parquet.apache.org/docs/file-format/"
   },
+  "ROTE-S75": {
+    "title": "Bebop next PR 3: preserve timestamp offsets in signed milliseconds",
+    "href": "https://github.com/6over3/bebop-next/pull/3"
+  },
+  "ROTE-S76": {
+    "title": "Bebop 2026.0.0-alpha.6 C wire runtime declarations",
+    "href": "https://github.com/6over3/bebop-next/blob/f73e40a1b118aff6d29d91a00ed3fdb7b4fe5e8c/bebop/include/bebop_wire.h"
+  },
+  "ROTE-S77": {
+    "title": "Bebop 2026.0.0-alpha.6 scalar-type table (timestamp size discrepancy)",
+    "href": "https://github.com/6over3/bebop-next/blob/f73e40a1b118aff6d29d91a00ed3fdb7b4fe5e8c/bebop/src/bebop_tables.h"
+  },
+  "ROTE-S78": {
+    "title": "Bebop 2026.0.0-alpha.6 descriptor documentation (timestamp size discrepancy)",
+    "href": "https://github.com/6over3/bebop-next/blob/f73e40a1b118aff6d29d91a00ed3fdb7b4fe5e8c/docs/DESCRIPTOR.md"
+  },
   "ROTE-S69": {
     "title": "RFC 9162: Certificate Transparency Version 2.0, Merkle proofs",
     "href": "https://www.rfc-editor.org/rfc/rfc9162.html#section-2.1"

@@ -1,6 +1,6 @@
 # Rote experiments
 
-These experiments test the costly assumptions behind Rote 0.10. **All numbered
+These experiments test the costly assumptions behind Rote 0.11. **All numbered
 directories currently contain only a briefing. There are no experiment
 implementations, measurements, or acceptance results.** The shared runner is
 ready for future implementations; its own tests use temporary fixtures.

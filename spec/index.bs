@@ -1,5 +1,5 @@
 <pre class="metadata">
-Title: Rote 0.10: Distributed Software Indexing
+Title: Rote 0.11: Distributed Software Indexing
 Shortname: rote
 Level: none
 Status: LD
@@ -78,15 +78,15 @@ Local Boilerplate: copyright yes
 </style>
 
 <p class="draft-status">
-  Draft specification 0.10, extending <a href="https://github.com/elide-dev/rote/blob/4f45ce863c56bc6a3ad752a88c41d0ad084892ab/spec/index.bs">Rote specification 0.9</a> (November 2026).
-  This revision narrows the initial implementation, stages formal assurance and layout decisions, and defines experiments that can justify or reject added complexity.
+  Draft specification 0.11, extending <a href="https://github.com/elide-dev/rote/blob/5c132861eaa8293c67fb9be8bbe6f64de98f367f/spec/index.bs">Rote specification 0.10</a> (November 2026).
+  This revision defines extended primitive semantics and conformance evidence while preserving the pinned upstream Bebop indexed wire layout.
   No implementation, benchmark, conformance, or registration claim is made.
 </p>
 
 # Purpose and architecture # {#scope-and-revision}
 
 Rote is a distributed software indexing system: content-addressed, composable semantic indexes for code, delivered over ordinary HTTP.
-This specification is the standalone 0.10 design contract, building on specification 0.9 and briefing 0.7; earlier versions remain historical evidence and do not supply unstated normative requirements.
+This specification is the standalone 0.11 design contract, building on specification 0.10 and briefing 0.7; earlier versions remain historical evidence and do not supply unstated normative requirements.
 
 A dependency contributes reusable declarations, structured types, documentation, references, and analysis under a declared interpretation context.
 A project binds those units to its exact dependency instances and adds private workspace facts and annotations.
@@ -102,6 +102,23 @@ The <a href="#adopted-decisions-and-implementation-scope">decision register</a> 
 The <a href="#decisions-and-evidence-needed">open decisions and required evidence</a> identify what remains before interoperability or production claims are possible.
 The <a href="#rejected-proposals">rejected proposals</a> record why generic observed-input action keys and keyed private identifiers are outside the baseline.
 
+## Changes in 0.11 ## {#revision-0-11}
+
+<strong>Keep upstream bytes; specify canonical meaning.</strong>
+The [[#extended-primitive-rules]] define full-width integers, UUIDs, all four floating-point types, timestamps, and durations when a profile admits them.
+The draft now names the canonical NaN patterns and preserves every non-NaN floating-point bit pattern, including signed zeros and subnormals.
+These choices do not freeze the encoding profile or require every implementation to support every type.
+
+- <strong>Upstream layout preserved.</strong> Indexed messages, primitive widths, byte order, and packed arrays remain unchanged.
+  Timestamps retain upstream's 16-byte representation and semantic offset; Rote operational instants constrain that offset to zero at the schema layer.
+- <strong>Explicit identity.</strong> Encoding rules, admitted types, exact root schemas, and collection or timestamp refinements participate in the applicable profile/schema identities.
+  Changes cannot silently reinterpret previously named data.
+- <strong>Independent evidence.</strong> Round-trip checks compare against a schema-aware abstract reference independent of the codec under test.
+  Shared typed JSON vectors and exhaustive 16-bit floating-point checks complement byte round trips and differential validation.
+
+Requirements TYPE-1 through TYPE-9 settle previously open choices under ASSURE-2 and ASSURE-4; existing requirement identifiers are retained.
+The bounded pilot, staged assurance, and encoding comparison before freeze remain required.
+
 ## Changes in 0.10 ## {#revision-0-10}
 
 <strong>Prove useful reuse before expanding the system.</strong>
@@ -109,7 +126,7 @@ The initial pilot covers one ecosystem, a bounded set of actual build contexts, 
 It measures applicability and avoided local work alongside latency, storage, and operational cost.
 Package counts and codec microbenchmarks alone do not establish product value.
 
-This revision changes implementation obligations in four places:
+Version 0.10 changed implementation obligations in four places:
 
 - <strong>Selected views first.</strong> Lazy queries under exact selections are sufficient initially; history-independent normalized roots are required only when that capability is offered.
 - <strong>Measured storage layouts.</strong> The aligned-range design becomes a named candidate, with independently partitioned facets and explicit dictionary scopes permitted under distinct profiles.
@@ -121,7 +138,7 @@ This revision changes implementation obligations in four places:
 
 The [[#experiment-program]] maps these decisions to ten numbered experiment briefings.
 They contain no results or implementations yet.
-The strict Bebop primitive rules remain unchanged; this revision does not reinterpret bytes under an existing schema or encoding profile.
+Version 0.10 left the strict Bebop primitive rules unchanged and did not reinterpret bytes under an existing schema or encoding profile.
 Public authentication, admission, coverage, withdrawal, and confidentiality requirements remain in force.
 
 ## Changes in 0.9 ## {#revision-0-9}
@@ -133,7 +150,7 @@ The specification defines bounds, presence, dictionary scope, numerical semantic
 The [[#format-tradeoffs]] compare storage, query, and interchange roles, with explicit benefits, costs, and adoption status.
 
 <div class="note" role="note">
-<p><strong>Wire compatibility.</strong> There is no change to the pinned Bebop wire layout, canonical primitive rules, or existing requirement identifiers.
+<p><strong>Wire compatibility in 0.9.</strong> That revision did not change the pinned Bebop wire layout, canonical primitive rules, or existing requirement identifiers.
 Canonical bytes remain independent of CPU features, vector width, and allocation alignment.
 Batch access adds a reader contract; it does not require a SIMD implementation, a new nullable-array encoding, or an additional query service on a static object host.</p>
 </div>
@@ -151,13 +168,15 @@ Search hosting is optional, and its physical indexes and ranking outputs remain 
 
 ## Revision history ## {#revision-history}
 
-This draft supersedes the <a href="https://github.com/elide-dev/rote/blob/4f45ce863c56bc6a3ad752a88c41d0ad084892ab/spec/index.bs">committed 0.9 specification</a>.
+This draft supersedes the <a href="https://github.com/elide-dev/rote/blob/5c132861eaa8293c67fb9be8bbe6f64de98f367f/spec/index.bs">committed 0.10 specification</a>.
+The <a href="https://github.com/elide-dev/rote/commit/dde26385e74cb096da90d8fc60b69e063c59b360">0.10 content revision</a> introduced the bounded pilot and experiment briefings; the <a href="https://github.com/elide-dev/rote/commit/5c132861eaa8293c67fb9be8bbe6f64de98f367f">following credits revision</a> added editors and reviewers.
+The preceding <a href="https://github.com/elide-dev/rote/blob/4f45ce863c56bc6a3ad752a88c41d0ad084892ab/spec/index.bs">committed 0.9 specification</a> remains available.
 The <a href="https://github.com/elide-dev/rote/commit/0bf32e3c24e83875bf88218152de81cd1050aa19">0.9 content revision</a> added batch queries and format comparisons; the <a href="https://github.com/elide-dev/rote/commit/4f45ce863c56bc6a3ad752a88c41d0ad084892ab">following link correction</a> records the deployed site address.
 The preceding <a href="https://github.com/elide-dev/rote/blob/0dc8e55545533ba2e4b103288daa5cf7f75440fc/spec/index.bs">committed 0.8 specification</a> remains available.
 The <a href="https://github.com/elide-dev/rote/commit/0dc8e55545533ba2e4b103288daa5cf7f75440fc">0.8 revision commit</a> preserves the search, backfill, and incremental-maintenance additions.
 The preceding <a href="https://github.com/elide-dev/rote/blob/db3efdca430980fcf3f9d5005ae636845c10a0f2/spec/index.bs">committed 0.7 specification</a> remains available.
 The <a href="https://github.com/elide-dev/rote/commit/db3efdca430980fcf3f9d5005ae636845c10a0f2">0.7 revision commit</a> preserves its specification, diagrams, bibliography, and build tooling together.
-The current changes are summarized in [[#revision-0-10]]; the <a href="https://github.com/elide-dev/rote/commits/main/spec/index.bs">specification commit history</a> records subsequent edits.
+The current changes are summarized in [[#revision-0-11]]; the <a href="https://github.com/elide-dev/rote/commits/main/spec/index.bs">specification commit history</a> records subsequent edits.
 
 The earlier <a href="https://github.com/elide-dev/rote/blob/e0d99ac0b92337d521716a4bda521c07c0193bc2/spec/index.bs">conceptual draft</a> and the <a href="https://gist.github.com/sgammon/03003543b90493589e522f6f43db9ae8/6b8f706c70760090654483a3d20559467fd413c2">0.7 design briefing</a> remain historical references.
 These links preserve the design's lineage; earlier documents do not add unstated requirements to this revision.
@@ -1217,11 +1236,127 @@ The choice is evaluated under [[#freeze]] and [[#batch-query-evidence]], includi
 - <strong id="req-assure-4">ASSURE-4</strong> If timestamp or duration primitives are admitted, the profile MUST define their abstract equality, valid ranges, normalization and unique encoding, including whether timezone offset is semantic data.
   Host-library defaults MUST NOT choose these rules.
   UUID and reduced-precision floating-point types likewise require explicit byte/equality rules before admission; the core need not adopt every upstream primitive.
+  Profiles following this revision MUST use the rules in [[#extended-primitive-rules]] for the types they admit.
 - <strong id="req-assure-5">ASSURE-5</strong> The language/storage profile MUST separately define logical symbol-key comparison and prefix-range construction.
   Encoded-byte order for canonical maps and sets MUST NOT be assumed to be lexical Unicode or numeric order: fixed-width little-endian lengths and values can change that order.
   Routing and prefix queries MUST use the declared logical comparator, while serialization follows <a href="#req-enc-2">ENC-2</a> and <a href="#req-enc-6">ENC-6</a>.
 - <strong id="req-assure-6">ASSURE-6</strong> Conformance vectors MUST cover admitted primitive boundaries, alternate Boolean and NaN encodings, signed zeros, absent versus present-empty fields, malformed UTF-8, embedded NULs and string terminators, lengths around width transitions, canonical directory ties, zero-width collection elements, invalid enums/unions, dictionary ordering and unused entries, and checked offset/count arithmetic.
   Positive and negative vectors MUST state expected canonical values or rejection outcomes and be shared across implementations.
+
+## Extended primitive rules ## {#extended-primitive-rules}
+
+<strong>These are canonical restrictions on the pinned upstream format.</strong>
+They do not introduce new wire primitives, tags, message directories, alignment padding, or collection framing.
+A supported primitive has the same width and physical layout in scalars, fields, and arrays.
+Profiles still enumerate their supported subset and evidence under <a href="#req-assure-2">ASSURE-2</a>.
+
+- <strong id="req-type-1">TYPE-1</strong> An encoding-profile identity MUST bind the upstream wire revision, the canonical-rules revision, and the admitted primitive subset.
+  For this draft, the wire revision is Bebop `2026.0.0-alpha.6` at commit `f73e40a1b118aff6d29d91a00ed3fdb7b4fe5e8c`, and the canonical-rules revision is `rote-bebop-rules-0.11`.
+  The applicable schema identity MUST bind the exact root type and semantic refinements, including collection kinds and UTC-instant constraints.
+  Experimental implementations MUST identify themselves as experimental; a changed acceptance or equality rule requires a new applicable identity.
+  A profile identifier is metadata, not an additional field inserted into each upstream primitive or indexed message.
+
+<div class="table-scroll" role="region" aria-label="Extended primitive domains and encodings" tabindex="0">
+<table class="data" id="extended-primitive-table">
+  <caption>Extended primitives: canonical values within upstream layouts</caption>
+  <thead><tr><th scope="col">Type</th><th scope="col">Bytes</th><th scope="col">Value and equality</th><th scope="col">Strict rule</th></tr></thead>
+  <tbody>
+    <tr><th scope="row">Signed and unsigned integers</th><td>1, 2, 4, 8, or 16</td><td>Exact integer over the full range of the admitted width.</td><td>Fixed-width little-endian; signed values use two's complement. No rounding or overflow wrapping.</td></tr>
+    <tr><th scope="row">UUID</th><td>16</td><td>All 128-bit patterns; equality of the 16 bytes.</td><td>Upstream RFC byte order, equivalent to hexadecimal text order. No variant/version restriction.</td></tr>
+    <tr><th scope="row">float16, bfloat16, float32, float64</th><td>2, 2, 4, 8</td><td>One NaN value per type; every non-NaN bit pattern is distinct.</td><td>Little-endian bits; the NaN table below fixes the only accepted NaN per type.</td></tr>
+    <tr><th scope="row">Timestamp</th><td>16</td><td>Tuple of epoch seconds, nanoseconds, and offset milliseconds. Offset participates in equality.</td><td>Signed 64-bit seconds, signed 32-bit nanos, signed 32-bit offset, in that order and little-endian.</td></tr>
+    <tr><th scope="row">UTC instant refinement</th><td>16</td><td>Epoch seconds and nanoseconds, with offset fixed at zero.</td><td>Schema constraint on timestamp; the four offset bytes remain present and zero.</td></tr>
+    <tr><th scope="row">Duration</th><td>12</td><td>Exact signed span; equality of its unique seconds/nanoseconds pair.</td><td>Signed 64-bit seconds followed by signed 32-bit nanos, little-endian; sign-consistent and normalized.</td></tr>
+  </tbody>
+</table>
+</div>
+
+### Integers, UUIDs, and floating point ### {#extended-numeric-rules}
+
+- <strong id="req-type-2">TYPE-2</strong> An admitted signed integer of width `n` bits MUST cover -2<sup>n-1</sup> through 2<sup>n-1</sup>-1; an unsigned integer MUST cover 0 through 2<sup>n</sup>-1, for upstream widths 8, 16, 32, 64, and 128.
+  Upstream `byte` is the unsigned 8-bit type.
+  The 128-bit encoding MUST store the low 64-bit half first and each half little-endian.
+  A UUID MUST preserve all 16 bytes in upstream RFC byte order, including nil, all-ones, and unfamiliar variant/version patterns.
+  UUID equality and canonical map/set ordering MUST compare those bytes; application restrictions on UUID meaning belong to a separately identified schema constraint.
+  Host integer adapters MUST preserve exact mathematical values and reject out-of-range or inexact input; any host bit-container convention MUST be explicit.
+- <strong id="req-type-3">TYPE-3</strong> An admitted floating-point type MUST use the canonical NaN in the following table and reject every other NaN encoding on input.
+  Encoding any host NaN MUST produce that pattern.
+  All other bits MUST be preserved, including positive and negative zero, infinities, and subnormals; an implementation MUST NOT flush subnormals to zero.
+  Converting a non-NaN host number into the canonical type MUST be exact or fail; implicit rounding, clamping, or overflow to infinity is forbidden.
+  An application MAY perform a separately specified numerical conversion before entering this value domain, with its rounding and overflow policy explicit.
+  Query comparisons remain governed by <a href="#req-query-7">QUERY-7</a>, independently of canonical bit equality.
+
+<div class="table-scroll" role="region" aria-label="Canonical floating-point NaNs" tabindex="0">
+<table class="data" id="canonical-nan-table">
+  <caption>One positive quiet NaN per type; all other NaN patterns are rejected</caption>
+  <thead><tr><th scope="col">Type</th><th scope="col">Bit pattern</th><th scope="col">Wire bytes, in order</th></tr></thead>
+  <tbody>
+    <tr><th scope="row">float16 (IEEE binary16)</th><td><code>0x7E00</code></td><td><code>00 7e</code></td></tr>
+    <tr><th scope="row">bfloat16 (1 sign, 8 exponent, 7 fraction bits)</th><td><code>0x7FC0</code></td><td><code>c0 7f</code></td></tr>
+    <tr><th scope="row">float32 (IEEE binary32)</th><td><code>0x7FC00000</code></td><td><code>00 00 c0 7f</code></td></tr>
+    <tr><th scope="row">float64 (IEEE binary64)</th><td><code>0x7FF8000000000000</code></td><td><code>00 00 00 00 00 00 f8 7f</code></td></tr>
+  </tbody>
+</table>
+</div>
+
+### Timestamps and durations ### {#extended-temporal-rules}
+
+- <strong id="req-type-4">TYPE-4</strong> An admitted timestamp MUST use the upstream 16-byte encoding, with seconds in the full signed 64-bit range, nanoseconds in `[0, 999999999]`, and offset milliseconds in `[-86400000, 86400000]`.
+  The seconds/nanoseconds pair denotes the instant since the Unix epoch in UTC; the offset is additional semantic data, not an adjustment to apply again to that pair.
+  Equality MUST include all three fields; the same instant at different offsets is distinct in this primitive domain.
+  No host calendar range, whole-minute offset requirement, or narrower timezone-library limit may silently restrict that domain.
+  A decoder MUST reject out-of-range fields; it MUST NOT normalize malformed timestamps.
+- <strong id="req-type-5">TYPE-5</strong> Rote-owned operational fields representing issuance, expiry, freshness, or observation instants MUST constrain the timestamp offset to zero in their exact schema.
+  A validator for such a schema MUST reject a nonzero wire offset; it MUST NOT repair it during decoding.
+  A host adapter explicitly mapping an instant into that schema MAY discard presentation-only offset information after obtaining the exact UTC seconds/nanoseconds pair, without shifting that pair a second time.
+  Source-language data whose offset is meaningful MAY use the full timestamp primitive or preserve the offset in an explicit schema field; an adapter MUST NOT discard semantic offset information silently.
+  This requirement does not rewrite externally signed timestamp evidence in another protocol or replace that protocol's verification rules.
+- <strong id="req-type-6">TYPE-6</strong> An admitted duration MUST use 12 bytes: full-range signed 64-bit seconds and signed 32-bit nanoseconds with `-1000000000 < nanos < 1000000000`.
+  Positive seconds MUST NOT accompany negative nanos, and negative seconds MUST NOT accompany positive nanos; zero seconds permit either nanos sign.
+  Its abstract span is `seconds * 1000000000 + nanos` nanoseconds, evaluated without overflow.
+  A decoder MUST reject any other form.
+  A low-level encoder MAY require canonical pairs; a separately defined host adapter MAY normalize an equivalent span using exact arithmetic and quotient/remainder truncated toward zero, rejecting a result outside the representable domain.
+  There is one zero duration, `(0, 0)`; integer fields have no signed zero.
+
+<div class="note" role="note" id="timestamp-upstream-resolution">
+<p><strong>Why 16 bytes, rather than 12?</strong> Upstream deliberately added a four-byte offset to preserve timestamp-literal offsets; the accepted change explains that decision. [[ROTE-S75]]
+The pinned wire specification and C runtime size constant specify 16 bytes. [[ROTE-S48]] [[ROTE-S76]]
+The pinned descriptor documentation and scalar-type table retain conflicting 12-byte entries; they do not define an alternative accepted wire encoding here. [[ROTE-S77]] [[ROTE-S78]]
+Implementations must check generated size metadata, array strides, and following-field offsets against the actual pinned layout.
+The offset is data, not padding, and a 16-byte value does not imply an aligned starting address.</p>
+</div>
+
+<div class="example" id="temporal-canonical-examples">
+<p><strong>Primitive equality versus schema meaning.</strong> Timestamps `(5, 0, 0)` and `(5, 0, 3600000)` name the same instant but are distinct primitive values.
+Only the first satisfies a UTC-instant schema.
+For durations, a host pair `(-1, 500000000)` denotes minus half a second: an explicitly normalizing adapter produces `(0, -500000000)`, while the decoder rejects the original pair on the wire.</p>
+</div>
+
+### Schema semantics and conformance evidence ### {#extended-type-conformance}
+
+- <strong id="req-type-7">TYPE-7</strong> The exact schema MUST resolve sequence versus set for every array occurrence, including nested arrays, without changing upstream array framing.
+  Mathematical-set equality MUST ignore order and repeated host members; sequence equality MUST preserve both.
+  A decorator or schema overlay MAY carry these semantics, but the resolved semantics MUST participate in schema identity.
+  A loader MUST NOT silently ignore an unrecognized required semantic annotation or reinterpret a declared set as a sequence.
+  This revision does not reserve new upstream decorator syntax or require a descriptor loader before programmatic schemas can be tested.
+- <strong id="req-type-8">TYPE-8</strong> Conformance evidence MUST check value preservation against an independently specified, schema-aware abstract normalization and equality reference.
+  The reference MUST cover supported host mappings, nested sets and sequences, canonical map-key collisions, field presence, integer signedness, floating-point distinctions, and temporal refinements.
+  A round-trip assertion MUST compare the decoded result with the original input's abstract value, not merely with another round trip of the decoded result.
+  Computing the expected value by invoking the encoder/decoder under test is insufficient.
+  Byte-for-byte re-encoding and differential acceptance under <a href="#req-enc-13">ENC-13</a> through <a href="#req-enc-17">ENC-17</a> remain separately required.
+- <strong id="req-type-9">TYPE-9</strong> Shared positive and negative vectors MUST use versioned JSON fixtures with an explicit fixture schema, exact wire/profile/root-schema identities, hexadecimal wire bytes, and typed expected values or rejection outcomes.
+  Wide integers MUST use decimal strings, and floating-point expectations MUST use fixed-width hexadecimal bit strings so JSON number conversion cannot erase precision, NaNs, or signed zero.
+  Fixtures MUST distinguish malformed/noncanonical bytes, unsupported schemas/types, host mapping failures, and local resource limits; limit cases MUST identify their budgets and tested operation.
+  For each admitted 16-bit floating-point type, conformance evidence MUST exhaust all 65536 wire bit patterns, accepting all non-NaNs and the single canonical NaN and checking exact re-encoding of every accepted pattern.
+  Shared cases MUST additionally cover integer extrema and overflow, UUID byte order, temporal bounds and normalization, nested collection semantics, and timestamp-containing arrays and structs with following fields.
+  Upstream interoperability checks MUST compare shared valid values and physical layout; upstream's more permissive acceptance MUST NOT become the strict canonical oracle.
+
+<div class="note" role="note">
+<p><strong>Evidence scope.</strong> A resource refusal is not a malformed-byte verdict.
+An allocating decoder and a non-allocating validator can reach different local allocation limits; conformance reports must separate semantic acceptance from operation-specific budget exhaustion.
+Fixture JSON is a test interchange format, not a new canonical object format.
+These requirements define evidence to obtain, not a claim that the experiment program has produced it.</p>
+</div>
 
 ## Validation ## {#validation}
 

@@ -12,7 +12,7 @@ layouts, and scalar/vector equivalence and performance evidence. The pinned
 Bebop wire format and canonical bytes remain unchanged. It retains public search
 projections, trusted-artifact backfill, incremental maintenance, and evolving
 type and resolution support from 0.8.
-The [format comparison](https://rote.elide.dev/#format-tradeoffs) explains the
+The [format comparison](https://elide-dev.github.io/rote/#format-tradeoffs) explains the
 storage, query, and interchange tradeoffs behind these choices.
 It is a design proposal, with no implementation, benchmark, conformance, or
 registration claim.
@@ -83,10 +83,9 @@ mise run dev      # rebuild on change and serve http://localhost:8080
 ## Publishing
 
 `.github/workflows/spec.yml` builds every push and pull request, and deploys
-`main` to GitHub Pages at <https://rote.elide.dev/>. The site is private:
-only people with read access to this repository can view it, after signing in
-with GitHub. Pull request builds attach the rendered spec to the run as the
-`github-pages` artifact.
+`main` to GitHub Pages at <https://elide-dev.github.io/rote/>. The repository is
+private; its Pages site is currently public. Pull request builds attach the
+rendered spec to the run as the `github-pages` artifact.
 
 ## Upgrading tools
 

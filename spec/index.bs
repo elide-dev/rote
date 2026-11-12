@@ -3,7 +3,7 @@ Title: Rote 0.9: Distributed Software Indexing
 Shortname: rote
 Level: none
 Status: LD
-URL: https://rote.elide.dev/
+URL: https://elide-dev.github.io/rote/
 Repository: elide-dev/rote
 Editor: Sam Gammon, Elide https://elide.dev
 Abstract: Rote specifies content-addressed, composable semantic indexes for code over ordinary HTTP.

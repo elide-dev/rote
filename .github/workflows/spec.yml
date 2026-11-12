@@ -1,7 +1,7 @@
 name: Spec
 
 # Builds the specification on every push and pull request, and publishes
-# main to GitHub Pages (private, served at https://rote.elide.dev/).
+# main to GitHub Pages at https://elide-dev.github.io/rote/.
 
 on:
   push:

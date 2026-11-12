@@ -5,11 +5,23 @@ facts about code once, compose them under exact dependency bindings and
 context, and retrieve only the verified information a tool needs.
 
 This repository holds the Rote specification, written in
-[Bikeshed](https://speced.github.io/bikeshed/). The current draft is based
-on [design briefing 0.7](https://gist.github.com/sgammon/03003543b90493589e522f6f43db9ae8/6b8f706c70760090654483a3d20559467fd413c2).
-It preserves the briefing’s requirement identifiers, adopted decisions, rejected
-proposals, and open decision register. It is a design proposal, with no
-implementation, benchmark, conformance, or registration claim.
+[Bikeshed](https://speced.github.io/bikeshed/). Draft 0.8 extends
+[design briefing 0.7](https://gist.github.com/sgammon/03003543b90493589e522f6f43db9ae8/6b8f706c70760090654483a3d20559467fd413c2).
+It adds backend-neutral public search projections, proactive backfill of validated
+trusted artifacts, incremental maintenance, and evolving type and resolution
+support. Existing requirement identifiers and admission rules remain intact.
+It is a design proposal, with no implementation, benchmark, conformance, or
+registration claim.
+
+## Revision history
+
+- **0.8:** [Current specification](spec/index.bs), adding search projections, backfill, and incremental maintenance.
+- **0.7:** [Pinned specification](https://github.com/elide-dev/rote/blob/db3efdca430980fcf3f9d5005ae636845c10a0f2/spec/index.bs) and [complete revision](https://github.com/elide-dev/rote/commit/db3efdca430980fcf3f9d5005ae636845c10a0f2).
+- **Initial conceptual draft:** [Pinned specification](https://github.com/elide-dev/rote/blob/e0d99ac0b92337d521716a4bda521c07c0193bc2/spec/index.bs).
+
+The [specification commit history](https://github.com/elide-dev/rote/commits/main/spec/index.bs)
+records changes between drafts. Earlier versions remain historical references,
+not additional normative requirements.
 
 ## Working on the spec
 

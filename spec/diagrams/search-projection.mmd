@@ -1,0 +1,11 @@
+%% Explicit campaigns and incremental changes build search projections from admitted facts; hits point back to exact subjects and withdrawals invalidate their derived entries.
+flowchart TD
+  C[Authorized backfill and updates] --> A[Admitted public units and layers]
+  A --> P[Versioned projection builder]
+  P --> D[Immutable search payloads]
+  P --> R[Forward and reverse postings]
+  D --> I[Search indexes and serving inventory]
+  R --> I
+  I --> H[Ranked hits with exact subject bindings]
+  A --> M[Derivation and lifecycle inventory]
+  M --> I

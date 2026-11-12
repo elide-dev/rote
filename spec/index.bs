@@ -1,5 +1,5 @@
 <pre class="metadata">
-Title: Rote: Distributed Software Indexing
+Title: Rote 0.8: Distributed Software Indexing
 Shortname: rote
 Level: none
 Status: LD
@@ -9,6 +9,7 @@ Editor: Sam Gammon, Elide https://elide.dev
 Abstract: Rote specifies content-addressed, composable semantic indexes for code over ordinary HTTP.
 Abstract: Immutable units and typed layers compose under exact dependency bindings, context, trust policy, and coverage.
 Abstract: Graph resolution overlaps bounded asynchronous retrieval and per-object verification.
+Abstract: Explicit backfill and incremental maintenance keep public facts and optional search projections current as language and resolution support evolves.
 Markup Shorthands: markdown yes
 Indent: 2
 Local Boilerplate: copyright yes
@@ -61,15 +62,15 @@ Local Boilerplate: copyright yes
 </style>
 
 <p class="draft-status">
-  Draft specification based on <a href="https://gist.github.com/sgammon/03003543b90493589e522f6f43db9ae8/6b8f706c70760090654483a3d20559467fd413c2">Rote design briefing 0.7</a> (November 2026).
-  This replaces the repository's earlier conceptual draft.
+  Draft specification 0.8, extending <a href="https://gist.github.com/sgammon/03003543b90493589e522f6f43db9ae8/6b8f706c70760090654483a3d20559467fd413c2">Rote design briefing 0.7</a> (November 2026).
+  This revision adds proactive backfill, incremental maintenance, evolving analysis support, and backend-neutral search projections.
   No implementation, benchmark, conformance, or registration claim is made.
 </p>
 
 # Purpose and architecture # {#scope-and-revision}
 
 Rote is a distributed software indexing system: content-addressed, composable semantic indexes for code, delivered over ordinary HTTP.
-This specification is the standalone design contract derived from briefing 0.7; earlier briefings remain historical evidence and do not supply unstated normative requirements.
+This specification is the standalone 0.8 design contract, building on briefing 0.7; earlier briefings remain historical evidence and do not supply unstated normative requirements.
 
 A dependency contributes reusable declarations, structured types, documentation, references, and analysis under a declared interpretation context.
 A project binds those units to its exact dependency instances and adds private workspace facts and annotations.
@@ -83,6 +84,26 @@ The <a href="#adopted-decisions-and-implementation-scope">decision register</a> 
 This is a design contract, not a frozen wire profile.
 The <a href="#decisions-and-evidence-needed">open decisions and required evidence</a> identify what remains before interoperability or production claims are possible.
 The <a href="#rejected-proposals">rejected proposals</a> record why generic observed-input action keys and keyed private identifiers are outside the baseline.
+
+## Changes in 0.8 ## {#revision-0-8}
+
+This revision adds a shared maintenance contract for canonical Rote production and derived search indexes.
+The operator can proactively index an exact inventory of important, already validated and trusted published artifacts, including a selected top 1,000, through explicit backfill campaigns.
+Search projections express content, exact subject bindings, and forward and reverse relationships for lexical, source-pattern, and vector retrieval.
+Incremental updates and capability backfills make new types, analyses, and resolution results available without changing existing schema identities or silently retaining stale facts.
+
+The package admission rules, operator publication boundary, private-realm protections, and rejected proposals remain in force.
+Backfill does not admit arbitrary repositories, confer trust through popularity, or turn a lookup or search miss into a production request.
+Search hosting is optional, and its physical indexes and ranking outputs remain separate from canonical semantic facts.
+
+## Revision history ## {#revision-history}
+
+This draft supersedes the <a href="https://github.com/elide-dev/rote/blob/db3efdca430980fcf3f9d5005ae636845c10a0f2/spec/index.bs">committed 0.7 specification</a>.
+The <a href="https://github.com/elide-dev/rote/commit/db3efdca430980fcf3f9d5005ae636845c10a0f2">0.7 revision commit</a> preserves its specification, diagrams, bibliography, and build tooling together.
+The current additions are summarized in [[#revision-0-8]]; the <a href="https://github.com/elide-dev/rote/commits/main/spec/index.bs">specification commit history</a> records subsequent edits.
+
+The earlier <a href="https://github.com/elide-dev/rote/blob/e0d99ac0b92337d521716a4bda521c07c0193bc2/spec/index.bs">conceptual draft</a> and the <a href="https://gist.github.com/sgammon/03003543b90493589e522f6f43db9ae8/6b8f706c70760090654483a3d20559467fd413c2">0.7 design briefing</a> remain historical references.
+These links preserve the design's lineage; earlier documents do not add unstated requirements to this revision.
 
 ## Architecture at a glance ## {#architecture-at-a-glance}
 
@@ -122,6 +143,7 @@ Private data, identifiers, queries, and derived metadata remain subject to their
 - **Understand the model:** start with [[#data-model-and-identity]], then [[#selection-and-normalization]] and the [[#worked-project-workflow]].
 - **Implement a consumer:** follow [[#trust-policy-and-verification-order]], [[#verification-bootstrap]], and [[#ordered-checks]]; solver integration also follows [[#pipelined-graph-resolution-and-retrieval]].
 - **Publish or operate a realm:** read [[#public-indexing]] or [[#private-realms]], together with [[#lifecycle]].
+- **Maintain public coverage and search:** follow [[#backfill-and-incremental-maintenance]], [[#evolving-analysis-support]], and [[#search-projections]].
 - **Plan implementation and review:** use [[#adopted-decisions-and-implementation-scope]], [[#implementation-path]], and [[#decisions-and-evidence-needed]].
 
 ## Product contract and implementation scope ## {#product-contract-and-implementation-scope}
@@ -145,6 +167,8 @@ Rote describes persistent semantic facts and their authenticated composition; a 
     <tr><td>External associations</td><td>Typed links to purl, SBOM, debug and other exact identities</td></tr>
     <tr><td>Reproducibility</td><td>Equal declared effective inputs and recipe yield equal canonical results; no claim to decide behavioral equivalence</td></tr>
     <tr><td>Evolution</td><td>Exact schemas with typed linked enrichment and explicit operation compatibility</td></tr>
+    <tr><td>Proactive and evolving coverage</td><td>Explicit backfill of trusted artifacts, resumable work, incremental replacement, and capability-specific coverage as types and resolution improve</td></tr>
+    <tr><td>Public code search</td><td>Optional derived search documents and relationship postings with exact source bindings, scoped query semantics, and lifecycle-aware maintenance</td></tr>
     <tr><td>Optional acceleration</td><td>Incrementality, memoization, compression dictionaries, filters, deltas, duplex sessions and native materialization retain the core identity and authorization rules</td></tr>
   </tbody>
 </table>
@@ -505,7 +529,7 @@ The operator verifies and matches the artifact, extracts and gates the result, t
 
 ## Pipeline ## {#pipeline}
 
-- <strong id="req-pub-1">PUB-1</strong> The operator MUST start production only on an explicit indexing request and MUST publish index data only for a verified and fully matched artifact.
+- <strong id="req-pub-1">PUB-1</strong> The operator MUST start production only on an explicit indexing request, including demand from an operator-authorized backfill campaign under <a href="#req-backfill-3">BACKFILL-3</a>, and MUST publish index data only for a verified and fully matched artifact.
   Lookup-only discovery MUST NOT start production (<a href="#req-pub-27">PUB-27</a>).
 - <strong id="req-pub-2">PUB-2</strong> The operator MAY use realtime edge execution, queued execution, or both.
   Every supported mode MUST yield identical roots for the same declared effective inputs and recipe; execution placement is not an input that may change semantic results.
@@ -611,6 +635,105 @@ The operator verifies and matches the artifact, extracts and gates the result, t
 Compiler flags, include search paths, target selection and language modes can change the interpreted program; the official [clangd compile-command documentation](https://clangd.llvm.org/design/compile-commands) illustrates these dependencies.
 The public service still accepts only profile-declared variants (<a href="#req-pub-4">PUB-4</a>); project-specific context stays in the realm.
 Initial ecosystems, mandatory operations and their success criteria remain launch-profile decisions.
+
+# Backfill and incremental maintenance # {#backfill-and-incremental-maintenance}
+
+Rote can prepare useful public coverage before a client asks for it.
+For example, the operator may select the top 1,000 validated, trusted published artifacts under a recorded ranking policy and proactively index their supported contexts.
+The same mechanism can populate search projections from already published units or revisit that corpus after a producer, language profile, or resolver gains a capability.
+Backfill schedules work; it does not create a new admission path or grant publication authority to a requester.
+
+## Corpus selection and explicit demand ## {#backfill-corpus-selection}
+
+- <strong id="req-backfill-1">BACKFILL-1</strong> An operator MUST authorize public backfill through an explicit campaign descriptor naming the selection policy, exact selected artifacts, requested context variants and operations, producer or projection profiles, and work budgets.
+  A campaign MAY select a fixed count of important artifacts using popularity, dependency reach, operator curation, or another recorded policy.
+  A mutable ranking or a name such as "top 1,000" MUST be resolved to a versioned exact inventory before dispatch; later changes create a new campaign revision.
+- <strong id="req-backfill-2">BACKFILL-2</strong> Public artifact production MUST retain the existing verified-and-fully-matched admission, public-context, publication-gate, signing, and lifecycle requirements.
+  Prior validation MUST be rechecked where current authority or status requires it.
+  Importance, public availability, campaign membership, and search demand MUST NOT substitute for admission or authorize arbitrary repository crawling.
+- <strong id="req-backfill-3">BACKFILL-3</strong> An authorized campaign MUST issue explicit indexing demands through the same controlled production path as other accepted requests.
+  Lookup-only discovery, speculative solver requests, and search misses MUST NOT create campaign work implicitly.
+  A search-projection backfill over existing admitted roots need not re-extract their artifacts when the required facts and current acceptance evidence are available.
+- <strong id="req-backfill-4">BACKFILL-4</strong> A campaign MUST state whether its requested dependency scope is only the named artifacts or includes a bounded dependency expansion.
+  Every added artifact MUST independently satisfy admission and have its exact identity recorded in the inventory.
+  Missing context, unresolved dependencies, or unavailable required facets MUST remain explicit gaps; a scheduler MUST NOT substitute a nearby artifact or context to fill them.
+
+## Resumption, scheduling, and coverage ## {#backfill-execution}
+
+- <strong id="req-backfill-5">BACKFILL-5</strong> A scheduler MUST track durable per-work-item state sufficient to distinguish pending, running, completed, refused, retryable failure, obsolete, and canceled work.
+  It MUST reconcile these states against the current campaign revision after restart or lost notification.
+  A checkpoint MUST name the exact work inputs and verified outputs it covers; an acknowledged queue delivery alone MUST NOT establish completion.
+- <strong id="req-backfill-6">BACKFILL-6</strong> Production work MUST coalesce by <code>[=ActionKey=]</code> and compatible authorization scope.
+  Search-projection work MUST coalesce by exact admitted inputs, scope, and projection recipe, including any output-affecting model or resolver configuration.
+  Delivery retries MUST be idempotent at publication and index application boundaries.
+  Canceling a campaign MUST withdraw only its demand and MUST NOT cancel work still required by another accepted consumer.
+- <strong id="req-backfill-7">BACKFILL-7</strong> The operator MUST bound campaign concurrency, fetched and expanded bytes, extraction, embedding, indexing, storage, retries, and queued work.
+  Campaign work MUST yield capacity to required foreground progress under an explicit scheduling policy.
+  Scheduling priority MAY affect when an artifact becomes available but MUST NOT change its version selection, canonical result, provenance, or coverage.
+- <strong id="req-backfill-8">BACKFILL-8</strong> Campaign reporting MUST distinguish inventory membership, artifact admission, context eligibility, canonical production, projection construction, and query-visible index readiness.
+  It MUST report progress and gaps per advertised operation, including denied or unsupported work.
+  Completion of an inventory scan MUST NOT imply that every selected artifact supports every requested operation.
+- <strong id="req-backfill-9">BACKFILL-9</strong> A campaign MAY make independently completed artifacts or projections available before the entire campaign finishes.
+  Each published unit MUST satisfy the ordinary sealing and deterministic partial-result rules.
+  A search corpus exposed during backfill MUST identify its actual serving inventory and operation coverage, rather than claim the eventual campaign target as already searchable.
+- <strong id="req-backfill-10">BACKFILL-10</strong> A superseded campaign or late worker result MUST NOT overwrite a newer accepted inventory, reintroduce removed membership, or restore withdrawn content.
+  Before applying a completion, the receiver MUST recheck current demand, authority, status, and the expected predecessor or revision of any mutable publication pointer.
+
+## Incremental changes to facts and derived indexes ## {#incremental-maintenance}
+
+An artifact update, a newly supported type form, and a search-tokenizer change affect different computations.
+The maintenance system follows declared dependencies so each change reaches the work that consumes it.
+It can conservatively recompute a whole unit when a finer dependency contract is unavailable.
+
+- <strong id="req-change-1">CHANGE-1</strong> A producer or derived-index service claiming incremental maintenance MUST retain a dependency inventory linking its outputs to exact source artifacts, units, layers, context, profiles, recipes, and other output-affecting inputs.
+  Derivation and scheduling metadata MUST remain outside history-independent normalized fact bytes.
+  An implementation MAY invalidate a larger domain instead of proving a smaller one sufficient.
+- <strong id="req-change-2">CHANGE-2</strong> A change MUST create new immutable facts and roots where canonical inputs or results differ; it MUST NOT mutate the bytes named by an existing identity.
+  Unchanged canonical leaves and eligible projection payloads MAY be reused under their existing identities.
+  A new producer recipe MUST have a new action identity even when its resulting content is unchanged.
+- <strong id="req-change-3">CHANGE-3</strong> An incremental change set MUST state additions, replacements, and removals for an exact predecessor and resulting revision or inventory.
+  Replacement MUST remove the superseded contribution from the affected domain; merging only newly observed facts is insufficient.
+  An interrupted consumer MUST detect a missing predecessor, revision gap, or incompatible recipe and reconcile from an authoritative inventory before claiming that it is current.
+- <strong id="req-change-4">CHANGE-4</strong> A producer MUST invalidate resolution-dependent facts when any required binding, lookup scope, candidate set, or other declared resolution input changes.
+  A previously unresolved reference becoming resolved MUST trigger replacement of its affected facts and derived postings, even if its source text is unchanged.
+  The same rule applies when a formerly resolved reference becomes unresolved or changes target.
+- <strong id="req-change-5">CHANGE-5</strong> A change to documentation, declaration types, source positions, or resolution MUST invalidate only those outputs whose dependency contract requires it, or a conservative superset.
+  Text or vector reuse MUST depend on the actual projection or embedding input, not merely on unchanged package names or symbol spellings.
+  Every resulting hit MUST still carry the correct source and semantic bindings for its serving revision.
+- <strong id="req-change-6">CHANGE-6</strong> A maintenance implementation MUST converge, after completing the same declared work, to the canonical facts and coverage of a clean production run.
+  A derived search implementation MUST likewise converge to the same logical documents, membership, and relationship postings under the same projection profile.
+  Approximate vector structures and ranking execution need not be byte-identical, but MUST NOT alter those logical bindings or claim deterministic ranking unless their profile establishes it.
+- <strong id="req-change-7">CHANGE-7</strong> Services MUST apply current withdrawal, purge, and authorization restrictions even while a backfill, incremental update, or replacement index is incomplete.
+  They MUST retain enough derivation metadata to remove affected access paths and derived content, including embeddings and cached snippets.
+  A late replay or rebuild MUST NOT restore purged content within the affected scope.
+- <strong id="req-change-8">CHANGE-8</strong> Notification streams MAY accelerate maintenance but MUST NOT be the only means of recovery.
+  A service MUST be able to rebuild from retained, currently admissible canonical inputs and a versioned inventory, or explicitly report the inputs it can no longer reconstruct.
+  Search index files and backend row identifiers MUST NOT be required to recover the underlying Rote facts.
+
+## New types, analyses, and resolution over time ## {#evolving-analysis-support}
+
+Support can grow along several axes: a new language, a new type or relation within a language, a more capable extractor, or resolution under a newly supported context.
+A search projection can also learn to expose a facet that Rote already stores.
+These changes share a maintenance path but have different identities and compatibility implications.
+
+- <strong id="req-extend-1">EXTEND-1</strong> A new language, type form, relation, or analysis MUST have an immutable semantic specification and exact schemas describing its subjects, context, dependencies, conflict behavior, and coverage.
+  Linked enrichment or an explicitly versioned replacement schema MUST follow <a href="#req-model-30">MODEL-30</a> and <a href="#req-evolve-1">EVOLVE-1</a> through <a href="#req-evolve-7">EVOLVE-7</a>.
+  Existing schema identities MUST NOT acquire new fields or new meanings in place.
+- <strong id="req-extend-2">EXTEND-2</strong> New extractor or resolver capability MUST identify its pinned recipe and the exact profiles and contexts for which it produces facts.
+  A service MUST be able to select historical admitted inputs for capability backfill and report which requested operations remain unsupported while that work proceeds.
+  Installing a new decoder or advertising a capability MUST NOT imply that historical artifacts have already been reanalyzed.
+- <strong id="req-extend-3">EXTEND-3</strong> Enrichment MUST remain a separate layer where the existing base facts retain their meaning.
+  A correction or replacement MUST explicitly supersede or replace its affected domain under the applicable schema and selection policy.
+  Additional precise types or resolved relations MUST NOT silently coexist with stale singleton claims as though both were current.
+- <strong id="req-extend-4">EXTEND-4</strong> A search projection MUST declare how each supported type and relation contributes to filters, lexical fields, semantic input, and typed postings.
+  Unknown optional forms MAY remain opaque or be omitted with reduced coverage; an unsupported form required by an operation MUST block that operation or yield an explicitly incomplete result.
+  Unsupported semantics MUST NOT be rendered as an unconstrained type, absent reference, or complete empty domain.
+- <strong id="req-extend-5">EXTEND-5</strong> A changed search schema, tokenizer, embedding profile, or resolver mapping MUST be built and evaluated under an identified projection generation.
+  The serving service MUST distinguish schema compatibility, source revision, and indexing readiness before switching operations to it.
+  Parallel old and new generations MAY serve supported operations during migration, but a response MUST NOT silently combine incompatible field meanings, vectors, or resolution contexts.
+- <strong id="req-extend-6">EXTEND-6</strong> Conformance MUST compare clean and incremental production across a new artifact version, documentation-only edit, added overload, newly supported type, newly resolved and retracted reference, deleted subject, and changed projection or embedding profile.
+  It MUST exercise restart during backfill, duplicate and out-of-order delivery, concurrent foreground demand, withdrawal during rebuild, and migration with partially indexed historical inputs.
+  Expected identities, invalidation, coverage, and query-visible membership MUST be explicit.
 
 # Private realms # {#private-realms}
 
@@ -1485,6 +1608,251 @@ Complete declared-input and exact-context keys are the baseline.
 Sound, explicitly specified language-profile projections remain permitted by <a href="#req-reuse-4">REUSE-4</a>.
 The general two-level cache of run-observed input manifests is rejected ([[#rejected-proposals]]); a conforming baseline implementation need not implement it.
 
+# Search projections and derived indexes # {#search-projections}
+
+A public search service helps people and tools discover code across admitted artifacts.
+It builds a disposable search representation from Rote facts, with exact links back to their subjects and evidence.
+Immutable object storage holds reusable payloads and inventories; an indexing service supplies lexical, regular-expression, vector, and relationship access over them.
+The protocol does not require a particular storage provider, database, embedding model, or ranking engine.
+
+Hosting search is optional for a Rote deployment.
+A service that advertises this capability follows the requirements in this section and the shared backfill and maintenance contracts.
+The examples describe an expression to implement and measure, not an existing search service.
+
+<figure class="diagram" id="fig-search-projection">
+  <div class="diagram-canvas" tabindex="0" role="region" aria-label="Search projection and maintenance diagram">
+    <pre class="include-raw">
+    path: diagrams/search-projection.svg
+    </pre>
+  </div>
+  <figcaption>Admitted facts feed versioned search documents and relationship postings. Hits return exact subject bindings; updates and withdrawals follow the derivation inventory.</figcaption>
+</figure>
+
+## Search subjects, payloads, and corpus membership ## {#search-document-model}
+
+The useful search unit is usually a declaration or meaningful region, such as a function, class, module, documentation section, or example.
+A canonical storage leaf may contain several such subjects and need not be the search-document boundary.
+A large declaration may need several searchable regions, each retaining its enclosing subject and exact source range.
+
+Content and membership have different change patterns.
+An unchanged payload may occur in several artifact versions, contexts, or source locations.
+Search entries bind it to each admitted subject; serving policy can group duplicates without erasing those distinctions.
+
+- <strong id="req-search-1">SEARCH-1</strong> A search projection profile MUST define eligible subjects, region boundaries, field schemas, text and identifier normalization, type and relation mappings, source-coordinate conventions, and operation-specific coverage.
+  Its identity MUST commit to the rules needed to reproduce its logical output from the selected inputs.
+  A backend-specific representation MAY denormalize or pack this output without changing the meaning of its subjects and bindings.
+- <strong id="req-search-2">SEARCH-2</strong> Every search entry MUST bind to exact admitted units or layers, subject identifiers, interpretation context, and the projection profile that produced it.
+  A source-position result MUST additionally bind the exact source content and mappings required to interpret its range.
+  A package name, repository URL, mutable branch, or displayed signature MUST NOT replace those identities.
+- <strong id="req-search-3">SEARCH-3</strong> The corpus inventory MUST record which accepted publications contribute each entry and payload, together with the evidence and operation coverage needed to admit them.
+  The inventory MUST bind its exact source selections, trust policy, and projection configuration; a serving revision is service bookkeeping and MUST NOT be presented as a new semantic identity.
+  Published canonical projection inventories MUST use the existing typed-object and authorized binding rules.
+  A backend row ID MUST be a scoped locator, not a new source of semantic authority.
+  Public search entries MUST contain only content and metadata permitted for public publication under <a href="#req-pub-13">PUB-13</a>; source text, examples, embeddings, and derived snippets are subject to that gate too.
+- <strong id="req-search-4">SEARCH-4</strong> Services MAY deduplicate identical payloads and materialize frequently queried metadata alongside index entries to avoid per-candidate object joins.
+  They MUST preserve each entry's exact publication, instance, context, and source bindings.
+  Equal content MUST NOT transfer an endorsement between publications, expand reader permissions, or collapse nominally distinct subjects.
+
+<pre class="language-text">
+// Illustrative logical projection, not a frozen wire schema.
+SearchPayload {
+  projectionProfile
+  subjectKind                 // declaration, code region, document section, ...
+  qualifiedName?
+  identifierTerms[]
+  signatureText?
+  documentationText?
+  sourceText?                 // exact text under the source representation profile
+  semanticInput?              // reproducible input for optional embedding
+}
+
+SearchEntry {
+  entryKey                    // projection-scoped, mapped to any backend row ID
+  payloadId                   // immutable projected content
+  unitRoot
+  contributingLayers[]
+  subjectKey
+  inputContextId
+  sourceContentId?
+  sourcePath?
+  sourceRange?                // explicit units, half-open bounds, exact mapping
+  packageCoordinate
+  language
+  declarationKind?
+  provenanceClass
+}
+
+CorpusRevision {
+  projectionProfile
+  exactMembershipInventory    // direct or bounded hierarchical representation
+  selectionPolicy
+  trustPolicyId
+  sourceSelections[]          // preserve each selection and its context
+  sourceInventoryRevision
+  operationCoverage
+  indexingReadiness
+}
+</pre>
+
+A concrete profile supplies exact schemas and identifier construction before these examples can be exchanged as protocol objects.
+Projected canonical objects use the existing ObjectId and SpecId rules.
+Backend index segments, ranking scores, queue checkpoints, and model outputs are derived artifacts; they do not enter the original units or change their roots.
+
+## Lexical, source, vector, and relationship expression ## {#search-index-expression}
+
+Different query intents need different fields.
+An identifier query benefits from exact spelling and qualified-name matches; a natural-language query benefits from documentation and semantic retrieval.
+A source-pattern query depends on original text, while a "calls this symbol" query depends on resolved relationships.
+
+- <strong id="req-search-5">SEARCH-5</strong> Lexical indexing MUST preserve original identifier spelling and MAY add profile-defined component terms for language conventions such as case transitions, underscores, and qualified names.
+  The tokenizer, case handling, stemming, stopword rules, and field-weighting policy MUST be identified for the serving generation.
+  Text normalization MUST NOT change semantic subject identity or be presented as source-preserving transformation.
+- <strong id="req-search-6">SEARCH-6</strong> Source-pattern search MUST index an explicitly published source representation with exact content and coordinate bindings.
+  A consumer MUST NOT reconstruct source bodies, comments, punctuation, or whitespace from declaration and type facts and advertise that reconstruction as original source.
+  Missing source content MUST yield an unsupported or reduced-scope operation rather than invented text.
+- <strong id="req-search-7">SEARCH-7</strong> A regular-expression operation MUST state its syntax, matching units, flags, resource limits, and whether its domain is a region, file, or other declared scope.
+  Region-scoped matching MUST NOT claim file-wide completeness.
+  A file-wide operation over chunked storage MUST account for cross-chunk matches under its declared semantics; fixed overlap alone is insufficient for arbitrary patterns.
+  Timeout, candidate truncation, or an unsupported pattern MUST yield an explicit incomplete or unsupported outcome.
+- <strong id="req-search-8">SEARCH-8</strong> A vector projection MUST identify its embedding model and revision, preprocessing, exact semantic input, dimensions, and comparison semantics.
+  Embedding reuse MUST be keyed by that exact input and configuration; a changed source binding alone need not require a new vector when the embedding input is identical.
+  The service MUST NOT compare vectors from incompatible embedding spaces or claim that vector similarity proves type compatibility, equivalence, or reference resolution.
+- <strong id="req-search-9">SEARCH-9</strong> If embedding execution is nondeterministic, the service MUST retain the actual output under an exact artifact identity and distinguish it from the deterministic input recipe.
+  It MUST NOT claim byte-identical vectors or rankings from equal inputs without an established reproducibility contract.
+  An embedding or generated description MUST NOT silently become an authoritative semantic fact or automatically selected agent-class layer.
+- <strong id="req-search-10">SEARCH-10</strong> A relationship projection MUST record the relation's specification, exact source subject, target key or import slot, provenance, and the resolution context on which any exact target depends.
+  Unresolved, ambiguous, and resolved relationships MUST remain distinguishable.
+  A resolved target MUST identify the required dependency instance and selected unit; a global search service MUST NOT invent one universal target for references whose binding depends on a consumer's closure.
+- <strong id="req-search-11">SEARCH-11</strong> Forward and reverse postings MUST derive from the same identified relationship inventory and revision.
+  Replacing or removing a relation MUST update both directions before the service claims that revision is ready for the corresponding operation.
+  A reverse-reference answer MUST report its indexed corpus and context scope; it MUST NOT imply that it covers private consumers or every reference in existence.
+- <strong id="req-search-12">SEARCH-12</strong> A service MUST maintain reverse derivation mappings from contributing publications and objects to their entries, payloads, vectors, postings, and cached answers, or an equivalent bounded means of finding affected outputs.
+  These mappings belong to the derived service and MUST NOT require a canonical unit to contain a back-reference to future indexes over it.
+
+<pre class="language-text">
+// Illustrative relationship projection.
+ReferencePosting {
+  relationSpec
+  relationKind
+  sourceUnit
+  sourceSubject
+  sourceOccurrence?
+  targetImportSlot?
+  targetKey?                  // absent when no semantic target key is established
+  unresolvedSpelling?
+  resolutionState             // unresolved, ambiguous, resolved
+  resolutionContext?
+  resolvedTargetInstance?
+  resolvedTargetUnit?
+  contributingObjectIds[]
+}
+</pre>
+
+## Query planning and useful results ## {#search-query-contract}
+
+A useful query plan can combine exact metadata filters with several candidate-retrieval paths.
+For example, "HTTP retry with backoff" can search documentation and semantic input, while a qualified identifier gives exact-name matches priority.
+The following expressions are illustrative application plans, not a required network query language:
+
+<pre class="language-text">
+Discover(
+  scope = PublicCorpus(revision),
+  filters = { language: "typescript", kind: "function" },
+  candidates = Union(
+    ExactName(query),
+    Lexical(query, fields = [identifierTerms, signatureText, documentationText]),
+    NearestVector(Embed(query, embeddingProfile))
+  ),
+  rank = ServingPolicy(policyRevision),
+  group = EquivalentPayloadWithinDeclaredScope
+)
+
+References(
+  target = ExactSubject(unitRoot, symbolKey, instance, context),
+  scope = PublicCorpus(revision),
+  relation = Calls
+)
+</pre>
+
+- <strong id="req-search-13">SEARCH-13</strong> A search request MUST bind its corpus revision, operation, filters, scope, and applicable projection and ranking configuration.
+  A service MAY resolve a mutable corpus alias at request start, but MUST identify the resolved revision in its response.
+  Version-selection policy, such as "latest eligible release," MUST be explicit; popularity and response speed MUST NOT decide semantic applicability.
+- <strong id="req-search-14">SEARCH-14</strong> Lexical and vector retrieval MAY provide bounded ranked candidates, but the service MUST distinguish this from exhaustive matching or a proven-empty domain.
+  Combining retrieval methods MUST preserve required filters and report candidate limits and omitted or unavailable operations.
+  A regular-expression constraint MUST NOT be evaluated only over an approximate vector candidate set and described as complete corpus search.
+- <strong id="req-search-15">SEARCH-15</strong> A returned hit MUST identify its exact subject and serving revision, the matching operation or fields, relevant context and coverage, and a path to its backing Rote objects and acceptance evidence.
+  Highlight offsets MUST refer to the exact displayed text and its declared coordinate units.
+  A service MUST render text inertly and preserve the untrusted-text rules for names, documentation, examples, and snippets.
+- <strong id="req-search-16">SEARCH-16</strong> A search hit is a discovery candidate, not a proof that its code applies to a project.
+  Before using its facts for an exact semantic operation, a consumer MUST perform the ordinary trust, status, context, schema, and coverage checks.
+  Missing precise typing or resolution MUST remain visible rather than being hidden behind a high ranking score.
+- <strong id="req-search-17">SEARCH-17</strong> A service MAY collapse duplicate hits for presentation, but MUST retain the contributing versions and contexts needed to expand the group and select an exact subject.
+  Pagination MUST remain bound to the same corpus revision and query configuration, or fail with an explicit restart requirement.
+  Relevance pagination MUST NOT promise stable or exhaustive enumeration when the backend cannot preserve it; exhaustive export requires a separate supported inventory traversal.
+
+## Efficient storage, updates, and publication ## {#search-storage-and-updates}
+
+The baseline separation is immutable payloads, materialized searchable entries, and an authoritative serving inventory.
+Payloads can be shared across revisions; an index can keep the fields needed for filtering and ranking nearby.
+The result path can retrieve fuller context only for selected hits.
+Storage partitioning and corpus sharding remain implementation choices with explicit query and coverage consequences.
+
+- <strong id="req-search-18">SEARCH-18</strong> A service MUST be able to rebuild its logical index from the declared canonical inputs, corpus inventory, and projection recipes under <a href="#req-change-8">CHANGE-8</a>.
+  It MAY store immutable projection payloads and inventories in object storage and maintain mutable backend indexes over them.
+  Storage locations, backend row layouts, and physical shard assignment MUST NOT redefine canonical Rote identity.
+- <strong id="req-search-19">SEARCH-19</strong> Backfill and incremental indexing MUST use the same projection contracts and maintenance rules.
+  A service MUST support adding historical admitted subjects, replacing changed entries, removing retired membership, and scheduling newly supported fields or operations over the retained corpus.
+  It MUST track readiness separately for lexical, source-pattern, vector, and relationship access where their required work differs.
+- <strong id="req-search-20">SEARCH-20</strong> A serving revision MUST identify a coherent inventory for each advertised operation.
+  A service MUST stage updates or otherwise enforce revision-consistent visibility so partially applied deletes, replacements, or reverse postings cannot be presented as a complete new revision.
+  It MUST recheck current lifecycle restrictions before returning hits; an older retained revision does not authorize serving withdrawn content.
+  If suppression changes a retained query domain, the response MUST disclose the reduced coverage or require a restart rather than silently preserve a completeness claim.
+- <strong id="req-search-21">SEARCH-21</strong> Content sharing MUST retain per-publication membership and derivation authority.
+  Removal of one publication MAY leave an entry supported by another currently admitted derivation only where that derivation independently establishes the requested facts and no applicable purge forbids it.
+  Purge MUST cover affected search payloads, vectors, index entries, snippets, and cached results within its authorized scope.
+- <strong id="req-search-22">SEARCH-22</strong> A sharded service MUST bind queries to a versioned shard inventory, account for every shard required by the declared operation, and identify failures or omitted scope.
+  Ranked top-k retrieval MAY remain approximate, but a missing shard MUST NOT be presented as an empty shard.
+  Cross-shard score combination, duplicate grouping, and candidate budgets MUST be defined by the serving policy and evaluated for retrieval quality.
+- <strong id="req-search-23">SEARCH-23</strong> A service MUST bound query fan-out, candidate and result counts, regex work, vector work, payload retrieval, and reranking, as well as background backfill and update work.
+  It SHOULD avoid returning full source bodies or vectors when the operation needs only a subject locator and bounded snippet.
+  Indexing additional fields or modalities MUST be justified against their storage, write amplification, query cost, and useful coverage.
+- <strong id="req-search-24">SEARCH-24</strong> Corpus membership, operation readiness, and current lifecycle filtering MUST be observable independently of search ranking.
+  Search queries and per-user access patterns MUST NOT be written into the public transparency log as a side effect of retrieval.
+  Explicit campaign publication remains subject to the activity-disclosure decision in <a href="#req-priv-6">PRIV-6</a>; proactive indexing does not by itself establish requester anonymity.
+
+## Acceptance evidence for a search profile ## {#search-evaluation}
+
+Search quality and canonical correctness answer different questions.
+A service can preserve every identity and still rank useful code poorly.
+Evaluation therefore covers both the retrieval task and the integrity of the result bindings.
+
+- <strong id="req-search-25">SEARCH-25</strong> Before claiming a supported public search profile, the service MUST evaluate representative identifier, natural-language, source-pattern, and relationship queries against a declared corpus and relevance or exact-match expectations.
+  It MUST report retrieval quality, duplicate and version effects, context gaps, and operation coverage separately from package counts.
+  Exact operations MUST include negative cases and patterns crossing the chosen storage or search-document boundaries.
+- <strong id="req-search-26">SEARCH-26</strong> Performance evidence MUST include cold and warm query latency, tail latency, query fan-out, transferred and indexed bytes, embedding work, storage and write amplification, initial backfill throughput, incremental lag, and withdrawal-to-suppression delay.
+  It MUST distinguish corpus production from search-index construction and measure behavior under simultaneous foreground queries and background maintenance.
+  No numerical limits or performance claims are selected by this specification.
+- <strong id="req-search-27">SEARCH-27</strong> Search conformance MUST exercise interrupted backfill, stale completions, removed membership, changed source mappings, newly resolved targets, retracted references, incompatible embedding migrations, failed shards, and withdrawal or purge during pagination.
+  A clean rebuild and a completed incremental run MUST agree on logical documents, subject bindings, postings, and coverage under <a href="#req-change-6">CHANGE-6</a>.
+  Tests MUST establish that unchanged payload reuse does not preserve stale membership, source locations, or semantic targets.
+
+## Worked backfill and update sequence ## {#search-maintenance-example}
+
+<em>This example is non-normative.</em>
+
+1. The operator records a campaign for the top 1,000 validated trusted artifacts under a pinned selection policy.
+  Existing eligible units are reused; missing units enter explicit indexing jobs.
+  Lexical search becomes available for completed subjects while missing type, source, vector, or relationship work remains visible in operation coverage.
+2. An admitted new artifact version creates a new unit and source binding.
+  Unchanged payloads and eligible vectors are reused, changed documents are replaced, and removed subjects lose membership in the new serving revision.
+  Historical versions remain separate subjects where the corpus policy retains them.
+3. A resolver gains support for a previously unknown type form and resolves additional calls.
+  Capability backfill revisits the affected historical inputs under the new recipe and profiles.
+  New type facts and replacement relationship postings become visible together for the operations that require them; unchanged lexical fields need not be rebuilt.
+4. A contributing root is withdrawn during that backfill.
+  The service suppresses its affected hits and invalidates derived answers immediately upon accepting the withdrawal, then applies the required cleanup or purge.
+  A worker completing under the old campaign revision cannot restore the withdrawn contribution.
+
 # Consuming untrusted data # {#consuming-untrusted-data}
 
 Every fetched object passes through bounded authentication, type checks, and canonical validation before a consumer exposes its values.
@@ -1831,6 +2199,8 @@ Optional capabilities do not become prerequisites merely because their correctne
     <tr><td><a href="#bounded-hierarchical-lookup">Storage routing</a></td><td>One logical declaration partition with bounded per-range facet subtrees; unconditional one-hop claims are retired.</td></tr>
     <tr><td><a href="#trust-policy-and-verification-order">Trust before normalization</a></td><td>Retained; local composition and matching hashes confer no new authority or authorization. Acceptance checks are per subject/operation, not a whole-graph I/O barrier.</td></tr>
     <tr><td><a href="#pipelined-graph-resolution-and-retrieval">Pipelined graph resolution</a></td><td>Adopted: asynchronous revision-scoped demand, parallel retrieval, per-object verified readiness, bounded cache-only speculation and safe backtracking. Required for solver-integrated retrieval; no solver or duplex protocol is required of static hosts.</td></tr>
+    <tr><td><a href="#backfill-and-incremental-maintenance">Backfill and incremental maintenance</a></td><td>Adopted: explicit operator campaigns over exact trusted artifact inventories, resumable and coalesced work, revision-safe replacement, and capability backfill. Existing admission rules remain unchanged.</td></tr>
+    <tr><td><a href="#search-projections">Search projections</a></td><td>Optional service capability with adopted correctness rules: exact subject bindings, distinct content and membership, typed relationship postings, scoped retrieval, and rebuildable indexes. No backend or model is selected.</td></tr>
     <tr><td><a href="#rejected-proposals">Former D6 proposals</a></td><td>Both rejected in [[#rejected-proposals]].</td></tr>
   </tbody>
 </table>
@@ -1844,9 +2214,9 @@ Optional capabilities do not become prerequisites merely because their correctne
   </thead>
   <tbody>
     <tr><td>Baseline</td><td>Trusted bootstrap; canonical known-schema interpretation; opaque byte relay; authenticated whole-object/Merkle delivery; explicit scope/context/coverage; conservative reuse; public operator publication; private authorization and lifecycle checks. A deployment implements only the producer, relay, consumer or realm roles it advertises.</td></tr>
-    <tr><td>Optional capabilities</td><td>Fine-grained incrementality, normalization memo exchange, exported-name filters, compression dictionaries, surface/delta packs, duplex sessions, edge execution, live editor service and specialized native materialization. Implementing one requires its applicable safety and semantic rules, not every optional capability.</td></tr>
+    <tr><td>Optional capabilities</td><td>Fine-grained incrementality, normalization memo exchange, exported-name filters, compression dictionaries, surface/delta packs, duplex sessions, edge execution, live editor service, campaign scheduling, public search hosting, and specialized native materialization. Implementing one requires its applicable safety and semantic rules, not every optional capability.</td></tr>
     <tr><td>Optional layout work</td><td>Independently hashed column groups and sub-object proof formats. Whole-leaf derivation of projected canonical objects already fits the baseline.</td></tr>
-    <tr><td>Future consideration</td><td>Separate contributor submissions, nominated-builder attestations and consumer-selected quorum acceptance. No contributor tier, self-nomination or consensus-based public write authority is enabled in 0.7.</td></tr>
+    <tr><td>Future consideration</td><td>Separate contributor submissions, nominated-builder attestations and consumer-selected quorum acceptance. No contributor tier, self-nomination or consensus-based public write authority is enabled in 0.8.</td></tr>
   </tbody>
 </table>
 </div>
@@ -1861,6 +2231,7 @@ Work can proceed in parallel where its prerequisites are available.
 1. **Make the contracts executable.**
   Define the canonical value domain, supported primitives, exact schemas, and identifier descriptors.
   Build executable codec, partitioning, and normalization specifications, with positive and negative vectors and the proof obligations in [[#assurance]].
+  Include the subject, field, and relation mappings needed by any advertised search projection.
   The envelope and hash choices remain open in [[#decision-dec-1]] and [[#decision-dec-2]].
 2. **Establish the verified core path.**
   Exercise trusted bootstrap, whole-object validation, bounded Merkle routing, and exact-context composition over static HTTP.
@@ -1869,8 +2240,10 @@ Work can proceed in parallel where its prerequisites are available.
 3. **Exercise the project workflow.**
   Make the [[#worked-project-workflow]] concrete with exact instances, context gaps, authorized realm fallback, and coverage transitions.
   Integrate revision-scoped solver demand and per-object readiness, including the cancellation, saturation, and backtracking cases in <a href="#req-pipe-12">PIPE-12</a>.
-4. **Validate publication and continued use.**
+4. **Validate publication, maintenance, and continued use.**
   Exercise artifact matching, deterministic extraction and gating, signing, private authorization, key rotation, expiry, withdrawal, and purge.
+  Exercise a trusted-artifact backfill, incremental replacement, and historical capability backfill under [[#backfill-and-incremental-maintenance]].
+  Search deployments also establish the quality and maintenance evidence in [[#search-evaluation]].
   Resolve the production policy choices in [[#decisions-and-evidence-needed]] for the roles the deployment advertises.
 5. **Measure, then freeze a profile.**
   Collect the [[#freeze-evidence]] and end-to-end measurements required by <a href="#req-perf-7">PERF-7</a>.
@@ -2006,6 +2379,16 @@ Decision identifiers in this section are register labels, not additional normati
 
 </div>
 
+## DEC-11 — Initial search and backfill profile ## {#decision-dec-11}
+
+<div class="issue decision" id="issue-dec-11">
+  <p><strong>DEC-11 recommendation.</strong> Begin with an exact, curated inventory of validated trusted artifacts and declaration-oriented lexical search with source bindings.
+  Add source-pattern, vector, and relationship operations where published content and resolution coverage support them.
+  Measure the useful coverage gained by each operation before expanding the campaign or enabling more expensive indexes.</p>
+  <p><strong>Tradeoff and blocking scope.</strong> Select the campaign ranking and refresh policy, supported languages and contexts, document boundaries, source-pattern domain, embedding configuration if offered, serving revision strategy, and resource budgets.
+  These choices govern a search deployment and its acceptance evidence; they do not change package admission or require static object hosts to implement search.</p>
+</div>
+
 ## Evidence required before profile freeze ## {#freeze-evidence}
 
 The following tasks establish the schemas, limits, correctness, and performance evidence needed to freeze a profile.
@@ -2026,6 +2409,8 @@ Their completion criteria do not select numerical defaults in advance of that ev
     <tr><td>Aggregate resource budgets</td><td>Bound hostile archives, fetches, graph traversals, signatures, normalization and concurrent work; test lower-limit client behavior and deterministic partial execution.</td></tr>
     <tr><td>Ecosystem adoption</td><td>Survey actual lockfiles, artifact variants, signing/matching availability and exact-context applicability; identify which portable operations remain useful when precise facets are unavailable.</td></tr>
     <tr><td>Lifecycle and operations</td><td>Exercise missed key rotations, compromised authorities, stale/offline views, shared-object purge, incompatible upgrades, log/witness failures and renewal volume at intended catalog size.</td></tr>
+    <tr><td>Backfill and incremental convergence</td><td>Compare clean and incremental facts, documents, and postings; exercise restart, retries, out-of-order work, shared demand, context gaps, and capability upgrades over a fixed trusted-artifact inventory.</td></tr>
+    <tr><td>Public search profile</td><td>Fix subject boundaries, source-pattern semantics, text and embedding configuration, corpus revisions, and operation coverage; measure retrieval quality, duplicate handling, backfill cost, update lag, and withdrawal suppression under [[#search-evaluation]].</td></tr>
     <tr><td>Native and external adapters</td><td>Demonstrate exact version/compatibility contracts and conversion losses separately from file acceptance or service-protocol compatibility; do not infer one adapter capability from another.</td></tr>
   </tbody>
 </table>
@@ -2072,4 +2457,4 @@ Earlier briefings are historical context, not additional normative clauses.
 - **[[ROTE-S67]] SLSA v1.2: Verifying artifacts:** [SLSA v1.2: Verifying artifacts](https://slsa.dev/spec/v1.2/verifying-artifacts). Trusted signer/builder roots, exact artifact digest and source/build expectation checks.
 - **[[ROTE-S68]] The Update Framework specification 1.0.37, root update:** [The Update Framework specification 1.0.37, root update](https://theupdateframework.github.io/specification/v1.0.37/#update-root). Authenticated sequential root transitions, old/new authority thresholds and persistent trusted state; Rote adopts these principles rather than the full TUF protocol.
 - **[[ROTE-S69]] RFC 9162: Certificate Transparency Version 2.0, Merkle proofs:** [RFC 9162: Certificate Transparency Version 2.0, Merkle proofs](https://www.rfc-editor.org/rfc/rfc9162.html#section-2.1). Distinction between inclusion proofs and append-only consistency proofs; Rote-specific lifecycle policy is a design choice.
-- **Predecessor:** [Rote design briefing 0.6](https://gist.github.com/sgammon/3afc7c916df3f2b453afc635c02d9b1e).
+- **Earlier briefing:** [Rote design briefing 0.6](https://gist.github.com/sgammon/3afc7c916df3f2b453afc635c02d9b1e).

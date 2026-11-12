@@ -1,0 +1,941 @@
+<pre class="metadata">
+Title: Rote: Distributed Software Indexing
+Shortname: rote
+Level: none
+Status: LD
+URL: https://rote.elide.dev/
+Repository: elide-dev/rote
+Editor: Sam Gammon, Elide https://elide.dev
+Abstract: Rote is a shared address space for code facts and code-augmenting data.
+Abstract: A published dependency contributes reusable declarations, structured types, documentation, occurrences, and optional analysis.
+Abstract: A project selects these units, binds their imports to exact dependency instances, and adds private workspace facts.
+Abstract: Independent producers can later add richer annotations without changing the objects already published.
+Markup Shorthands: markdown yes
+Indent: 2
+Local Boilerplate: copyright yes
+</pre>
+
+<style>
+  /* Diagrams are rendered from spec/diagrams/*.mmd by tools/diagrams.ts and
+     take their colors from Bikeshed's palette, so they follow dark mode. */
+  figure.diagram {
+    --diagram-bg: var(--bg);
+    --diagram-fg: var(--text);
+    text-align: center;
+  }
+  figure.diagram svg {
+    /* Bikeshed paints every img/svg white for images that assume it. */
+    background: transparent;
+    max-width: 100%;
+    height: auto;
+  }
+</style>
+
+# Introduction # {#intro}
+
+<em>This section is non-normative.</em>
+
+<blockquote>
+  Publish immutable semantic facts once; compose them under exact dependency bindings and context; retrieve only the verified information a tool needs.
+</blockquote>
+
+Rote is a distributed software indexing system.
+A published dependency contributes reusable declarations, structured types, documentation, occurrences, and optional analysis.
+A project selects these units, binds their imports to exact dependency instances, and adds private workspace facts.
+Independent producers can subsequently add richer annotations without changing the objects already published.
+
+The governing contract is that <strong>equal normalized facts, scope, and interpretation context, under the same immutable semantic and encoding contracts, produce byte-identical canonical objects</strong>.
+Compression, mirrors, packaging, signatures, and production history have separate identities.
+They must not disturb that result.
+
+Note: This draft records Rote's conceptual architecture.
+It is a reviewed proposal, not an implemented, benchmarked, or registered standard.
+It does not yet choose field widths, endpoint names, wire tags, a programming language, or a serialization library; the choices still open are listed in [[#decisions-open]].
+Requirements marked MUST and SHOULD express the proposed protocol.
+
+# Purpose and guarantees # {#purpose}
+
+## The shared infrastructure we want ## {#purpose-the-shared-infrastructure-we-want}
+
+A dependency should not need to be re-indexed independently by every project, IDE installation, agent session, and CI worker that consumes it.
+Once an eligible producer publishes a reusable semantic unit, other tools should discover it, establish that it applies to their inputs and context, verify its bytes, and compose it into their own view.
+Private contributions should remain private while sharing the same public dependency objects.
+
+The useful result is a persistent graph of facts, not one mandatory global database.
+Graph relationships describe meaning; physical records describe efficient storage.
+A consumer may build a local search database, a native IDE cache, or a query service from those facts without changing the underlying identity model.
+
+SCIP supplies a practical precedent for producer-oriented records, SemanticDB for structured type information, Kythe for extensible semantic relationships, Glean for fact ownership and incremental maintenance, JetBrains for reusable native indexing infrastructure, and Bazel’s remote APIs for separating action lookup from content-addressed results.
+Rote combines these lessons rather than treating any existing format as the whole solution. [[JETBRAINS-SHARED-INDEXES]] [[SCIP]] [[KYTHE]] [[GLEAN-INCREMENTALITY]] [[BAZEL-REAPI]] [[SCIP-DESIGN]] [[SEMANTICDB]]
+
+## Requirements carried into the architecture ## {#purpose-requirements-carried-into-the-architecture}
+
+<table class="data">
+  <thead>
+    <tr><th>Requirement<th>Conceptual commitment
+  <tbody>
+    <tr>
+      <td>Any arbitrary language
+      <td>An extensible common graph, immutable language profiles, and preserved dialect-specific forms
+    <tr>
+      <td>Composition from published dependencies
+      <td>Reusable units with import slots, exact dependency-instance bindings, and project context
+    <tr>
+      <td>Compact, schema-driven expression
+      <td>Shared schema identities, local interning, independent facets, and efficient binary encodings
+    <tr>
+      <td>Rich information for tools
+      <td>Structured types, symbols, names, paths, documentation, relationships, coverage, and uncertainty
+    <tr>
+      <td>Predictable sparse access
+      <td>Small authenticated directories and independently retrievable, verifiable data granules
+    <tr>
+      <td>HTTP distribution
+      <td>Immutable objects and representations over ordinary HTTP, with explicit discovery and resolution
+    <tr>
+      <td>Purl, SBOM, DWARF, and other links
+      <td>Typed, scoped associations to exact artifacts and external entities
+    <tr>
+      <td>Safe private composition
+      <td>Private manifests, layers, queries, and reverse references that can depend on public objects
+    <tr>
+      <td>Compression at every stage
+      <td>Locality-aware layouts, bounded compressed frames, and explicitly identified dictionaries
+    <tr>
+      <td>Duplex optimization
+      <td>Optional sessions for batching, subscription, cancellation, and flow control over the same identities
+    <tr>
+      <td>Existing indexing ecosystems
+      <td>Declared projections, native artifacts, and separately tested service adapters
+    <tr>
+      <td>Offline, on-demand, and concurrent production
+      <td>Independent fact contribution followed by deterministic normalization and sealing
+    <tr>
+      <td>Reduced reindexing
+      <td>Action caching, owned facts, tracked dependencies, conservative reuse, and localized invalidation
+    <tr>
+      <td>Gradual enrichment
+      <td>Immutable, public or private specifications and independent annotation layers
+</table>
+
+“No wasted bytes” is an optimization objective, not a claim that every framing byte can disappear.
+Boundaries, directories, coverage, and verification metadata make selective reading possible.
+Their cost must be measured against bytes, requests, allocation, and repeated computation avoided.
+
+## What universality and stability mean ## {#purpose-what-universality-and-stability-mean}
+
+Every language MUST be representable without changing the serving protocol.
+This does not imply that every consumer understands every language.
+A generic client can inspect common structure and preserve unfamiliar payloads; a language-aware client can interpret the relevant profile.
+An unsupported required semantic form MUST remain unsupported, rather than silently becoming an unconstrained type or a guessed relationship.
+
+An index is complete only for a declared analysis scope, dependency closure, target, and capability set.
+Dynamic loading, reflection, runtime mutation, macros with unknown inputs, and unfinished editor buffers may prevent stronger completeness.
+The index must express those limits.
+
+Stability has three distinct meanings.
+An object address always names the same bytes.
+A reproducible computation produces the same normalized output under its declared inputs and contract.
+A logical declaration key can survive particular edits if its language profile defines that continuity.
+A rename, changed nominal domain, different overload identity, or corrected semantic interpretation may legitimately create a new identity.
+
+“Effective code has not changed” must therefore refer to a defined semantic projection.
+Rote does not promise to decide arbitrary behavioral equivalence between programs.
+It promises deterministic output for equal normalized facts and context, with independently changing facets so irrelevant changes do not invalidate everything.
+
+# The semantic model # {#model}
+
+## A common graph with explicit language meaning ## {#model-a-common-graph-with-explicit-language-meaning}
+
+The common model covers declarations, containment, scopes, references, import/export relationships, source occurrences, documentation, type terms, and typed external associations.
+Symbols have names and owners, but names are not their complete identities.
+A symbol’s local key, package artifact, instantiated dependency, and project interpretation are distinct.
+
+Structured types are first-class data.
+The model needs nominal references, type parameters and binders, application, function parameters and results, unions/intersections where applicable, bounds and constraints, and extension forms for effects, dependent types, refinements, lifetimes, ownership, or other language concepts.
+Display text remains useful for presentation, but tools should not have to parse a rendered signature to recover its structure.
+SemanticDB illustrates why typed structure must be retained beyond navigation records. [[SEMANTICDB]] [[SEMANTICDB-PROTO]]
+
+Recursive types use explicit binders or finite recursive groups.
+Identity-bearing nominal distinctions remain explicit.
+Erasing names or alpha-normalizing binders is valid only where the language profile says it preserves meaning.
+Source spans are separate from semantic identity and record their coordinate system, source binding, and generated/source-map relationships.
+
+The graph is a model of facts, not a requirement to encode every fact as a verbose edge object.
+Compact records, local references, column groups, and interned terms can represent the same relationships.
+Language profiles define semantic normalization; storage profiles define canonical bytes.
+
+## Independent facets ## {#model-independent-facets}
+
+<table class="data">
+  <thead>
+    <tr><th>Facet<th>Examples<th>Why it has a separate boundary
+  <tbody>
+    <tr>
+      <td>Declarations
+      <td>Names, kinds, containment, visibility, declaration keys
+      <td>Reuse the symbol surface when unrelated content changes
+    <tr>
+      <td>Types
+      <td>Signatures, constraints, binders, dialect terms
+      <td>Retrieve precise typing information without reading occurrences
+    <tr>
+      <td>Documentation
+      <td>Docstrings, examples, deprecation prose, links
+      <td>Documentation changes should not rewrite type tables
+    <tr>
+      <td>Occurrences
+      <td>Definitions and references at source spans
+      <td>Formatting and source mapping have their own identity
+    <tr>
+      <td>Body and analysis
+      <td>Flow facts, call edges, inference results, summaries
+      <td>Body-sensitive analyses often invalidate differently
+    <tr>
+      <td>ABI and debug
+      <td>Lowered names, layouts, binary correspondence, debug selectors
+      <td>Target and compilation details are not universal symbol identity
+    <tr>
+      <td>Evidence
+      <td>Inputs, recipes, attestations, verification results
+      <td>Adding evidence must not rewrite the claims it evaluates
+</table>
+
+An object may package related data for locality, but its declared change and verification boundaries should remain clear.
+Over-fragmentation increases directories, requests, hashes, and joins; monolithic objects amplify invalidation and download costs.
+The design seeks stable, useful granules between those extremes.
+Glean’s treatment of ownership and dependent facts is relevant to this balance. [[GLEAN-INCREMENTALITY]] [[GLEAN-SCHEMA-DESIGN]]
+
+## Arbitrary annotations and immutable specifications ## {#model-arbitrary-annotations-and-immutable-specifications}
+
+An annotation family is defined by an immutable specification, identified conceptually as <code>[=SpecId=]</code>.
+Specifications may be public, private, or shared within an organization.
+A specification defines eligible subjects, payload meaning, schema, canonicalization, cardinality, context requirements, coverage semantics, merging, invalidation, and whether understanding it is required for a particular operation.
+
+This mechanism supports compiler facts, agent observations, security analyses, architectural constraints, documentation, generated bindings, test evidence, and build artifacts without permanently enlarging one central schema.
+A public name can point to a newer specification, but an existing addressed layer remains pinned to its original meaning.
+
+Unknown optional annotations may be retained and skipped.
+Unknown required annotations block only the operation that depends on understanding them.
+Consumers MUST distinguish “I preserved these bytes” from “I understood these facts.” A specification reference is data; it does not authorize downloading and executing arbitrary code.
+
+Extension meaning must be stable, but extension availability need not be permanent.
+A private specification can be unavailable to an unauthorized consumer.
+That consumer can still verify a permitted opaque object’s bytes, but cannot assert semantic compatibility without the required contract.
+
+## The Unison lesson ## {#model-the-unison-lesson}
+
+Unison is a useful precedent for content-addressed definitions and for separating human names from immutable referents.
+Its treatment of unique types also shows why nominal distinctions cannot be reduced to structural sameness.
+Rote should adopt that discipline where a language profile can define it, rather than imposing one definition-hashing rule on every language. [[UNISON-HASHES]] [[UNISON-UNIQUE-TYPES]] [[UNISON-BIG-IDEA]]
+
+A profile may define a <code>[=DefinitionId=]</code> over normalized code and resolved dependencies, including finite recursive groups.
+That is stronger than a navigation symbol key and is optional.
+A compiled output still requires a separate applicability contract: target, runtime, compiler semantics, inputs, and build recipe.
+Unison’s documented requirement to match UCM versions for its compiled artifacts reinforces the distinction between stable definitions and universally reusable native outputs. [[UNISON-DOCKER]]
+
+# Identity and repeatability # {#identity}
+
+## Two reproducibility contracts ## {#identity-two-reproducibility-contracts}
+
+Let the effective inputs describe everything that can affect extraction, the producer recipe describe the computation, the semantic profile define normalized facts, and the encoding profile define deterministic storage and partitioning.
+
+**Extraction reproducibility:** the same effective inputs and producer recipe, under the same semantic profile, yield the same normalized facts.
+
+**Canonical representation:** the same normalized facts, coverage, and interpretation context, under the same encoding and partitioning profile, yield the same canonical bytes and roots across conforming encoders.
+
+These contracts are different.
+An extractor upgrade can have a new action key yet produce identical facts and reuse all resulting object identities.
+Two extractors operating on the same source are not automatically equivalent: they must agree on the same semantics, precision, coverage, identity, and normalization rules.
+Reproducible-build definitions similarly require an explicit boundary around sources, environment, instructions, and outputs. [[REPRODUCIBLE-BUILDS]]
+
+Canonical encoding is more than deterministic serialization of whatever in-memory order a producer happened to create.
+It must define ordering, duplicates, absent/default values, local ID assignment, recursive terms, strings, numeric edge cases, unknown fields, and partition boundaries.
+Protobuf itself distinguishes deterministic serialization from canonical serialization.
+Selecting a library cannot replace this contract. [[PROTOBUF-NOT-CANONICAL]]
+
+## Identity families ## {#identity-identity-families}
+
+<table class="data">
+  <thead>
+    <tr><th>Family<th>Conceptual identifiers<th>Meaning
+  <tbody>
+    <tr>
+      <td>Subjects
+      <td><dfn export><code>SymbolKey</code></dfn>, <dfn export><code>ArtifactId</code></dfn>, optional <dfn export><code>DefinitionId</code></dfn>
+      <td>A scoped declaration, exact artifact bytes, or profile-defined immutable definition
+    <tr>
+      <td>Computation
+      <td><dfn export><code>InputContextId</code></dfn>, <dfn export><code>ActionKey</code></dfn>
+      <td>Effective pre-analysis inputs and a particular extraction/build recipe
+    <tr>
+      <td>Canonical content
+      <td><dfn export><code>ObjectId</code></dfn>, facet roots, <dfn export><code>UnitRoot</code></dfn>
+      <td>Immutable canonical bytes and the semantic unit assembled from them
+    <tr>
+      <td>Project interpretation
+      <td><dfn export><code>InstanceKey</code></dfn>, <dfn export><code>ClosureRoot</code></dfn>, <dfn export><code>SnapshotRoot</code></dfn>
+      <td>Exact dependency instances, their bindings/context, and optional exact source/artifact mappings
+    <tr>
+      <td>Enrichment
+      <td><dfn export><code>SpecId</code></dfn>, <dfn export><code>LayerRoot</code></dfn>, <dfn export><code>SelectionRoot</code></dfn>
+      <td>Annotation meaning, immutable contributions, and the exact selected view
+    <tr>
+      <td>Normalized result
+      <td><dfn export><code>NormalizedIndexRoot</code></dfn>
+      <td>Final facts and coverage independent of producer and layer history
+    <tr>
+      <td>Distribution and evidence
+      <td><dfn export><code>RepresentationId</code></dfn>, <dfn export><code>BindingRecordId</code></dfn>
+      <td>Exact delivery bytes and evidence linking subjects, computations, and results
+    <tr>
+      <td>Live workspace
+      <td><dfn export><code>LiveViewId</code></dfn>
+      <td>An explicitly mutable or provisional editor view, distinct from a sealed snapshot
+</table>
+
+These names explain the architecture; this document does not yet freeze their textual syntax or binary fields.
+
+## Context is part of meaning ## {#identity-context-is-part-of-meaning}
+
+Effective context can include target ABI, compiler semantics, language mode, feature flags, macro definitions, SDKs, dependency versions, import search order, plugins, annotation processors, generated files, ambient declarations, and loader or nominal-identity domains.
+Relevant environment observations must either be captured or excluded by a valid execution contract.
+
+A pre-analysis input key must not depend on the output root it is supposed to look up.
+Action keys describe inputs and recipe; content hashes describe resulting bytes.
+Resolution and provenance records connect the two.
+This follows the useful distinction between action caching and CAS storage in Bazel’s remote APIs. [[BAZEL-REAPI]]
+
+Machine-local paths, timestamps, worker IDs, enumeration order, and execution logs do not belong in semantic objects unless the language genuinely observes them.
+Meaningful path-sensitive behavior cannot be normalized away merely to improve cache hits.
+Logical source roots and explicit path mappings provide a stable representation where that mapping is semantically valid.
+
+A <dfn export><code>SurfaceRoot</code></dfn> may summarize declarations and exposed types.
+It is not automatically a sufficient reuse key.
+Inline bodies, constants, overload candidates, macros, trait implementations, or language-specific inference may depend on more than the public signature surface.
+
+## Expected change behavior ## {#identity-expected-change-behavior}
+
+<table class="data">
+  <thead>
+    <tr><th>Event<th>What should remain stable<th>What may change
+  <tbody>
+    <tr>
+      <td>Same inputs on another machine or worker schedule
+      <td>All canonical semantic output
+      <td>Detached execution evidence
+    <tr>
+      <td>Docstring-only edit
+      <td>Declaration and type facets when the language permits
+      <td>Documentation, source mappings, selected unit/snapshot roots
+    <tr>
+      <td>Formatting-only edit
+      <td>Semantic facets unaffected by formatting
+      <td>Exact source artifacts and occurrences
+    <tr>
+      <td>New overload or ambient declaration
+      <td>Unaffected local declarations
+      <td>Lookup-sensitive resolutions and dependent analysis
+    <tr>
+      <td>Dependency rebinding
+      <td>Reusable unresolved unit pages
+      <td>Instance bindings, closure interpretation, affected derived facts
+    <tr>
+      <td>Equivalent final facts produced in different layers
+      <td>Canonical normalized result
+      <td>Exact selection and provenance identities
+    <tr>
+      <td>Recompression or repacking
+      <td>Decoded canonical object identities
+      <td>Representation and delivery-directory identities
+    <tr>
+      <td>Changed canonical encoding profile
+      <td>Abstract fact meaning may remain equivalent
+      <td>Canonical bytes and object identities
+</table>
+
+Existing addressed bytes never change.
+Corrections produce new claims and new roots.
+Mutable package coordinates, catalogs, or preferred-version pointers are discovery conveniences with their own freshness and authority rules.
+
+# Composition, layers, and capabilities # {#composition}
+
+## Project assembly is linking ## {#composition-project-assembly-is-linking}
+
+A reusable unit identifies its own declarations through local keys and refers to dependencies through stable import slots.
+It does not embed a consuming project’s root.
+The project closure binds those slots to exact dependency instances and records the interpretation context.
+
+Instances matter even when artifact bytes are identical.
+Two versions, isolated loaders, separate package instances, or distinct nominal domains may need different bindings.
+A package name and version alone cannot replace this information.
+Import precedence and resolution rules must be explicit where order affects meaning.
+
+Public units therefore remain reusable without rewriting their internal pages.
+A private project adds a private unit, a private closure manifest, and private edges referring to public declarations.
+The resulting graph can be traversed lazily.
+A “complete project index” does not require physically concatenating every dependency into a new file.
+
+<figure class="diagram" id="fig-composition">
+  <pre class="include-raw">
+  path: diagrams/composition.svg
+  </pre>
+  <figcaption>Composition of a project view from public units, private units, context, and layers.</figcaption>
+</figure>
+
+The diagram shows composition, not mandatory data copying.
+Access controls follow the objects and edges; they are not implied by the diagram’s reachability.
+
+## Cycles without circular hashes ## {#composition-cycles-without-circular-hashes}
+
+Programs contain recursive types, mutually dependent modules, and cyclic references.
+Their semantic graph may be cyclic.
+The graph of content-addressed objects must still have a finite, unambiguous construction.
+
+Rote uses local references, finite recursive groups, and closure binding tables so an object never has to contain its own cryptographic digest.
+Analysis that requires a strongly connected cohort can produce a finite cohort result.
+A symbol’s qualified external address is derived from its scope and local key; internal references do not repeat the enclosing root.
+
+This is a modeling requirement, not a promise that every language can be analyzed independently one file at a time.
+Genuine semantic fixed points and whole-program dependencies remain explicit.
+
+## Independent enrichment ## {#composition-independent-enrichment}
+
+A layer binds its claims to exact subjects or to a profile-defined subject domain.
+It states its specification, input/context requirements, coverage, dependencies, and conflict semantics.
+It may reference earlier immutable layers.
+A base unit never acquires a back-reference to future annotations.
+
+For example, a package publisher supplies navigation facts; a compiler producer supplies structured types; a documentation service adds examples; a private analysis adds internal ownership constraints.
+Tools select the layers they understand and are authorized to use.
+Adding an annotation need not republish any declaration table.
+
+Layers may be public or private independently of their subjects.
+Public code can have private findings.
+A private specification, dictionary, input manifest, or coverage description can itself disclose sensitive information and must stay within the same intended confidentiality boundary.
+
+Old layers remain immutable records of their original claims; their eligibility or trust can change when errors, withdrawals, or new evidence are discovered.
+A correction changes the accepted selection, not the historical bytes.
+
+## Selection and normalized identity ## {#composition-selection-and-normalized-identity}
+
+<code>[=SelectionRoot=]</code> identifies the exact base view, selected layers, interpretation context, and deterministic selection policy.
+It is appropriate for audit, caching, and reproducing the view a tool used.
+Different chosen layers usually mean a different selection, even if they happen to assert identical final facts.
+
+<code>[=NormalizedIndexRoot=]</code> identifies the resulting canonical facts, scope, coverage, and meaning after normalization.
+Equivalent final information must converge even when one producer emitted a single layer, another emitted many, and a third reached it incrementally.
+
+This requires removing both direct and indirect production history.
+A normalized result cannot retain a layer hash merely as an incidental subject namespace, ownership partition, or coverage-domain identifier.
+Subjects and domains must be normalized into the agreed final model.
+Derivation receipts stay outside the normalized content, unless the chosen semantic profile intentionally treats a particular evidence assertion as a fact.
+
+The normalization can preserve shared subobjects and operate incrementally.
+It need not flatten the entire dependency universe on every edit.
+Nevertheless, computing a canonical final view is real work; it is not achieved simply by sorting a list of layer hashes.
+
+A view may be served lazily under <code>[=SelectionRoot=]</code>, but it MUST supply <code>[=NormalizedIndexRoot=]</code> before claiming a final result whose identity is independent of layering or production history.
+
+## Deterministic conflicts and completeness ## {#composition-deterministic-conflicts-and-completeness}
+
+The specification for a relation determines whether it is a set, a sequence, a singleton, or another cardinality.
+Equal facts can deduplicate.
+Set-valued facts can union where the contract allows it.
+Conflicting singleton claims must remain explicit or be resolved by an already pinned authority or replacement rule.
+Arrival order, worker completion time, and “latest observed” are not acceptable canonical tie-breakers.
+
+Removal is meaningful only within a defined domain.
+An incremental patch can describe replacement or retraction, but the sealed normalized result represents final selected facts.
+The event log is a separate historical artifact.
+Unsupported or conflicting contributions cannot be silently advertised as complete.
+
+An empty result differs from a proven empty domain.
+A complete analysis that found zero implementations can answer “none”; an index that never analyzed implementations can only answer “unknown.” Coverage must name the subjects, relationships, context, and exclusions to which it applies.
+Duplicate work does not expand coverage, and combining partial layers does not automatically establish completeness.
+
+## Compact capabilities with precise meaning ## {#composition-compact-capabilities-with-precise-meaning}
+
+Capabilities should allow a consumer to reject an unsuitable view before reading large payloads.
+A compact core vector can summarize common features; sparse specification-local feature tables can describe arbitrary extensions.
+Detailed coverage records supply the evidence behind the summary.
+
+Four dimensions remain separate: whether facts are present, whether coverage is complete for a scope, how precise the facts are, and whether the consumer can interpret them.
+Authorization is a fifth concern.
+“Types are available” does not imply “all types are exact and complete,” and neither implies permission to read a private type layer.
+
+Approximate, inferred, unresolved, partial, unknown, and known-empty states must not collapse into one absence bit.
+Parent summaries may use a “may contain” union for routing, but cannot derive universal completeness from that operation.
+
+A query response identifies the view it answered against: a closure for base facts, a selection or normalized root for enriched facts, and a snapshot or mapping identity when exact source positions matter.
+This makes answer reuse and disagreement understandable.
+# Reuse, parallelism, and incrementality # {#reuse}
+
+## Eligibility precedes reuse ## {#reuse-eligibility-precedes-reuse}
+
+A hash proves which bytes are present.
+It does not establish that those bytes answer the current project’s semantic question.
+A dependency index becomes reusable only when its subject, inputs, context, required capabilities, and trust evidence satisfy the consumer’s requirements.
+
+The conservative rule is exact-context reuse.
+A language profile may define a smaller sufficient context projection—for example, a proven dependency surface sufficient for a particular analysis—but that is an explicit semantic claim.
+“Same package version,” “same exported names,” and “same source tree” are not universal substitutes for eligibility.
+
+The design separates artifact-local facts from binding-sensitive and body-sensitive facts.
+Names and declarations may be reusable more broadly than resolved calls or inferred types.
+Context-sensitive analyses can be separate layers, allowing reusable extraction to survive while only affected resolution work changes.
+Clang’s modules documentation illustrates why compiler configuration and environmental state matter to reusable compiler products. [[CLANG-MODULES]]
+
+## Ownership and negative dependencies ## {#reuse-ownership-and-negative-dependencies}
+
+Incremental correctness requires knowing who owns a fact and what observations justify it.
+A change removes or recomputes the owned facts whose dependencies are affected.
+Merely comparing a set of surviving positive references is insufficient.
+
+A resolver may depend on the absence of a closer declaration, the complete overload candidate set, the absence of an implementation, or the search path that was exhausted.
+Adding a new symbol can invalidate an earlier answer even when none of that answer’s positive target references changed.
+These negative and aggregate dependencies need explicit, profile-defined tracking.
+
+An analysis can instead choose conservative invalidation over a larger domain.
+That may cost more computation but is preferable to unsound reuse.
+Bazel’s Skyframe and Glean both provide useful precedents for recorded dependencies, ownership, and change propagation. [[GLEAN-INCREMENTALITY]] [[SKYFRAME]]
+
+## Parallel production is native ## {#reuse-parallel-production-is-native}
+
+Workers contribute scoped fragments with effective context and fact ownership.
+They do not allocate global symbol IDs according to completion order.
+Independent fragments can be produced by files, modules, packages, compiler partitions, or annotation families.
+
+A deterministic normalization and sealing stage reconciles duplicate contributions, checks conflicts and coverage, assigns canonical local identities, and partitions the final model according to a fixed contract.
+Worker count, task boundaries, retry order, and upload order must not affect the sealed result.
+Missing partitions mean partial output or failure, never an implicit complete-empty contribution.
+
+This separates fast producer expression from immutable publication.
+On-demand producers may stream provisional results while computation continues, then publish a sealed root once required facts are available.
+Offline tools and build systems use the same final contract.
+Sealed means immutable, not complete: a sealed partial result is valid when its committed scope and coverage identify the gaps.
+Consumers distinguish provisional observations, sealed partial views, and sealed complete views.
+
+SCIP remains a useful ingest path for parallel producers, but it is not required to carry every Rote capability.
+Valid shards must agree on context and reconcile metadata, document ownership, local symbol namespaces, and duplicate facts.
+The ability to concatenate certain protobuf records does not make arbitrary complete indexes semantically composable. [[SCIP]] [[SCIP-DESIGN]] [[SCIP-CLI]]
+
+## Resolution and fetching can overlap ## {#reuse-resolution-and-fetching-can-overlap}
+
+Dependency candidates, eligibility evidence, capability summaries, directories, dictionaries, and independent data blocks can be fetched concurrently.
+A root or read directory should expose enough information to avoid a long sequence of dependent requests.
+Bounded concurrency, cancellation, and request coalescing protect both latency and memory use.
+
+Some semantic work cannot be parallelized away: mutually recursive inference, macro expansion, or language-specific resolution may require ordered inputs or a fixed point.
+Those dependencies should be represented as analysis cohorts rather than hidden behind a claim of perfect parallelism.
+
+The convergence requirement remains the same: **clean, incremental, and differently parallelized production must reach the same normalized result for the same final facts, scope, context, and profiles**.
+Edit logs, temporary tombstones, and unfinished workspace state are not part of that final identity unless an explicit historical profile asks for them.
+
+# Selective access, formats, and delivery # {#delivery}
+
+## Different jobs can use different formats ## {#delivery-different-jobs-can-use-different-formats}
+
+<table class="data">
+  <thead>
+    <tr><th>Role<th>What it optimizes
+  <tbody>
+    <tr>
+      <td>Human expression
+      <td>Authoring specifications, examples, diagnostics, and review
+    <tr>
+      <td>Producer interchange
+      <td>Cheap streaming emission, partial work, parallel contribution, foreign-format ingestion
+    <tr>
+      <td>Canonical storage
+      <td>Stable bytes, compact layout, deterministic partitioning, selective access
+    <tr>
+      <td>Query acceleration
+      <td>Fast local or service-specific search, joins, and navigation
+    <tr>
+      <td>Delivery representation
+      <td>Compression, range access, packing, and efficient transfer
+    <tr>
+      <td>Live session framing
+      <td>Duplex requests, subscriptions, cancellation, batching, and flow control
+</table>
+
+Rote should not force one encoding into all these roles.
+A canonical object family must have a precise contract; having several allowed formats without an explicit profile identity would undermine canonicality.
+A human-readable schema or producer format can lower development cost while a specialized representation serves readers.
+
+The serious canonical-storage candidates remain specialized sectioned tables, indexed Bebop, and canonical Cap’n Proto.
+Protobuf is a practical compatibility and ingestion choice.
+Arrow and FlatBuffers provide additional design lessons, especially around columnar access and offset-based layouts, without automatically satisfying Rote’s canonicalization requirements. [[SCIP]] [[PROTOBUF-NOT-CANONICAL]] [[FLATBUFFERS]] [[CAPNP-ENCODING]] [[ARROW-COLUMNAR]]
+
+The Bebop paper and the later Bebop 2026 indexed-message prerelease must be evaluated separately.
+The indexed format adds field-location metadata and buffer views that make it a credible candidate for selective access.
+Neither the paper’s benchmark nor view construction establishes an end-to-end advantage for Rote workloads, and collection ordering and semantic normalization still need their own contract.
+Cap’n Proto’s canonical encoding likewise addresses representation, not all language-semantic normalization.
+No winner is selected here. [[CAPNP-ENCODING]] [[BEBOP-PAPER]] [[BEBOP-WIRE]] [[BEBOP-ALPHA6]] [[BEBOP-TS-WIRE]] [[BEBOP-TS-MESSAGE]]
+
+## Predictable positioning without permanent offsets ## {#delivery-predictable-positioning-without-permanent-offsets}
+
+Predictability means that a small bounded amount of metadata identifies the bytes required for a logical selection within a particular immutable representation.
+It does not mean a symbol has one absolute byte offset forever across edits, repacking, and recompression.
+
+Five concepts must remain distinct: the logical facts requested; their span in canonical storage; their range in a delivery representation; the minimum unit that must be decompressed; and the minimum unit that can be authenticated.
+A good layout aligns these boundaries where useful, but does not assume they are identical.
+
+A reader should be able to locate declarations without loading docstrings, obtain a type without decoding all references, and prefetch the necessary dictionaries and subordinate tables from a directory.
+Page-local dictionaries and references avoid global renumbering.
+Deterministic key-based partitioning limits the effect of unrelated additions; a fixed contract defines the locality tradeoff.
+
+The uv precedent is a useful lesson in metadata-first resolution: obtain separately available metadata where possible, otherwise use archive directories and selected ranges, with a whole-file fallback when needed.
+Rote can design stronger read directories into its own objects rather than inheriting an archive layout.
+The observed uv approach is a precedent for avoiding unnecessary transfer, not a proof of Rote’s proposed performance. [[UV-RUN-TALK]] [[UV-REGISTRY-CLIENT]] [[UV-REMOTE-METADATA]] [[PEP658]]
+
+## Verify what is actually fetched ## {#delivery-verify-what-is-actually-fetched}
+
+A flat hash of an entire object cannot authenticate an arbitrary slice of that object.
+Sparse reading therefore needs small complete addressed objects, or a parent descriptor that commits to complete independently hashed children.
+A separate Merkle range-proof scheme is possible only when its commitment is bound to the intended root and profile.
+
+A column descriptor must bind more than a column’s bytes.
+It must establish the column’s role, row membership and order, and exact string/reference/type dictionaries that interpret its local IDs.
+Otherwise individually valid pieces could be assembled into an invalid interpretation.
+
+An optional pack can place several immutable blocks together.
+Its directory maps known block identities to representation-specific ranges.
+Expected semantic identities must come from an accepted root or evidence chain, not merely from an untrusted server’s locator.
+The layout must avoid self-hash cycles between a pack and the metadata that names it.
+
+Correctly verified returned blocks still do not prove that a query omitted nothing.
+Coverage and query completeness require their own scope and selection argument.
+Read plans describe retrieval; they are not completeness proofs.
+
+## Compression and zero-copy access ## {#delivery-compression-and-zero-copy-access}
+
+Compression belongs to delivery representations.
+Recompressing an object may produce different transfer bytes while reconstructing the same canonical bytes and preserving its <code>[=ObjectId=]</code>.
+Changing canonical encoding or partitioning changes canonical identities, even if the resulting abstract facts are equivalent.
+
+Independent frames bound decompression work.
+Dictionaries have explicit identities and applicability, and should be fetchable alongside data rather than creating unnecessary serial dependencies.
+Page-local interning, type sharing, stable column ordering, and repeated schema shapes can improve compression before a codec runs.
+Zstandard and HTTP dictionary transport are relevant mechanisms, not a mandate that all clients implement the same optional path. [[RFC8878]] [[RFC9842]]
+
+A private corpus must not leak through a supposedly public compression dictionary.
+Dictionary training, representations, caches, and negotiation all follow the intended confidentiality domain.
+
+Zero-copy is a bounded local property: after the necessary bytes have been obtained, decompressed, verified, and checked, supported fields can be exposed through immutable views without allocating a complete decoded object graph.
+It does not mean there is no network copying, no decompression, no validation, or no lifetime management.
+Offset and columnar designs make that access model plausible; the selected encoding must demonstrate it for the actual workloads. [[CAPNP-ENCODING]] [[ARROW-COLUMNAR]] [[BEBOP-TS-MESSAGE]]
+
+## HTTP is the sufficient baseline ## {#delivery-http-is-the-sufficient-baseline}
+
+Discovery answers where a package or artifact may have an index.
+Resolution determines which exact index is eligible under the requested context, capabilities, and trust policy.
+Delivery retrieves immutable addressed objects and selected representations.
+These are separate responsibilities; a specialized global query server is optional.
+
+Ordinary static hosting must be enough to deliver a published index.
+Public immutable objects can have long-lived cache policies; mutable discovery records need freshness and validation.
+Negotiated representations must have correct cache keys and validators.
+Byte ranges apply to the selected representation, and the reader must handle servers that ignore ranges without accidentally downloading an unbounded object.
+HTTP semantics already define the relevant range, validator, and cache behavior. [[RFC8246]] [[RFC9110]] [[RFC9111]]
+
+“Globally cacheable” means suitable public objects can be cached and verified wherever policy permits.
+It does not create one universal HTTP cache: ordinary HTTP caching remains keyed by URL and relevant negotiation fields.
+A client or service CAS can deduplicate identical verified content across origins.
+
+HTTP/2 and HTTP/3 favor bounded multiplexed requests, advance discovery of independent work, cancellation, and sensible object sizes.
+HTTP/3 reduces transport blocking between independent streams; it does not remove dependency chains in an application’s read plan. [[RFC9114]]
+
+## Optional duplex and live views ## {#delivery-optional-duplex-and-live-views}
+
+A duplex session can exchange roots, batch object requests, subscribe to changes, stream provisional facts, cancel work, and coordinate flow control.
+It uses the same immutable object and snapshot identities as HTTP delivery.
+It does not become a second semantic database protocol with different meaning.
+
+A live editor view is explicitly provisional.
+Clients can follow a changing workspace handle while individual results identify the sealed or provisional view they concern.
+On sealing, incremental state is normalized into the same result that a clean extraction would produce.
+
+WebSockets are a reasonable optional medium, including over HTTP/2 or HTTP/3 where supported.
+Application request IDs can multiplex tasks within a WebSocket, but that connection still supplies an ordered stream; it does not create independent QUIC streams.
+Bulk immutable fetches can continue over ordinary HTTP when that is more efficient. [[RFC8441]] [[RFC9220]]
+
+# Trust, privacy, and external associations # {#trust}
+
+## Evidence has distinct strengths ## {#trust-evidence-has-distinct-strengths}
+
+<table class="data">
+  <thead>
+    <tr><th>Evidence<th>What it supports<th>What it does not establish by itself
+  <tbody>
+    <tr>
+      <td>Content digest
+      <td>Exact byte identity and integrity
+      <td>Authorship, applicability, or semantic correctness
+    <tr>
+      <td>Signature or endorsed binding
+      <td>A named authority endorses a particular claim
+      <td>That the claim is true or complete
+    <tr>
+      <td>Provenance
+      <td>A declared relationship among inputs, recipe, and outputs
+      <td>That all observations were captured or analysis was correct
+    <tr>
+      <td>Reproducible extraction
+      <td>Independent executions agree under a stated contract
+      <td>Absence of a shared bug or correctness of the contract
+    <tr>
+      <td>A checked proof
+      <td>A formal property under specified assumptions and verifier
+      <td>Unrelated properties or the truth of unstated assumptions
+</table>
+
+Proof-driven composition should mean explicit, inspectable evidence for the property actually needed.
+Basic integrity is mandatory.
+Stronger evidence can be required for particular reuse, authority, completeness, or analysis claims. in-toto and SLSA provide useful structures for subject and provenance assertions; they do not turn an index into a proven semantic oracle. [[IN-TOTO]] [[SLSA-PROVENANCE]]
+
+A consumer chooses trust policy separately from content identity.
+New evidence, revocation, or an extractor defect can change acceptance while the underlying bytes remain intact.
+Conflicting authorities can be represented without overwriting each other’s claims.
+
+## Global names do not grant global access ## {#trust-global-names-do-not-grant-global-access}
+
+Public dependency objects may be shared globally.
+Private units, closures, annotations, reverse-reference indexes, queries, and source maps remain behind authorization.
+A private object can refer to a public one without requiring the public object to reveal that relationship.
+
+Content hashes are identifiers, not access tokens.
+They can also reveal equality and permit guessing of low-entropy content.
+If plaintext-content equality itself is confidential, the external interface must also conceal stable plaintext identifiers.
+Private addressing, protected metadata, and an appropriate encryption scheme can reduce correlation, with a deliberate reduction in cross-domain deduplication.
+Encrypting representations alone is insufficient when exposed identifiers or deterministic encryption still reveal equality.
+Nothing in the architecture requires publishing every digest.
+
+Resolvers and remote query services can learn what a client asks about.
+A local composition path, appropriate cache policy, and scoped authorization are therefore part of private operation.
+Public caching rules must never be inherited automatically by private overlays or query results.
+
+## External identity systems remain useful ## {#trust-external-identity-systems-remain-useful}
+
+Purl identifies package coordinates and qualifiers; an exact artifact binding adds the actual bytes and provenance.
+Purl does not become a universal symbol identity or a complete compilation context.
+SBOM references can point to a document/component and the artifact or unit it describes.
+CycloneDX BOM-Link and SPDX external identifier vocabulary are useful association mechanisms. [[PURL]] [[CYCLONEDX-BOM-LINK]] [[SPDX-EXTERNAL-ID]]
+
+DWARF associations can identify a debug document, compilation unit, and native entity, together with exact binary/debug identities.
+A source declaration may correspond to several generated entities, or none.
+Debug links, source maps, native mangled names, and FFI relationships must say which relation they assert rather than implying all linked nodes are identical. [[DWARF5]]
+
+URIs provide location and native selectors; digests pin content where available.
+If only a mutable URI is known, the association’s reproducibility and verification limits remain explicit.
+External associations can live in later layers so additional metadata does not change the original symbol’s identity.
+
+## Code-augmenting build artifacts ## {#trust-code-augmenting-build-artifacts}
+
+A build artifact is an immutable result attached through an applicability claim.
+Its action identity covers exact inputs, selected semantic layers actually consumed, compiler/build recipe, target ABI, runtime assumptions, and relevant options.
+An artifact’s digest verifies bytes; its binding establishes why a particular consumer should consider them applicable.
+
+The artifact should not embed its own eventual output digest in the input key.
+Recipes and pre-analysis inputs establish computation identity; detached result bindings connect outputs afterward.
+Signatures and reproducibility evidence can strengthen the binding without changing the artifact.
+
+Addressability does not authorize execution.
+Tools can inspect, retrieve, or cache an artifact without treating it as trusted code.
+This preserves Unison’s useful separation of immutable referents from names while respecting the additional requirements of arbitrary build systems and languages. [[BAZEL-REAPI]] [[UNISON-HASHES]] [[UNISON-DOCKER]]
+# Interoperability # {#interop}
+
+<em>This section is non-normative.</em>
+
+Rote should make existing indexing infrastructure reusable through explicit adapters.
+**The Rote integrations below are proposed, not implemented or interoperability-tested.** Their status follows concrete evidence and identified work; numerical compatibility scores would imply more precision than we currently have.
+
+Distinguish accepting an artifact, preserving its bytes, understanding its semantics, producing a target client's native data, and speaking a service protocol.
+Each is useful independently.
+A conversion report must identify which commitments it satisfies.
+
+## JetBrains: known format and integration boundaries ## {#interop-jetbrains-known-format-and-integration-boundaries}
+
+The outer Shared Indexes format is not wholly unknown.
+JetBrains' public reproducible-build tooling opens `.ijx` files with its ZIP decompressor.
+Its public `rules_idea` build integration produces `.ijx`, `.ijx.metadata.json`, and `.ijx.sha256` files, follows transitive build dependencies, and emits a manifest listing native index paths.
+These establish ZIP-compatible framing and concrete metadata/digest side artifacts, not a complete language-independent description of every payload inside the archive. [[INTELLIJ-REPRO-DIFF]] [[RULES-IDEA-INDEXING]]
+
+There is also public bridge code for native generation and loading.
+The historical `rules_idea` generator calls `IndexesExporter.exportIndexesChunk` for a requested source subset.
+Its loader reads `SharedIndexMetadata`, checks `SharedIndexInfrastructureVersion.isSuitableMetadata`, and attaches compatible chunks.
+Its plugin descriptor declares IDE builds **212 through 222.\*** and depends on `intellij.indexing.shared`.
+This is evidence that native build integration is practical; current IDE/plugin pairs still require porting and verification. [[RULES-IDEA-SERVICE]] [[RULES-IDEA-LOCATOR]] [[RULES-IDEA-PLUGIN]]
+
+JetBrains' current documentation describes generating indexes with its tooling, hosting them on a file server or S3-compatible storage, and configuring clients to consume them.
+It recommends matching IDE versions.
+These supported workflows should be an integration foundation.
+They do not establish arbitrary cross-version payload compatibility. [[JETBRAINS-SHARED-INDEXES]] [[JETBRAINS-SHARED-INDEXES-TOOL]]
+
+Open IntelliJ infrastructure exposes additional useful mechanics, but each mechanism needs its actual scope preserved.
+For example, `StubSerializationHelper.reSerializeStub` remaps serializer identifiers through their names and copies the remaining serialized stream.
+That routine is evidence for identifier remapping, **not a general migration between language-plugin schemas or arbitrary IDE versions**.
+Language-specific stub serializers and version contracts still determine the meaning of their payloads. [[INTELLIJ-STUB-SERIALIZATION]] [[INTELLIJ-STUB-INDEXES]]
+
+Licensing also has several layers.
+IntelliJ infrastructure and the cited example/bridge repositories contain Apache-licensed code.
+The Marketplace entries for Shared Indexes and Shared Project Indexes point to JetBrains' own plugin/user agreements; an example repository's Apache license does not license all its dependencies.
+This distinction should guide implementation choices without being treated as proof that interoperability is impossible or that every aspect of the format is secret. [[RULES-IDEA-LICENSE]] [[JETBRAINS-MP-SHARED-INDEXES]] [[JETBRAINS-MP-SHARED-PROJECT-INDEXES]] [[JETBRAINS-BUNDLED-LICENSING]]
+
+## Three JetBrains routes, with separate acceptance criteria ## {#interop-three-jetbrains-routes-with-separate-acceptance-criteria}
+
+<table class="data">
+  <thead>
+    <tr><th>Route<th>Intended result<th>Evidence and remaining work
+  <tbody>
+    <tr>
+      <td>**Native artifact reuse**
+      <td>Publish, discover, verify and retrieve existing `.ijx` artifacts with their compatibility metadata; native clients consume them through the appropriate integration
+      <td>Generation, hosting and historical loading bridges exist. Validate the selected current client workflow and preserve exact native bytes.
+    <tr>
+      <td>**Semantic import/export bridge**
+      <td>Extract supported declarations, types, documentation and relationships through a pinned IDE/language-plugin environment; expose Rote facts to explicit plugin features
+      <td>Public PSI/stub infrastructure provides a practical starting point. Define each language's projection, required source/context inputs, omissions and identity mappings.
+    <tr>
+      <td>**Native target materializer**
+      <td>Produce the native index families required by a selected JetBrains client from Rote facts and any explicitly required companion inputs
+      <td>A separate backend to investigate. Inventory target schemas, serializer registrations, file/content identities and compatibility checks; then prove loading and behavior against that client.
+</table>
+
+The materializer is a meaningful interoperability target, not an assumption that any Rote graph can replace every native cache.
+Calling JetBrains' generator on source is already a native production route, but it does not demonstrate Rote-to-native semantic conversion.
+Conversely, retaining an original `.ijx` file permits exact artifact recovery without making all its contents queryable through Rote.
+
+Some native index families depend on lexical or file-content information absent from a common semantic projection.
+Two files can expose the same declarations while differing in an ordinary comment word that a content index records.
+A converter cannot recover that omitted distinction from declaration facts alone.
+Retaining the required source, native payload, or a specification-bound lexical facet can make the target reproducible.
+IntelliJ's file-based index extension points expose indexer, key/value serialization, and version contracts; these are useful integration boundaries, not a single universal payload schema. [[INTELLIJ-FILE-BASED-INDEXES]]
+
+A useful prototype should examine representative current archives, enumerate their index families and serializers, and test one language and IDE/plugin pair in both directions.
+Unavailable facts should produce an explicit narrower projection or a requirement for additional analysis.
+We should defer a particular backend when its required contracts cannot be established, rather than assigning a low blanket rating to JetBrains interoperability.
+
+## Other formats and services ## {#interop-other-formats-and-services}
+
+**SCIP** is a strong navigation exchange candidate: names, occurrences, relationships, documentation and displayed signatures can map into a declared projection.
+Those displays do not establish a complete structured type algebra.
+Safe shard assembly reconciles one leading metadata record, document ownership, source/context evidence and document-local symbol namespaces; concatenating arbitrary complete files is insufficient.
+Pin schema/producer assumptions and validate exports with native tooling. [[SCIP]] [[SCIP-DESIGN]] [[SCIP-CLI]]
+
+**Sourcegraph transport** is a separate adapter.
+Its documented `src code-intel upload` is an established publication route for a completed SCIP file.
+Parallel byte transfer does not merge semantic shards.
+Fetching published files through HTTP is straightforward, but a Sourcegraph raw-index pull adapter requires a supported export contract or retained publisher artifacts; navigation queries do not prove complete index recovery. [[SRC-CODE-INTEL-UPLOAD]] [[SOURCEGRAPH-API]] [[SRC-CLI-TRANSFER]]
+
+**SemanticDB** provides richer typed input.
+Pin its schema, producer, language mapping and build-target context; preserve dialect-specific forms and scope native symbols to the correct artifact universe.
+Unknown-field handling and missing producer output limit round-trip claims. [[SEMANTICDB]] [[SEMANTICDB-PROTO]]
+
+Every adapter should publish its supported projection, preserved and missing capabilities, opaque attachments, identity/coordinate mappings, exact input/output digests, and tested client versions.
+Acceptance compares the declared semantic projection; exact foreign-byte recovery is a separate capability.
+Foreign exports can remain immutable, independently addressable artifacts associated with a Rote view, so compatibility work does not alter reusable canonical dependency pages.
+# Worked project example # {#example}
+
+<em>This section is non-normative.</em>
+
+Consider a private application using public libraries A and B.
+B depends on a different instance of A than the application does.
+A publisher has supplied declarations, navigation, and documentation; another producer has supplied structured types for a supported target context.
+
+The project closure binds the application’s A import to one instance and B’s A import to the other.
+Both can reuse overlapping canonical content where valid, but their instance and nominal identities remain distinct.
+The closure records the target, language semantics, resolution precedence, and the exact units selected.
+A private workspace unit adds the application’s declarations and references to public symbols.
+
+A tool requesting hover information first inspects capabilities and scoped coverage.
+It finds the relevant declaration, documentation, and type blocks through a read directory, fetches independent blocks concurrently, verifies their commitments and dictionary domains, and interprets them under the required profiles.
+It does not download all reverse references merely to show a type and docstring.
+
+A private analysis then adds ownership annotations.
+The project’s selected enriched view changes; the public packages do not.
+Another producer supplies the same final ownership facts in a different set of layers.
+The exact <code>[=SelectionRoot=]</code> differs, while a correctly normalized <code>[=NormalizedIndexRoot=]</code> converges.
+If the second producer covers only half the domain, the normalized results do not converge: coverage is meaningful content.
+
+Later, A gains an overload.
+A previously resolved call may be invalid even if its old target still exists.
+The recorded candidate-domain dependency invalidates that resolution layer.
+Unaffected declarations and documentation remain reusable.
+If only a docstring changes, type facts can remain unchanged while documentation and any selected root incorporating it change.
+
+The project also requests a JetBrains-native artifact.
+One route retrieves an already generated compatible `.ijx` and preserves its exact native compatibility metadata.
+Another route eventually materializes a selected native index family from Rote facts plus any required lexical/source inputs.
+These routes are assessed independently: successfully loading a retained native artifact does not prove complete semantic conversion, and semantic conversion does not automatically reproduce every native cache.
+
+Finally, a newer compressor repacks the public objects using another dictionary.
+The delivery identities and physical ranges change; the decoded canonical facts and their object identities remain stable.
+A client’s verified CAS can reuse previously obtained canonical content even when its next discovery record points to a different mirror.
+
+# Decisions and remaining questions # {#decisions}
+
+## Accepted conceptual decisions ## {#decisions-accepted}
+
+The protocol is organized around immutable semantic facts and exact contextual composition.
+Language meaning, canonical encoding, computation identity, delivery, evidence, and native client projections are independent contracts.
+Public dependency units remain reusable under import bindings, and private facts compose without changing or exposing those units.
+
+Arbitrary annotation specifications, compact capabilities, precise coverage, and independent layers are central features.
+Exact selections and history-independent normalized results have distinct identities.
+Deterministic conflict handling and explicit uncertainty are mandatory.
+The format must support structured types and preserve unfamiliar semantics without pretending to understand them.
+
+Sparse access requires small planning metadata, useful change boundaries, and verification at the granularity fetched.
+Compression and optional packs preserve canonical identity only by reconstructing the same canonical bytes.
+Standard HTTP is sufficient; duplex sessions and specialized query services are optional accelerators.
+
+## Choices deliberately left open ## {#decisions-open}
+
+Each open choice below names the evidence needed to decide it.
+These are selection criteria, not an implementation schedule.
+No benchmark, cross-implementation conformance run, or Rote adapter validation has occurred.
+
+<p class="issue" id="issue-canonical-encoding">
+  <strong>Canonical encoding by object family.</strong>
+  Needs: equal semantic coverage, cross-encoder byte equality, selective-access cost, validation cost, and tooling quality.
+  See [[#delivery-different-jobs-can-use-different-formats]].
+
+<p class="issue" id="issue-partitioning">
+  <strong>Partitioning and object granularity.</strong>
+  Needs: locality of edits, cache reuse, metadata overhead, cold/warm latency, and number of dependent requests.
+
+<p class="issue" id="issue-compression">
+  <strong>Compression and dictionaries.</strong>
+  Needs: transfer savings after dictionary acquisition, bounded decompression, sparse-read amplification, and privacy domains.
+
+<p class="issue" id="issue-profile-normalization">
+  <strong>Language-profile normalization.</strong>
+  Needs: independent producer agreement on identity, recursive forms, context, coverage, and extension semantics.
+
+<p class="issue" id="issue-reuse-projections">
+  <strong>Narrow reuse projections.</strong>
+  Needs: a sound justification that excluded inputs cannot affect the specific reused facts.
+
+<p class="issue" id="issue-jetbrains-materialization">
+  <strong>JetBrains materialization.</strong>
+  Needs: one named client/profile and index-family contract, sufficient retained facts, and verified native behavior.
+
+<p class="issue" id="issue-sourcegraph-pull">
+  <strong>Sourcegraph pull compatibility.</strong>
+  Needs: a supported complete export contract or retained publisher artifacts for a named deployment.
+
+<p class="issue" id="issue-proof-requirements">
+  <strong>Proof requirements.</strong>
+  Needs: the actual property required, verifier assumptions, cost, and the authority responsible for acceptance.
+
+## The final architectural rule ## {#decisions-the-final-architectural-rule}
+
+<p class="advisement">
+  A semantic index is an immutable, content-addressed collection of claims.
+  A project index is a deterministic composition of those claims under exact dependency bindings, semantic context, coverage, and selection rules.
+  A normalized project result identifies the final facts independently of how they were produced.
+
+This rule makes indexing reusable and globally addressable while keeping its correctness obligations visible.
+It also lets the system grow: richer language support, new analyses, better encodings, stronger evidence, and native integrations can be added without redefining every existing public dependency object.

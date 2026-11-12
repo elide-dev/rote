@@ -1,0 +1,11 @@
+# Build output
+/dist/
+
+# Rendered from spec/diagrams/*.mmd by `mise run diagrams`
+/spec/diagrams/*.svg
+
+# Tool state
+/node_modules/
+/.venv/
+/.dev/
+.DS_Store

@@ -1,0 +1,69 @@
+# Toolchain and tasks for the Rote specification.
+#
+#   mise install      install the pinned tools
+#   mise run build    render diagrams and build dist/index.html
+#   mise run dev      rebuild on change and preview at http://localhost:8080
+#   mise tasks        list everything else
+
+[tools]
+# uv provides Python and runs Bikeshed from the locked environment in uv.lock.
+uv = "0.13.7"
+# Elide runs the TypeScript tooling under tools/ and serves local previews.
+"github:elide-dev/elide" = "1.6.3+20261111"
+
+[env]
+UV_PYTHON = "3.14"
+ELIDE_LOG = "warn"
+
+[tasks.install]
+description = "Install the npm packages used by tools/ (via Elide)"
+run = "elide install --ecosystems=npm"
+sources = ["package.json", "aube-lock.yaml"]
+outputs = ["node_modules/.modules.yaml"]
+
+[tasks.diagrams]
+description = "Render spec/diagrams/*.mmd to SVG"
+depends = ["install"]
+run = "elide run tools/diagrams.ts"
+sources = ["spec/diagrams/*.mmd", "tools/diagrams.ts", "aube-lock.yaml"]
+outputs = { auto = true }
+
+[tasks.build]
+description = "Build the specification into dist/index.html"
+depends = ["diagrams"]
+run = [
+  "mkdir -p dist",
+  "uv run --locked bikeshed --die-on=warning spec spec/index.bs dist/index.html",
+]
+
+[tasks.check]
+description = "Strict build: fail on any Bikeshed warning or lint, write nothing"
+depends = ["diagrams"]
+run = "uv run --locked bikeshed --die-on=everything --dry-run spec spec/index.bs"
+
+[tasks.watch]
+description = "Rebuild dist/index.html whenever the spec source changes"
+depends = ["diagrams"]
+run = [
+  "mkdir -p dist",
+  "uv run --locked bikeshed watch spec/index.bs dist/index.html",
+]
+
+[tasks.serve]
+description = "Serve dist/ at http://localhost:8080"
+run = [
+  "mkdir -p dist",
+  "elide serve dist --port 8080 --no-tui",
+]
+
+[tasks.dev]
+description = "Watch and serve together"
+depends = ["watch", "serve"]
+
+[tasks.update]
+description = "Refresh Bikeshed's cross-reference and bibliography data"
+run = "uv run --locked bikeshed update"
+
+[tasks.clean]
+description = "Remove build outputs"
+run = "rm -rf dist spec/diagrams/*.svg"

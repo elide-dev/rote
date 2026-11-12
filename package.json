@@ -1,0 +1,9 @@
+{
+  "name": "rote-spec",
+  "private": true,
+  "type": "module",
+  "description": "Build tooling for the Rote specification. Installed and run with Elide; see mise.toml.",
+  "devDependencies": {
+    "beautiful-mermaid": "1.1.3"
+  }
+}

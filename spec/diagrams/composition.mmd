@@ -1,0 +1,8 @@
+%% Public units, a private workspace unit and the interpretation context feed an exact bound closure; layers are selected over it to form an enriched view, which normalizes to final facts.
+flowchart TD
+  P[Public dependency units] --> C[Exact bound closure]
+  W[Private workspace unit] --> C
+  X[Interpretation context] --> C
+  C --> S[Selected enriched view]
+  L[Public and private layers] --> S
+  S --> N[Normalized final facts]

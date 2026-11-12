@@ -1,0 +1,8 @@
+%% A validator strictly decodes submitted bytes, re-encodes the value, and accepts only a byte-identical result.
+flowchart TD
+  B[Submitted bytes] --> D[Strict decode]
+  D -->|malformed| X[Reject]
+  D -->|value| E[Re-encode value]
+  E --> C[Compare with input]
+  C -->|differs| X
+  C -->|identical| A[Accept under ObjectId]

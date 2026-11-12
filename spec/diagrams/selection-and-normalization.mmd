@@ -1,0 +1,11 @@
+%% Candidate units and layers pass the trust policy and status check before closure binding, selection and normalization.
+flowchart TD
+  U[Candidate units] --> T[Apply trust policy]
+  L[Candidate layers] --> T
+  ST[Status records] --> T
+  T -->|not admitted| R[Excluded with reason]
+  T -->|admitted| C[Bind exact closure]
+  X[Interpretation context] --> C
+  C --> S[Selection under SelectionRoot]
+  S --> N[Normalized final facts]
+  S --> D[Detached derivation receipts]

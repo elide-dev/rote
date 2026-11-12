@@ -1,0 +1,17 @@
+%% A realm signs its own units, pulls public records and objects inward, and composes locally.
+flowchart TD
+  subgraph PUB [Public index]
+    DR[Signed discovery records]
+    OB[Public immutable objects]
+  end
+  subgraph RL [Private realm]
+    WS[Workspace sources] --> IX[Realm indexer]
+    IX --> PU[Private units]
+    RK[Realm signing key] --> BR[Private binding records]
+    PU --> CM[Private closure manifest]
+    BR --> CM
+    MR[In-realm mirror] --> LC[Local composition]
+    CM --> LC
+  end
+  DR --> MR
+  OB --> MR

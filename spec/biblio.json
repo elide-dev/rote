@@ -1,273 +1,138 @@
 {
-  "JETBRAINS-SHARED-INDEXES": {
-    "title": "Shared indexes",
-    "publisher": "JetBrains",
-    "href": "https://www.jetbrains.com/help/idea/shared-indexes.html"
-  },
-  "INTELLIJ-STUB-INDEXES": {
-    "title": "Stub Indexes",
-    "publisher": "JetBrains",
-    "href": "https://plugins.jetbrains.com/docs/intellij/stub-indexes.html"
-  },
-  "SCIP": {
+  "ROTE-S3": {
     "title": "SCIP schema",
-    "publisher": "SCIP",
     "href": "https://github.com/scip-code/scip/blob/main/scip.proto"
   },
-  "LSIF": {
-    "title": "LSIF specification source",
-    "publisher": "Microsoft",
-    "href": "https://github.com/microsoft/language-server-protocol/blob/gh-pages/_specifications/lsif/0.6.0/specification.md"
-  },
-  "KYTHE": {
-    "title": "Schema Reference",
-    "publisher": "Kythe",
-    "href": "https://kythe.io/docs/schema/"
-  },
-  "GLEAN-INCREMENTALITY": {
-    "title": "Incrementality",
-    "publisher": "Glean",
+  "ROTE-S6": {
+    "title": "Glean, Incrementality",
     "href": "https://glean.software/docs/implementation/incrementality/"
   },
-  "GLEAN-SCHEMA-DESIGN": {
-    "title": "Schema Design",
-    "publisher": "Glean",
-    "href": "https://glean.software/docs/schema/design/"
-  },
-  "SKYFRAME": {
-    "title": "Skyframe",
-    "publisher": "Bazel",
+  "ROTE-S8": {
+    "title": "Bazel, Skyframe",
     "href": "https://bazel.build/reference/skyframe"
   },
-  "BAZEL-REAPI": {
+  "ROTE-S9": {
     "title": "Bazel Remote Execution API",
-    "publisher": "Bazel",
     "href": "https://github.com/bazelbuild/remote-apis/blob/main/build/bazel/remote/execution/v2/remote_execution.proto"
   },
-  "CLANG-MODULES": {
-    "title": "Modules",
-    "publisher": "LLVM/Clang",
-    "href": "https://clang.llvm.org/docs/Modules.html"
-  },
-  "PROTOBUF-NOT-CANONICAL": {
-    "title": "Proto Serialization Is Not Canonical",
-    "publisher": "Protocol Buffers",
-    "href": "https://protobuf.dev/programming-guides/serialization-not-canonical/"
-  },
-  "FLATBUFFERS": {
-    "title": "Internals",
-    "publisher": "FlatBuffers",
-    "href": "https://flatbuffers.dev/internals/"
-  },
-  "CAPNP-ENCODING": {
-    "title": "Encoding Spec",
-    "publisher": "Cap'n Proto",
+  "ROTE-S13": {
+    "title": "Cap'n Proto, Encoding Spec",
     "href": "https://capnproto.org/encoding.html#canonicalization"
   },
-  "ARROW-COLUMNAR": {
-    "title": "Columnar Format",
-    "publisher": "Apache Arrow",
-    "href": "https://arrow.apache.org/docs/format/Columnar.html"
+  "ROTE-S16": {
+    "title": "RFC 8878, Zstandard Compression",
+    "href": "https://www.rfc-editor.org/rfc/rfc8878.html"
   },
-  "IN-TOTO": {
-    "title": "In-toto Attestation Framework",
-    "publisher": "in-toto",
+  "ROTE-S17": {
+    "title": "RFC 9842, Compression Dictionary Transport",
+    "href": "https://www.rfc-editor.org/rfc/rfc9842.html"
+  },
+  "ROTE-S18": {
+    "title": "RFC 8246, HTTP Immutable Responses",
+    "href": "https://www.rfc-editor.org/rfc/rfc8246.html"
+  },
+  "ROTE-S19": {
+    "title": "RFC 9110, HTTP Semantics",
+    "href": "https://www.rfc-editor.org/rfc/rfc9110.html#section-8.8.3.3"
+  },
+  "ROTE-S21": {
+    "title": "RFC 8441, Bootstrapping WebSockets with HTTP/2",
+    "href": "https://www.rfc-editor.org/rfc/rfc8441.html"
+  },
+  "ROTE-S22": {
+    "title": "RFC 9220, Bootstrapping WebSockets with HTTP/3",
+    "href": "https://www.rfc-editor.org/rfc/rfc9220.html"
+  },
+  "ROTE-S24": {
+    "title": "in-toto Attestation Framework",
     "href": "https://github.com/in-toto/attestation/blob/main/spec/v1/statement.md"
   },
-  "SLSA-PROVENANCE": {
-    "title": "Provenance",
-    "publisher": "SLSA",
+  "ROTE-S25": {
+    "title": "SLSA, Provenance",
     "href": "https://slsa.dev/spec/v1.2/provenance"
   },
-  "PURL": {
+  "ROTE-S26": {
     "title": "Package URL specification",
-    "publisher": "Package URL",
     "href": "https://github.com/package-url/purl-spec"
   },
-  "CYCLONEDX-BOM-LINK": {
-    "title": "BOM-Link",
-    "publisher": "CycloneDX",
+  "ROTE-S27": {
+    "title": "CycloneDX, BOM-Link",
     "href": "https://cyclonedx.org/capabilities/bomlink/"
   },
-  "SPDX-EXTERNAL-ID": {
+  "ROTE-S28": {
     "title": "SPDX 3.0.1, ExternalIdentifierType",
-    "publisher": "SPDX",
     "href": "https://spdx.github.io/spdx-spec/v3.0.1/model/Core/Vocabularies/ExternalIdentifierType/"
   },
-  "DWARF5": {
+  "ROTE-S29": {
     "title": "DWARF Version 5",
-    "publisher": "DWARF Standards Committee",
     "href": "https://dwarfstd.org/dwarf5std.html"
   },
-  "REPRODUCIBLE-BUILDS": {
-    "title": "Definitions",
-    "publisher": "Reproducible Builds",
+  "ROTE-S30": {
+    "title": "Reproducible Builds, Definitions",
     "href": "https://reproducible-builds.org/docs/definition/"
   },
-  "SCIP-DESIGN": {
+  "ROTE-S31": {
     "title": "SCIP design rationale",
-    "publisher": "SCIP",
     "href": "https://github.com/scip-code/scip/blob/main/docs/DESIGN.md"
   },
-  "SCIP-CLI": {
-    "title": "SCIP CLI",
-    "publisher": "SCIP",
-    "href": "https://github.com/scip-code/scip/blob/main/docs/CLI.md"
-  },
-  "SRC-CODE-INTEL-UPLOAD": {
-    "title": "Sourcegraph code-intel upload",
-    "publisher": "Sourcegraph",
-    "href": "https://sourcegraph.com/docs/cli/references/code-intel/upload"
-  },
-  "SOURCEGRAPH-API": {
-    "title": "Sourcegraph API guidance",
-    "publisher": "Sourcegraph",
-    "href": "https://sourcegraph.com/docs/api"
-  },
-  "SRC-CLI-TRANSFER": {
-    "title": "Sourcegraph multipart transfer implementation",
-    "publisher": "Sourcegraph",
-    "href": "https://github.com/sourcegraph/src-cli/blob/2b065fabdbe1b60422c82deb5c22b180b0f8bf95/cmd/src/code_intel_upload_transfer.go"
-  },
-  "SEMANTICDB": {
+  "ROTE-S36": {
     "title": "SemanticDB specification",
-    "publisher": "Scalameta",
     "href": "https://scalameta.org/docs/semanticdb/specification"
   },
-  "SEMANTICDB-PROTO": {
+  "ROTE-S37": {
     "title": "SemanticDB pinned schema",
-    "publisher": "Scalameta",
     "href": "https://github.com/scalameta/scalameta/blob/dae6167bd1cd5eac39960bd9127910d4b9109a8b/semanticdb/semanticdb/shared/src/main/proto/semanticdb.proto"
   },
-  "JETBRAINS-SHARED-INDEXES-TOOL": {
-    "title": "JetBrains Shared Indexes tool example",
-    "publisher": "JetBrains",
-    "href": "https://github.com/JetBrains/intellij-shared-indexes-tool-example/blob/3b9d58e26454f46625c2d994007bd0ed4d0a7f37/README.md"
-  },
-  "UV-RUN-TALK": {
-    "title": "Peeking under the hood of uv run",
-    "authors": [
-      "Zanie Blue"
-    ],
-    "href": "https://us.pycon.org/2026/schedule/presentation/77/"
-  },
-  "UV-REGISTRY-CLIENT": {
-    "title": "Uv registry client",
-    "publisher": "Astral",
-    "href": "https://github.com/astral-sh/uv/blob/f45ea9bd5335a60832c10cfb359b8e58bc358810/crates/uv-client/src/registry_client.rs"
-  },
-  "UV-REMOTE-METADATA": {
-    "title": "Uv remote metadata reader",
-    "publisher": "Astral",
-    "href": "https://github.com/astral-sh/uv/blob/f45ea9bd5335a60832c10cfb359b8e58bc358810/crates/uv-client/src/remote_metadata.rs"
-  },
-  "PEP658": {
-    "title": "PEP 658",
-    "publisher": "Python Software Foundation",
-    "href": "https://peps.python.org/pep-0658/"
-  },
-  "UNISON-HASHES": {
-    "title": "Unison hashes",
-    "publisher": "Unison",
-    "href": "https://www.unison-lang.org/docs/language-reference/hashes/"
-  },
-  "UNISON-UNIQUE-TYPES": {
-    "title": "Unison unique types",
-    "publisher": "Unison",
-    "href": "https://www.unison-lang.org/docs/language-reference/unique-types/"
-  },
-  "UNISON-DOCKER": {
-    "title": "Unison compiled programs in Docker",
-    "publisher": "Unison",
-    "href": "https://www.unison-lang.org/docs/usage-topics/docker/"
-  },
-  "UNISON-BIG-IDEA": {
-    "title": "The big idea",
-    "publisher": "Unison",
-    "href": "https://www.unison-lang.org/docs/the-big-idea/"
-  },
-  "BEBOP-PAPER": {
-    "title": "Simplicity Scales",
-    "authors": [
-      "Sampson",
-      "Saito",
-      "Chan"
-    ],
+  "ROTE-S47": {
+    "title": "Sampson, Saito and Chan, Simplicity Scales",
     "href": "https://arxiv.org/html/2604.09591v1"
   },
-  "BEBOP-WIRE": {
+  "ROTE-S48": {
     "title": "Bebop 2026 indexed wire specification",
-    "publisher": "6over3",
     "href": "https://github.com/6over3/bebop-next/blob/2026.0.0-alpha.6/docs/WIRE.md"
   },
-  "BEBOP-ALPHA6": {
+  "ROTE-S49": {
     "title": "Bebop 2026 alpha.6 release",
-    "publisher": "6over3",
     "href": "https://github.com/6over3/bebop-next/releases/tag/2026.0.0-alpha.6"
   },
-  "BEBOP-TS-WIRE": {
+  "ROTE-S50": {
     "title": "Bebop TypeScript wire runtime",
-    "publisher": "6over3",
     "href": "https://github.com/6over3/bebop-next/blob/2026.0.0-alpha.6/plugins/typescript/packages/runtime/src/wire.ts"
   },
-  "BEBOP-TS-MESSAGE": {
-    "title": "Bebop TypeScript indexed message view",
-    "publisher": "6over3",
-    "href": "https://github.com/6over3/bebop-next/blob/2026.0.0-alpha.6/plugins/typescript/packages/runtime/src/message.ts"
-  },
-  "INTELLIJ-REPRO-DIFF": {
+  "ROTE-S52": {
     "title": "JetBrains reproducible-build comparison: ZIP handling of .ijx",
-    "publisher": "JetBrains",
     "href": "https://github.com/JetBrains/intellij-community/blob/749d2c8d52957f56bd8c131d116214ad43aaa87b/tools/reproducibleBuilds.diff/src/FileTreeContentComparison.kt"
   },
-  "RULES-IDEA-INDEXING": {
-    "title": "JetBrains rules_idea: index artifacts and transitive build integration",
-    "publisher": "JetBrains",
-    "href": "https://github.com/JetBrains/rules_idea/blob/f127fcdcb6595ca839cd54b05506569a3a476844/intellij/indexing.bzl"
-  },
-  "RULES-IDEA-SERVICE": {
-    "title": "JetBrains rules_idea: native index generation service",
-    "publisher": "JetBrains",
-    "href": "https://github.com/JetBrains/rules_idea/blob/f127fcdcb6595ca839cd54b05506569a3a476844/src/main/kotlin/rules_intellij/indexing/IndexingService.kt"
-  },
-  "RULES-IDEA-LOCATOR": {
-    "title": "JetBrains rules_idea: compatible shared-index loading",
-    "publisher": "JetBrains",
-    "href": "https://github.com/JetBrains/rules_idea/blob/f127fcdcb6595ca839cd54b05506569a3a476844/src/main/kotlin/rules_intellij/indexing/OnDiskSharedIndexChunkLocator.kt"
-  },
-  "RULES-IDEA-PLUGIN": {
-    "title": "JetBrains rules_idea: declared IDE build range and dependencies",
-    "publisher": "JetBrains",
-    "href": "https://github.com/JetBrains/rules_idea/blob/f127fcdcb6595ca839cd54b05506569a3a476844/src/main/resources/META-INF/plugin.xml"
-  },
-  "INTELLIJ-STUB-SERIALIZATION": {
+  "ROTE-S57": {
     "title": "IntelliJ StubSerializationHelper: serializer identifier remapping",
-    "publisher": "JetBrains",
     "href": "https://github.com/JetBrains/intellij-community/blob/749d2c8d52957f56bd8c131d116214ad43aaa87b/platform/indexing-impl/src/com/intellij/psi/stubs/StubSerializationHelper.java"
   },
-  "RULES-IDEA-LICENSE": {
-    "title": "JetBrains rules_idea: Apache license",
-    "publisher": "JetBrains",
-    "href": "https://github.com/JetBrains/rules_idea/blob/f127fcdcb6595ca839cd54b05506569a3a476844/LICENSE"
+  "ROTE-S63": {
+    "title": "clangd compile commands",
+    "href": "https://clangd.llvm.org/design/compile-commands"
   },
-  "JETBRAINS-MP-SHARED-INDEXES": {
-    "title": "JetBrains Marketplace: Shared Indexes plugin metadata",
-    "publisher": "JetBrains",
-    "href": "https://plugins.jetbrains.com/api/plugins/29844"
+  "ROTE-S64": {
+    "title": "Sigstore overview: signing flow",
+    "href": "https://docs.sigstore.dev/about/overview/"
   },
-  "JETBRAINS-MP-SHARED-PROJECT-INDEXES": {
-    "title": "JetBrains Marketplace: Shared Project Indexes plugin metadata",
-    "publisher": "JetBrains",
-    "href": "https://plugins.jetbrains.com/api/plugins/14437"
+  "ROTE-S65": {
+    "title": "BLAKE3 project",
+    "href": "https://github.com/BLAKE3-team/BLAKE3"
   },
-  "JETBRAINS-BUNDLED-LICENSING": {
-    "title": "Community bundled-plugin licensing boundaries",
-    "publisher": "JetBrains",
-    "href": "https://www.jetbrains.com/legal/community-bundled-plugins/"
+  "ROTE-S66": {
+    "title": "Bao specification",
+    "href": "https://github.com/oconnor663/bao/blob/master/docs/spec.md"
   },
-  "INTELLIJ-FILE-BASED-INDEXES": {
-    "title": "IntelliJ SDK: file-based indexes and serialization/version contracts",
-    "publisher": "JetBrains",
-    "href": "https://plugins.jetbrains.com/docs/intellij/file-based-indexes.html"
+  "ROTE-S67": {
+    "title": "SLSA v1.2: Verifying artifacts",
+    "href": "https://slsa.dev/spec/v1.2/verifying-artifacts"
+  },
+  "ROTE-S68": {
+    "title": "The Update Framework specification 1.0.37, root update",
+    "href": "https://theupdateframework.github.io/specification/v1.0.37/#update-root"
+  },
+  "ROTE-S69": {
+    "title": "RFC 9162: Certificate Transparency Version 2.0, Merkle proofs",
+    "href": "https://www.rfc-editor.org/rfc/rfc9162.html#section-2.1"
   }
 }

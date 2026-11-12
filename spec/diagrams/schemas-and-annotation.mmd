@@ -1,0 +1,10 @@
+%% An annotation is a separate typed object linked to its subject, and a subject carrying an extra field is rejected.
+flowchart LR
+  subgraph OK [Accepted]
+    AN[Annotation object] -->|subject identifier| SU[Subject object]
+    AN -->|header SpecId| SC[Annotation schema]
+  end
+  subgraph NO [Rejected]
+    EM[Subject with embedded field] --> VA[Validator]
+    VA -->|field not in schema| RJ[Reject]
+  end

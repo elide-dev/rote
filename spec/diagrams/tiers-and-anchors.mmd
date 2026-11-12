@@ -1,0 +1,19 @@
+%% Three tiers sign binding records, and the consumer's trust policy decides which enter a selection.
+flowchart TD
+  subgraph OT [Operator tier]
+    OA[Operator anchor] --> OS[Operator identity]
+  end
+  subgraph PT [Publisher tier]
+    PK[Package signing identity]
+  end
+  subgraph RT [Realm tier]
+    RA[Realm anchor] --> RK[Realm identity]
+  end
+  OS --> PB[Public binding records]
+  OS --> AB[Admitted publisher records]
+  PK --> AB
+  RK --> RB[Private binding records]
+  PB --> TP[Consumer trust policy]
+  AB --> TP
+  RB --> TP
+  TP --> SEL[Admitted to selection]

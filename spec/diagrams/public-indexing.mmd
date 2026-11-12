@@ -1,0 +1,16 @@
+%% Lookup-only requests cannot start production; explicit production requests pass admission, extraction, gating and publication.
+flowchart TD
+  RQ[Discovery lookup or explicit indexing request] --> DL[Look up discovery record]
+  DL -->|found| SV[Serve signed index]
+  DL -->|miss on lookup-only request| AV[Return availability without production]
+  DL -->|miss on explicit indexing request| RS[Resolve purl to artifact]
+  RS --> VF[Verify signature and match]
+  VF -->|fails| RF[Signed refusal record]
+  VF -->|verified| EX[Sandboxed extraction]
+  EX --> SL[Normalize and seal]
+  SL --> GT[Publication gate]
+  GT -->|fails| RF
+  GT -->|passes| FS[Finalize and reseal publishable graph]
+  FS --> SG[Sign binding records]
+  SG --> PB[Publish and log]
+  PB --> SV

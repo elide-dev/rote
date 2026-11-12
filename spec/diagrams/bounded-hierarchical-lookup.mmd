@@ -1,0 +1,9 @@
+%% Authenticated discovery leads to a root bundle, bounded routing fetches when needed, and parallel leaf retrieval.
+flowchart TD
+  D[Get signed discovery and status] --> B[Fetch bundle by authenticated digest]
+  B --> V[Verify root and top routing and delivery metadata]
+  V --> R[Search authenticated range descriptors]
+  R --> N[Fetch required routing nodes if not inline or cached]
+  N --> R
+  R --> L[Fetch required leaves in parallel]
+  L --> C[Authenticate verify and validate each object]

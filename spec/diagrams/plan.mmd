@@ -1,0 +1,10 @@
+%% A machine-checked specification yields proofs and an executable oracle against which the production parser is differentially fuzzed.
+flowchart TD
+  SP[Machine-checked specification] --> PR[Proofs of properties]
+  SP --> OR[Executable oracle]
+  FZ[Fuzzer inputs] --> OR
+  FZ --> PP[Production parser]
+  OR --> CM[Compare verdict and value]
+  PP --> CM
+  CM -->|disagree| DF[Release-blocking defect]
+  CM -->|agree| OK[Input joins corpus]

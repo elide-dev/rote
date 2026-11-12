@@ -1,5 +1,5 @@
 <pre class="metadata">
-Title: Rote 0.8: Distributed Software Indexing
+Title: Rote 0.9: Distributed Software Indexing
 Shortname: rote
 Level: none
 Status: LD
@@ -10,6 +10,7 @@ Abstract: Rote specifies content-addressed, composable semantic indexes for code
 Abstract: Immutable units and typed layers compose under exact dependency bindings, context, trust policy, and coverage.
 Abstract: Graph resolution overlaps bounded asynchronous retrieval and per-object verification.
 Abstract: Explicit backfill and incremental maintenance keep public facts and optional search projections current as language and resolution support evolves.
+Abstract: Bounded column batches support scalar and SIMD query execution without hardware-dependent canonical bytes.
 Markup Shorthands: markdown yes
 Indent: 2
 Local Boilerplate: copyright yes
@@ -51,7 +52,16 @@ Local Boilerplate: copyright yes
   .table-scroll table { width: 100%; margin: 0; font-size: .94em; }
   .table-scroll caption { text-align: start; font-weight: bold; margin-block-end: .5rem; }
   .table-scroll th, .table-scroll td { padding: .65em .8em; vertical-align: top; }
+  .table-scroll thead th { background: var(--note-bg); }
+  .table-scroll tbody tr:nth-child(even) {
+    background: color-mix(in srgb, var(--text) 3%, var(--bg));
+  }
+  .table-scroll th[scope="row"] { text-align: start; }
   .table-scroll code { overflow-wrap: anywhere; }
+  .table-scroll .format-comparison { min-width: 48rem; }
+  .format-comparison th[scope="row"] { width: 16%; }
+  .format-comparison .format-role { display: block; margin-block-end: .4em; }
+  .format-comparison .tradeoff { display: block; margin-block-start: .4em; }
   figure.diagram { margin: 2rem 0; }
   figure.diagram figcaption { text-align: start; font-size: .94em; line-height: 1.5; }
   .decision { padding: 1rem 1.25rem; }
@@ -62,15 +72,15 @@ Local Boilerplate: copyright yes
 </style>
 
 <p class="draft-status">
-  Draft specification 0.8, extending <a href="https://gist.github.com/sgammon/03003543b90493589e522f6f43db9ae8/6b8f706c70760090654483a3d20559467fd413c2">Rote design briefing 0.7</a> (November 2026).
-  This revision adds proactive backfill, incremental maintenance, evolving analysis support, and backend-neutral search projections.
+  Draft specification 0.9, extending <a href="https://github.com/elide-dev/rote/blob/0dc8e55545533ba2e4b103288daa5cf7f75440fc/spec/index.bs">Rote specification 0.8</a> (November 2026).
+  This revision specifies batch query access, safe SIMD execution, optional compute layouts, and the evidence needed to choose them.
   No implementation, benchmark, conformance, or registration claim is made.
 </p>
 
 # Purpose and architecture # {#scope-and-revision}
 
 Rote is a distributed software indexing system: content-addressed, composable semantic indexes for code, delivered over ordinary HTTP.
-This specification is the standalone 0.8 design contract, building on briefing 0.7; earlier briefings remain historical evidence and do not supply unstated normative requirements.
+This specification is the standalone 0.9 design contract, building on specification 0.8 and briefing 0.7; earlier versions remain historical evidence and do not supply unstated normative requirements.
 
 A dependency contributes reusable declarations, structured types, documentation, references, and analysis under a declared interpretation context.
 A project binds those units to its exact dependency instances and adds private workspace facts and annotations.
@@ -81,13 +91,27 @@ The operator controls public publication; realms control private authority and a
 Graph exploration and retrieval overlap, while acceptance remains specific to the object, operation, and current solver revision.
 The <a href="#adopted-decisions-and-implementation-scope">decision register</a> distinguishes these commitments from optional capabilities and future work.
 
-This is a design contract, not a frozen wire profile.
+<strong>This is a design contract, not a frozen wire profile.</strong>
 The <a href="#decisions-and-evidence-needed">open decisions and required evidence</a> identify what remains before interoperability or production claims are possible.
 The <a href="#rejected-proposals">rejected proposals</a> record why generic observed-input action keys and keyed private identifiers are outside the baseline.
 
+## Changes in 0.9 ## {#revision-0-9}
+
+This revision makes batch query execution an explicit design contract in [[#batch-query-execution]].
+Readers expose bounded typed columns so query engines can filter batches and retrieve richer values only for selected rows.
+Scalar execution remains the reference; SIMD kernels and aligned compute buffers are optional implementations of the same operations.
+The specification defines bounds, presence, dictionary scope, numerical semantics, and differential checks, then requires comparisons of direct scans and materialization before profile freeze.
+The [[#format-tradeoffs]] compare storage, query, and interchange roles, with explicit benefits, costs, and adoption status.
+
+<div class="note" role="note">
+<p><strong>Wire compatibility.</strong> There is no change to the pinned Bebop wire layout, canonical primitive rules, or existing requirement identifiers.
+Canonical bytes remain independent of CPU features, vector width, and allocation alignment.
+Batch access adds a reader contract; it does not require a SIMD implementation, a new nullable-array encoding, or an additional query service on a static object host.</p>
+</div>
+
 ## Changes in 0.8 ## {#revision-0-8}
 
-This revision adds a shared maintenance contract for canonical Rote production and derived search indexes.
+Version 0.8 added a shared maintenance contract for canonical Rote production and derived search indexes.
 The operator can proactively index an exact inventory of important, already validated and trusted published artifacts, including a selected top 1,000, through explicit backfill campaigns.
 Search projections express content, exact subject bindings, and forward and reverse relationships for lexical, source-pattern, and vector retrieval.
 Incremental updates and capability backfills make new types, analyses, and resolution results available without changing existing schema identities or silently retaining stale facts.
@@ -98,9 +122,11 @@ Search hosting is optional, and its physical indexes and ranking outputs remain 
 
 ## Revision history ## {#revision-history}
 
-This draft supersedes the <a href="https://github.com/elide-dev/rote/blob/db3efdca430980fcf3f9d5005ae636845c10a0f2/spec/index.bs">committed 0.7 specification</a>.
+This draft supersedes the <a href="https://github.com/elide-dev/rote/blob/0dc8e55545533ba2e4b103288daa5cf7f75440fc/spec/index.bs">committed 0.8 specification</a>.
+The <a href="https://github.com/elide-dev/rote/commit/0dc8e55545533ba2e4b103288daa5cf7f75440fc">0.8 revision commit</a> preserves the search, backfill, and incremental-maintenance additions.
+The preceding <a href="https://github.com/elide-dev/rote/blob/db3efdca430980fcf3f9d5005ae636845c10a0f2/spec/index.bs">committed 0.7 specification</a> remains available.
 The <a href="https://github.com/elide-dev/rote/commit/db3efdca430980fcf3f9d5005ae636845c10a0f2">0.7 revision commit</a> preserves its specification, diagrams, bibliography, and build tooling together.
-The current additions are summarized in [[#revision-0-8]]; the <a href="https://github.com/elide-dev/rote/commits/main/spec/index.bs">specification commit history</a> records subsequent edits.
+The current additions are summarized in [[#revision-0-9]]; the <a href="https://github.com/elide-dev/rote/commits/main/spec/index.bs">specification commit history</a> records subsequent edits.
 
 The earlier <a href="https://github.com/elide-dev/rote/blob/e0d99ac0b92337d521716a4bda521c07c0193bc2/spec/index.bs">conceptual draft</a> and the <a href="https://gist.github.com/sgammon/03003543b90493589e522f6f43db9ae8/6b8f706c70760090654483a3d20559467fd413c2">0.7 design briefing</a> remain historical references.
 These links preserve the design's lineage; earlier documents do not add unstated requirements to this revision.
@@ -144,6 +170,8 @@ Private data, identifiers, queries, and derived metadata remain subject to their
 - **Implement a consumer:** follow [[#trust-policy-and-verification-order]], [[#verification-bootstrap]], and [[#ordered-checks]]; solver integration also follows [[#pipelined-graph-resolution-and-retrieval]].
 - **Publish or operate a realm:** read [[#public-indexing]] or [[#private-realms]], together with [[#lifecycle]].
 - **Maintain public coverage and search:** follow [[#backfill-and-incremental-maintenance]], [[#evolving-analysis-support]], and [[#search-projections]].
+- **Implement query execution:** follow [[#column-wise-leaf-pages]], [[#batch-query-execution]], and [[#batch-query-evidence]].
+- **Review format choices:** use [[#format-tradeoffs]] to distinguish canonical storage, query execution, and producer interchange.
 - **Plan implementation and review:** use [[#adopted-decisions-and-implementation-scope]], [[#implementation-path]], and [[#decisions-and-evidence-needed]].
 
 ## Product contract and implementation scope ## {#product-contract-and-implementation-scope}
@@ -1033,6 +1061,90 @@ Every canonical object is encoded in the Rote strict Bebop profile, a project-ow
 Note: The planned implementation is in-house, through truffledata.
 This implementation choice does not replace the profile, proof, or conformance requirements below.
 
+## Formats considered and tradeoffs ## {#format-tradeoffs}
+
+<em>This comparison is non-normative.</em>
+It records design judgments based on the cited format specifications, not measured rankings of Rote implementations.
+<strong>Storage</strong> here means durable canonical facts or derived analytical files; <strong>query</strong> means accessing and computing over those facts; <strong>interchange</strong> means exchanging data between producers and consumers.
+Published canonical Rote objects always use the adopted strict profile; foreign producer inputs and optional exports need explicit semantic adapters.
+
+<div class="note" role="note">
+<p><strong>Current decision.</strong> Strict Bebop remains the adopted canonical format, with canonical Cap'n Proto a required comparison before freeze under <a href="#req-enc-22">ENC-22</a>.
+Direct column scans are the query baseline; Arrow or backend-native layouts are optional derived representations.
+The table does not add required codecs or claim that any alternative has passed Rote conformance or performance evaluation.</p>
+</div>
+
+<div class="table-scroll" role="region" aria-label="Format tradeoffs for storage, query, and interchange" tabindex="0">
+<table class="data format-comparison" id="table-format-tradeoffs">
+  <caption>Formats considered: benefits and costs by use case</caption>
+  <thead>
+    <tr><th scope="col">Format and status</th><th scope="col">Storage</th><th scope="col">Query</th><th scope="col">Interchange</th></tr>
+  </thead>
+  <tbody>
+    <tr>
+      <th scope="row">Strict Bebop 2026<br><small>Adopted design [[ROTE-S48]]</small></th>
+      <td><strong class="format-role">Canonical facts</strong>Rote's strict profile gives each admitted value unique bytes for hashing and reuse.<span class="tradeoff"><strong>Cost:</strong> project-owned validation, schemas, and conformance over a pinned prerelease wire format.</span></td>
+      <td><strong class="format-role">Direct column scans</strong>Fixed-width arrays and Rote offsets support batch views; message directories locate fields.<span class="tradeoff"><strong>Cost:</strong> unaligned data, separate query kernels, and derived indexes for search. Column layout is a Rote schema choice.</span></td>
+      <td><strong class="format-role">Exact Rote objects</strong>One strict contract carries explicit presence and exact schema identities.<span class="tradeoff"><strong>Cost:</strong> peers need the Rote profile; a general Bebop decoder alone does not establish canonical validity.</span></td>
+    </tr>
+    <tr>
+      <th scope="row">Canonical Cap'n Proto<br><small>Required comparator [[ROTE-S13]]</small></th>
+      <td><strong class="format-role">Canonical alternative</strong>Published canonicalization rules support stable bytes.<span class="tradeoff"><strong>Cost:</strong> ordinary encoders need canonicalization; Rote still needs mappings for presence, sets, maps, and float semantics.</span></td>
+      <td><strong class="format-role">Direct structured access</strong>Aligned primitives and relative pointers support views without an ordinary object decode.<span class="tradeoff"><strong>Cost:</strong> column layouts and kernels remain schema work; packed delivery must be unpacked for ordinary direct access.</span></td>
+      <td><strong class="format-role">Schema-based messages</strong>Existing schema and message machinery could carry equivalent facts.<span class="tradeoff"><strong>Cost:</strong> default-value semantics require an explicit mapping to Rote's absent/present distinction; this is not a drop-in wire substitution.</span></td>
+    </tr>
+    <tr>
+      <th scope="row">Protocol Buffers<br><small>Producer adapter candidate [[ROTE-S71]] [[ROTE-S72]]</small></th>
+      <td><strong class="format-role">Producer records</strong>Tagged fields and packed repeated values can represent extracted facts.<span class="tradeoff"><strong>Cost:</strong> deterministic serialization is not canonical; durable Rote identity requires normalization and re-encoding.</span></td>
+      <td><strong class="format-role">Decode or project</strong>Packed fields support sequential processing.<span class="tradeoff"><strong>Cost:</strong> tagged/varint streams are not a general random-access column directory; repeated queries may need derived columns.</span></td>
+      <td><strong class="format-role">Existing extractor inputs</strong>A practical boundary for producers already emitting protobuf-based semantic formats.<span class="tradeoff"><strong>Cost:</strong> adapters must fix presence, unknown-field, type, and coverage mappings rather than inherit producer behavior.</span></td>
+    </tr>
+    <tr>
+      <th scope="row">FlatBuffers<br><small>Direct-access alternative [[ROTE-S73]]</small></th>
+      <td><strong class="format-role">Structured binary records</strong>Offsets and vtables preserve direct access in stored bytes.<span class="tradeoff"><strong>Cost:</strong> valid layout choices can encode the same value differently; canonical storage needs additional rules.</span></td>
+      <td><strong class="format-role">Views and scalar vectors</strong>Aligned contiguous scalar vectors support bulk reads.<span class="tradeoff"><strong>Cost:</strong> table indirection, verification, and a deliberate column schema remain; accessors alone do not supply search indexes.</span></td>
+      <td><strong class="format-role">Schema-based buffers</strong>Generated accessors can exchange directly readable records.<span class="tradeoff"><strong>Cost:</strong> default/presence behavior and canonical construction must be reconciled with the Rote value domain.</span></td>
+    </tr>
+    <tr>
+      <th scope="row">Apache Arrow / IPC<br><small>Optional compute layout [[ROTE-S70]]</small></th>
+      <td><strong class="format-role">Derived column batches</strong>IPC can persist analytical buffers and dictionaries.<span class="tradeoff"><strong>Cost:</strong> padding, unspecified null payloads, and layout choices do not supply Rote's unique canonical bytes.</span></td>
+      <td><strong class="format-role">Batch computation</strong>Typed buffers, validity bitmaps, offsets, and alignment suit vectorized kernels.<span class="tradeoff"><strong>Cost:</strong> conversion, additional memory, dictionary reconciliation, and exact subject bindings must be measured and maintained.</span></td>
+      <td><strong class="format-role">Bulk analytical exchange</strong>Shared column conventions and IPC support batch-oriented consumers.<span class="tradeoff"><strong>Cost:</strong> custom semantic types and Rote identity/coverage metadata still need an explicit adapter.</span></td>
+    </tr>
+    <tr>
+      <th scope="row">Apache Parquet<br><small>Optional analytical export [[ROTE-S74]]</small></th>
+      <td><strong class="format-role">Large derived datasets</strong>Column chunks, row groups, and encoded pages suit analytical snapshots.<span class="tradeoff"><strong>Cost:</strong> physical layout and encoding choices need extra constraints for canonical identity; Rote uses it only as a candidate derived export.</span></td>
+      <td><strong class="format-role">Column-oriented scans</strong>Readers can fetch relevant column chunks.<span class="tradeoff"><strong>Cost:</strong> footer access and page decoding must be evaluated for small interactive lookups; files do not themselves provide code-search indexes.</span></td>
+      <td><strong class="format-role">Offline bulk exchange</strong>Useful for exporting a declared corpus revision to analytical readers.<span class="tradeoff"><strong>Cost:</strong> schemas, exact subject bindings, and snapshot coverage must accompany the files.</span></td>
+    </tr>
+    <tr>
+      <th scope="row">JSON / JCS<br><small>API and inspection candidate [[RFC8785]]</small></th>
+      <td><strong class="format-role">Inspectable records</strong>JCS supplies canonical JSON serialization.<span class="tradeoff"><strong>Cost:</strong> its numeric domain does not directly preserve Rote's NaNs, signed zeros, or arbitrary integer widths; lossless tagged mappings would be needed.</span></td>
+      <td><strong class="format-role">Simple result inspection</strong>Named textual fields are easy to inspect.<span class="tradeoff"><strong>Cost:</strong> parsing and typed conversion precede ordinary column kernels; JSON text is not a column index.</span></td>
+      <td><strong class="format-role">APIs and diagnostics</strong>Readable requests and responses are convenient at service boundaries.<span class="tradeoff"><strong>Cost:</strong> specify binary, numeric, and presence mappings; ordinary JSON output does not imply JCS canonicality.</span></td>
+    </tr>
+  </tbody>
+</table>
+</div>
+
+<strong>Backend-native search indexes are a separate derived representation.</strong>
+Lexical postings, source-pattern candidates, relationship indexes, and embedding indexes follow [[#search-projections]]; their physical files need not use a canonical object format.
+They retain exact subject bindings and serving revisions, and can be rebuilt from admitted inputs.
+The benefit is operation-specific access; the costs are construction, update lag, storage amplification, and lifecycle invalidation.
+
+<figure class="diagram" id="fig-format-roles">
+  <div class="diagram-canvas" tabindex="0" role="region" aria-label="Format roles from producer input to canonical storage and derived queries">
+  <pre class="include-raw">
+  path: diagrams/format-roles.svg
+  </pre>
+  </div>
+  <figcaption>Producer adapters establish the canonical facts; query layouts and exports derive from them with exact bindings. Format conversion adds no authority.</figcaption>
+</figure>
+
+<p class="note" role="note"><strong>What the strict subset buys.</strong> Unique bytes, explicit presence, and closed-schema validation serve interchange and content-addressed storage.
+Rote's column schemas and offsets provide the batch-access structure; query performance still depends on the execution engine, index layout, and measured workload.
+The choice is evaluated under [[#freeze]] and [[#batch-query-evidence]], including conversion and validation costs.</p>
+
 ## Profile rules ## {#profile-rules}
 
 - <strong id="req-enc-1">ENC-1</strong> An encoder MUST encode every canonical object in the profile.
@@ -1150,6 +1262,11 @@ struct DeclarationLeaf {
 
 The illustrative owner-key column uses the language profile's unambiguous <code>[=SymbolKey=]</code> encoding, with an explicit root-owner case; a real schema MUST NOT assume every owner occupies the same leaf.
 The profile must define row counts, reference forms and dictionary offsets before this example becomes an executable schema.
+
+Fixed-width columns, row alignment, and explicit offsets support batch scans; they do not by themselves implement SIMD or a query index.
+The illustrative struct has no indexed-message directory.
+A reader can locate its columns by bounded structural traversal and retain those locations without decoding every preceding value.
+The batch access contract in [[#batch-query-execution]] applies after the required verification and validation.
 
 ## Freeze ## {#freeze}
 
@@ -1336,9 +1453,128 @@ Acceleration structures and transport choices do not define semantic identity or
     <tr><td>Adversarial layouts and maximum-size inputs</td><td>Bound enforcement, forced-boundary cascades, routing depth/metadata, failure behavior and resource ceilings</td></tr>
     <tr><td>Optional accelerators and delivery modes</td><td>Gains and costs against the same core implementation with the capability disabled, including maintenance and cold-start costs</td></tr>
     <tr><td>Solver/retrieval pipeline</td><td><a href="#req-pipe-12">PIPE-12</a> overlap, stall, early-readiness, cancellation, speculative-waste and buffered-byte measurements</td></tr>
+    <tr><td>Batch query execution</td><td><a href="#req-perf-8">PERF-8</a> scalar/SIMD direct scans and optional materialization, including validation, conversion, selectivity, and repeated-query break-even</td></tr>
   </tbody>
 </table>
 </div>
+
+## Batch query execution ## {#batch-query-execution}
+
+<strong>Column layout, zero-copy access, and SIMD execution are separate properties.</strong>
+Column layout groups values for scanning; zero-copy access avoids materializing them; SIMD evaluates several values with one instruction where the runtime and operation permit it.
+The baseline is a bounded scalar interpretation of the same columns.
+This section specifies the reader interface and the correctness of optional execution strategies, without selecting an instruction set or query backend.
+
+<figure class="diagram" id="fig-batch-query">
+  <div class="diagram-canvas" tabindex="0" role="region" aria-label="Batch query execution diagram">
+  <pre class="include-raw">
+  path: diagrams/batch-query.svg
+  </pre>
+  </div>
+  <figcaption>Validated columns feed direct scans or disposable compute buffers; both retain exact row bindings and the same query semantics.</figcaption>
+</figure>
+
+### Column batches and safe access ### {#column-batch-access}
+
+- <strong id="req-query-1">QUERY-1</strong> A consumer implementing queries over canonical leaf pages MUST provide bounded batch access to supported columns in addition to any per-row accessors.
+  Fixed-width primitive columns MUST be accessible as typed spans or equivalent bulk views without requiring an allocated object per element.
+  Views MUST identify element type, width, byte order, row range, byte bounds, backing-storage lifetime, and the exact source object and schema/profile identities.
+  Batch construction and traversal MUST obey local memory and work budgets; a batch MUST NOT require materializing the entire unit or corpus.
+- <strong id="req-query-2">QUERY-2</strong> A batch view MUST expose the schema-defined presence of fields and, where the schema represents missing rows, their explicit presence information.
+  It MUST preserve absent, present-empty, zero, and any schema-defined missing value as distinct states where required by the schema.
+  Variable-width views MUST identify validated offset units, counts, and data bounds; dictionary views MUST identify the exact dictionary and validated index domain.
+  A derived validity bitmap MAY represent existing presence semantics, but MUST NOT introduce nullable Bebop array elements or reinterpret an ordinary value as missing.
+- <strong id="req-query-3">QUERY-3</strong> A reader or kernel MUST NOT assume that canonical data begins at a CPU-aligned address or has readable padding after a column, field, or object.
+  Every load MUST remain within the accessible bounds of its input buffer; processing the final partial vector MUST use bounded loads, a scalar tail, or an explicitly allocated scratch buffer.
+  Scratch padding MUST NOT contribute values, validation success, or query matches, and its storage and initialization MUST be included in resource accounting.
+  Views MUST retain immutable backing storage for their lifetime or detect invalidation before access.
+- <strong id="req-query-4">QUERY-4</strong> Canonical bytes and identifiers MUST be independent of hardware vector width, CPU features, host byte order, and allocation alignment.
+  An encoder MUST NOT insert alignment padding, change primitive widths, or reorder rows to suit an execution kernel outside the named canonical schema and encoding profile.
+  A new canonical layout requires an explicitly identified profile and its ordinary conformance evidence; a runtime optimization MUST NOT silently create one.
+
+<div class="note" role="note">
+<p><strong>Alignment belongs to the execution layout.</strong> The pinned Bebop arrays and structs are packed without alignment padding. [[ROTE-S48]]
+Contiguous fixed-width values can therefore begin at an unaligned address.
+By comparison, Arrow specifies aligned and padded buffers for columnar computation; it is a useful optional compute-layout reference, not a replacement canonical wire contract. [[ROTE-S70]]
+The Bebop indexed-message directory locates message fields, not arbitrary rows or text matches.</p>
+</div>
+
+### Execution and derived compute layouts ### {#batch-query-semantics}
+
+- <strong id="req-query-5">QUERY-5</strong> Batch predicates MUST retain the mapping from each selected row to its exact canonical subject and selected context.
+  Selection masks or row-index lists MUST identify their batch row domain and MUST NOT be applied to a differently ordered or unrelated column.
+  Combining facets, batches, or relationship postings MUST establish compatible subject bindings and coverage; coincident row positions or numeric identifiers are not sufficient.
+  Query execution MUST retain the ordinary authorization, applicability, and lifecycle checks before exposing results.
+- <strong id="req-query-6">QUERY-6</strong> A dictionary predicate MAY be evaluated once per dictionary entry and then applied to the row indices.
+  Such evaluation MUST use the operation's declared string comparison, normalization, and missingness rules.
+  Dictionary identifiers MUST remain scoped to their exact dictionary; cross-leaf comparison or intersection MUST compare the represented values or use a validated remapping.
+  Encoded-byte dictionary order MUST NOT be assumed to implement semantic prefix or numeric ordering (<a href="#req-assure-5">ASSURE-5</a>).
+- <strong id="req-query-7">QUERY-7</strong> For a supported exact operation, scalar, SIMD, and materialized execution MUST produce equivalent values, selected subjects, ordering where specified, and coverage under matched inputs and limits.
+  The operation contract MUST define signedness, overflow, missingness, floating-point comparison including NaN and signed zero, and any reduction semantics before an optimized implementation is accepted.
+  Canonical bit equality under <a href="#req-enc-5">ENC-5</a> MUST NOT silently substitute for a query's numeric comparison or vice versa.
+  A local resource refusal MUST remain distinguishable from a complete negative answer.
+- <strong id="req-query-8">QUERY-8</strong> Approximate retrieval and floating-point ranking MUST identify their numerical and approximation policy, including precision, permitted reduction variation, and tie handling where relevant.
+  A policy MAY permit implementation-dependent scores or candidate sets, but MUST disclose that behavior and evaluate it under [[#search-evaluation]] when used for public search.
+  Approximation MUST NOT weaken exact filters, subject bindings, or declared coverage, and MUST NOT change canonical facts or identifiers.
+- <strong id="req-query-9">QUERY-9</strong> A consumer MAY derive aligned, padded, byte-swapped, or backend-native compute buffers from admitted canonical inputs.
+  Such buffers MUST be disposable derived state with a defined conversion, exact source bindings, query semantics, and invalidation under <a href="#req-perf-2">PERF-2</a> and <a href="#req-fresh-3">FRESH-3</a>.
+  Their cache identity MUST include the applicable source/view identities, conversion revision, layout, and execution semantics; reuse MUST recheck current admissibility.
+  Conversion MUST preserve canonical distinctions needed by supported operations, and MUST NOT replace canonical bytes for hashing or publication.
+  A reader MUST support bounded scalar execution for its advertised exact operations without requiring SIMD hardware; optional materialization MUST remain within declared resource limits.
+- <strong id="req-query-10">QUERY-10</strong> Vectorized validation MUST accept and reject the same canonical inputs as the scalar reference validator under matched schemas, profiles, and limits.
+  Skipping unselected rows during query execution MUST NOT skip validation required for an exposed object under <a href="#req-merkle-7">MERKLE-7</a> and <a href="#req-perf-5">PERF-5</a>.
+  An optimized validator MAY fuse bounded scans, but MUST establish all required Boolean, UTF-8, offset, directory, and dictionary constraints before exposing validated views.
+
+### Worked query and useful kernels ### {#batch-query-example}
+
+<div class="example" id="example-batch-query">
+<p><strong>Find exported functions returning an exact type.</strong>
+This non-normative example operates within a selected context.</p>
+<ol>
+  <li><strong>Filter compact columns.</strong> After admitting and validating the relevant leaves, scan declaration kinds and visibility in batches.</li>
+  <li><strong>Match exact types.</strong> Combine selected subjects with the applicable type facet using its exact bindings.
+  An unresolved return type remains a coverage gap according to the operation contract; it does not become a definite non-match.</li>
+  <li><strong>Read selected values.</strong> Retain a selection mask or row-index list and read names, documentation, and source locations only for the surviving rows.</li>
+</ol>
+<p>For repeated queries, the consumer may amortize conversion into an aligned compute layout; a cold query may be cheaper as a direct scan.</p>
+</div>
+
+<div class="table-scroll" role="region" aria-label="Batch query opportunities" tabindex="0">
+<table class="data" id="table-batch-query">
+  <caption>Useful batch operations and their limits</caption>
+  <thead>
+    <tr><th>Operation</th><th>Candidate implementation</th><th>Correctness boundary</th></tr>
+  </thead>
+  <tbody>
+    <tr><td>Declaration and type filters</td><td>Scan compact kind, flag, and numeric columns; combine selection masks</td><td>Preserve row bindings, presence, and exact type/context meaning</td></tr>
+    <tr><td>Name and dictionary predicates</td><td>Evaluate dictionary strings once, then filter row identifiers in batches</td><td>Identifiers are local; string ordering and normalization belong to the operation</td></tr>
+    <tr><td>Relationship queries</td><td>Filter or intersect derived postings in bulk</td><td>Require compatible ordering, exact endpoints, context, and serving revision</td></tr>
+    <tr><td>Source-pattern and lexical search</td><td>Accelerate byte scans, tokenization, and candidate filtering</td><td>Preserve the declared regex or lexical semantics; verify candidates across the declared source domain</td></tr>
+    <tr><td>Embedding retrieval</td><td>Use the search backend's distance and ranking kernels</td><td>Model, precision, metric, and approximation policy remain part of the search projection</td></tr>
+    <tr><td>Canonical validation</td><td>Batch Boolean, UTF-8, offset, and dictionary checks</td><td>Accept exactly the scalar validator's canonical language with bounded memory access</td></tr>
+  </tbody>
+</table>
+</div>
+
+SIMD source scanning does not itself supply a full-text or regex index.
+Embedding vectors are derived search data; their distance kernels do not require changing the Bebop message index.
+The query and maintenance contracts in [[#search-projections]] continue to govern public search.
+
+### Conformance and performance evidence ### {#batch-query-evidence}
+
+- <strong id="req-query-11">QUERY-11</strong> Implementations MUST compare supported bulk accessors and optimized kernels against decode-then-project and scalar execution over the same fixtures, covering the following cases as applicable to their implemented capabilities.
+  Cases MUST include empty and single-row batches, vector-width boundaries and tails for each implemented kernel, unaligned starts, truncated buffers, invalid and overflowing offsets, absent and empty fields, high-bit unsigned values, NaNs and signed zeros where admitted, and dictionary identifiers that collide across leaves.
+  Fixtures MUST also cover reordered or mismatched selection masks, expired backing-storage lifetimes, and stale derived buffers after a view or lifecycle change.
+  Optimized validators MUST participate in the oracle-based differential checks of <a href="#req-proof-9">PROOF-9</a>; disagreement in supported exact query results MUST also block release of the affected implementation.
+- <strong id="req-perf-8">PERF-8</strong> The freeze evidence under <a href="#req-enc-22">ENC-22</a> MUST compare scalar direct scans, SIMD direct scans where supported by the evaluated implementation, and optional aligned materialization followed by batch execution.
+  An unavailable strategy MUST be reported as unmeasured; a SIMD or conversion benefit MUST NOT be claimed without an implemented comparison.
+  Workloads MUST include cold single queries and repeated warm queries, tiny and large leaves, low and high selectivity, dictionary predicates, and applicable relationship and source-search operations.
+  Reports MUST separate and also total authentication, decompression, canonical validation, conversion, predicate work, selected-value retrieval, allocation, and peak memory; required whole-object work MUST remain in cold-query totals.
+  They MUST identify hardware, runtime, enabled instruction sets, batch sizes, input alignment, and query semantics; report materialization break-even and maintenance costs, including cases with no observed benefit.
+  Intended constrained targets such as browser/WASM MUST retain a measured scalar path, with available SIMD measured separately.
+
+These comparisons extend the existing encoding comparison, including canonical Cap'n Proto; an Arrow or backend-native compute layout is an execution strategy, not a canonical encoding selected by this revision.
+No vector width, buffer alignment, batch size, CPU feature, or numerical speedup is fixed here.
 
 ## Verification bootstrap ## {#verification-bootstrap}
 
@@ -1796,6 +2032,7 @@ The baseline separation is immutable payloads, materialized searchable entries, 
 Payloads can be shared across revisions; an index can keep the fields needed for filtering and ranking nearby.
 The result path can retrieve fuller context only for selected hits.
 Storage partitioning and corpus sharding remain implementation choices with explicit query and coverage consequences.
+[[#batch-query-execution]] defines the correctness and evaluation of bulk predicates and optional compute buffers; it does not require a hosted search backend to use canonical Bebop as its physical query layout.
 
 - <strong id="req-search-18">SEARCH-18</strong> A service MUST be able to rebuild its logical index from the declared canonical inputs, corpus inventory, and projection recipes under <a href="#req-change-8">CHANGE-8</a>.
   It MAY store immutable projection payloads and inventories in object storage and maintain mutable backend indexes over them.
@@ -1840,16 +2077,16 @@ Evaluation therefore covers both the retrieval task and the integrity of the res
 
 <em>This example is non-normative.</em>
 
-1. The operator records a campaign for the top 1,000 validated trusted artifacts under a pinned selection policy.
+1. **Backfill an exact trusted inventory.** The operator records a campaign for the top 1,000 validated trusted artifacts under a pinned selection policy.
   Existing eligible units are reused; missing units enter explicit indexing jobs.
   Lexical search becomes available for completed subjects while missing type, source, vector, or relationship work remains visible in operation coverage.
-2. An admitted new artifact version creates a new unit and source binding.
+2. **Replace changed content incrementally.** An admitted new artifact version creates a new unit and source binding.
   Unchanged payloads and eligible vectors are reused, changed documents are replaced, and removed subjects lose membership in the new serving revision.
   Historical versions remain separate subjects where the corpus policy retains them.
-3. A resolver gains support for a previously unknown type form and resolves additional calls.
+3. **Extend historical analysis coverage.** A resolver gains support for a previously unknown type form and resolves additional calls.
   Capability backfill revisits the affected historical inputs under the new recipe and profiles.
   New type facts and replacement relationship postings become visible together for the operations that require them; unchanged lexical fields need not be rebuilt.
-4. A contributing root is withdrawn during that backfill.
+4. **Apply withdrawal across derived data.** A contributing root is withdrawn during that backfill.
   The service suppresses its affected hits and invalidates derived answers immediately upon accepting the withdrawal, then applies the required cleanup or purge.
   A worker completing under the old campaign revision cannot restore the withdrawn contribution.
 
@@ -2201,6 +2438,7 @@ Optional capabilities do not become prerequisites merely because their correctne
     <tr><td><a href="#pipelined-graph-resolution-and-retrieval">Pipelined graph resolution</a></td><td>Adopted: asynchronous revision-scoped demand, parallel retrieval, per-object verified readiness, bounded cache-only speculation and safe backtracking. Required for solver-integrated retrieval; no solver or duplex protocol is required of static hosts.</td></tr>
     <tr><td><a href="#backfill-and-incremental-maintenance">Backfill and incremental maintenance</a></td><td>Adopted: explicit operator campaigns over exact trusted artifact inventories, resumable and coalesced work, revision-safe replacement, and capability backfill. Existing admission rules remain unchanged.</td></tr>
     <tr><td><a href="#search-projections">Search projections</a></td><td>Optional service capability with adopted correctness rules: exact subject bindings, distinct content and membership, typed relationship postings, scoped retrieval, and rebuildable indexes. No backend or model is selected.</td></tr>
+    <tr><td><a href="#batch-query-execution">Batch query execution</a></td><td>Bounded bulk column access for leaf-query consumers; scalar semantics with optional SIMD and derived compute buffers. Canonical wire bytes remain hardware-independent; optimization requires conformance and end-to-end evidence.</td></tr>
     <tr><td><a href="#rejected-proposals">Former D6 proposals</a></td><td>Both rejected in [[#rejected-proposals]].</td></tr>
   </tbody>
 </table>
@@ -2216,7 +2454,7 @@ Optional capabilities do not become prerequisites merely because their correctne
     <tr><td>Baseline</td><td>Trusted bootstrap; canonical known-schema interpretation; opaque byte relay; authenticated whole-object/Merkle delivery; explicit scope/context/coverage; conservative reuse; public operator publication; private authorization and lifecycle checks. A deployment implements only the producer, relay, consumer or realm roles it advertises.</td></tr>
     <tr><td>Optional capabilities</td><td>Fine-grained incrementality, normalization memo exchange, exported-name filters, compression dictionaries, surface/delta packs, duplex sessions, edge execution, live editor service, campaign scheduling, public search hosting, and specialized native materialization. Implementing one requires its applicable safety and semantic rules, not every optional capability.</td></tr>
     <tr><td>Optional layout work</td><td>Independently hashed column groups and sub-object proof formats. Whole-leaf derivation of projected canonical objects already fits the baseline.</td></tr>
-    <tr><td>Future consideration</td><td>Separate contributor submissions, nominated-builder attestations and consumer-selected quorum acceptance. No contributor tier, self-nomination or consensus-based public write authority is enabled in 0.8.</td></tr>
+    <tr><td>Future consideration</td><td>Separate contributor submissions, nominated-builder attestations and consumer-selected quorum acceptance. No contributor tier, self-nomination or consensus-based public write authority is enabled in 0.9.</td></tr>
   </tbody>
 </table>
 </div>
@@ -2236,6 +2474,7 @@ Work can proceed in parallel where its prerequisites are available.
 2. **Establish the verified core path.**
   Exercise trusted bootstrap, whole-object validation, bounded Merkle routing, and exact-context composition over static HTTP.
   Keep byte verification, schema validation, and semantic acceptance distinct.
+  Leaf-query readers expose bounded column batches with scalar reference operations; exercise optional SIMD and compute layouts against them under [[#batch-query-evidence]].
   Conservative invalidation provides the initial reuse path.
 3. **Exercise the project workflow.**
   Make the [[#worked-project-workflow]] concrete with exact instances, context gaps, authorized realm fallback, and coverage transitions.
@@ -2403,6 +2642,7 @@ Their completion criteria do not select numerical defaults in advance of that ev
   <tbody>
     <tr><td>Partitioning and Merkle profile</td><td>Fix canonical grouping, fanout, depth, row/leaf limits, inline thresholds and empty-range rules; demonstrate byte-limit compatibility and benchmark ordinary/adversarial edit locality.</td></tr>
     <tr><td>Complete wire schemas and primitive subset</td><td>Publish the exact supported Bebop 2026 types, canonical primitive/temporal rules, bootstrap objects, routing and compatibility descriptors; provide cross-language positive and negative vectors.</td></tr>
+    <tr><td>Batch query access and execution</td><td>Define bounded column views, presence and dictionary contracts, backing-storage lifetimes, and operation semantics; pass scalar/bulk differential checks and publish the direct-scan/materialization comparisons in [[#batch-query-evidence]]. No SIMD instruction set or new wire padding is required.</td></tr>
     <tr><td>Assurance implementation</td><td>Select proof tooling after validating executable-oracle usefulness and fuzzing throughput; separate codec/view and partition/normalizer proofs and define canonical abstract values.</td></tr>
     <tr><td>End-to-end performance</td><td>Measure cold/warm lookup, metadata and proof bytes, references, projections, composition, incremental edits, verification/decompression allocation, browser/WASM behavior and optional-feature break-even points; include <a href="#req-pipe-12">PIPE-12</a> solver/fetch overlap and head-of-line barriers.</td></tr>
     <tr><td>Solver/fetch integration</td><td>Fix the local adapter's demand/readiness semantics, reconcile revisions under backtracking and saturation, prove per-object authentication for any streaming pack, and measure speculation/concurrency budgets. The asynchronous contract is adopted; numerical budgets and optional bundle layouts are engineering work, not a new trust-tier decision.</td></tr>
@@ -2457,4 +2697,10 @@ Earlier briefings are historical context, not additional normative clauses.
 - **[[ROTE-S67]] SLSA v1.2: Verifying artifacts:** [SLSA v1.2: Verifying artifacts](https://slsa.dev/spec/v1.2/verifying-artifacts). Trusted signer/builder roots, exact artifact digest and source/build expectation checks.
 - **[[ROTE-S68]] The Update Framework specification 1.0.37, root update:** [The Update Framework specification 1.0.37, root update](https://theupdateframework.github.io/specification/v1.0.37/#update-root). Authenticated sequential root transitions, old/new authority thresholds and persistent trusted state; Rote adopts these principles rather than the full TUF protocol.
 - **[[ROTE-S69]] RFC 9162: Certificate Transparency Version 2.0, Merkle proofs:** [RFC 9162: Certificate Transparency Version 2.0, Merkle proofs](https://www.rfc-editor.org/rfc/rfc9162.html#section-2.1). Distinction between inclusion proofs and append-only consistency proofs; Rote-specific lifecycle policy is a design choice.
+- **[[ROTE-S70]] Apache Arrow Columnar Format:** [Buffer alignment and padding](https://arrow.apache.org/docs/format/Columnar.html#buffer-alignment-and-padding). Reference for optional derived compute buffers; no Arrow wire dependency or replacement canonical format is adopted.
+- **[[ROTE-S71]] Protocol Buffers canonicality:** [Serialization Is Not Canonical](https://protobuf.dev/programming-guides/serialization-not-canonical/). Deterministic serialization does not establish canonical identity.
+- **[[ROTE-S72]] Protocol Buffers encoding:** [Wire encoding](https://protobuf.dev/programming-guides/encoding/). Tagged records, variable-width integers, and packed repeated fields.
+- **[[ROTE-S73]] FlatBuffers Internals:** [Layout and construction](https://flatbuffers.dev/internals/). Vtables, aligned scalar vectors, and permitted construction-order variations.
+- **[[ROTE-S74]] Apache Parquet File Format:** [Column chunks and file metadata](https://parquet.apache.org/docs/file-format/). Analytical file layout; its role in Rote is a candidate derived export.
+- **[[RFC8785]] JSON Canonicalization Scheme:** [Canonical JSON and its value-domain constraints](https://www.rfc-editor.org/rfc/rfc8785.html). Canonical JSON alone does not encode Rote's full abstract value domain.
 - **Earlier briefing:** [Rote design briefing 0.6](https://gist.github.com/sgammon/3afc7c916df3f2b453afc635c02d9b1e).

@@ -1,0 +1,10 @@
+%% Validated canonical columns support direct scalar or SIMD scans and optional derived compute buffers, with exact row bindings preserved through selection and result retrieval.
+flowchart TD
+  A[Canonical objects] --> V[Authenticate and validate]
+  V --> C[Bounded typed column views]
+  C --> D[Direct scalar or SIMD scan]
+  C --> M[Optional aligned compute buffers]
+  M --> B[Batch predicates]
+  D --> S[Selection with exact row bindings]
+  B --> S
+  S --> R[Read selected values and check current applicability]

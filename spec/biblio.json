@@ -131,6 +131,26 @@
     "title": "The Update Framework specification 1.0.37, root update",
     "href": "https://theupdateframework.github.io/specification/v1.0.37/#update-root"
   },
+  "ROTE-S70": {
+    "title": "Apache Arrow Columnar Format: buffer alignment and padding",
+    "href": "https://arrow.apache.org/docs/format/Columnar.html#buffer-alignment-and-padding"
+  },
+  "ROTE-S71": {
+    "title": "Protocol Buffers: Serialization Is Not Canonical",
+    "href": "https://protobuf.dev/programming-guides/serialization-not-canonical/"
+  },
+  "ROTE-S72": {
+    "title": "Protocol Buffers: Encoding",
+    "href": "https://protobuf.dev/programming-guides/encoding/"
+  },
+  "ROTE-S73": {
+    "title": "FlatBuffers Internals",
+    "href": "https://flatbuffers.dev/internals/"
+  },
+  "ROTE-S74": {
+    "title": "Apache Parquet File Format",
+    "href": "https://parquet.apache.org/docs/file-format/"
+  },
   "ROTE-S69": {
     "title": "RFC 9162: Certificate Transparency Version 2.0, Merkle proofs",
     "href": "https://www.rfc-editor.org/rfc/rfc9162.html#section-2.1"

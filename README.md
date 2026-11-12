@@ -5,17 +5,22 @@ facts about code once, compose them under exact dependency bindings and
 context, and retrieve only the verified information a tool needs.
 
 This repository holds the Rote specification, written in
-[Bikeshed](https://speced.github.io/bikeshed/). Draft 0.8 extends
-[design briefing 0.7](https://gist.github.com/sgammon/03003543b90493589e522f6f43db9ae8/6b8f706c70760090654483a3d20559467fd413c2).
-It adds backend-neutral public search projections, proactive backfill of validated
-trusted artifacts, incremental maintenance, and evolving type and resolution
-support. Existing requirement identifiers and admission rules remain intact.
+[Bikeshed](https://speced.github.io/bikeshed/). Draft 0.9 extends
+[specification 0.8](https://github.com/elide-dev/rote/blob/0dc8e55545533ba2e4b103288daa5cf7f75440fc/spec/index.bs)
+with bounded batch query access, safe optional SIMD execution, derived compute
+layouts, and scalar/vector equivalence and performance evidence. The pinned
+Bebop wire format and canonical bytes remain unchanged. It retains public search
+projections, trusted-artifact backfill, incremental maintenance, and evolving
+type and resolution support from 0.8.
+The [format comparison](https://rote.elide.dev/#format-tradeoffs) explains the
+storage, query, and interchange tradeoffs behind these choices.
 It is a design proposal, with no implementation, benchmark, conformance, or
 registration claim.
 
 ## Revision history
 
-- **0.8:** [Current specification](spec/index.bs), adding search projections, backfill, and incremental maintenance.
+- **0.9:** [Current specification](spec/index.bs), adding batch query execution and SIMD correctness and evaluation requirements.
+- **0.8:** [Pinned specification](https://github.com/elide-dev/rote/blob/0dc8e55545533ba2e4b103288daa5cf7f75440fc/spec/index.bs) and [complete revision](https://github.com/elide-dev/rote/commit/0dc8e55545533ba2e4b103288daa5cf7f75440fc), adding search projections, backfill, and incremental maintenance.
 - **0.7:** [Pinned specification](https://github.com/elide-dev/rote/blob/db3efdca430980fcf3f9d5005ae636845c10a0f2/spec/index.bs) and [complete revision](https://github.com/elide-dev/rote/commit/db3efdca430980fcf3f9d5005ae636845c10a0f2).
 - **Initial conceptual draft:** [Pinned specification](https://github.com/elide-dev/rote/blob/e0d99ac0b92337d521716a4bda521c07c0193bc2/spec/index.bs).
 

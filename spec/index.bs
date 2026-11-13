@@ -26,20 +26,14 @@ path: theme.include
 </pre>
 
 <p class="draft-status">
-  Draft specification 0.12, extending <a href="https://github.com/elide-dev/rote/blob/b5f2df388261244ee7442fd623d537994caffc4b/spec/index.bs">Rote specification 0.11</a> (November 2026).
-  This revision restructures the text, merges overlapping requirements, and adds a figure for each mechanism; it changes no wire layout or canonical rule.
-  No implementation, benchmark, conformance, or registration claim is made.
+  Draft 0.12. This is a design proposal. Nothing in it is implemented, measured, or frozen.
 </p>
 
 # Purpose and architecture # {#scope-and-revision}
 
-Rote is a distributed software indexing system: content-addressed, composable semantic indexes for code, delivered over ordinary HTTP.
-This specification is the standalone 0.12 design contract.
-It builds on specification 0.11 and briefing 0.7; earlier versions are historical evidence and supply no unstated normative requirements.
-
-A dependency contributes reusable declarations, structured types, documentation, references, and analysis under a declared interpretation context.
-A project binds those units to its exact dependency instances and adds private workspace facts and annotations.
-Tools retrieve the verified objects an operation needs and report the scope and coverage of their answer.
+Rote is a system for indexing code.
+A package is indexed once, and the result is published over HTTP as signed, immutable objects.
+A project fetches the parts it needs, checks them, and combines them with an index of its own code.
 
 <figure class="diagram" id="fig-overview">
   <div class="diagram-canvas" tabindex="0" role="region" aria-label="Overview diagram">
@@ -52,142 +46,24 @@ Tools retrieve the verified objects an operation needs and report the scope and 
     <li><span class="chip ok">published, verifiable</span></li>
     <li><span class="chip priv">private to you</span></li>
   </ul>
-  <figcaption>Rote in one picture. A package is indexed once and published as signed, immutable objects. A project fetches and verifies only the parts it needs, combines them with a private index of its own code, and answers questions from tools.</figcaption>
+  <figcaption>A package is indexed once and published. A project fetches and checks the parts it needs, adds an index of its own code, and answers queries from tools.</figcaption>
 </figure>
 
-The architecture retains strict canonical Bebop as the current encoding choice, immutable schemas, linked typed extensions, and a canonical Merkle hierarchy.
-Concrete storage layouts and any additional representations are selected through the [[#bounded-launch-profile]]; canonical Cap'n Proto remains a required encoding comparator before freeze.
-The operator controls public publication; realms control private authority and access.
-Graph exploration and retrieval overlap, while acceptance remains specific to the object, operation, and current solver revision.
-The <a href="#adopted-decisions-and-implementation-scope">decision register</a> distinguishes these commitments from optional capabilities and future work.
+The current design encodes objects in strict canonical Bebop, keeps schemas immutable, and arranges objects in a Merkle tree.
+Cap'n Proto will be compared with Bebop before the encoding is frozen.
+The operator publishes the public index; each realm controls its own private data.
+The [[#bounded-launch-profile]] selects the storage layout.
 
-<strong>This is a design contract, not a frozen wire profile.</strong>
-The <a href="#decisions-and-evidence-needed">open decisions and required evidence</a> identify what remains before interoperability or production claims are possible.
-The <a href="#rejected-proposals">rejected proposals</a> record why generic observed-input action keys and keyed private identifiers are outside the baseline.
-
-## Changes in 0.12 ## {#revision-0-12}
-
-<strong>Same design, stated once and drawn.</strong>
-Version 0.12 is an editorial revision: it changes no wire layout, canonical rule, or trust decision.
-
-- <strong>Requirements.</strong> Long requirements are restructured as lists, rationale is marked, and requirements that restated one another are merged.
-  A merged or moved requirement keeps one identifier; [[#requirement-changes-0-12]] maps every retired identifier to its successor.
-- <strong>Figures.</strong> Each mechanism has one figure: trust boundaries, signing order, identity inputs, byte layouts, state machines, and check order.
-  Figures are informative unless a requirement refers to them.
-- <strong>Presentation.</strong> Requirement identifiers sit in the margin, figures and tables are numbered, and the page follows the reader's light or dark setting.
-
-### Requirement changes ### {#requirement-changes-0-12}
-
-Each retired identifier maps to the requirement that now carries its obligations.
-
-<div class="table-scroll" role="region" aria-label="Retired requirement identifiers" tabindex="0">
-<table class="data" id="table-retired-requirements">
-  <caption>Retired requirement identifiers</caption>
-  <thead>
-    <tr><th>Retired</th><th>Now</th></tr>
-  </thead>
-  <tbody>
-    <tr><td>BACKFILL-3</td><td><a href="#req-backfill-2">BACKFILL-2</a></td></tr>
-    <tr><td>ENC-12</td><td><a href="#req-model-26">MODEL-26</a></td></tr>
-    <tr><td>ENC-14</td><td><a href="#req-enc-13">ENC-13</a></td></tr>
-    <tr><td>ENC-17</td><td><a href="#req-enc-13">ENC-13</a></td></tr>
-    <tr><td>ENC-19</td><td><a href="#req-enc-18">ENC-18</a></td></tr>
-    <tr><td>ENC-20</td><td><a href="#req-enc-18">ENC-18</a></td></tr>
-    <tr><td>ENC-21</td><td><a href="#req-enc-18">ENC-18</a></td></tr>
-    <tr><td>INTEROP-3</td><td><a href="#req-interop-2">INTEROP-2</a></td></tr>
-    <tr><td>LIMIT-7</td><td><a href="#req-interop-7">INTEROP-7</a></td></tr>
-    <tr><td>LIMIT-8</td><td><a href="#req-interop-8">INTEROP-8</a></td></tr>
-    <tr><td>MODEL-14</td><td><a href="#req-model-15">MODEL-15</a></td></tr>
-    <tr><td>MODEL-17</td><td><a href="#req-flow-3">FLOW-3</a></td></tr>
-    <tr><td>MODEL-21</td><td><a href="#req-evolve-1">EVOLVE-1</a></td></tr>
-    <tr><td>MODEL-23</td><td><a href="#req-model-22">MODEL-22</a></td></tr>
-    <tr><td>MODEL-25</td><td><a href="#req-model-24">MODEL-24</a></td></tr>
-    <tr><td>MODEL-29</td><td><a href="#req-model-28">MODEL-28</a></td></tr>
-    <tr><td>MODEL-30</td><td><a href="#req-model-28">MODEL-28</a></td></tr>
-    <tr><td>PROOF-10</td><td><a href="#req-proof-9">PROOF-9</a></td></tr>
-    <tr><td>PROOF-12</td><td><a href="#req-proof-7">PROOF-7</a></td></tr>
-    <tr><td>PUB-7</td><td><a href="#req-pub-6">PUB-6</a></td></tr>
-    <tr><td>PUB-8</td><td><a href="#req-pub-6">PUB-6</a></td></tr>
-    <tr><td>PUB-9</td><td><a href="#req-pub-6">PUB-6</a></td></tr>
-    <tr><td>PUB-10</td><td><a href="#req-pub-6">PUB-6</a></td></tr>
-    <tr><td>PUB-11</td><td><a href="#req-pub-6">PUB-6</a></td></tr>
-    <tr><td>PUB-12</td><td><a href="#req-pub-6">PUB-6</a></td></tr>
-    <tr><td>PUB-14</td><td><a href="#req-pub-6">PUB-6</a></td></tr>
-    <tr><td>PUB-15</td><td><a href="#req-pub-6">PUB-6</a></td></tr>
-    <tr><td>PUB-21</td><td><a href="#req-pub-1">PUB-1</a></td></tr>
-    <tr><td>PUB-22</td><td><a href="#req-pub-20">PUB-20</a></td></tr>
-    <tr><td>PUB-25</td><td><a href="#req-pub-24">PUB-24</a></td></tr>
-    <tr><td>PUBLISHER-2</td><td><a href="#req-trust-25">TRUST-25</a></td></tr>
-    <tr><td>PUBLISHER-3</td><td><a href="#req-trust-25">TRUST-25</a></td></tr>
-    <tr><td>PUBLISHER-4</td><td><a href="#req-publisher-1">PUBLISHER-1</a></td></tr>
-    <tr><td>REALM-14</td><td><a href="#req-realm-13">REALM-13</a></td></tr>
-    <tr><td>REALM-15</td><td><a href="#req-realm-13">REALM-13</a></td></tr>
-    <tr><td>REALM-16</td><td><a href="#req-realm-13">REALM-13</a></td></tr>
-    <tr><td>REALM-17</td><td><a href="#req-realm-13">REALM-13</a></td></tr>
-    <tr><td>ROUTE-5</td><td><a href="#req-store-11">STORE-11</a></td></tr>
-    <tr><td>SEL-3</td><td><a href="#req-sel-2">SEL-2</a></td></tr>
-    <tr><td>SEL-7</td><td><a href="#req-sel-4">SEL-4</a></td></tr>
-    <tr><td>SEL-10</td><td><a href="#req-sel-9">SEL-9</a></td></tr>
-    <tr><td>SEL-12</td><td><a href="#req-flow-6">FLOW-6</a></td></tr>
-    <tr><td>SEL-15</td><td><a href="#req-sel-14">SEL-14</a></td></tr>
-    <tr><td>STORE-13</td><td><a href="#req-route-2">ROUTE-2</a></td></tr>
-    <tr><td>STORE-20</td><td><a href="#req-route-3">ROUTE-3</a></td></tr>
-    <tr><td>STORE-21</td><td><a href="#req-store-9">STORE-9</a></td></tr>
-    <tr><td>STORE-25</td><td><a href="#req-store-24">STORE-24</a></td></tr>
-    <tr><td>STORE-31</td><td><a href="#req-store-30">STORE-30</a></td></tr>
-    <tr><td>STORE-34</td><td><a href="#req-store-33">STORE-33</a></td></tr>
-    <tr><td>TRUST-14</td><td><a href="#req-trust-13">TRUST-13</a></td></tr>
-    <tr><td>TRUST-15</td><td><a href="#req-trust-13">TRUST-13</a></td></tr>
-    <tr><td>TRUST-16</td><td><a href="#req-trust-13">TRUST-13</a></td></tr>
-    <tr><td>TRUST-17</td><td><a href="#req-trust-13">TRUST-13</a></td></tr>
-    <tr><td>TRUST-22</td><td><a href="#req-trust-19">TRUST-19</a></td></tr>
-    <tr><td>TRUST-27</td><td><a href="#req-trust-24">TRUST-24</a></td></tr>
-    <tr><td>TRUST-28</td><td><a href="#req-trust-26">TRUST-26</a></td></tr>
-    <tr><td>TYPE-7</td><td><a href="#req-enc-6">ENC-6</a></td></tr>
-  </tbody>
-</table>
-</div>
-
-## Earlier revisions ## {#revision-history}
-
-This draft supersedes the committed 0.11 specification.
-Earlier documents are lineage only and add no unstated requirements to this revision.
-
-<div class="table-scroll" role="region" aria-label="Revisions and their sources" tabindex="0">
-<table class="data" id="table-revisions">
-  <caption>Revisions and their sources</caption>
-  <thead>
-    <tr><th>Version</th><th>Changed</th><th>Unchanged</th><th>Sources</th></tr>
-  </thead>
-  <tbody>
-    <tr><td>0.12</td><td>[[#revision-0-12]]</td><td>Wire layout, canonical rules, and trust decisions</td><td>This draft; the <a href="https://github.com/elide-dev/rote/commits/main/spec/index.bs">specification commit history</a> records subsequent edits.</td></tr>
-    <tr><td>0.11</td><td>The [[#extended-primitive-rules]] give canonical meaning to full-width integers, UUIDs, all four floating-point types, timestamps, and durations for profiles that admit them.
-      Encoding rules, admitted types, exact root schemas, and refinements participate in profile and schema identities.
-      Round-trip evidence uses an abstract reference independent of the codec under test, shared typed JSON vectors, and exhaustive 16-bit floating-point checks.
-      TYPE-1 through TYPE-9 settle choices previously open under ASSURE-2 and ASSURE-4.</td><td>Existing requirement identifiers; upstream indexed messages, primitive widths, byte order, and packed arrays; the encoding profile is not frozen, and no implementation need support every type.
-      The bounded pilot, staged assurance, and encoding comparison before freeze remain required.</td><td><a href="https://github.com/elide-dev/rote/blob/b5f2df388261244ee7442fd623d537994caffc4b/spec/index.bs">Committed 0.11 specification</a>. <a href="https://github.com/elide-dev/rote/commit/b5f2df388261244ee7442fd623d537994caffc4b">Content revision</a>: extended Bebop type semantics.</td></tr>
-    <tr><td>0.10</td><td>The [[#bounded-launch-profile]] comes first, and the [[#experiment-program]] maps its questions to ten briefings, which contain no results or implementations yet.
-      Selected views suffice initially; the aligned-range layout is a named candidate; machine-checked proofs are a separately declared claim; each expansion needs a consumer, owner, budget, and acceptance evidence.</td><td>Strict Bebop primitive rules; no bytes reinterpreted under an existing schema or encoding profile.
-      Public authentication, admission, coverage, withdrawal, and confidentiality requirements; conservative invalidation as the baseline.</td><td><a href="https://github.com/elide-dev/rote/blob/5c132861eaa8293c67fb9be8bbe6f64de98f367f/spec/index.bs">Committed 0.10 specification</a>. <a href="https://github.com/elide-dev/rote/commit/dde26385e74cb096da90d8fc60b69e063c59b360">Content revision</a>: bounded pilot and experiment briefings. <a href="https://github.com/elide-dev/rote/commit/5c132861eaa8293c67fb9be8bbe6f64de98f367f">Credits revision</a>: editors and reviewers.</td></tr>
-    <tr><td>0.9</td><td>[[#batch-query-execution]] becomes an explicit reader contract over bounded typed columns, with scalar execution as the reference and SIMD kernels and aligned compute buffers optional.
-      The [[#format-tradeoffs]] compare storage, query, and interchange roles.</td><td>The pinned Bebop wire layout, canonical primitive rules, and existing requirement identifiers; canonical bytes stay independent of CPU features, vector width, and allocation alignment.
-      No SIMD implementation, nullable-array encoding, or query service on a static object host is required.</td><td><a href="https://github.com/elide-dev/rote/blob/4f45ce863c56bc6a3ad752a88c41d0ad084892ab/spec/index.bs">Committed 0.9 specification</a>. <a href="https://github.com/elide-dev/rote/commit/0bf32e3c24e83875bf88218152de81cd1050aa19">Content revision</a>: batch queries and format comparisons. <a href="https://github.com/elide-dev/rote/commit/4f45ce863c56bc6a3ad752a88c41d0ad084892ab">Link correction</a>: deployed site address.</td></tr>
-    <tr><td>0.8</td><td>A shared maintenance contract for canonical production and derived search indexes: explicit operator backfill campaigns over exact inventories of trusted artifacts ([[#backfill-and-incremental-maintenance]]), optional [[#search-projections]], and incremental updates and capability backfills that leave schema identities unchanged and retain no stale facts.</td><td>Package admission rules, the operator publication boundary, private-realm protections, and the rejected proposals.
-      Backfill admits no arbitrary repository and confers no trust through popularity; a lookup or search miss is not a production request.</td><td><a href="https://github.com/elide-dev/rote/blob/0dc8e55545533ba2e4b103288daa5cf7f75440fc/spec/index.bs">Committed 0.8 specification</a>. <a href="https://github.com/elide-dev/rote/commit/0dc8e55545533ba2e4b103288daa5cf7f75440fc">Revision commit</a>: search, backfill, and incremental-maintenance additions.</td></tr>
-    <tr><td>0.7</td><td></td><td></td><td><a href="https://github.com/elide-dev/rote/blob/db3efdca430980fcf3f9d5005ae636845c10a0f2/spec/index.bs">Committed 0.7 specification</a>. <a href="https://github.com/elide-dev/rote/commit/db3efdca430980fcf3f9d5005ae636845c10a0f2">Revision commit</a>: specification, diagrams, bibliography, and build tooling together.</td></tr>
-    <tr><td>Earlier</td><td></td><td></td><td><a href="https://github.com/elide-dev/rote/blob/e0d99ac0b92337d521716a4bda521c07c0193bc2/spec/index.bs">Conceptual draft</a>; <a href="https://gist.github.com/sgammon/03003543b90493589e522f6f43db9ae8/6b8f706c70760090654483a3d20559467fd413c2">0.7 design briefing</a>. Historical references.</td></tr>
-  </tbody>
-</table>
-</div>
+[[#adopted-decisions-and-implementation-scope]] lists what is decided, [[#decisions-and-evidence-needed]] lists what is open, and [[#rejected-proposals]] lists what was dropped.
 
 ## Architecture at a glance ## {#architecture-at-a-glance}
 
 <em>This overview is non-normative.</em>
 
-A <strong>unit</strong> indexes one artifact under one context.
-Its facets separate declarations, types, documentation, occurrences, and other facts, so readers retrieve only what they need and reuse unchanged objects.
-A <strong>closure</strong> binds each import slot to an exact dependency instance.
-A <strong>layer</strong> adds typed claims over existing subjects without modifying them.
+- A <strong>unit</strong> is the index of one artifact under one context.
+  It is split into facets (declarations, types, documentation, occurrences, and others) so a reader can fetch one without the rest.
+- A <strong>closure</strong> says which exact dependency instance each import slot refers to.
+- A <strong>layer</strong> adds typed claims about existing subjects without changing them.
 
 <figure class="diagram" id="fig-architecture">
   <div class="diagram-canvas" tabindex="0" role="region" aria-label="Architecture diagram">
@@ -203,21 +79,18 @@ A <strong>layer</strong> adds typed claims over existing subjects without modify
   <figcaption>A closure binds public and private units to exact instances; policies admit units and layers into a selection, and optional normalization yields final facts and coverage.</figcaption>
 </figure>
 
-Two roots distinguish a selection from an optional normalized result.
-<code>[=SelectionRoot=]</code> records the admitted inputs, their scope and projections, context, and selection and trust policies.
-<code>[=NormalizedIndexRoot=]</code> identifies the resulting canonical facts and coverage, independently of their production history.
-The pilot can use <code>[=SelectionRoot=]</code> alone; a normalized root is materialized only when that capability is implemented.
-Different selections can converge on the same normalized content; that equality transfers no authority or access rights between them.
+<code>[=SelectionRoot=]</code> identifies what was admitted: the inputs, their scope and projections, the context, and the selection and trust policies.
+<code>[=NormalizedIndexRoot=]</code> identifies the resulting facts and coverage, whatever produced them.
+A normalized root is optional; the pilot uses <code>[=SelectionRoot=]</code> only.
+Two selections with the same normalized content do not share authority or access rights.
 
-Discovery, retrieval, and semantic use have separate conditions.
-While the solver explores candidates, lookup-only discovery and independent object fetches can proceed under bounded demand.
-A verified object can become cache-ready before the graph is solved.
-Using its facts still requires the operation's exact bindings, accepted authority, current status, and applicable coverage.
-The final closure and selection contain only the chosen dependencies, regardless of which requests finished first.
+A client can look up and fetch candidate objects while the solver is still running, and can verify and cache an object before the graph is solved.
+It can use an object's facts only once the operation's exact bindings, authority, status, and coverage are checked.
+The final closure and selection contain only the chosen dependencies, whichever requests finished first.
 
-The baseline serves immutable objects over ordinary HTTP and verifies whole objects.
-Compression and packs change delivery bytes without changing canonical identities.
-Private data, identifiers, queries, and derived metadata remain subject to their reader constraints, including when they refer to public objects.
+Objects are served and verified whole over HTTP.
+Compression and packs change the bytes on the wire, not object identities.
+Private data, identifiers, queries, and metadata derived from them stay private, including when they refer to public objects.
 
 ## Reading this specification ## {#reading-this-specification}
 
@@ -232,8 +105,8 @@ Private data, identifiers, queries, and derived metadata remain subject to their
 
 ## Product contract and implementation scope ## {#product-contract-and-implementation-scope}
 
-A dependency should be indexed once for an eligible context and reused by IDEs, agents, and CI.
-Rote describes persistent semantic facts and their authenticated composition; a consumer may build a local query database or a compatible native cache from them.
+A dependency is indexed once per eligible context and reused by IDEs, agents, and CI.
+Rote defines the facts and how they are authenticated and combined; a consumer can build a local query database or native cache from them.
 
 <div class="table-scroll" role="region" aria-label="Product commitments" tabindex="0">
 <table class="data" id="table-1">
@@ -258,9 +131,9 @@ Rote describes persistent semantic facts and their authenticated composition; a 
 </table>
 </div>
 
-Completeness is always scoped to the analysis, context, dependency closure, and supported operations.
-Runtime mutation, reflection, unknown generators, and unfinished source may prevent complete answers.
-Logical declaration continuity is defined by the language profile and is distinct from immutable byte identity.
+An answer is complete only for its analysis, context, dependency closure, and supported operations.
+Runtime mutation, reflection, unknown generators, and unfinished source can make a complete answer impossible.
+The language profile defines when a declaration is the same across versions; that is separate from byte identity.
 
 # Conventions and terms # {#conventions-and-terms}
 

@@ -1,8 +1,0 @@
-%% A validator strictly decodes submitted bytes, re-encodes the value, and accepts only a byte-identical result.
-flowchart TD
-  B[Submitted bytes b]:::ext --> D{{Strict decode succeeds?}}
-  D -->|no| X[Reject]:::no
-  D -->|yes, value v| E[Compute encode of v]
-  E --> C{{Equal to b, byte for byte?}}
-  C -->|no| X
-  C -->|yes| A[Accept]:::ok

@@ -1,7 +1,0 @@
-%% New meaning reaches an existing record type as a linked annotation object or as a replacement schema under a new SpecId; an extra field under the existing SpecId is rejected.
-flowchart TD
-  N[New meaning for an existing record type] --> Q{{How is it expressed?}}
-  Q -->|linked object| AN[Annotation object or typed page under its own SpecId]:::ok
-  AN -->|subject identifier| SU[Subject object, bytes unchanged]
-  Q -->|replacement| RP[Distinct schema under a new SpecId, with migration rules]:::ok
-  Q -->|extra field, old SpecId| RJ[Reject: field not in the named schema]:::no

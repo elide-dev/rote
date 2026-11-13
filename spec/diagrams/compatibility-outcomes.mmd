@@ -1,9 +1,0 @@
-%% A consumer checks the authenticated requirements of one operation, blocks only that operation when a required schema or extension is unsupported, and drops dependent completeness claims when it skips an optional layer.
-flowchart TD
-  OP[Operation on a unit or layer] --> REQ[Read its authenticated schema, profile, and extension requirements]
-  REQ --> Q1{{All supported?}}
-  Q1 -->|a required one is not| UN[Unsupported or incomplete, this operation only]:::no
-  Q1 -->|yes| Q2{{Optional layer?}}
-  Q2 -->|none unsupported| OK[Supported]:::ok
-  Q2 -->|unsupported| SKIP[Skip the layer]
-  SKIP --> PART[Supported, without completeness claims that depend on the layer]:::ok

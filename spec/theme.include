@@ -1,4 +1,5 @@
 <style>
+@import url("https://fonts.googleapis.com/css2?family=JetBrains+Mono:ital,wght@0,400;0,500;0,700;1,400&display=swap");
 /* Rote specification theme.
  *
  * Palette and type come from Elide's design tokens
@@ -7,8 +8,8 @@
  * marks. Bikeshed's own palette variables are remapped onto them so its
  * boilerplate (ToC, definition panels, notes) follows without restyling.
  *
- * Nothing is fetched at view time: the font stacks name Elide's faces and
- * fall back to system fonts.
+ * Body text uses the reader's system font. Code uses JetBrains Mono, loaded
+ * from Google Fonts, with a system monospace fallback.
  */
 :root:root {
   color-scheme: light dark;
@@ -32,8 +33,8 @@
   --r-info: #235fe5;
   --r-brand: linear-gradient(115deg, #7447c8, #8443b8 65%, #a83c81);
 
-  --r-sans: "Inter Variable", "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
-  --r-display: "Instrument Sans Variable", "Instrument Sans", "Inter Variable", "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --r-sans: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  --r-display: var(--r-sans);
   --r-mono: "JetBrains Mono Variable", "JetBrains Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
   --r-radius: 6px;
 
@@ -112,11 +113,10 @@
 /* ---- Page ------------------------------------------------------------ */
 body {
   font-family: var(--r-sans);
-  font-size: 15.5px;
+  font-size: 16px;
   line-height: 1.62;
   hyphens: none;
   -webkit-font-smoothing: antialiased;
-  font-feature-settings: "cv05", "cv08", "ss03";
 }
 body::before {
   content: "";
@@ -133,50 +133,29 @@ h1, h2, h3, h4, h5, h6 {
   font-family: var(--r-display);
   color: var(--r-strong);
   font-weight: 620;
-  letter-spacing: -.012em;
   line-height: 1.25;
   text-wrap: balance;
   scroll-margin-top: 1.5rem;
 }
-h1#title { font-size: 2.15rem; font-weight: 660; letter-spacing: -.022em; margin-block-end: .35rem; }
+h1#title { font-size: 2.15rem; font-weight: 700; margin-block-end: .35rem; }
 h2#profile-and-date {
-  font-family: var(--r-mono);
-  font-size: .78rem;
-  font-weight: 500;
-  letter-spacing: .08em;
-  text-transform: uppercase;
-  color: var(--r-subtle);
+  font-size: 1.05rem;
+  font-weight: 400;
+  color: var(--r-muted);
   border: 0;
-  margin: 0 0 1.75rem;
+  margin: 0 0 1.5rem;
   padding: 0;
 }
 h2.heading { font-size: 1.5rem; margin-block: 3.5rem 1rem; padding-block-start: 1.5rem; border-block-start: 1px solid var(--r-rule-strong); }
 h2.no-num.heading, .head + h2, #abstract { border-block-start: 0; }
 h3.heading { font-size: 1.14rem; margin-block: 2.4rem .6rem; }
 h4.heading { font-size: 1rem; margin-block: 1.8rem .4rem; }
-.heading .secno {
-  font-family: var(--r-mono);
-  font-size: .72em;
-  font-weight: 500;
-  letter-spacing: 0;
-  color: var(--r-accent);
-  margin-inline-end: .55em;
-}
+.heading .secno { color: var(--r-muted); font-weight: 400; margin-inline-end: .5em; }
 h2.heading > a.self-link { top: 1.5rem; }
 .head { border-block-end: 1px solid var(--r-rule-strong); padding-block-end: 1rem; }
 .head hr { display: none; }
 .head dl { font-size: .9rem; display: grid; grid-template-columns: max-content 1fr; gap: .15rem 1.25rem; margin-block: 0 1rem; }
-.head dt {
-  grid-column: 1;
-  font-family: var(--r-mono);
-  font-size: .72rem;
-  font-weight: 500;
-  letter-spacing: .06em;
-  text-transform: uppercase;
-  color: var(--r-subtle);
-  margin: 0;
-  padding-block-start: .22rem;
-}
+.head dt { grid-column: 1; font-weight: 600; margin: 0; }
 .head dd { grid-column: 2; margin: 0; }
 .head .copyright { font-size: .78rem; color: var(--r-subtle); }
 [data-fill-with="abstract"] p { font-size: 1.04rem; color: var(--r-strong); }
@@ -187,14 +166,8 @@ hr { border: 0; border-block-start: 1px solid var(--r-rule-strong); }
 
 /* ---- Table of contents ---------------------------------------------- */
 #toc { font-size: .86rem; }
-#toc h2 {
-  font-family: var(--r-mono);
-  font-size: .7rem;
-  font-weight: 500;
-  letter-spacing: .1em;
-  border: 0;
-}
-#toc .secno { font-family: var(--r-mono); font-size: .9em; color: var(--r-subtle); }
+#toc h2 { border: 0; }
+#toc .secno { color: var(--r-subtle); }
 #toc a:hover { color: var(--r-accent); }
 body.toc-sidebar #toc { border-inline-end: 1px solid var(--r-rule); box-shadow: none; }
 #toc-nav > a { border-radius: var(--r-radius); }
@@ -243,7 +216,6 @@ strong[id^="req-"] {
   font-family: var(--r-mono);
   font-size: .74rem;
   font-weight: 600;
-  letter-spacing: .01em;
   color: var(--r-accent);
   white-space: nowrap;
   scroll-margin-top: 2rem;
@@ -256,23 +228,21 @@ a[href^="#req-"] { font-family: var(--r-mono); font-size: .84em; white-space: no
 
 /* ---- Status banner, notes, rationale --------------------------------- */
 .draft-status {
-  padding: .8rem 1rem .85rem;
-  font-size: .92rem;
-  background: var(--r-surface);
-  border: 1px solid var(--r-rule-strong);
-  border-inline-start: 3px solid var(--r-accent);
-  border-radius: 0 var(--r-radius) var(--r-radius) 0;
+  padding: .7rem 1rem;
+  background: color-mix(in oklab, var(--r-warn) 10%, var(--r-surface));
+  border: 1px solid color-mix(in oklab, var(--r-warn) 45%, transparent);
+  border-radius: var(--r-radius);
 }
 .draft-status::before {
   content: "Draft";
-  display: block;
-  font-family: var(--r-mono);
-  font-size: .7rem;
-  font-weight: 600;
-  letter-spacing: .1em;
-  text-transform: uppercase;
-  color: var(--r-accent);
-  margin-block-end: .15rem;
+  display: inline-block;
+  margin-inline-end: .7em;
+  padding: .05em .6em;
+  font-size: .85em;
+  font-weight: 700;
+  color: #fff;
+  background: var(--r-warn);
+  border-radius: 4px;
 }
 .note, .example, .issue {
   border-inline-start-width: 2px;
@@ -280,15 +250,8 @@ a[href^="#req-"] { font-family: var(--r-mono); font-size: .84em; white-space: no
   font-size: .94rem;
 }
 .rationale { color: var(--r-muted); font-size: .92em; }
-.rationale::before, .label {
-  font-family: var(--r-mono);
-  font-size: .7rem;
-  font-weight: 600;
-  letter-spacing: .08em;
-  text-transform: uppercase;
-  color: var(--r-subtle);
-}
-.rationale::before { content: "Rationale"; margin-inline-end: .6em; }
+.rationale::before, .label { font-weight: 600; color: var(--r-muted); }
+.rationale::before { content: "Rationale: "; }
 .proposed {
   border: 1px dashed var(--r-rule-strong);
   border-radius: var(--r-radius);
@@ -321,23 +284,15 @@ a[href^="#req-"] { font-family: var(--r-mono); font-size: .84em; white-space: no
   max-width: none;
   margin: 0;
   padding-block-end: .5rem;
-  font-family: var(--r-display);
-  font-weight: 620;
-  font-size: .92rem;
+  font-weight: 600;
+  font-size: .95rem;
   font-style: normal;
   color: var(--r-strong);
 }
 main { counter-reset: r-table r-figure; }
 .table-scroll caption::before {
   counter-increment: r-table;
-  content: "Table " counter(r-table);
-  font-family: var(--r-mono);
-  font-size: .7rem;
-  font-weight: 600;
-  letter-spacing: .08em;
-  text-transform: uppercase;
-  color: var(--r-accent);
-  margin-inline-end: .8em;
+  content: "Table " counter(r-table) ". ";
 }
 :root .table-scroll th, :root .table-scroll td, :root table.data th, :root table.data td {
   padding: .5rem .75rem;
@@ -348,17 +303,12 @@ main { counter-reset: r-table r-figure; }
 }
 :root .table-scroll th:first-child, :root .table-scroll td:first-child { padding-inline-start: 0; }
 :root .table-scroll thead th, :root table.data thead th {
-  font-family: var(--r-mono);
-  font-size: .68rem;
   font-weight: 600;
-  letter-spacing: .07em;
-  text-transform: uppercase;
-  color: var(--r-subtle);
+  color: var(--r-strong);
   background: none;
   border-block-start: 0;
   border-block-end: 1px solid var(--r-rule-strong);
   vertical-align: bottom;
-  white-space: nowrap;
 }
 .table-scroll tbody th, .table-scroll td:first-child { color: var(--r-strong); font-weight: 560; }
 :root .table-scroll tbody tr:first-child > * { border-block-start: 0; }
@@ -425,14 +375,9 @@ figure > figcaption {
 }
 figure > figcaption::before {
   counter-increment: r-figure;
-  content: "Figure " counter(r-figure);
-  font-family: var(--r-mono);
-  font-size: .7rem;
+  content: "Figure " counter(r-figure) ". ";
   font-weight: 600;
-  letter-spacing: .08em;
-  text-transform: uppercase;
-  color: var(--r-accent);
-  margin-inline-end: .8em;
+  color: var(--r-strong);
 }
 figure.diagram {
   --diagram-bg: var(--r-surface);
@@ -494,7 +439,7 @@ figure.diagram svg text { font-family: var(--r-sans); }
 }
 .wire-field.key { background: var(--r-accent-soft); }
 .wire-field.fixed { background: repeating-linear-gradient(135deg, var(--r-sunken) 0 6px, var(--r-surface) 6px 12px); }
-.wire-label { margin: 1.1rem 1rem -.2rem; font-family: var(--r-mono); font-size: .7rem; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--r-subtle); }
+.wire-label { margin: 1.1rem 1rem -.2rem; font-size: .85rem; font-weight: 600; color: var(--r-muted); }
 
 /* Ordered stages:
    <figure class="stages"><ol><li><b>Canonicalize</b><span>PUB-7</span></li> …</ol><figcaption>…</figcaption></figure>

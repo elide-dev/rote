@@ -10,12 +10,10 @@ Editor: Dario Valdespino, Elide Technologies https://elide.dev, dario@elide.dev
 !Reviewers: <a href="mailto:jaroslav@elide.dev">Jaroslav Tulach</a> (Elide Technologies)
 !Reviewers: <a href="mailto:ivo@elide.dev">Ivo Horak</a> (Elide Technologies)
 !Reviewers: <a href="mailto:gautham@elide.dev">Gautham Venkatasubramanian</a> (Elide Technologies)
-Abstract: Rote specifies content-addressed, composable semantic indexes for code over ordinary HTTP.
-Abstract: Immutable units and typed layers compose under exact dependency bindings, context, trust policy, and coverage.
-Abstract: Graph resolution overlaps bounded asynchronous retrieval and per-object verification.
-Abstract: Explicit backfill and incremental maintenance keep public facts and optional search projections current as language and resolution support evolves.
-Abstract: Bounded column batches support scalar and SIMD query execution without hardware-dependent canonical bytes.
-Abstract: A bounded pilot measures useful reuse and lifecycle correctness before expanding profiles, representations, or assurance claims.
+Abstract: Rote is a way to index code once and share the result.
+Abstract: A package's index is published over HTTP as signed, immutable objects.
+Abstract: A project fetches the parts it needs, verifies them, and combines them with a private index of its own code.
+Abstract: This draft covers the data model, trust rules, storage and delivery, query access, search, and the lifecycle of published indexes.
 Markup Shorthands: markdown yes
 Indent: 2
 Local Boilerplate: copyright yes
@@ -26,7 +24,7 @@ path: theme.include
 </pre>
 
 <p class="draft-status">
-  Draft 0.12. This is a design proposal. Nothing in it is implemented, measured, or frozen.
+  Rote 0.12 is a design proposal. Nothing in it is implemented, measured, or frozen.
 </p>
 
 # Purpose and architecture # {#scope-and-revision}

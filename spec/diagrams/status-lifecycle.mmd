@@ -5,6 +5,6 @@ stateDiagram-v2
   Active --> Withdrawn: withdrawal issued
   Superseded --> Withdrawn: withdrawal issued
   Withdrawn --> Purged: reason requires purge
-  Withdrawn --> Active: logged reinstatement, no purge required
+  Withdrawn --> Active: reinstatement, no purge required
   Active --> Stale: freshness evidence expires
   Superseded --> Stale: freshness evidence expires

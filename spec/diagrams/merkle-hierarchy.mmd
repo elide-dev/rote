@@ -1,0 +1,13 @@
+%% A unit root commits to facet roots, a facet root to range nodes where needed, and a range node to ordered child descriptors that name leaf pages by ObjectId or state an inline empty range; delivery packs sit outside the hierarchy.
+flowchart TD
+  UR([UnitRoot]) --> F1[Facet root]
+  UR --> F2[Other facet roots]
+  F1 --> RN[Range node]:::opt
+  RN -->|ObjectId, length| L1[Leaf page]
+  RN -->|ObjectId, length| L2[Leaf page]
+  RN -->|zero records| EM[Inline empty descriptor]
+  subgraph PACK [Delivery container, outside the hierarchy]
+    TP[Transport pack or compression frame]
+  end
+  L1 -.->|carried in| TP
+  L2 -.->|carried in| TP

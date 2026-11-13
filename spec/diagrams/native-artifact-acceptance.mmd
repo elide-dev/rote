@@ -1,0 +1,12 @@
+%% A native artifact is accepted only when the operator pipeline or the consumer's own realm generated and signed it; the client then verifies binding, byte identity and compatibility descriptor before a confined loader runs.
+flowchart TD
+  A[Native artifact offered]:::ext --> O{{Generated and signed by?}}
+  M{{Source artifact verified and fully matched?}}
+  V{{Verify signed binding, exact bytes, compatibility descriptor}}
+  O -->|publisher tier, or layer path| X1[Reject]:::no
+  O -->|operator pipeline| M
+  O -->|consumer's realm| V
+  M -->|no| X1
+  M -->|yes| V
+  V -->|any check fails| X2[Reject without loading]:::no
+  V -->|all pass| L[Load under local limits, confined writes, no added authority]:::ok

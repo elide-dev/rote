@@ -1,9 +1,21 @@
-%% Authenticated discovery leads to a root bundle, bounded routing fetches when needed, and parallel leaf retrieval.
-flowchart TD
-  D[Get signed discovery and status] --> B[Fetch bundle by authenticated digest]
-  B --> V[Verify root and top routing and delivery metadata]
-  V --> R[Search authenticated range descriptors]
-  R --> N[Fetch required routing nodes if not inline or cached]
-  N --> R
-  R --> L[Fetch required leaves in parallel]
-  L --> C[Authenticate verify and validate each object]
+%% A client obtains a signed discovery record from the resolver, fetches the root bundle by its authenticated digest, fetches further routing nodes only when needed, and then fetches leaves in parallel, verifying each object against an identifier taken from an authenticated parent.
+sequenceDiagram
+  participant C as Client
+  participant R as Resolver
+  participant S as Object store
+  C->>R: Look up unit
+  R-->>C: Signed discovery record, status
+  Note over C: Accept record, take bundle digest
+  C->>S: Get root bundle by digest
+  S-->>C: Bundle bytes
+  Note over C: Check digest, verify root and routing
+  loop Descriptor not inline or cached
+    C->>S: Get routing node by ObjectId
+    S-->>C: Node bytes
+    Note over C: Verify ObjectId and intervals
+  end
+  par Each required leaf
+    C->>S: Get leaf by ObjectId
+    S-->>C: Leaf representation
+  end
+  Note over C: Verify and validate each leaf

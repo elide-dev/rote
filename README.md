@@ -5,12 +5,13 @@ facts about code once, compose them under exact dependency bindings and
 context, and retrieve only the verified information a tool needs.
 
 This repository holds the Rote specification, written in
-[Bikeshed](https://speced.github.io/bikeshed/). Draft 0.11 extends
-[specification 0.10](https://github.com/elide-dev/rote/blob/5c132861eaa8293c67fb9be8bbe6f64de98f367f/spec/index.bs)
-with explicit canonical rules for extended Bebop types, fixed NaN patterns,
-schema-level UTC instants, and independent conformance evidence.
-It preserves the pinned upstream indexed-message layout, including 16-byte
-timestamps with semantic offsets. Supported type subsets remain explicit.
+[Bikeshed](https://speced.github.io/bikeshed/). Draft 0.12 extends
+[specification 0.11](https://github.com/elide-dev/rote/blob/b5f2df388261244ee7442fd623d537994caffc4b/spec/index.bs)
+editorially: overlapping requirements are merged, each mechanism has a figure,
+and the page carries Elide's design tokens. It changes no wire layout or
+canonical rule. Draft 0.11 defined explicit canonical rules for extended Bebop
+types, fixed NaN patterns, schema-level UTC instants, and independent
+conformance evidence within the pinned upstream indexed-message layout.
 The bounded launch profile, staged formal assurance, and experiments that test
 whether added complexity earns its cost remain in place.
 The [format comparison](https://elide-dev.github.io/rote/#format-tradeoffs) explains the
@@ -20,7 +21,8 @@ registration claim.
 
 ## Revision history
 
-- **0.11:** [Current specification](spec/index.bs), defining extended primitive semantics, schema refinements, and shared conformance evidence within the upstream Bebop wire layout.
+- **0.12:** [Current specification](spec/index.bs), merging overlapping requirements, adding a figure per mechanism, and restyling the page; no wire or rule change.
+- **0.11:** [Pinned specification](https://github.com/elide-dev/rote/blob/b5f2df388261244ee7442fd623d537994caffc4b/spec/index.bs) and [content revision](https://github.com/elide-dev/rote/commit/b5f2df388261244ee7442fd623d537994caffc4b), defining extended primitive semantics, schema refinements, and shared conformance evidence within the upstream Bebop wire layout.
 - **0.10:** [Pinned specification](https://github.com/elide-dev/rote/blob/5c132861eaa8293c67fb9be8bbe6f64de98f367f/spec/index.bs) and [content revision](https://github.com/elide-dev/rote/commit/dde26385e74cb096da90d8fc60b69e063c59b360), narrowing the launch profile, staging formal assurance and layout selection, and defining a numbered experiment program.
 - **0.9:** [Pinned specification](https://github.com/elide-dev/rote/blob/4f45ce863c56bc6a3ad752a88c41d0ad084892ab/spec/index.bs) and [content revision](https://github.com/elide-dev/rote/commit/0bf32e3c24e83875bf88218152de81cd1050aa19), adding batch queries and format tradeoffs; [publishing-link correction](https://github.com/elide-dev/rote/commit/4f45ce863c56bc6a3ad752a88c41d0ad084892ab).
 - **0.8:** [Pinned specification](https://github.com/elide-dev/rote/blob/0dc8e55545533ba2e4b103288daa5cf7f75440fc/spec/index.bs) and [complete revision](https://github.com/elide-dev/rote/commit/0dc8e55545533ba2e4b103288daa5cf7f75440fc), adding search projections, backfill, and incremental maintenance.
@@ -76,8 +78,9 @@ are explicitly skipped; strict mode rejects them. See the
 | `spec/index.bs` | The specification source. |
 | `spec/biblio.json` | References that Bikeshed's bibliography does not already know. Cite as `[[KEY]]`; RFCs resolve on their own (`[[RFC9110]]`). |
 | `spec/diagrams/*.mmd` | Mermaid diagram sources. The first `%%` comment is the diagram's accessible label; use a descriptive sentence. |
+| `spec/theme.include` | The specification style sheet: Elide's design tokens ([elide-dev/components](https://github.com/elide-dev/components), `packages/tokens`) mapped onto Bikeshed's palette, plus the figure, table, and requirement components below. Light and dark follow the reader's system setting. Fetches nothing at view time. |
 | `spec/copyright.include` | Copyright line in the page header (Elide Technologies, Inc.); replaces Bikeshed's default CC0 text. |
-| `tools/diagrams.ts` | Renders the diagrams, run by Elide. No browser needed. |
+| `tools/diagrams.ts` | Renders the diagrams, run by Elide. No browser needed. `elide run tools/diagrams.ts name` renders one. |
 | `experiments/` | Numbered briefing-only experiments, common Makefile, and execution/evidence contract. |
 | `tools/experiments.py` | Shared dispatcher; `tools/test_experiments.py` verifies its behavior using temporary fixtures. |
 | `mise.toml`, `mise.lock` | Tool versions, their checksums, and the tasks above. |
@@ -91,7 +94,14 @@ are explicitly skipped; strict mode rejects them. See the
 - Define a term once with `<dfn export>Term</dfn>` and link it with `[=Term=]`.
 - Preserve numbered requirements and their stable `req-` anchors when editing.
 - Record an open question with `Issue: ...` or `<p class="issue" id="issue-...">`; Bikeshed collects them in an index at the end.
-- To add a diagram, create `spec/diagrams/name.mmd` and include it:
+- Mark rationale inside a requirement as `<span class="rationale">...</span>`; the style sheet labels it.
+
+## Figures and visual components
+
+Figures are informative unless a requirement refers to them. The style sheet
+numbers figures and tables; do not number captions by hand.
+
+- **Mermaid diagram.** Create `spec/diagrams/name.mmd` (flowchart, state, or sequence diagram) and include the rendered SVG:
 
   ```html
   <figure class="diagram" id="fig-name">
@@ -100,9 +110,39 @@ are explicitly skipped; strict mode rejects them. See the
       path: diagrams/name.svg
       </pre>
     </div>
+    <ul class="legend"><li><span class="chip ok">accepted</span></li></ul>
     <figcaption>Explain what the diagram establishes.</figcaption>
   </figure>
   ```
+
+  Do not put colors in a diagram source. Tag flowchart and state nodes with a
+  semantic class instead (`A[Reject]:::no`); `tools/diagrams.ts` defines them
+  and the style sheet colors them in both themes. Add a legend for the classes
+  a figure uses.
+
+  | Class | Meaning |
+  | --- | --- |
+  | `ok` | accepted, verified, or published |
+  | `no` | rejected, refused, or withdrawn |
+  | `sig` | signed record or signing authority |
+  | `priv` | private to a realm |
+  | `ext` | untrusted or external input |
+  | `opt` | optional or derived |
+
+- **Field or byte layout.** `<figure class="wire">` holding one or more
+  `<div class="wire-row">` of `<span class="wire-field" style="--w:2" data-off="0"><b>name</b><i>type</i></span>`.
+  `--w` is the relative width; `data-off` an optional offset label; add class
+  `key` to tint a field or `fixed` to hatch a reserved one.
+- **Ordered stages.** `<figure class="stages"><ol><li><b>Stage</b><span>REQ-1</span></li>...</ol>`.
+  Class `gate` marks a stage that can end the run; `opt` an optional stage.
+- **Verdict matrix.** Add class `matrix` to a `table.data`; cells take class
+  `yes`, `no`, `cond` (with the condition as text), or `na`.
+- **Definitions.** `<pre class="formula">` for identities and derivations
+  stated as equations or input sets.
+- **Chips.** `<span class="chip ok">active</span>` names a state inline;
+  variants `ok`, `no`, `warn`, `ext`, `sig`, `priv`, `opt`.
+- Wrap every table in `<div class="table-scroll" role="region" aria-label="..." tabindex="0">`
+  so wide tables scroll inside the column.
 
 ## Publishing
 

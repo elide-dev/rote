@@ -1,0 +1,25 @@
+%% Untrusted registry bytes pass a policy-bound fetcher into a sandboxed worker without credentials; a trusted controller binds outputs to the job, and only the signer and publication service hold authority.
+flowchart TD
+  subgraph UN [Untrusted]
+    RG[Registry artifact and signing assets]
+  end
+  subgraph WK [No signing identity, no publication credential]
+    FT[Public fetcher: approved destinations, bounded retrieval]
+    EX[Extraction worker: sandbox, no network, fixed budgets]
+  end
+  subgraph TR [Trusted pipeline]
+    CT[Controller: binds output to admitted artifact, ActionKey, recipe, context]
+    SG[Seal and gate: verify output identities]
+    SN[Signer]
+    PB[Publication service]
+  end
+  RG --> FT
+  FT -->|bounded archive expansion| EX
+  EX -->|output over authenticated job channel| CT
+  CT --> SG
+  SG -->|final gated root| SN
+  SN --> PB
+  PB --> ST[(Authoritative public store)]
+  class RG ext
+  class SN,PB sig
+  class ST ok

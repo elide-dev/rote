@@ -1,12 +1,19 @@
-%% Revision-scoped demand drives bounded retrieval while the solver continues; verified objects notify their dependent consumers.
-flowchart TD
-  S[Solver explores graph] --> U[Revision-scoped demand updates]
-  U --> F[Bounded asynchronous scheduler]
-  F --> M[Lookup-only discovery and metadata]
-  M --> P[Parallel leaves and dictionary fetches]
-  P --> V[Verify completed objects independently]
-  V --> C[Cache and notify dependent consumers]
-  C --> S
-  S --> R[Retract or reprioritize demand]
-  R --> F
-  S --> E[Seal final closure and selection]
+%% The solver sends revision-scoped demand to a scheduler that fetches and verifies objects independently; a verified object notifies its consumer while solving continues, a retracted candidate's late completion is not delivered, and the solver seals the closure and selection only at final selection.
+sequenceDiagram
+  participant V as Solver
+  participant F as Scheduler
+  participant S as Object store
+  participant C as Consumer
+  V->>F: Demand candidates X and Y, revision 1
+  F->>S: Lookup-only discovery and metadata
+  F->>S: Fetch leaves and dictionaries
+  S-->>F: Object for X
+  Note over F: Verify X independently
+  F-->>C: Ready: X, revision 1
+  V->>F: Retract Y, revision 2
+  Note over F: Cancel unshared fetches for Y
+  S-->>F: Late object for Y
+  Note over F,C: Recheck revision and live demand: Y not delivered
+  V->>F: Final selection
+  Note over V: Seal closure and selection
+  F-->>C: Facts applicable under the final view

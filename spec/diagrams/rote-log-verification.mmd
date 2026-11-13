@@ -1,0 +1,16 @@
+%% The operator appends record identities and publishes signed checkpoints; a witness countersigns after a consistency check; a consumer verifies the checkpoint, its consistency with the persisted checkpoint, the inclusion proof, and then the record's own sequence and expiry.
+sequenceDiagram
+  participant O as Operator
+  participant L as Rote log
+  participant W as Witness
+  participant C as Consumer
+  O->>L: Append record IDs
+  O->>L: Signed checkpoint
+  W->>L: Read checkpoint
+  W->>W: Check consistency
+  W-->>L: Countersign
+  C->>L: Read record, proof, checkpoint
+  C->>C: Check checkpoint fields, time bounds, witness threshold
+  C->>C: Verify consistency, then advance persisted checkpoint
+  C->>C: Verify inclusion under checkpoint
+  C->>C: Check record sequence and expiry

@@ -1,0 +1,11 @@
+%% A consumer applies an incremental change set only when its predecessor and recipe match local state, and otherwise reconciles from an authoritative inventory.
+flowchart TD
+  CS[Change set: predecessor, result revision, additions, replacements, removals] --> PD{{Predecessor equals local revision, recipe compatible?}}
+  PD -->|missing predecessor, gap, or incompatible recipe| NC([Not current])
+  NC --> RC[Reconcile from authoritative inventory]
+  PD -->|yes| AP[Apply removals; replace superseded contributions; add new facts]
+  AP --> WD[Enforce current withdrawal and purge]
+  RC --> WD
+  WD --> CU([Current at resulting revision])
+  class NC no
+  class CU ok

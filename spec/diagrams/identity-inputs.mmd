@@ -1,0 +1,15 @@
+%% Pre-analysis inputs feed InputContextId, the recipe and declared inputs extend it to ActionKey, and instance keys feed ClosureRoot, which with source identities feeds SnapshotRoot; no arrow runs back from a produced root.
+flowchart LR
+  PRE[Pre-analysis inputs] --> ICI([InputContextId])
+  ICI --> AK([ActionKey])
+  REC[Pinned recipe] --> AK
+  DIN[Declared action inputs] --> AK
+  AK -.->|looks up| UR([UnitRoot])
+  DESC[Exact artifact and context descriptor] --> IK([InstanceKey])
+  DISC[Nominal-instance discriminator]:::opt --> IK
+  IK -->|instance table| CR([ClosureRoot])
+  BIND[Ordered slot bindings] --> CR
+  CTX[Interpretation context] --> CR
+  CR --> SR([SnapshotRoot])
+  SRC[Source-content identities] --> SR
+  MAP[Source-map identities] --> SR

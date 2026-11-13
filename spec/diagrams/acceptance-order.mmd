@@ -1,0 +1,21 @@
+%% Authority checks run in dependency order from anchors to selection, object validation may run alongside them, and semantic use requires both.
+flowchart TD
+  subgraph AU [Authority, status, and context checks]
+    A1[1 Anchors] --> A2[2 Namespace and authorization]
+    A2 --> A3[3 Discovery]
+    A3 --> A4[4 Status]
+    A4 --> A5[5 Binding records]
+    A5 --> A6[6 Selection and applicability]
+  end
+  subgraph OB [Per fetched object, may run early]
+    O0[Fetched bytes] --> O1[7 Object validation, SAFE-1]
+  end
+  EI[Expected identity and transfer authority authenticated] --> O0
+  AU -->|a check fails| ST([Stop dependent branch])
+  O1 -->|invalid| ST
+  A6 --> USE([Semantic use])
+  O1 -->|valid| USE
+  USE --> N[8 Normalization, where claimed]
+  class O0 ext
+  class ST no
+  class USE ok

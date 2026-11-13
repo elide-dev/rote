@@ -1,0 +1,17 @@
+%% A consumer accepts a candidate anchor only as the next version after its retained anchor, naming it as predecessor and meeting both anchors' update thresholds, and persists the transition before using it.
+flowchart TD
+  IN[Candidate anchor] --> V{{Version vs retained anchor}}
+  V -->|lower, or equal with different bytes| REJ([Reject])
+  V -->|retained + 1| P{{Names retained anchor as predecessor?}}
+  P -->|no| REJ
+  P -->|yes| T{{Update thresholds of both anchors met?}}
+  T -->|no| REJ
+  T -->|yes| W{{Transition persisted?}}
+  W -->|no| NU([No authority used])
+  W -->|yes| U([New retained anchor])
+  U --> E{{Unexpired?}}
+  E -->|yes| NEW([May accept new data])
+  E -->|no| SUC([May only authenticate a successor])
+  class IN ext
+  class REJ,NU no
+  class U,NEW ok

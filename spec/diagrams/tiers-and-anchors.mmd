@@ -1,19 +1,26 @@
-%% Three tiers sign binding records, and the consumer's trust policy decides which enter a selection.
+%% Operator and realm identities come from anchors and a publisher identity from a match rule; each tier signs its own binding records, and the consumer's trust policy accepts or rejects each signer per record kind and namespace.
 flowchart TD
   subgraph OT [Operator tier]
-    OA[Operator anchor] --> OS[Operator identity]
+    OA[Operator anchor] --> OS[Operator identities]
   end
-  subgraph PT [Publisher tier]
-    PK[Package signing identity]
+  subgraph PT [Publisher tier, no anchor]
+    MR[Match rule] --> PK[Publisher identity]
   end
   subgraph RT [Realm tier]
-    RA[Realm anchor] --> RK[Realm identity]
+    RA[Realm anchor] --> RK[Realm identities]
   end
   OS --> PB[Public binding records]
-  OS --> AB[Admitted publisher records]
-  PK --> AB
+  OS --> AD[Publisher-index Admission]
+  PK --> PE[Publisher Eligibility]
+  PE -->|named by| AD
   RK --> RB[Private binding records]
-  PB --> TP[Consumer trust policy]
-  AB --> TP
+  PB --> TP{{Signer listed for kind and namespace?}}
+  AD --> TP
+  PE --> TP
   RB --> TP
-  TP --> SEL[Admitted to selection]
+  TP -->|yes| ACC([Signer accepted])
+  TP -->|no| REJ([Record rejected])
+  class OA,RA,PB,AD,PE sig
+  class RB priv
+  class ACC ok
+  class REJ no

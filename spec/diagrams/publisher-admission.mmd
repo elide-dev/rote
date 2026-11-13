@@ -1,0 +1,14 @@
+%% The publisher signs Eligibility over its submitted root, the operator checks and signs a publisher-index Admission naming that root and Eligibility, and the consumer verifies both.
+sequenceDiagram
+  participant P as Publisher
+  participant O as Operator
+  participant S as Public store and Rote log
+  participant C as Consumer
+  P->>P: Sign Eligibility over root
+  P->>O: Root, graph, Eligibility
+  O->>O: Verify, match, validate, gate
+  O->>O: Sign Admission naming root and Eligibility
+  O->>O: Sign Delivery, Discovery, Status
+  O->>S: Publish and log
+  C->>S: Fetch
+  C->>C: Verify both signatures and policy

@@ -1,11 +1,27 @@
-%% Explicit campaigns and incremental changes build search projections from admitted facts; hits point back to exact subjects and withdrawals invalidate their derived entries.
+%% A projection builder derives payloads, entries, postings, and reverse derivation mappings from admitted units and layers; a serving revision returns hits bound to exact subjects after a lifecycle recheck, and a withdrawal or purge suppresses affected outputs through the derivation mappings.
 flowchart TD
-  C[Authorized backfill and updates] --> A[Admitted public units and layers]
-  A --> P[Versioned projection builder]
-  P --> D[Immutable search payloads]
-  P --> R[Forward and reverse postings]
-  D --> I[Search indexes and serving inventory]
-  R --> I
-  I --> H[Ranked hits with exact subject bindings]
-  A --> M[Derivation and lifecycle inventory]
-  M --> I
+  C[Authorized backfill and updates]
+  A[Admitted public units and layers]:::ok
+  W[Withdrawal or purge]:::no
+  C --> A
+  subgraph DER[Derived search service]
+    P[Projection builder]
+    D[(Search payloads)]:::opt
+    E[Search entries]:::opt
+    R[Postings]:::opt
+    M[Derivation mappings]:::opt
+    I[Serving revision]
+    P --> D
+    P --> E
+    P --> R
+    P --> M
+    D --> I
+    E --> I
+    R --> I
+    M -->|suppress affected| I
+  end
+  A --> P
+  W --> M
+  I --> Q{{Lifecycle recheck}}
+  Q -->|permitted| H[Hit: exact subject binding, evidence path]:::ok
+  Q -->|restricted| X[Suppressed, coverage reduced]:::no

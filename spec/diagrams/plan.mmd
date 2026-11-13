@@ -1,10 +1,14 @@
-%% Executable reference implementations drive differential checks; optional machine-checked proofs state their covered properties separately.
+%% Fuzzer inputs run through both the executable reference and the production parser; a disagreement in verdict or value blocks release, a local resource refusal is checked and recorded separately, and optional staged proofs enter the assurance inventory with explicit coverage.
 flowchart TD
-  SP[Specified values and algorithms] --> OR[Executable reference]
-  SP --> PR[Optional proofs with explicit coverage]
-  FZ[Fuzzer inputs] --> OR
+  SP[Specified values and algorithms] --> OR[Executable reference: the oracle]
+  SP -.-> PR[Machine-checked proofs: staged, explicit coverage]:::opt
+  FZ[Fuzzer inputs]:::ext --> OR
   FZ --> PP[Production parser]
-  OR --> CM[Compare verdict and value]
+  PP -->|local resource refusal| RR[Check against budget, record separately]
+  OR --> CM{{Same verdict and value?}}
   PP --> CM
-  CM -->|disagree| DF[Release-blocking defect]
-  CM -->|agree| OK[Input joins corpus]
+  CM -->|no| DF[Release-blocking defect]:::no
+  CM -->|yes| OK[Agreement]:::ok
+  OK --> INV[Assurance inventory: references, vectors, checks, proofs, known gaps]
+  RR --> INV
+  PR -.-> INV

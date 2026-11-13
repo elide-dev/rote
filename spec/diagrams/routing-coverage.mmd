@@ -1,0 +1,7 @@
+%% A facet root authenticates ordered child descriptors that each carry an interval, a record count, and a coverage state, down to leaves and one explicit empty interval; one partial leaf makes the root partial.
+flowchart TD
+  R["Facet root · [start, end) · 7 records · partial"]
+  R --> N["Routing node · [start, k2) · 3 records · complete"]
+  R --> P["Leaf · [k2, end) · 4 records · partial"]
+  N --> L["Leaf · [start, k1) · 3 records · complete"]
+  N --> E["Empty · [k1, k2) · 0 records · complete"]:::opt

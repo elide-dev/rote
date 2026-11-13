@@ -1,16 +1,18 @@
-%% Lookup-only requests cannot start production; explicit production requests pass admission, extraction, gating and publication.
+%% A discovery lookup and an explicit indexing request share canonicalization and lookup; on a miss only the explicit request proceeds to production, which ends in a signed index, a signed refusal, or a retryable failure.
 flowchart TD
-  RQ[Discovery lookup or explicit indexing request] --> DL[Look up discovery record]
-  DL -->|found| SV[Serve signed index]
-  DL -->|miss on lookup-only request| AV[Return availability without production]
-  DL -->|miss on explicit indexing request| RS[Resolve purl to artifact]
-  RS --> VF[Verify signature and match]
-  VF -->|fails| RF[Signed refusal record]
-  VF -->|verified| EX[Sandboxed extraction]
-  EX --> SL[Normalize and seal]
-  SL --> GT[Publication gate]
-  GT -->|fails| RF
-  GT -->|passes| FS[Finalize and reseal publishable graph]
-  FS --> SG[Sign binding records]
-  SG --> PB[Publish and log]
-  PB --> SV
+  RQ[Request with purl] --> CN{{Canonical and supported?}}
+  CN -->|no| RJ([Rejected])
+  CN -->|yes| LK{{Existing record?}}
+  LK -->|current discovery record| SV([Signed discovery record])
+  LK -->|unexpired refusal| RF([Signed refusal])
+  LK -->|none| KD{{Request kind}}
+  KD -->|discovery lookup| AV([Availability: unavailable or pending])
+  KD -->|explicit indexing request| AQ[Admission, quota, coalesce by ActionKey]
+  AQ -->|queued| PN([Pending, with retry hint])
+  AQ --> PR[[Production stages]]
+  PR -->|published| SV
+  PR -->|refused| RF
+  PR -->|transient failure| RT([Retryable failure])
+  class RQ ext
+  class SV,RF sig
+  class RJ no

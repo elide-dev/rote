@@ -1,0 +1,17 @@
+%% A backfill work item moves from pending to running and ends completed, refused, obsolete, or canceled, with retryable failures returning to pending.
+stateDiagram-v2
+  [*] --> Pending
+  Pending --> Running: dispatched
+  Running --> Completed: checkpoint names inputs and verified outputs
+  Running --> Refused: signed refusal
+  Running --> Retryable: transient failure
+  Retryable --> Pending: retry within bounds
+  Pending --> Obsolete: campaign revision superseded
+  Running --> Obsolete: campaign revision superseded
+  Pending --> Canceled: demand withdrawn
+  Completed --> [*]
+  Refused --> [*]
+  Obsolete --> [*]
+  Canceled --> [*]
+  class Completed ok
+  class Refused,Obsolete,Canceled no

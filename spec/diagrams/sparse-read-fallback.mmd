@@ -1,0 +1,13 @@
+%% A consumer without an authenticated RepresentationId may fetch only uncompressed canonical bytes, bounds the read by an authenticated length or a local cap, and interprets nothing until the bytes match the expected ObjectId.
+flowchart TD
+  A{{Authenticated expected ObjectId?}} -->|no| X[No fallback fetch]:::no
+  A -->|yes| B{{Authenticated RepresentationId?}}
+  B -->|yes| O[Fetch that representation]
+  B -->|no| F[Fetch uncompressed canonical bytes, or refuse]
+  F --> L{{Authenticated exact length?}}
+  L -->|yes| E[Enforce exact length]
+  L -->|no| P[Enforce local byte cap]
+  E --> H{{Bytes match ObjectId?}}
+  P --> H
+  H -->|no| J[Reject, interpret nothing]:::no
+  H -->|yes| I[Interpret content]:::ok

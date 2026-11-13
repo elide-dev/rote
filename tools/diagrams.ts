@@ -4,8 +4,14 @@
 //   elide run tools/diagrams.ts        (or: mise run diagrams)
 //
 // The first `%% ` comment line of a diagram becomes its accessible label.
-// Colors are left as CSS variables (--diagram-bg / --diagram-fg), which
-// spec/index.bs maps onto Bikeshed's light and dark palettes.
+// Colors are left as CSS variables (--diagram-*), which spec/theme.include
+// maps onto the specification palette in light and dark mode.
+//
+// Flowcharts and state diagrams may mark nodes with the semantic classes
+// below (`A[Label]:::ok`); their definitions are appended here so every
+// diagram draws them the same way.
+//
+// Pass diagram names to render a subset: elide run tools/diagrams.ts validation
 
 import { readdir, readFile, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
@@ -13,15 +19,37 @@ import { renderMermaidSVG } from 'beautiful-mermaid'
 
 const dir = 'spec/diagrams'
 
+// name -> meaning. Keep in step with the --d-* variables in spec/theme.include.
+const classes: Record<string, string> = {
+  ok: 'accepted, verified, or published',
+  no: 'rejected, refused, or withdrawn',
+  sig: 'signed record or signing authority',
+  priv: 'private to a realm',
+  ext: 'untrusted or external input',
+  opt: 'optional or derived',
+}
+const classDefs = Object.keys(classes)
+  .map((c) => `  classDef ${c} fill:var(--d-${c}),stroke:var(--d-${c}-line)`)
+  .join('\n')
+
 const escapeAttr = (s: string) =>
   s.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;')
 
 function render(source: string, namespace: string): string {
   const label = source.match(/^%%\s*(.+)$/m)?.[1]?.trim()
 
-  let svg = renderMermaidSVG(source, {
+  // The renderer reads the diagram type from the first line, so comments
+  // must not reach it.
+  const body = source.split('\n').filter((line) => !/^\s*%%/.test(line)).join('\n').trim()
+  const styled = /^(flowchart|graph|stateDiagram)/.test(body)
+  let svg = renderMermaidSVG(styled ? `${body}\n${classDefs}\n` : `${body}\n`, {
     bg: 'var(--diagram-bg)',
     fg: 'var(--diagram-fg)',
+    line: 'var(--diagram-line)',
+    accent: 'var(--diagram-accent)',
+    muted: 'var(--diagram-muted)',
+    surface: 'var(--diagram-surface)',
+    border: 'var(--diagram-border)',
     transparent: true,
   })
 
@@ -50,7 +78,10 @@ function render(source: string, namespace: string): string {
   return svg.replace(/^<svg /, `<svg${a11y} `).trimEnd() + '\n'
 }
 
-const sources = (await readdir(dir)).filter((f) => f.endsWith('.mmd')).sort()
+const only = new Set(process.argv.slice(2).map((a) => a.replace(/^.*\//, '').replace(/\.mmd$/, '')))
+const sources = (await readdir(dir))
+  .filter((f) => f.endsWith('.mmd') && (only.size === 0 || only.has(f.slice(0, -4))))
+  .sort()
 let failed = false
 
 for (const file of sources) {

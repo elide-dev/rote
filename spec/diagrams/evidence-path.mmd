@@ -1,8 +1,11 @@
-%% A bounded pilot records acceptance criteria, measures useful coverage and correctness, and either proceeds to profile freeze or narrows, redesigns, or stops; expansion requires new evidence.
+%% Experiment 00 chooses the pilot slice, the launch profile records thresholds before the scored run, and the result either leads to profile freeze or to a documented narrowing, redesign, or stop; each later expansion needs its own consumer and evidence.
 flowchart TD
-  S[One ecosystem and three operations] --> C[Record corpus and acceptance criteria]
+  S[Experiment 00: one ecosystem, bounded contexts, three operations] --> C[Publish launch profile: thresholds and comparators recorded]
   C --> P[Build bounded pilot]
-  P --> M[Measure coverage cost and correctness]
-  M -->|meets criteria| F[Freeze supported profile]
-  M -->|misses criteria| N[Narrow redesign or stop]
-  F --> E[Evaluate each proposed expansion]
+  P --> M[Scored run: coverage, avoided work, cost, correctness]
+  M --> D{{Meets recorded thresholds?}}
+  D -->|no| N[Documented narrowing, redesign, or stop]:::no
+  N -.->|if continuing: new profile revision| C
+  D -->|yes| R[Resolve open decisions and freeze evidence]
+  R --> F[Freeze measured profile]:::ok
+  F --> E[Each expansion: consumer, owner, budget, acceptance evidence]:::opt

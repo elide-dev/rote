@@ -1,7 +1,26 @@
-%% Public and private units bind into an exact closure; admitted layers enrich a selection that can normalize to final facts.
+%% Operator-published units and layers and a realm's private units and layers meet in a project: a closure binds import slots to exact instances, policies admit inputs into a SelectionRoot, an optional NormalizedIndexRoot holds final facts, and tools query either.
 flowchart TD
-  U[Public and private units] --> C[Exact closure and context]
-  C --> S[Selected view]
-  L[Independent layers] --> S
-  P[Trust and selection policies] --> S
-  S --> N[Canonical final facts and coverage]
+  subgraph PUB[Public index: published by the operator]
+    FA[Facets: declarations, types, documentation, occurrences]:::ok
+    PU[Dependency unit: one artifact, one context]:::ok
+    PL[Public layers: typed claims over subjects]:::ok
+    FA -->|each rooted separately| PU
+  end
+  subgraph PRJ[Project: consumer and realm]
+    WU[Workspace units]:::priv
+    RL[Private layers]:::priv
+    CL[Closure: import slots bound to exact instances]
+    PO{{Trust and selection policies admit}}
+    SR([SelectionRoot: admitted inputs, scope, context, policies])
+    NR([NormalizedIndexRoot: final facts and coverage]):::opt
+    TL[Tools: IDE, agent, CI]
+  end
+  PU --> CL
+  WU --> CL
+  CL --> PO
+  PL --> PO
+  RL --> PO
+  PO --> SR
+  SR -.->|optional normalization| NR
+  SR -->|scoped answers| TL
+  NR -.-> TL

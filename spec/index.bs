@@ -313,7 +313,7 @@ The operator's own signing technology is open ([[#decision-dec-4]]).
   </thead>
   <tbody>
     <tr><td>GPG detached signature</td><td>Package artifacts; publisher index data; realm records; operator records if its held-key profile selects GPG</td><td>Exact signed bytes; signing-time and revocation policy (<a href="#req-auth-7">AUTH-7</a>); key matched (<a href="#table-7">match rules</a>) or anchored</td></tr>
-    <tr><td>Sigstore bundle</td><td>Package artifacts; operator records; publisher index data; realm records</td><td>Bundle against the accepted Sigstore trust root; authorized certificate issuer and subject; required log and timestamp evidence; certificate validity at the evidenced time (<a href="#req-auth-7">AUTH-7</a>)</td></tr>
+    <tr><td>Sigstore bundle</td><td>Package artifacts; operator records; publisher index data; realm records</td><td>Bundle against the accepted Sigstore trust root; authorized certificate issuer and subject; required log/timestamp evidence; certificate validity at the evidenced time (<a href="#req-auth-7">AUTH-7</a>)</td></tr>
     <tr><td>in-toto statement, SLSA provenance</td><td>Form of every binding record; build provenance as match evidence</td><td>Subject digests equal the bytes in hand; expected predicate type; envelope signature under another row</td></tr>
     <tr><td>SSH signature</td><td>Realm records</td><td>Key listed in the realm anchor; Rote signature namespace</td></tr>
   </tbody>

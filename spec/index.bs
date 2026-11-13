@@ -1259,11 +1259,11 @@ The same facts under different partitioning profiles can have different roots.</
 - <strong id="req-store-1">STORE-1</strong> An encoder MUST sort a facet's records by storage ordering key.
 - <strong id="req-store-2">STORE-2</strong> A party MUST NOT treat the visibility class as part of <code>[=SymbolKey=]</code> or as an access control.
 - <strong id="req-store-3">STORE-3</strong> A partitioning profile MUST derive range and leaf boundaries deterministically from the ordered canonical records and profile constants alone.
-  In the aligned-range profile, an encoder MUST end a declaration range where a profile-fixed hash of a record's key meets the threshold, and MUST cut facet leaves by the same rule over full record keys, including secondary keys.
-  Both rules MUST read only keys and counts, within profile-fixed minimum and maximum counts.
+  In the aligned-range profile, an encoder MUST end a declaration range where a profile-fixed hash of a record's key meets the threshold, and MUST cut facet leaves by the same kind of rule over full record keys, including secondary keys.
+  Both rules MUST read only keys and counts, each within its own profile-fixed minimum and maximum counts.
 - <strong id="req-store-4">STORE-4</strong> Another profile MAY use deterministic byte-aware boundaries, under its own profile identity, if it defines the exact encoding inputs, stopping rule, oversized-row handling, and canonical grouping.
   Before freeze every candidate profile MUST measure metadata, cold retrieval, and edit amplification, with fixtures that include key sets with no natural hash boundary and edits near forced maximum-count cuts.
-  It MUST state its edit-locality assumptions and MUST NOT claim worst-case local updates from count clamps, since one insertion can move many forced boundaries.
+  Every partitioning profile MUST state its edit-locality assumptions and MUST NOT claim worst-case local updates from count clamps, since one insertion can move many forced boundaries.
 - <strong id="req-store-5">STORE-5</strong> An aligned-range encoder MUST compute one partition per unit over the declaration keys, apply it to the declaration, type, documentation, and occurrence facets, and place each record in one range by its schema-defined key; other facets MUST declare their mapping or own key domain.
   A profile MAY instead partition facets independently if it binds each facet's key domain and complete range inventory and joins facets by exact subject identity and context, not by row position or range number.
 - <strong id="req-store-6">STORE-6</strong> Each aligned facet MUST have exactly one descriptor per range, in order: explicit empty, one leaf, or the root of a bounded ordered subtree inside the range.
@@ -1271,7 +1271,7 @@ The same facts under different partitioning profiles can have different roots.</
   Transport packs MAY combine leaves across ranges.
 - <strong id="req-store-7">STORE-7</strong> An encoder MUST outline an eligible payload above the outlining size as a separately hashed object.
   It MUST inline an eligible child below the inlining size only where its schema permits and gives the child no independent identity, never across a facet or label.
-  Every inline row MUST fit the row bound.
+  Every inline row, including keys and references, MUST fit the row bound.
   A value above the object byte cap MUST use the schema's canonical chunked form or be reported as unsupported or resource-limited, and MUST NOT be silently omitted from a complete range.
 - <strong id="req-store-8">STORE-8</strong> A profile MUST define dictionary scope, canonical entry order, reference interpretation, and bounds.
   The aligned-range profile interns per leaf and MUST NOT emit a unit-wide string or prefix table.
@@ -1283,7 +1283,8 @@ The same facts under different partitioning profiles can have different roots.</
 - <strong id="req-route-1">ROUTE-1</strong> The logical partition MUST cover the profile's storage-key domain with ordered, disjoint, half-open intervals between explicit start and end sentinels.
   A profile MUST define the comparator and how exact-key and prefix intervals are built, and MUST NOT rely on canonical wire-byte order for prefix semantics.
 - <strong id="req-route-2">ROUTE-2</strong> A routing node MUST commit to its complete, independently hashed children (<a href="#req-merkle-1">MERKLE-1</a> to <a href="#req-merkle-4">MERKLE-4</a>) and authenticate each child's interval, kind, <code>[=ObjectId=]</code> where present, record count, and coverage.
-  Children MUST tile the parent's interval with agreeing counts, and an empty interval MUST have an explicit zero-count descriptor, and a missing descriptor MUST NOT be read as empty.
+  Children MUST tile the parent's interval, and the parent's count and coverage MUST agree with its children under the profile's aggregation rules (<a href="#req-merkle-2">MERKLE-2</a>).
+  An empty interval MUST have an explicit zero-count descriptor, and a missing descriptor MUST NOT be read as empty.
   A leaf MUST hold only its interval's records, in order and under one label, and nodes and subtree references MUST stay inside their facet and authorized label boundary.
 - <strong id="req-store-18">STORE-18</strong> Every facet-range and routing descriptor MUST state its coverage: complete, partial, or not analyzed.
   A parent MUST claim complete only when its children tile its interval and all are complete, and an empty descriptor MAY be complete only when the producer analyzed the interval and found no records.
@@ -1313,7 +1314,7 @@ The same facts under different partitioning profiles can have different roots.</
   <tbody>
     <tr><td>Partition table</td><td>Complete ordered range descriptors for the key domain, directly or through bounded routing nodes; shared by aligned facets or bound per independent facet</td></tr>
     <tr><td>Facet root</td><td>Complete range inventory (empty, leaf <code>[=ObjectId=]</code>, or subtree <code>[=ObjectId=]</code>) with authenticated bounds, record count, and coverage</td></tr>
-    <tr><td>Delivery directory</td><td>Per canonical <code>[=ObjectId=]</code>: <code>[=RepresentationId=]</code>, codec, dictionary, transfer and canonical lengths, pack range; a bounded authenticated tree when large</td></tr>
+    <tr><td>Delivery directory</td><td>Per canonical <code>[=ObjectId=]</code>: <code>[=RepresentationId=]</code>, codec, dictionary identifier, transfer and canonical lengths, pack range; a bounded authenticated tree when large</td></tr>
     <tr><td>Root bundle</td><td>Unit-root object, top routing objects or their authenticated references, capability vector, top delivery metadata, and required bindings, with its own digest</td></tr>
   </tbody>
 </table>
@@ -1327,7 +1328,8 @@ The same facts under different partitioning profiles can have different roots.</
   A client MAY search exported and internal visibility runs concurrently, exported first, but MUST resolve precedence by the profile's lookup rule, not response order, and check every required run before claiming absence.
 - <strong id="req-store-11">STORE-11</strong> A profile MUST define one canonical rule, depending only on the ordered descriptors and the profile, that groups routing descriptors recursively into one root under explicit fanout, node-byte, depth, and total-entry limits.
   A producer MUST reject a structure that exceeds them.
-  A client MUST stop traversal at them or at any stricter local budget it sets, MUST report hitting a budget differently from malformed data, and MUST NOT claim completeness over unvisited ranges.
+  A client MUST stop traversal at them or at any stricter local budget it sets, MUST report hitting a local budget differently from malformed data, and MUST NOT claim completeness over unvisited ranges.
+  A client MUST treat a structure that exceeds the profile limits as malformed.
 
 <figure class="diagram" id="fig-bounded-hierarchical-lookup">
   <div class="diagram-canvas" tabindex="0" role="region" aria-label="Bounded hierarchical lookup diagram">
@@ -1335,7 +1337,7 @@ The same facts under different partitioning profiles can have different roots.</
   path: diagrams/bounded-hierarchical-lookup.svg
   </pre>
   </div>
-  <figcaption>Each hop takes its expected identifier from the previous authenticated object; when the bundle holds all required routing, delivery, and trust metadata, leaves arrive two round trips after discovery.</figcaption>
+  <figcaption>Each hop takes its expected identifier from the previous authenticated object; when the bundle holds all required routing, delivery, and trust metadata and no additional dictionary or outlined value is needed, leaves arrive two round trips after discovery.</figcaption>
 </figure>
 
 ## Sparse-read verification ## {#sparse-read-verification}
@@ -1359,7 +1361,7 @@ The same facts under different partitioning profiles can have different roots.</
   A compression dictionary MUST be an immutable, size-capped object named in the delivery directory and never in canonical bytes, and a consumer MUST NOT use one it has not authenticated.
 - <strong id="req-store-26">STORE-26</strong> A producer MUST NOT share a compression frame, dictionary-training corpus, or session compression context between private and public content, or between private payloads with different authorized-reader sets.
   A dictionary trained on private content MUST carry its inputs' reader restrictions and MUST NOT reach a principal not authorized for those inputs.
-  An isolated private frame MAY use an immutable dictionary trained only on public content.
+  An isolated private frame MAY use an immutable dictionary trained only on public content, but this MUST NOT publish any state trained on private content.
 
 ## Bootstrap and deltas ## {#bootstrap-and-deltas}
 
@@ -1414,7 +1416,7 @@ Accelerators and transport choices never define identity or add authority to the
     <tr><td>Closure assembly and normalization</td><td>Input and output bytes, reused leaves and subtrees, deduplication and conflict work, root construction time</td></tr>
     <tr><td>Docstring, declaration, overload, and boundary edits</td><td>Re-extraction and re-encoding work, invalidated objects, hash recomputation, transfer amplification</td></tr>
     <tr><td>Adversarial layouts and maximum-size inputs</td><td>Bound enforcement, forced-boundary cascades, routing depth and metadata, failure behavior, resource ceilings</td></tr>
-    <tr><td>Optional accelerators and delivery modes</td><td>Gains and costs, including maintenance and cold start, against the same implementation with the capability off</td></tr>
+    <tr><td>Optional accelerators and delivery modes</td><td>Gains and costs, including maintenance and cold start, against the same core implementation with the capability off</td></tr>
     <tr><td>Solver and retrieval pipeline</td><td><a href="#req-pipe-12">PIPE-12</a></td></tr>
     <tr><td>Batch query execution</td><td><a href="#req-perf-8">PERF-8</a></td></tr>
   </tbody>
@@ -1438,7 +1440,8 @@ No instruction set or query backend is selected.
   Every load MUST stay inside its input buffer, so a final partial vector MUST use bounded loads, a scalar tail, or an explicit scratch buffer whose padding contributes no values, validity, or matches and whose cost counts toward resource limits.
   A view MUST hold its immutable backing storage for its lifetime or detect invalidation before access.
 - <strong id="req-query-4">QUERY-4</strong> Canonical bytes and identifiers MUST be independent of vector width, CPU features, host byte order, and allocation alignment.
-  An encoder MUST NOT pad, widen, or reorder data for an execution kernel beyond what its canonical schema and encoding profile define, and a runtime optimization MUST NOT silently create a new canonical layout.
+  An encoder MUST NOT pad, change primitive widths, or reorder data for an execution kernel beyond what its canonical schema and encoding profile define.
+  A new canonical layout MUST have an explicitly identified profile and its ordinary conformance evidence, and a runtime optimization MUST NOT silently create one.
 
 <p class="note" role="note">Pinned Bebop arrays and structs have no alignment padding, so fixed-width values can start at an unaligned address. [[ROTE-S48]]
 Arrow's aligned, padded buffers are an optional compute layout, not a canonical wire format. [[ROTE-S70]]
@@ -1455,7 +1458,8 @@ The Bebop indexed-message directory locates fields, not rows or text matches, an
 - <strong id="req-query-7">QUERY-7</strong> For a supported exact operation, scalar, SIMD, and materialized execution MUST give the same values, selected subjects, specified ordering, and coverage under matched inputs and limits.
   Before an optimized implementation is accepted, the operation contract MUST define signedness, overflow, missingness, floating-point comparison including NaN and signed zero, and reductions.
   Canonical bit equality (<a href="#req-type-3">TYPE-3</a>) and numeric comparison MUST NOT silently stand in for each other.
-- <strong id="req-query-8">QUERY-8</strong> Approximate retrieval and floating-point ranking MUST identify their numerical and approximation policy: precision, permitted reduction variation, and tie handling.
+  A local resource refusal MUST remain distinguishable from a complete negative answer.
+- <strong id="req-query-8">QUERY-8</strong> Approximate retrieval and floating-point ranking MUST identify their numerical and approximation policy: precision, permitted reduction variation, and tie handling where relevant.
   A policy MAY allow implementation-dependent scores or candidates if it says so, and MUST be evaluated under [[#search-evaluation]] when used for public search.
   Approximation MUST NOT weaken exact filters, subject bindings, or declared coverage, or change canonical facts or identifiers.
 - <strong id="req-query-9">QUERY-9</strong> A consumer MAY derive aligned, padded, byte-swapped, or backend-native compute buffers from admitted canonical inputs as disposable state, invalidated under <a href="#req-perf-2">PERF-2</a> and <a href="#req-fresh-3">FRESH-3</a>.
@@ -1473,7 +1477,7 @@ The Bebop indexed-message directory locates fields, not rows or text matches, an
   It MUST cover cold and repeated warm queries, tiny and large leaves, low and high selectivity, dictionary predicates, and applicable relationship and source-search operations.
   It MUST report authentication, decompression, canonical validation, conversion, predicate work, selected-value retrieval, allocation, and peak memory separately and in total, with required whole-object work in cold-query totals, and MUST report materialization break-even and maintenance costs, including cases with no benefit.
   It MUST identify hardware, runtime, enabled instruction sets, batch sizes, input alignment, and query semantics.
-  Intended constrained targets such as browser or WASM MUST keep a measured scalar path.
+  Intended constrained targets such as browser or WASM MUST keep a measured scalar path and measure any available SIMD separately.
 
 These comparisons extend the encoding comparison, including canonical Cap'n Proto.
 No vector width, alignment, batch size, CPU feature, or speedup is fixed.
@@ -1587,7 +1591,9 @@ These rules apply when an implementation offers query or live-edit operations; a
 
 - <strong id="req-flow-6">FLOW-6</strong> A query MUST bind its operation, logical scope, projection, arguments, and one of: a selected immutable view, an exact live revision, or an explicitly provisional solver revision (<a href="#req-pipe-8">PIPE-8</a>).
   Every response MUST identify that view or revision and report the coverage dimensions of <a href="#req-sel-11">SEL-11</a>.
+  A response that reports source positions MUST also identify the <code>[=SnapshotRoot=]</code> whose source-content and source-map identities those positions use.
   Each page and continuation MUST stay bound to the same query and view and MUST be authorized again, and a changed view requires a restart or a separately identified result.
+  If an authorization or lifecycle change makes the bound view unusable, a continuation MUST fail with an explicit error and MUST NOT return a page that could be read as complete.
   Cancellation or resource exhaustion MUST return a distinguishable incomplete outcome, not a complete negative answer.
 
 <p class="issue" id="issue-flow-6-view-binding">Does a query bind exactly one of the three alternatives in <a href="#req-flow-6">FLOW-6</a>? The source did not group them.</p>
@@ -1619,7 +1625,7 @@ The operator has admitted and published the relevant public indexes; publisher d
 1. Resolve, with candidate fetches overlapping the solver; a speculative index miss starts no production, and a confirmed need may request indexing or use an authorized realm fallback.
 2. Answer a hover, fetching only the declaration, type, and documentation objects it needs, and a references query limited to the closure scope, both under one view.
 3. Edit an application declaration, then delete it, as live revisions; the base copy does not reappear and public objects do not change.
-4. Page through a references query, then cancel it.
+4. Page through a references query, revoke or withdraw the view between pages so the continuation fails explicitly, then cancel a fresh query after one page.
 5. Move the application to A2; unaffected leaves are reused, and old answers keep their old view.
 
 - <strong id="req-flow-9">FLOW-9</strong> Before a launch profile is frozen, the conformance fixture MUST make concrete its exact schemas, identifier descriptors, expected bindings, supported operations, and coverage transitions.
@@ -1682,9 +1688,9 @@ These rules bind only such clients; static hosts need nothing new, and independe
   Cyclic bindings MUST use the profile's finite component or cohort representation, and context-sensitive inference follows its fixed-point or cohort execution contract.
 - <strong id="req-pipe-11">PIPE-11</strong> A client MAY request, and a publisher MAY provide, a bounded bundle of existing routing descriptors, delivery entries, and authentication-path material to shorten serial metadata fetches.
   The bundle MUST use a supported, profile-defined, bounded framing that preserves canonical identities and bounded bootstrap, and every statement in it MUST verify back to an accepted root or binding; every destination stays subject to local routing and authorization policy.
-  A client without this capability MUST fall back to ordinary object reads.
+  A client that does not support the offered bundle capability or framing MUST fall back to ordinary object reads.
 - <strong id="req-pipe-12">PIPE-12</strong> Conformance MUST exercise graph backtracking with late responses, two consumers sharing a fetch while one cancels, queue saturation without solver deadlock, speculative misses that start no production, slow unrelated facets, incremental packed-member verification, missing dictionaries, cyclic dependencies, and private candidate routing.
-  Measurements MUST include time to first useful verified object, graph progress before full resolution, solver time waiting on necessary I/O versus avoidable scheduler barriers, overlap of solving, fetching, and verification, serial metadata dependencies, peak buffered bytes, and wasted speculative transfer.
+  Measurements MUST include time to first useful verified object, graph progress before full resolution, solver time waiting on necessary I/O versus avoidable scheduler barriers, overlap of solving, fetching, and verification, serial metadata dependencies, cancellation cost and latency, peak buffered bytes, and wasted speculative transfer.
   Comparisons MUST use identical chosen graphs and coverage under controlled cache, latency, and failure conditions.
 
 # Reuse and incrementality # {#reuse-and-incrementality}

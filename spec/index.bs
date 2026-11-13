@@ -236,9 +236,8 @@ UnitRoot, LayerRoot, NormalizedIndexRoot
 
 # Trust model # {#trust-model}
 
-A digest identifies bytes; a signed binding record asserts a relation between identifiers.
-A consumer accepts that assertion only when its signer, namespace, status, and interpretation satisfy local trust policy.
-Three tiers hold different authority over public and private claims.
+A digest identifies bytes.
+A signed binding record asserts a relation between identifiers, and a consumer accepts it only if its signer, namespace, status, and interpretation satisfy the consumer's trust policy.
 
 ## Tiers and anchors ## {#tiers-and-anchors}
 
@@ -250,55 +249,34 @@ Three tiers hold different authority over public and private claims.
   </thead>
   <tbody>
     <tr><td>Operator</td><td>pkg.st / Elide</td><td>Every record kind, for the public index</td><td>Active; sole publisher of public objects and discovery, including admitted publisher data</td></tr>
-    <tr><td>Publisher</td><td>The identity a match rule ties to a package</td><td>Eligibility for index data about that exact package artifact</td><td>Policy retained; operator-admitted path below; onboarding not started</td></tr>
-    <tr><td>Realm</td><td>Identities in a realm anchor</td><td>Every record kind, for that realm</td><td>Core private authority; never enters the public index</td></tr>
+    <tr><td>Publisher</td><td>The identity a match rule ties to a package</td><td>Eligibility for index data about that exact package artifact</td><td>Operator-admitted path only; onboarding not started</td></tr>
+    <tr><td>Realm</td><td>Identities in a realm anchor</td><td>Every record kind, for that realm</td><td>Private authority; never enters the public index</td></tr>
   </tbody>
 </table>
 </div>
 
-- <strong id="req-trust-1">TRUST-1</strong> An authoritative claim about artifact admission, action results, eligibility, delivery, discovery, status, or trust administration MUST use its signed binding-record kind.
-  A structural reference inside an authenticated canonical object MUST be authenticated by that object's Merkle commitment and needs no separate signature.
+- <strong id="req-trust-1">TRUST-1</strong> An authoritative claim about artifact admission, action results, eligibility, delivery, discovery, status, or trust administration MUST use the signed binding record of that kind.
+  A structural reference inside an authenticated canonical object needs no separate signature: the object's Merkle commitment authenticates it.
+  A consumer MUST NOT treat a content digest, a structural reference, or an entry's presence in a store as evidence of a signer's authority, publication permission, or execution permission.
 - <strong id="req-trust-2">TRUST-2</strong> A binding record MUST be signed by an identity in a tier permitted to sign its kind (<a href="#table-signer-matrix">signers by record kind</a>).
-- <strong id="req-trust-3">TRUST-3</strong> A consumer MUST NOT infer the authority of a <a href="#req-trust-1">TRUST-1</a> claim from a content digest or from an entry's presence in a store.
-  Authenticated structural references establish the committed graph; they do not confer a signer's authority, publication permission, or execution permission.
-- <strong id="req-trust-4">TRUST-4</strong> A consumer MUST reject a binding record whose signer its trust policy does not list for that record kind and namespace.
-- <strong id="req-trust-5">TRUST-5</strong> The operator and each realm MUST publish an anchor record for its trust domain, with the fields listed in <a href="#table-6">record kinds</a>.
-  Its record-kind and provenance permissions MUST be explicit.
-- <strong id="req-trust-6">TRUST-6</strong> Client tools MUST ship the operator anchor.
-- <strong id="req-trust-7">TRUST-7</strong> A consumer MUST retain, per trust domain, the highest accepted anchor version and its exact signed identity.
-  It MUST reject a lower version or different bytes at that version, and MUST accept successors only through <a href="#req-auth-2">AUTH-2</a>.
-  Persistence failure MUST prevent the consumer from claiming rollback protection across restarts.
+  A consumer MUST reject a binding record whose signer its trust policy does not list for that kind and namespace.
+- <strong id="req-trust-5">TRUST-5</strong> The operator and each realm MUST publish an anchor record for its trust domain with the fields in <a href="#table-6">record kinds</a>, stating its record-kind and provenance permissions explicitly.
+  Client tools MUST ship the operator anchor.
+- <strong id="req-trust-7">TRUST-7</strong> A consumer MUST retain, per trust domain, the highest accepted anchor version and its exact signed identity, and MUST reject a lower version or different bytes at that version.
+  It MUST accept successors only through <a href="#req-auth-2">AUTH-2</a>, and MUST NOT claim rollback protection across restarts if it cannot persist this state.
 - <strong id="req-trust-8">TRUST-8</strong> A consumer MUST take a publisher identity only from a match rule (<a href="#table-7">match rules</a>); the publisher tier has no anchor.
-
-<figure class="diagram" id="fig-tiers-and-anchors">
-  <div class="diagram-canvas" tabindex="0" role="region" aria-label="Tiers and anchors diagram">
-  <pre class="include-raw">
-  path: diagrams/tiers-and-anchors.svg
-  </pre>
-  </div>
-  <ul class="legend">
-    <li><span class="chip sig">anchor or signed record</span></li>
-    <li><span class="chip priv">private to a realm</span></li>
-    <li><span class="chip ok">accepted</span></li>
-    <li><span class="chip no">rejected</span></li>
-  </ul>
-  <figcaption>Operator and realm identities derive from anchors; a publisher identity derives only from a match rule. Every binding record passes the consumer's trust policy before any further check (<a href="#req-trust-4">TRUST-4</a>).</figcaption>
-</figure>
 
 ## Anchor transitions ## {#anchor-transitions}
 
-- <strong id="req-auth-1">AUTH-1</strong> A consumer MUST obtain its initial operator anchor through trusted installation and its initial realm anchor through authenticated realm setup.
-  An incoming record's claimed identity or tier MUST NOT bootstrap trust.
-- <strong id="req-auth-2">AUTH-2</strong> A successor anchor MUST name its predecessor, increment its version by one, and satisfy the anchor-update signature thresholds specified by both anchors.
-  Each distinct key counts once per threshold.
-  A signature valid for ordinary results confers no anchor-update authority.
-- <strong id="req-auth-3">AUTH-3</strong> The authority MUST retain intermediate anchors.
-  A consumer that missed rotations MUST validate their sequence within local download and work limits.
-  An expired anchor MAY authenticate a successor; newly accepted data requires an unexpired final anchor.
+- <strong id="req-auth-1">AUTH-1</strong> A consumer MUST obtain its initial operator anchor through trusted installation and its initial realm anchor through authenticated realm setup, and MUST NOT take trust from an incoming record's claimed identity or tier.
+- <strong id="req-auth-2">AUTH-2</strong> A successor anchor MUST name its predecessor, increment its version by one, and meet the anchor-update signature thresholds of both anchors.
+  Only signatures by anchor-update authorities count, each distinct key once per threshold.
+- <strong id="req-auth-3">AUTH-3</strong> The authority MUST retain intermediate anchors, and a consumer that missed rotations MUST validate each in sequence within local download and work limits.
+  An expired anchor MAY authenticate a successor, but accepting new data requires an unexpired final anchor.
 - <strong id="req-auth-4">AUTH-4</strong> A consumer MUST persist each validated transition before using its authority.
-  If the required old update authority is unavailable, recovery MUST use an explicitly authenticated administrative or software-distribution path; a self-signed replacement or a missing intermediate anchor is insufficient.
-- <strong id="req-auth-5">AUTH-5</strong> Each removal disposition MUST name the removed identity and distinguish retirement from compromise.
-  Public dispositions MUST be ordered in the Rote log by the anchor transition carrying them.
+  If the old update authority is unavailable, recovery MUST use an explicitly authenticated administrative or software-distribution path, not a self-signed replacement or a skipped intermediate anchor.
+- <strong id="req-auth-5">AUTH-5</strong> Each removal disposition MUST name the removed identity and say whether it was retired or compromised.
+  Public dispositions MUST be ordered in the Rote log by the anchor transition that carries them.
   A realm MAY use its own authenticated log; without one, historical acceptance follows <a href="#req-life-12">LIFE-12</a>.
 
 <figure class="diagram" id="fig-anchor-rotation">
@@ -312,21 +290,20 @@ Three tiers hold different authority over public and private claims.
     <li><span class="chip ok">accepted</span></li>
     <li><span class="chip no">rejected</span></li>
   </ul>
-  <figcaption>Acceptance of a candidate anchor against the highest accepted anchor of its trust domain (<a href="#req-trust-7">TRUST-7</a>, <a href="#req-auth-2">AUTH-2</a> to <a href="#req-auth-4">AUTH-4</a>). A consumer that missed rotations repeats the check for each intermediate anchor in sequence.</figcaption>
+  <figcaption>How a consumer checks a candidate anchor; after missed rotations it repeats the check for each intermediate anchor.</figcaption>
 </figure>
 
-These transition rules apply established root-continuity principles; they do not require a consumer to implement the rest of TUF. [TUF root-update specification](https://theupdateframework.github.io/specification/v1.0.37/#update-root)
+These rules follow the [TUF root-update specification](https://theupdateframework.github.io/specification/v1.0.37/#update-root); a consumer need not implement the rest of TUF.
 
 ## Signatures ## {#signatures}
 
-- <strong id="req-trust-9">TRUST-9</strong> A signer MUST use a technology in <a href="#table-5">permitted signature technologies</a>; Rote defines no signature scheme.
-- <strong id="req-trust-10">TRUST-10</strong> A verification profile MUST fix which technologies apply to its ecosystem.
-  A deployment MUST name the technology and profile it uses for its own records.
+- <strong id="req-trust-9">TRUST-9</strong> A signer MUST use a technology in <a href="#table-5">permitted signature technologies</a>; Rote defines no signature scheme of its own.
+  A verification profile MUST fix which technologies apply to its ecosystem, and a deployment MUST name the technology and profile it uses for its own records.
 - <strong id="req-trust-11">TRUST-11</strong> A realm member signing with SSH MUST sign under a Rote-specific signature namespace.
 - <strong id="req-trust-12">TRUST-12</strong> A binding record that names a package artifact MUST carry the artifact's SHA-256 digest beside its <code>[=ArtifactId=]</code>. [[ROTE-S24]] [[ROTE-S25]]
 
-A consumer need implement only the technologies its configured trust policy requires, not every upstream package-signature verifier.
-The operator signing choice remains DEC-4.
+A consumer needs only the technologies its trust policy requires.
+The operator's own signing technology is open ([[#decision-dec-4]]).
 
 <div class="table-scroll" role="region" aria-label="Permitted signature technologies" tabindex="0">
 <table class="data" id="table-5">
@@ -335,22 +312,19 @@ The operator signing choice remains DEC-4.
     <tr><th>Technology</th><th>Used for</th><th>A verifier MUST check</th></tr>
   </thead>
   <tbody>
-    <tr><td>GPG detached signature</td><td>Package artifacts; publisher index data; realm records; operator records if selected by its held-key profile</td><td>Exact signed bytes; signing-time and revocation policy (<a href="#req-auth-7">AUTH-7</a>); key matched (<a href="#table-7">match rules</a>) or anchored</td></tr>
-    <tr><td>Sigstore bundle</td><td>Package artifacts; operator records; publisher index data; realm records</td><td>Bundle against the accepted Sigstore trust root; authorized certificate issuer and subject; required log or timestamp evidence and certificate validity at the evidenced time (<a href="#req-auth-7">AUTH-7</a>)</td></tr>
+    <tr><td>GPG detached signature</td><td>Package artifacts; publisher index data; realm records; operator records if its held-key profile selects GPG</td><td>Exact signed bytes; signing-time and revocation policy (<a href="#req-auth-7">AUTH-7</a>); key matched (<a href="#table-7">match rules</a>) or anchored</td></tr>
+    <tr><td>Sigstore bundle</td><td>Package artifacts; operator records; publisher index data; realm records</td><td>Bundle against the accepted Sigstore trust root; authorized certificate issuer and subject; required log or timestamp evidence; certificate validity at the evidenced time (<a href="#req-auth-7">AUTH-7</a>)</td></tr>
     <tr><td>in-toto statement, SLSA provenance</td><td>Form of every binding record; build provenance as match evidence</td><td>Subject digests equal the bytes in hand; expected predicate type; envelope signature under another row</td></tr>
     <tr><td>SSH signature</td><td>Realm records</td><td>Key listed in the realm anchor; Rote signature namespace</td></tr>
   </tbody>
 </table>
 </div>
 
-Realm use of any technology in <a href="#table-5">permitted signature technologies</a> is subject to <a href="#req-priv-1">PRIV-1</a> to <a href="#req-priv-3">PRIV-3</a>.
-
 ## Binding records ## {#binding-records}
 
-- <strong id="req-trust-13">TRUST-13</strong> A binding record MUST be a statement of in-toto form: subject digests, a predicate type naming the record kind, and a predicate that is a canonical object of the record kind's schema. [[ROTE-S24]]
+- <strong id="req-trust-13">TRUST-13</strong> A binding record MUST be an in-toto statement whose subject digests name what it binds, whose predicate type names the record kind, and whose predicate is a canonical object of that kind's schema. [[ROTE-S24]]
   It MUST name its signer's identity and tier.
-  The signature MUST cover the exact statement bytes, including the record kind.
-  <code>[=BindingRecordId=]</code> MUST be the digest of the signed statement bytes.
+  The signature MUST cover the exact statement bytes, and <code>[=BindingRecordId=]</code> MUST be the digest of those bytes.
 
 <div class="table-scroll" role="region" aria-label="Record kinds" tabindex="0">
 <table class="data" id="table-6">
@@ -359,9 +333,9 @@ Realm use of any technology in <a href="#table-5">permitted signature technologi
     <tr><th>Kind</th><th>Predicate fields</th><th>Lifetime</th></tr>
   </thead>
   <tbody>
-    <tr><td>Admission</td><td>subject kind (artifact or publisher-index), purl, <code>[=ArtifactId=]</code>, SHA-256, <code>[=VerificationProfileId=]</code>, match rule; publisher-index additionally names <code>[=InputContextId=]</code>, the exact admitted <code>[=UnitRoot=]</code> or <code>[=LayerRoot=]</code>, and publisher Eligibility <code>[=BindingRecordId=]</code></td><td>Permanent, under status</td></tr>
+    <tr><td>Admission</td><td>subject kind (artifact or publisher-index), purl, <code>[=ArtifactId=]</code>, SHA-256, <code>[=VerificationProfileId=]</code>, match rule; publisher-index adds <code>[=InputContextId=]</code>, the exact admitted <code>[=UnitRoot=]</code> or <code>[=LayerRoot=]</code>, and the publisher Eligibility <code>[=BindingRecordId=]</code></td><td>Permanent, under status</td></tr>
     <tr><td>Refusal</td><td>purl, reason class, expiry</td><td>Expires; not logged</td></tr>
-    <tr><td>Result</td><td><code>[=ActionKey=]</code>, typed output root (<code>[=UnitRoot=]</code>, <code>[=LayerRoot=]</code> or <code>[=NormalizedIndexRoot=]</code>); artifact Admission for public artifact extraction; normalization additionally names <code>[=SelectionRoot=]</code>, normalization and profile identities, and committed transformation inputs</td><td>Permanent, under status</td></tr>
+    <tr><td>Result</td><td><code>[=ActionKey=]</code>, typed output root (<code>[=UnitRoot=]</code>, <code>[=LayerRoot=]</code> or <code>[=NormalizedIndexRoot=]</code>); artifact Admission for public artifact extraction; normalization adds <code>[=SelectionRoot=]</code>, normalization and profile identities, and committed transformation inputs</td><td>Permanent, under status</td></tr>
     <tr><td>Eligibility</td><td>purl, <code>[=ArtifactId=]</code> and SHA-256 for a package artifact, <code>[=InputContextId=]</code>, root, provenance class</td><td>Permanent, under status</td></tr>
     <tr><td>Delivery</td><td>root, delivery directory digest</td><td>Permanent</td></tr>
     <tr><td>Discovery</td><td>purl, roots per context variant, complete layer set, status record, root bundle digest, root bundle byte length and schema, sequence, expiry</td><td>Expires</td></tr>
@@ -392,32 +366,20 @@ Realm use of any technology in <a href="#table-5">permitted signature technologi
 </table>
 </div>
 
-<p class="issue" id="issue-realm-admission-signer">The tiers table lets a realm sign every record kind for that realm; this matrix, carried over from the record-kinds table, lists only the operator for Admission and Refusal. Which governs?</p>
+<p class="issue" id="issue-realm-admission-signer">The tiers table lets a realm sign every record kind for that realm, but this matrix lists only the operator for Admission and Refusal. Which governs?</p>
 
 ## Verified and fully matched ## {#verified-and-fully-matched}
 
-- <strong id="req-trust-18">TRUST-18</strong> A verification profile MUST state how a purl resolves to exact artifact bytes on the canonical registry, where signing assets are found, and which match rules are available.
-  It MUST state the authenticated evidence that authorizes a publisher or delegated builder for that coordinate; a repository URL asserted by a submitter is insufficient.
-- <strong id="req-trust-19">TRUST-19</strong> The operator MUST treat a purl as verified and fully matched only when every condition below holds.
-  It MUST NOT admit a package that fails a condition, including one whose registry supports no match rule.
-  1. The purl names a concrete version and sufficient artifact qualifiers to resolve one exact artifact under the verification profile. The operator computes its <code>[=ArtifactId=]</code> and separately verifies each required registry digest using that digest's declared algorithm; unequal algorithms are not compared as digest values.
+- <strong id="req-trust-18">TRUST-18</strong> A verification profile MUST state how a purl resolves to exact artifact bytes on the canonical registry, where signing assets are found, which match rules are available, and what authenticated evidence authorizes a publisher or delegated builder for that coordinate.
+  It MUST NOT assert a registry behavior not confirmed for that registry.
+- <strong id="req-trust-19">TRUST-19</strong> The operator MUST treat a purl as verified and fully matched only when all of the following hold, and MUST NOT admit a package that is not.
+  1. The purl names a concrete version and enough qualifiers to resolve one artifact under the verification profile. The operator computes its <code>[=ArtifactId=]</code> and checks each required registry digest under that digest's own algorithm.
   2. The name and version in the artifact's own metadata equal the purl's.
   3. A signature or attestation over that artifact digest is retrievable.
-  4. The signature verifies (<a href="#table-5">permitted signature technologies</a>), including the profile's trusted signing-time and current-revocation rules (<a href="#req-auth-7">AUTH-7</a>).
+  4. The signature verifies (<a href="#table-5">permitted signature technologies</a>) under the profile's signing-time and current-revocation rules (<a href="#req-auth-7">AUTH-7</a>).
   5. A match rule (<a href="#table-7">match rules</a>) ties the signer to the coordinate.
-- <strong id="req-trust-20">TRUST-20</strong> An admission record MUST state the match rule, exact artifact identities, authenticated signer or builder identity, and the evidence establishing its coordinate authority.
-  Its verification profile MUST make that evidence independently checkable.
-- <strong id="req-trust-21">TRUST-21</strong> A verification profile MUST NOT assert a registry behavior that has not been confirmed for that registry.
+- <strong id="req-trust-20">TRUST-20</strong> An admission record MUST state the match rule, the exact artifact identities, the authenticated signer or builder identity, and the evidence for its coordinate authority, in a form its verification profile makes independently checkable.
 - <strong id="req-trust-23">TRUST-23</strong> A trust policy MAY set a minimum match rule; the operator's default accepts registry-bound and provenance-bound.
-
-<figure class="diagram" id="fig-verified-and-matched">
-  <div class="diagram-canvas" tabindex="0" role="region" aria-label="Verified and fully matched diagram">
-  <pre class="include-raw">
-  path: diagrams/verified-and-matched.svg
-  </pre>
-  </div>
-  <figcaption>The five conditions of <a href="#req-trust-19">TRUST-19</a>, numbered as in the requirement, close a loop from purl to artifact to signer and back to the purl's coordinate. A purl is verified and fully matched only when every edge holds.</figcaption>
-</figure>
 
 <div class="table-scroll" role="region" aria-label="Match rules" tabindex="0">
 <table class="data" id="table-7">
@@ -427,26 +389,23 @@ Realm use of any technology in <a href="#table-5">permitted signature technologi
   </thead>
   <tbody>
     <tr><td>Registry-bound</td><td>The registry asserts that the identity belongs to the coordinate's publisher; the profile names the registry mechanism</td></tr>
-    <tr><td>Provenance-bound</td><td>An attestation binds the exact artifact to the expected source and build parameters, and the profile authenticates its signer, builder, or workflow as authorized for that coordinate and source; matching repository text alone is insufficient</td></tr>
-    <tr><td>Continuity-bound</td><td>The same key signed earlier admitted versions of the coordinate, per the Rote log. Trust on first use; enablement per profile is open (DEC-8 in [[#decisions-and-evidence-needed]])</td></tr>
+    <tr><td>Provenance-bound</td><td>An attestation binds the exact artifact to the expected source and build parameters, and the profile authenticates its signer, builder, or workflow for that coordinate and source (<a href="#req-auth-6">AUTH-6</a>)</td></tr>
+    <tr><td>Continuity-bound</td><td>The same key signed earlier admitted versions of the coordinate, per the Rote log. Trust on first use; whether profiles enable it is open ([[#decision-dec-8]])</td></tr>
   </tbody>
 </table>
 </div>
 
-- <strong id="req-auth-6">AUTH-6</strong> A provenance-bound match MUST verify the expected attestation kind, artifact digest, source identity, authorized signer, builder, or workflow, and security-relevant build parameters.
-  The verification profile MUST specify the authenticated source of these expectations and the scope of any delegation.
+- <strong id="req-auth-6">AUTH-6</strong> A provenance-bound match MUST check the attestation kind, artifact digest, source identity, authorized signer, builder, or workflow, and security-relevant build parameters against expectations from an authenticated source that the verification profile names, together with the scope of any delegation.
   It MUST reject unexplained parameter or authority mismatches.
-  Artifact-building authority MUST NOT imply unrestricted authority to sign index data for other coordinates or record kinds. [SLSA verification guidance](https://slsa.dev/spec/v1.2/verifying-artifacts)
-- <strong id="req-auth-7">AUTH-7</strong> Each signature technology's verification profile MUST distinguish verification under a currently authorized valid key from acceptance relying on historical signing-time validity.
-  The latter MUST use the independently trusted timestamp or log, or the prior-verification evidence, specified by that profile; a signer's own timestamp is insufficient.
-  The profile MUST define current revocation, expiration, retirement, and compromise handling.
-  Ordinary current-key verification need not use an external timestamp service unless its selected profile requires one.
-  Anchored Rote-record signing follows the corresponding operator or realm policy, including private-service restrictions.
+  Authority to build an artifact MUST NOT confer authority to sign index data for other coordinates or record kinds. [SLSA verification guidance](https://slsa.dev/spec/v1.2/verifying-artifacts)
+- <strong id="req-auth-7">AUTH-7</strong> Each verification profile MUST define revocation, expiration, retirement, and compromise handling, and MUST separate verification under a currently authorized key from acceptance based on historical signing-time validity.
+  Historical acceptance MUST rely on the independently trusted timestamp, log, or prior-verification evidence the profile names, never the signer's own timestamp.
+  Current-key verification needs an external timestamp service only where the profile requires one.
 
 ## Publisher-shipped index data ## {#publisher-shipped-index-data}
 
-The publisher rule is retained; enabling an ecosystem requires an implemented and tested verification profile and companion-bundle distribution.
-The public path is operator-admitted.
+Publisher data reaches the public index only through operator admission.
+Enabling it for an ecosystem requires a tested verification profile and companion-bundle distribution.
 
 <figure class="diagram" id="fig-publisher-admission">
   <div class="diagram-canvas" tabindex="0" role="region" aria-label="Publisher admission path diagram">
@@ -454,39 +413,28 @@ The public path is operator-admitted.
   path: diagrams/publisher-admission.svg
   </pre>
   </div>
-  <figcaption>Two signatures in a fixed order: the publisher signs Eligibility over its submitted root, and the operator then signs a publisher-index Admission that names that root and that Eligibility record. The publisher never signs over operator records, and the consumer verifies both signatures.</figcaption>
+  <figcaption>The publisher signs Eligibility over its root, the operator then signs an Admission naming both, and the consumer verifies both signatures.</figcaption>
 </figure>
 
-- <strong id="req-trust-24">TRUST-24</strong> The operator MUST admit publisher-shipped index data only when every condition below holds.
-  It MUST NOT admit index data about a package from a signer that is neither the operator nor that package's publisher.
+- <strong id="req-trust-24">TRUST-24</strong> The operator MUST admit publisher-shipped index data only when all of the following hold.
   1. The package is verified and fully matched.
   2. The publisher-signed Eligibility record names its exact <code>[=ArtifactId=]</code>, SHA-256, context, and submitted root.
   3. The signer is the identity the match rule authorizes for that package.
-  4. The submitted context is a public variant permitted by <a href="#req-pub-4">PUB-4</a>.
-  5. Every object passes the admission validation required by <a href="#req-safe-1">SAFE-1</a>.
-  6. The complete publishable graph passes the same publication gate as operator-produced output (<a href="#req-pub-13">PUB-13</a>).
-- <strong id="req-trust-25">TRUST-25</strong> The publisher MUST sign Eligibility over its exact submitted root and package inputs.
-  For each publisher root it accepts, the operator MUST issue and log a publisher-index Admission that binds the unchanged admitted root and the exact publisher Eligibility <code>[=BindingRecordId=]</code> to the verified package artifact; artifact admission alone MUST NOT authorize an unspecified index bundle.
-  The operator MUST also sign Delivery, Discovery, and Status for that root, then publish and log the required operator records.
-  The Admission refers to the Eligibility, never the reverse: the publisher's signed bytes need not include the Admission, and the graph whose root the publisher signs MUST NOT include the admitting operator's subsequently generated Delivery, Discovery, or Status records.
-  <span class="rationale">This prevents circular bindings and preserves publisher signatures through operator repacking of unchanged canonical content.</span>
-  A publisher MUST NOT sign a Result: the publisher Eligibility is its scoped assertion, while an operator Result asserts operator execution.
-- <strong id="req-trust-26">TRUST-26</strong> The operator MUST keep admitted publisher data as distinct units or layers of provenance class publisher and MUST NOT merge it into operator-produced units or relabel it operator-produced.
-  Receiving publisher bytes MUST NOT grant public-store mutation rights, operator provenance, or permission to bypass validation, confidentiality, or native-artifact rules.
-  Admission and delivery signatures MUST NOT be represented as evidence that the operator executed the publisher's indexing recipe.
-  Publisher data MUST NOT receive an operator Result unless the operator independently executed the named recipe.
-  The operator MAY do so through the operator pipeline, producing a separately bound operator Result, and compare normalized roots, recording agreement as reproduction evidence and disagreement as a conflict.
-- <strong id="req-publisher-1">PUBLISHER-1</strong> A consumer MUST NOT treat an unadmitted publisher bundle as public Rote index data.
-  Direct acceptance outside this path requires a separately specified trust and lifecycle profile; this specification does not enable it.
-  A consumer selecting public publisher data MUST verify both the publisher Eligibility and the operator publisher-index Admission.
-  Their artifact, context, and root bindings MUST agree, and the Admission MUST name that exact Eligibility record.
-  The consumer's trust policy MUST explicitly accept the matched publisher identity and tier for the namespace and operator admission for public publication.
-  An operator Admission MUST NOT make publisher data automatically selectable under an operator-only policy.
-- <strong id="req-publisher-5">PUBLISHER-5</strong> If withholding or modifying content at the publication gate would change a submission's canonical root, the operator MUST either refuse that root, or obtain a new publisher-signed Eligibility over a resealed replacement graph with accurate coverage and then repeat admission.
-  The operator MUST NOT attach the old publisher signature to a modified root.
-- <strong id="req-publisher-6">PUBLISHER-6</strong> The operator is the lifecycle authority for a publisher root admitted to the public index.
-  A publisher withdrawal request or upstream signing-identity revocation MUST enter operator re-evaluation under <a href="#req-life-2">LIFE-2</a> and <a href="#req-life-13">LIFE-13</a>; operator Status expresses the public transition.
-  Consumers MUST continue enforcing publisher-identity and trust-policy validity as well as operator status.
+  4. The context is a public variant permitted by <a href="#req-pub-4">PUB-4</a>.
+  5. Every object passes <a href="#req-safe-1">SAFE-1</a> validation.
+  6. The complete publishable graph passes the publication gate (<a href="#req-pub-13">PUB-13</a>).
+- <strong id="req-trust-25">TRUST-25</strong> The publisher MUST sign Eligibility over its exact submitted root and package inputs, and MUST NOT sign a Result.
+  For each publisher root it accepts, the operator MUST sign and log a publisher-index Admission that binds the unchanged root and that Eligibility's <code>[=BindingRecordId=]</code> to the verified artifact, then sign, publish, and log Delivery, Discovery, and Status for the root.
+  The graph the publisher signs MUST NOT include the operator's Delivery, Discovery, or Status records.
+  <span class="rationale">The Admission points to the Eligibility and never the reverse, so publisher signatures survive operator repacking of unchanged content.</span>
+- <strong id="req-trust-26">TRUST-26</strong> The operator MUST keep admitted publisher data as separate units or layers of provenance class publisher, MUST NOT merge it into or relabel it as operator output, and MUST apply the usual validation, confidentiality, and native-artifact rules to it.
+  It MUST NOT issue an operator Result for publisher data unless it ran the recipe itself through the operator pipeline; it MAY then compare normalized roots, recording agreement as reproduction evidence and disagreement as a conflict.
+- <strong id="req-publisher-1">PUBLISHER-1</strong> A consumer MUST NOT treat a publisher bundle as public Rote index data unless the operator admitted it; this specification defines no direct-acceptance path.
+  To select public publisher data, a consumer MUST verify the publisher Eligibility and the operator publisher-index Admission, check that their artifact, context, and root bindings agree and that the Admission names that exact Eligibility, and require that its trust policy explicitly accepts both the matched publisher identity and tier for the namespace and operator admission for public publication.
+- <strong id="req-publisher-5">PUBLISHER-5</strong> If the publication gate would change a submission's canonical root, the operator MUST either refuse the root or obtain a new publisher-signed Eligibility over a resealed graph with accurate coverage and repeat admission.
+- <strong id="req-publisher-6">PUBLISHER-6</strong> The operator is the lifecycle authority for admitted publisher roots.
+  A publisher withdrawal request or upstream revocation of the publisher's signing identity MUST enter operator re-evaluation under <a href="#req-life-2">LIFE-2</a> and <a href="#req-life-13">LIFE-13</a>, and operator Status expresses the result.
+  Consumers MUST still enforce publisher-identity and trust-policy validity as well as operator status.
 
 ## Trust policy and verification order ## {#trust-policy-and-verification-order}
 
@@ -498,7 +446,7 @@ The public path is operator-admitted.
   </thead>
   <tbody>
     <tr><td>Pinned resolver</td><td><a href="#req-realm-7">REALM-7</a></td></tr>
-    <tr><td>Accepted tiers and identities per record kind</td><td><a href="#req-trust-4">TRUST-4</a></td></tr>
+    <tr><td>Accepted tiers and identities per record kind</td><td><a href="#req-trust-2">TRUST-2</a></td></tr>
     <tr><td>Minimum match rule</td><td><a href="#req-trust-23">TRUST-23</a></td></tr>
     <tr><td>Automatically selectable provenance classes</td><td><a href="#req-model-24">MODEL-24</a></td></tr>
     <tr><td>Log and freshness conditions</td><td><a href="#req-life-8">LIFE-8</a>, <a href="#req-life-17">LIFE-17</a></td></tr>
@@ -508,35 +456,20 @@ The public path is operator-admitted.
 </div>
 
 - <strong id="req-trust-29">TRUST-29</strong> The default trust policy shipped with client tools MUST accept the operator tier for public namespaces, the consumer's own realm for its pinned namespaces, and nothing else.
-- <strong id="req-trust-30">TRUST-30</strong> A consumer MUST satisfy the following acceptance dependencies for each subject and operation, and MUST stop the dependent acceptance branch at a failed check.
-  These dependencies do not impose a global I/O barrier across candidates, packages, or independent tasks.
-  1. **Anchors.**
-     Authenticated operator and realm anchor transitions, persistent rollback state, and final-anchor validity (<a href="#req-trust-7">TRUST-7</a>, <a href="#req-auth-1">AUTH-1</a> to <a href="#req-auth-5">AUTH-5</a>).
-  2. **Namespace and authorization.**
-     The resolver and destination selected by local policy for the coordinate (<a href="#req-realm-7">REALM-7</a>), with applicable labels checked before any request leaves the realm.
-  3. **Discovery.**
-     Accepted signer, freshness, and sequence (<a href="#req-life-10">LIFE-10</a>), and required public log evidence (<a href="#req-life-17">LIFE-17</a>).
-     The stale-use exception in <a href="#req-life-8">LIFE-8</a> applies only to a previously accepted retained view, never to first acceptance of a discovery record.
-  4. **Status.**
-     Active and fresh under <a href="#req-life-4">LIFE-4</a>, or continued use of an already accepted view within <a href="#req-life-8">LIFE-8</a>.
-     Known withdrawal, purge, or disqualifying authority compromise blocks use.
-  5. **Binding records.**
-     For operator-produced or realm-produced data: eligibility and result binding records from an accepted tier.
-     For public publisher data: the publisher Eligibility and operator publisher-index Admission required by <a href="#req-publisher-1">PUBLISHER-1</a>.
+- <strong id="req-trust-30">TRUST-30</strong> For each subject and operation, a consumer MUST make each acceptance below depend on the checks it lists, and MUST stop the dependent branch when a check fails.
+  Independent candidates, packages, and tasks do not wait for one another.
+  1. Anchors: <a href="#req-trust-7">TRUST-7</a> and <a href="#req-auth-1">AUTH-1</a> to <a href="#req-auth-5">AUTH-5</a>.
+  2. Namespace: the resolver and destination of <a href="#req-realm-7">REALM-7</a>, with labels checked before any request leaves the realm.
+  3. Discovery: signer, freshness, and sequence (<a href="#req-life-10">LIFE-10</a>) and public log evidence (<a href="#req-life-17">LIFE-17</a>); the stale-use exception of <a href="#req-life-8">LIFE-8</a> never covers first acceptance.
+  4. Status: active and fresh (<a href="#req-life-4">LIFE-4</a>), or an accepted view within <a href="#req-life-8">LIFE-8</a>; a known withdrawal, purge, or disqualifying authority compromise blocks use.
+  5. Binding records: eligibility and result records from an accepted tier for operator-produced or realm-produced data, or the records of <a href="#req-publisher-1">PUBLISHER-1</a> for public publisher data; these paths MUST NOT be substituted for each other.
      Public artifact admission MUST use an acceptable match rule.
-     These paths MUST NOT be substituted for one another.
-  6. **Selection and applicability.**
-     The facts used by an operation MUST belong to its exact selected inputs, interpretation context, and immutable view or explicitly provisional local revision (<a href="#req-pipe-8">PIPE-8</a>).
-     A final <code>[=SelectionRoot=]</code> is required when claiming that final selection, not before fetching candidate objects.
-  7. **Objects.**
-     <a href="#req-safe-1">SAFE-1</a> applies independently to every fetched object.
-     Once an object's expected identity and transfer authority are authenticated, fetching and byte and schema validation MAY run before graph resolution and selection finish.
-     Semantic use requires both these object checks and the applicable authority, status, and context checks above; cached bytes alone confer no eligibility.
-  8. **Normalization.**
-     Where a history-independent result is claimed, apply <a href="#req-sel-8">SEL-8</a> to the resolved selected facts.
-     The final root MUST NOT include rejected candidates or depend on completion order.
+  6. Selection: the facts an operation uses MUST belong to its exact selected inputs, interpretation context, and immutable view or explicitly provisional local revision (<a href="#req-pipe-8">PIPE-8</a>); a final <code>[=SelectionRoot=]</code> is needed only to claim final selection.
+  7. Objects: <a href="#req-safe-1">SAFE-1</a> applies to every fetched object.
+     Once an object's expected identity and transfer authority are authenticated, it MAY be fetched and validated before selection finishes, but semantic use also needs items 1 to 6.
+  8. Normalization: where a history-independent result is claimed, <a href="#req-sel-8">SEL-8</a> applies, and the root MUST NOT include rejected candidates or depend on completion order.
 
-<p class="issue" id="issue-acceptance-object-precondition">TRUST-30 item 7 lets object fetching start once the object's expected identity and transfer authority are authenticated, but does not say which of items 1 to 6 establish that. Is the list a strict order, and which items gate fetching?</p>
+<p class="issue" id="issue-acceptance-object-precondition">Item 7 lets fetching start once an object's expected identity and transfer authority are authenticated, but does not say which of items 1 to 6 establish that. Is the list a strict order, and which items gate fetching?</p>
 
 <figure class="diagram" id="fig-acceptance-order">
   <div class="diagram-canvas" tabindex="0" role="region" aria-label="Acceptance dependency order diagram">
@@ -549,57 +482,25 @@ The public path is operator-admitted.
     <li><span class="chip ok">accepted</span></li>
     <li><span class="chip no">branch stopped</span></li>
   </ul>
-  <figcaption>The acceptance dependencies of <a href="#req-trust-30">TRUST-30</a>, numbered as in the requirement. A failed check stops only the branch that depends on it; object fetching and validation may run alongside the authority checks, but semantic use needs both.</figcaption>
+  <figcaption>Object validation can run alongside the authority checks; semantic use needs both.</figcaption>
 </figure>
 
 ## Scope of operator trust ## {#scope-of-operator-trust}
 
-<div class="table-scroll" role="region" aria-label="What operator signatures establish" tabindex="0">
-<table class="data" id="table-9">
-  <caption>What operator signatures establish</caption>
-  <thead>
-    <tr><th>An operator signature asserts</th><th>It does not assert</th></tr>
-  </thead>
-  <tbody>
-    <tr><td>The indexed artifact is the one the purl names</td><td>The package is benign</td></tr>
-    <tr><td>The artifact's signature verified and matched under the stated profile and rule</td><td>The extractor is free of defects</td></tr>
-    <tr><td>For an operator Result, the stated recipe produced the stated root; for publisher-index Admission, the stated publisher root passed admission and publication checks</td><td>Coverage beyond what the unit declares; operator execution of a publisher recipe merely because its root was admitted</td></tr>
-    <tr><td>Its discovery and status records are current</td><td>That prose is safe to act on; anything about realm data</td></tr>
-  </tbody>
-</table>
-</div>
-
-- <strong id="req-trust-31">TRUST-31</strong> A consumer MUST NOT treat an operator signature as evidence for any statement in the right-hand column.
+- <strong id="req-trust-31">TRUST-31</strong> A consumer MUST NOT treat an operator signature as evidence that the package is benign, that the extractor is free of defects, of coverage beyond what the unit declares, that the operator ran an admitted publisher's recipe, that prose is safe to act on, or of anything about realm data.
 
 # Public indexing # {#public-indexing}
 
-Public discovery answers whether an index is available.
-An <dfn>explicit indexing request</dfn> asks the operator to start production; a <dfn>discovery lookup</dfn> reads what already exists and never starts it.
-
-<figure class="diagram" id="fig-public-indexing">
-  <div class="diagram-canvas" tabindex="0" role="region" aria-label="Public indexing diagram">
-  <pre class="include-raw">
-  path: diagrams/public-indexing.svg
-  </pre>
-  </div>
-  <ul class="legend">
-    <li><span class="chip ext">untrusted input</span></li>
-    <li><span class="chip sig">signed record</span></li>
-    <li><span class="chip no">rejected</span></li>
-  </ul>
-  <figcaption>Both request kinds share canonicalization and lookup; only an explicit indexing request continues past a miss (<a href="#req-pub-6">PUB-6</a>, <a href="#req-pub-27">PUB-27</a>, <a href="#req-pub-28">PUB-28</a>). Availability, pending, and retryable answers are unsigned and confer no package eligibility or ineligibility.</figcaption>
-</figure>
+An <dfn>explicit indexing request</dfn> asks the operator to produce an index.
+A <dfn>discovery lookup</dfn> reads what already exists and never starts production.
 
 ## Pipeline ## {#pipeline}
 
-- <strong id="req-pub-1">PUB-1</strong> The operator MUST start production only on an [=explicit indexing request=], including one issued by an operator-authorized backfill campaign under <a href="#req-backfill-2">BACKFILL-2</a>, and MUST publish index data only for a verified and fully matched artifact.
-- <strong id="req-pub-2">PUB-2</strong> The operator MAY use realtime edge execution, queued execution, or both.
-  Every supported mode MUST yield identical roots for the same declared effective inputs and recipe.
+- <strong id="req-pub-1">PUB-1</strong> The operator MUST start production only on an [=explicit indexing request=], including one from a backfill campaign (<a href="#req-backfill-2">BACKFILL-2</a>).
+- <strong id="req-pub-2">PUB-2</strong> The operator MAY use realtime edge execution, queued execution, or both; every mode MUST yield identical roots for the same declared effective inputs and recipe.
 - <strong id="req-pub-3">PUB-3</strong> The operator MUST identify a job by its <code>[=ActionKey=]</code>, so that concurrent requests coalesce, and MUST answer a queued request "pending" with a retry hint.
 - <strong id="req-pub-4">PUB-4</strong> The operator MUST index only the context variants the verification profile declares and MUST NOT accept a caller-supplied context.
-- <strong id="req-pub-5">PUB-5</strong> A consumer MUST judge eligibility locally against the published variant list, for the requested operation and actual context (<a href="#req-flow-1">FLOW-1</a>).
-- <strong id="req-pub-6">PUB-6</strong> For operator-produced indexing, the operator MUST execute the stages of <a href="#table-production-stages">production stages</a> in order, performing each stage's action and ending the run where the table says so.
-  Publisher-bundle admission follows [[#publisher-shipped-index-data]] and shares the artifact verification, publication gate, and operator publication boundary.
+- <strong id="req-pub-6">PUB-6</strong> For operator-produced indexing, the operator MUST run the <a href="#table-production-stages">production stages</a> in order and end the run where the table says.
 
 <div class="table-scroll" role="region" aria-label="Production stages" tabindex="0">
 <table class="data" id="table-production-stages">
@@ -609,57 +510,49 @@ An <dfn>explicit indexing request</dfn> asks the operator to start production; a
   </thead>
   <tbody>
     <tr><td>1. Canonicalize</td><td>Normalize the purl; rate-limit requests</td><td>The purl has no concrete version, has no verification profile, or is outside a known public registry: reject</td></tr>
-    <tr><td>2. Look up</td><td>Serve a current discovery record, or an unexpired signed package refusal, if one exists</td><td>A record is served, or the request is a discovery lookup (<a href="#req-pub-27">PUB-27</a>); only an explicit indexing request continues past a miss</td></tr>
-    <tr><td>3. Resolve</td><td>Fetch the artifact from the canonical registry and its signing assets through the verification profile's permitted retrieval paths, enforcing <a href="#req-limit-1">LIMIT-1</a> and <a href="#req-limit-2">LIMIT-2</a>; compute <code>[=ArtifactId=]</code></td><td></td></tr>
+    <tr><td>2. Look up</td><td>Serve a current discovery record or an unexpired signed refusal, if one exists</td><td>A record is served, or the request is a discovery lookup (<a href="#req-pub-27">PUB-27</a>)</td></tr>
+    <tr><td>3. Resolve</td><td>Fetch the artifact and its signing assets through the profile's permitted retrieval paths (<a href="#req-limit-1">LIMIT-1</a>, <a href="#req-limit-2">LIMIT-2</a>); compute <code>[=ArtifactId=]</code></td><td></td></tr>
     <tr><td>4. Verify and match</td><td>Apply <a href="#req-trust-19">TRUST-19</a>; sign an Admission record</td><td>A condition fails: refuse (<a href="#req-pub-20">PUB-20</a>)</td></tr>
     <tr><td>5. Extract</td><td>Run the pinned recipe in a sandbox with no network access and fixed resource budgets</td><td>A budget is exceeded, subject to <a href="#req-pub-19">PUB-19</a></td></tr>
-    <tr><td>6. Seal candidate</td><td>Reconcile fragments, assign canonical local identifiers, partition (<a href="#req-store-3">STORE-3</a>), and compute the candidate <code>[=UnitRoot=]</code>, which is not yet publishable</td><td></td></tr>
+    <tr><td>6. Seal candidate</td><td>Reconcile fragments, assign canonical local identifiers, partition (<a href="#req-store-3">STORE-3</a>), and compute the candidate <code>[=UnitRoot=]</code>, not yet publishable</td><td></td></tr>
     <tr><td>7. Gate</td><td>Apply <a href="#req-pub-13">PUB-13</a></td><td>The profile requires refusing the unit</td></tr>
-    <tr><td>8. Sign</td><td>Sign Result, Eligibility (class operator), and Delivery binding records over the final gated root</td><td></td></tr>
-    <tr><td>9. Publish</td><td>Write objects and the root bundle to static storage, issue a discovery record with active status, append the records to the Rote log, and publish a checkpoint</td><td></td></tr>
+    <tr><td>8. Sign</td><td>Sign Result, Eligibility (class operator), and Delivery records over the final gated root</td><td></td></tr>
+    <tr><td>9. Publish</td><td>Write objects and the root bundle to static storage, issue an active discovery record, append the records to the Rote log, and publish a checkpoint</td><td></td></tr>
   </tbody>
 </table>
 </div>
 
-<p class="issue" id="issue-canonicalize-rejection-form">Stage 1 rejects a purl without a concrete version, without a verification profile, or outside a known public registry, but PUB-20 has no reason class that clearly covers these cases. Is such a rejection a signed package refusal, and under which reason class?</p>
+<p class="issue" id="issue-canonicalize-rejection-form">Stage 1 rejects a purl without a concrete version, without a verification profile, or outside a known public registry, but no PUB-20 reason class clearly covers these cases. Is such a rejection a signed package refusal, and with which reason class?</p>
 
-- <strong id="req-pub-13">PUB-13</strong> At the gate stage the operator MUST apply the profile's credential, disclosure, and redistribution rules to every facet and auxiliary object proposed for public publication, including source-derived names, literals, mappings, and diagnostics, and MUST withhold affected content or refuse the unit, as the profile permits.
-  Every transformation that changes published facts or coverage, including filtering and final resealing, MUST be deterministic under policy and tool revisions and inputs committed by the recipe and <code>[=ActionKey=]</code>; changed transformation rules require a different action.
-  Current admission or publication policy MAY refuse, withhold, or withdraw a previously computed result but MUST NOT silently substitute different content under its unchanged action.
-  Any change to operator-produced canonical content MUST be followed by resealing the final graph and recomputing its root and coverage.
-  Publisher modifications follow <a href="#req-publisher-5">PUBLISHER-5</a>.
-- <strong id="req-pub-18">PUB-18</strong> The signer MUST sign binding records for public publication only for final roots that passed the publication gate for an admitted artifact.
-  It MUST verify whether the request concerns operator execution or publisher admission and emit only the binding records authorized for that path.
-- <strong id="req-pub-19">PUB-19</strong> On an exceeded budget the operator MUST refuse unless the profile defines a deterministic partial-result contract satisfying <a href="#req-exec-1">EXEC-1</a> to <a href="#req-exec-3">EXEC-3</a>.
-  A published partial unit MUST declare its omitted scope in coverage.
+- <strong id="req-pub-13">PUB-13</strong> At the gate the operator MUST apply the profile's credential, disclosure, and redistribution rules to every facet and auxiliary object proposed for publication, including source-derived names, literals, mappings, and diagnostics, and MUST withhold affected content or refuse the unit as the profile permits.
+  Every transformation that changes published facts or coverage, including filtering and resealing, MUST be deterministic given the inputs, policy revisions, and tool revisions committed by the recipe and <code>[=ActionKey=]</code>.
+  Policy MAY later refuse, withhold, or withdraw a computed result but MUST NOT substitute different content under the same action.
+  After changing operator-produced content, the operator MUST reseal the graph and recompute its root and coverage; publisher modifications follow <a href="#req-publisher-5">PUBLISHER-5</a>.
+- <strong id="req-pub-18">PUB-18</strong> The signer MUST sign public binding records only for final roots that passed the publication gate for an admitted artifact, and only the records authorized for the request's path, operator execution or publisher admission.
+- <strong id="req-pub-19">PUB-19</strong> On an exceeded budget the operator MUST refuse unless the profile defines a deterministic partial-result contract satisfying <a href="#req-exec-1">EXEC-1</a> to <a href="#req-exec-3">EXEC-3</a>; a published partial unit MUST declare its omitted scope in coverage.
 
-<p class="issue" id="issue-gate-credential-disclosure">PUB-13 originally read "credential/disclosure and redistribution rules". It now reads "credential, disclosure, and redistribution rules"; confirm that three rule sets, not "credential-disclosure" rules, were meant.</p>
+<p class="issue" id="issue-gate-credential-disclosure">Are the gate's credential, disclosure, and redistribution rules three rule sets, or is "credential disclosure" one rule set?</p>
 
 ## Deterministic partial execution ## {#deterministic-partial-execution}
 
-- <strong id="req-exec-1">EXEC-1</strong> A profile permitting partial results MUST define the selected work and coverage as a deterministic function of the declared inputs, recipe, and effective work budget.
-  Its rule MUST specify stable work ordering or partition selection and how unsupported work contributes to coverage.
+- <strong id="req-exec-1">EXEC-1</strong> A profile permitting partial results MUST define the selected work and coverage as a deterministic function of the declared inputs, recipe, and effective work budget, including stable work ordering or partition selection and how unsupported work counts in coverage.
   Worker count, queue placement, and completion order MUST NOT affect the published facts.
-- <strong id="req-exec-2">EXEC-2</strong> The <code>[=ActionKey=]</code> MUST commit to every output-affecting deterministic budget and truncation rule, either directly or through the pinned recipe or profile identity.
-  A producer MUST NOT reuse a result under a different such budget or rule without a profile-defined sound equivalence.
-- <strong id="req-exec-3">EXEC-3</strong> Elapsed-time cancellation, worker loss, and implementation-specific resource exhaustion MUST cause retry or refusal when they prevent completion of the deterministic plan.
-  A producer MUST NOT publish whichever partitions happened to finish as a reusable partial result.
-  Internal checkpoints MAY be retained to resume the same plan; they are not published results or evidence of completeness.
+- <strong id="req-exec-2">EXEC-2</strong> The <code>[=ActionKey=]</code> MUST commit, directly or through the pinned recipe or profile, to every output-affecting budget and truncation rule.
+  A producer MUST NOT reuse a result under a different budget or rule without a profile-defined sound equivalence.
+- <strong id="req-exec-3">EXEC-3</strong> If elapsed-time cancellation, worker loss, or implementation-specific resource exhaustion prevents completing the deterministic plan, the producer MUST retry or refuse, and MUST NOT publish the partitions that happened to finish.
+  It MAY keep internal checkpoints to resume the same plan but MUST NOT publish them or treat them as evidence of completeness.
 
 ## Retrieval and worker boundaries ## {#retrieval-and-worker-boundaries}
 
-- <strong id="req-pub-16">PUB-16</strong> The extractor MUST treat the artifact as hostile input and MUST NOT execute its build scripts, macros, plugins, or generators except as the pinned recipe provides inside the sandbox.
-- <strong id="req-pub-17">PUB-17</strong> Extraction workers MUST NOT hold or acquire signing identities or public publication credentials.
-- <strong id="req-limit-1">LIMIT-1</strong> The public fetcher MUST apply a locally approved verification profile to artifact and signing-asset destinations, schemes, redirects, and resolved network addresses, including each redirect and connection attempt.
-  It MUST preserve the approved destination through connection establishment, verify the expected transport identity, and deny access to local, link-local, and private network services.
-  Artifact-provided URLs MUST NOT expand that policy.
-  Retrieval MUST have bounded bytes, redirects, attempts, and elapsed time.
-- <strong id="req-limit-2">LIMIT-2</strong> Before extracting an archive or container, the pipeline MUST impose cumulative compressed and expanded byte limits and entry-count, nesting, time, and storage limits.
-  It MUST keep every created path inside the job's isolated extraction root, including through links, and reject paths or entry types that escape that boundary or create unsupported special files.
-  These limits apply before analysis and independently of an artifact's valid signature.
-- <strong id="req-limit-3">LIMIT-3</strong> The trusted pipeline controller MUST associate each worker invocation and returned output with the admitted artifact, <code>[=ActionKey=]</code>, pinned recipe, and declared context over an authenticated job channel.
-  Sealing, gating, and signing MUST consume that association and verify output identities rather than accepting a worker-selected admission or action claim.
-  A valid job association establishes which execution supplied bytes, not that the facts are semantically correct.
+- <strong id="req-pub-16">PUB-16</strong> The extractor MUST treat the artifact as hostile and MUST NOT run its build scripts, macros, plugins, or generators except as the pinned recipe provides inside the sandbox.
+  Extraction workers MUST NOT hold or acquire signing identities or publication credentials.
+- <strong id="req-limit-1">LIMIT-1</strong> The public fetcher MUST check the destination, scheme, and resolved address of every artifact and signing-asset request, redirect, and connection attempt against a locally approved verification profile.
+  It MUST keep the approved destination through connection establishment, verify the expected transport identity, and refuse local, link-local, and private network services.
+  Artifact-provided URLs MUST NOT widen that policy, and retrieval MUST bound bytes, redirects, attempts, and elapsed time.
+- <strong id="req-limit-2">LIMIT-2</strong> Before extracting an archive or container, the pipeline MUST impose cumulative compressed and expanded byte limits and entry-count, nesting, time, and storage limits, whether or not the artifact's signature is valid.
+  It MUST keep every created path, including through links, inside the job's isolated extraction root, and reject entries that escape it or create unsupported special files.
+- <strong id="req-limit-3">LIMIT-3</strong> The trusted pipeline controller MUST bind each worker invocation and its output to the admitted artifact, <code>[=ActionKey=]</code>, pinned recipe, and declared context over an authenticated job channel.
+  Sealing, gating, and signing MUST use that binding and verify output identities, not a worker's own admission or action claim.
 
 <figure class="diagram" id="fig-worker-boundaries">
   <div class="diagram-canvas" tabindex="0" role="region" aria-label="Retrieval and worker boundaries diagram">
@@ -672,15 +565,15 @@ An <dfn>explicit indexing request</dfn> asks the operator to start production; a
     <li><span class="chip sig">holds signing or publication authority</span></li>
     <li><span class="chip ok">published</span></li>
   </ul>
-  <figcaption>Hostile bytes stop at the sandbox: the extraction workers hold no signing identity or publication credential (<a href="#req-pub-17">PUB-17</a>), and the controller, not the worker, states which admitted artifact and <code>[=ActionKey=]</code> an output belongs to (<a href="#req-limit-3">LIMIT-3</a>). Only the operator publication service writes the authoritative store (<a href="#req-auth-8">AUTH-8</a>).</figcaption>
+  <figcaption>Untrusted bytes reach only components that hold no signing or publication authority.</figcaption>
 </figure>
 
 ## Refusal ## {#refusal}
 
-- <strong id="req-pub-20">PUB-20</strong> A signed package refusal MUST carry exactly one of the reason classes listed below, MUST expire, and MUST NOT be logged.
-  <span class="rationale">Expiry lets a later-signed package be retried; anyone can provoke a refusal for an arbitrary name.</span>
-  A transient network, upstream-service, or worker failure MUST instead be reported as a retryable operational failure and MUST NOT be negative-cached as proof that the package lacks signing assets or is ineligible.
-  A pending or retryable response confers no index or artifact authority.
+- <strong id="req-pub-20">PUB-20</strong> A signed package refusal MUST carry exactly one of the reason classes below, MUST expire, and MUST NOT be logged.
+  <span class="rationale">Expiry lets a later-signed package be retried, and anyone can provoke a refusal for an arbitrary name.</span>
+  A transient network, upstream-service, or worker failure MUST instead be reported as retryable and MUST NOT be cached as a refusal.
+  A refusal response SHOULD state that the package can be indexed in the consumer's realm.
   - no signing assets
   - signature invalid
   - signer not matched
@@ -691,181 +584,116 @@ An <dfn>explicit indexing request</dfn> asks the operator to start production; a
   - publication gate failed
   - artifact malformed or unsafe
   - retrieval policy rejected
-- <strong id="req-pub-23">PUB-23</strong> A refusal response SHOULD state that the package can be indexed in the consumer's realm.
 
 ## Serving ## {#serving}
 
-- <strong id="req-pub-24">PUB-24</strong> The operator MUST serve discovery at a URL derived from the canonical purl, cacheable for its validity period.
-  Discovery GET and HEAD requests MUST be [=discovery lookups=] (<a href="#req-pub-27">PUB-27</a>).
-  Static hosting MUST suffice to deliver a published index, and static mirrors need only implement the read path. [[ROTE-S18]] [[ROTE-S19]]
-- <strong id="req-auth-8">AUTH-8</strong> The authoritative public store and public discovery service MUST permit mutations only by authenticated operator publication services.
-  Public callers MAY request indexing and read published data; they MUST NOT upload or overwrite authoritative cache entries.
-  A future submission area, if introduced, MUST be a separately authorized namespace whose contents confer no publication or result authority.
-- <strong id="req-pub-26">PUB-26</strong> A consumer MUST verify every response per <a href="#req-trust-30">TRUST-30</a> and MUST NOT trust a cache or mirror for more than byte delivery.
+- <strong id="req-pub-24">PUB-24</strong> The operator MUST serve discovery at a URL derived from the canonical purl, cacheable for its validity period; discovery GET and HEAD requests MUST be [=discovery lookups=] (<a href="#req-pub-27">PUB-27</a>).
+  Static hosting MUST suffice to deliver a published index, and static mirrors need only the read path. [[ROTE-S18]] [[ROTE-S19]]
+- <strong id="req-auth-8">AUTH-8</strong> The authoritative public store and discovery service MUST accept mutations only from authenticated operator publication services; public callers MAY request indexing and read published data.
+  A future submission area MUST be a separately authorized namespace whose contents confer no publication or result authority.
+- <strong id="req-pub-26">PUB-26</strong> A consumer MUST NOT trust a cache or mirror for more than byte delivery; it verifies every response per <a href="#req-trust-30">TRUST-30</a>.
 
 ## Discovery lookups and indexing requests ## {#lookup-only-discovery-and-production-requests}
 
-- <strong id="req-pub-27">PUB-27</strong> A [=discovery lookup=] MUST return an existing eligible discovery record, a still-valid existing refusal, or a bounded availability outcome such as unavailable or already pending.
-  It MUST NOT enqueue extraction, perform new package admission, or trigger production because an index is missing.
+- <strong id="req-pub-27">PUB-27</strong> A [=discovery lookup=] MUST return an existing eligible discovery record, a still-valid refusal, or a bounded availability outcome such as unavailable or already pending, and MUST NOT enqueue extraction, admit a package, or otherwise start production.
   An unavailable index is not evidence that the package is absent, unsafe, or ineligible.
-  A consumer MUST use a known lookup-only service or profile for speculative candidates; it MUST NOT fall back to a request that implicitly starts production.
-- <strong id="req-pub-28">PUB-28</strong> An [=explicit indexing request=] MUST remain distinct from a discovery lookup and from any grant of authoritative-store write permission (<a href="#req-auth-8">AUTH-8</a>).
-  The service MUST apply its admission, quota, and job-coalescing rules.
-  Cancellation of one request or subscription MUST NOT cancel shared production required by other accepted requests.
-  An availability response MUST state any cache lifetime or retry hint; replayed availability MUST NOT acquire the authority of a signed package refusal or remain cacheable indefinitely.
+  A consumer MUST use a known lookup-only service or profile for speculative candidates and MUST NOT fall back to a request that starts production.
+- <strong id="req-pub-28">PUB-28</strong> An [=explicit indexing request=] MUST be a separate operation from a discovery lookup, subject to the service's admission, quota, and job-coalescing rules.
+  Canceling one request or subscription MUST NOT cancel shared production that other accepted requests need.
+  An availability response MUST state any cache lifetime or retry hint, MUST NOT be cacheable indefinitely, and MUST NOT carry the authority of a signed refusal.
 
 ## Useful coverage and launch profiles ## {#useful-coverage-and-launch-profiles}
 
-- <strong id="req-flow-1">FLOW-1</strong> A language profile MUST distinguish artifact-derived facts reusable under its declared context from facts whose meaning depends on additional compile, resolution, or generated inputs.
-  Each advertised operation MUST identify the applicable context and coverage of the facets it needs.
-  A consumer MUST NOT substitute a nearby public variant for an exact-context result unless the profile defines a sound sufficient projection.
-  Missing applicability MUST remain unknown or unsupported; an authorized realm producer MAY compute the missing facts under the actual context.
-- <strong id="req-flow-2">FLOW-2</strong> Before claiming ecosystem support, the project MUST publish a reproducible coverage evaluation over representative dependency closures and actual build configurations.
-  The evaluation MUST report artifact admission, context eligibility, and supported-operation coverage separately, including refusals, missing variants, and partial analysis.
-  It MUST state its corpus and configuration assumptions; package counts alone do not establish useful project coverage.
+- <strong id="req-flow-1">FLOW-1</strong> A language profile MUST separate artifact-derived facts reusable under its declared context from facts that depend on further compile, resolution, or generated inputs, and each advertised operation MUST identify the context and coverage of the facets it needs.
+  A consumer MUST judge eligibility locally against the published variant list for the requested operation and actual context, and MUST NOT substitute a nearby variant for an exact-context result unless the profile defines a sound sufficient projection.
+  Missing applicability MUST stay unknown or unsupported; an authorized realm producer MAY compute the missing facts under the actual context.
+- <strong id="req-flow-2">FLOW-2</strong> Before claiming support for an ecosystem, the project MUST publish a reproducible coverage evaluation over representative dependency closures and real build configurations, stating its corpus and configuration assumptions.
+  It MUST report artifact admission, context eligibility, and supported-operation coverage separately, including refusals, missing variants, and partial analysis.
 
-Compiler flags, include search paths, target selection, and language modes can change the interpreted program; the official [clangd compile-command documentation](https://clangd.llvm.org/design/compile-commands) illustrates these dependencies.
-Initial ecosystems, mandatory operations, and their success criteria remain launch-profile decisions.
+The launch profile will fix the initial ecosystems, mandatory operations, and their success criteria.
 
 # Backfill and incremental maintenance # {#backfill-and-incremental-maintenance}
 
-Backfill prepares public coverage before a consumer asks for it: for example, the operator can select the top 1,000 validated, trusted published artifacts under a recorded ranking policy and index their supported contexts.
-The same mechanism can populate search projections from already published units or revisit that corpus after a producer, language profile, or resolver gains a capability.
+Backfill indexes public artifacts before a consumer asks for them, builds search projections from published units, and revisits the corpus when a producer, language profile, or resolver gains a capability.
 
 ## Corpus selection and explicit requests ## {#backfill-corpus-selection}
 
-- <strong id="req-backfill-1">BACKFILL-1</strong> An operator MUST authorize public backfill through an explicit campaign descriptor naming the selection policy, exact selected artifacts, requested context variants and operations, producer or projection profiles, and work budgets.
-  A campaign MAY select a fixed count of important artifacts using popularity, dependency reach, operator curation, or another recorded policy.
-  A mutable ranking or a name such as "top 1,000" MUST be resolved to a versioned exact inventory before dispatch; later changes create a new campaign revision.
-- <strong id="req-backfill-2">BACKFILL-2</strong> An authorized campaign MUST issue [=explicit indexing requests=] through the same controlled production path as other accepted requests, and that production MUST retain the verified-and-fully-matched admission, public-context, publication-gate, signing, and lifecycle requirements.
-  Prior validation MUST be rechecked where current authority or status requires it.
-  Importance, public availability, campaign membership, and search demand MUST NOT substitute for admission or authorize arbitrary repository crawling.
-  Discovery lookups, speculative solver requests, and search misses MUST NOT create campaign work implicitly.
-  A search-projection backfill over existing admitted roots need not re-extract their artifacts when the required facts and current acceptance evidence are available.
-- <strong id="req-backfill-4">BACKFILL-4</strong> A campaign MUST state whether its requested dependency scope is only the named artifacts or includes a bounded dependency expansion.
-  Every added artifact MUST be admitted independently and recorded by exact identity in the inventory.
-  Missing context, unresolved dependencies, or unavailable required facets MUST remain explicit gaps; a scheduler MUST NOT substitute a nearby artifact or context to fill them.
+- <strong id="req-backfill-1">BACKFILL-1</strong> The operator MUST authorize public backfill with a campaign descriptor naming the selection policy, exact selected artifacts, context variants, operations, producer or projection profiles, and work budgets.
+  Selection MAY use any recorded policy, such as popularity, dependency reach, or curation, but a mutable ranking such as "top 1,000" MUST be resolved to a versioned exact inventory before dispatch; a later change is a new campaign revision.
+- <strong id="req-backfill-2">BACKFILL-2</strong> A campaign MUST issue [=explicit indexing requests=] through the normal production path, under all its admission, context, gate, signing, and lifecycle requirements; membership, importance, or demand MUST NOT substitute for admission or authorize arbitrary repository crawling.
+  Discovery lookups, solver requests, and search misses MUST NOT create campaign work.
+  A search-projection backfill over admitted roots need not re-extract artifacts whose required facts and current acceptance evidence are available.
+- <strong id="req-backfill-4">BACKFILL-4</strong> A campaign MUST state whether it covers only the named artifacts or a bounded dependency expansion, and MUST record each added artifact by exact identity.
+  Missing contexts, unresolved dependencies, and unavailable required facets MUST remain explicit gaps, never filled with a nearby artifact or context.
 
 ## Resumption, scheduling, and coverage ## {#backfill-execution}
 
-- <strong id="req-backfill-5">BACKFILL-5</strong> A scheduler MUST track durable per-work-item state sufficient to distinguish pending, running, completed, refused, retryable failure, obsolete, and canceled work.
-  It MUST reconcile these states against the current campaign revision after restart or lost notification.
-  A checkpoint MUST name the exact work inputs and verified outputs it covers; an acknowledged queue delivery alone MUST NOT establish completion.
-- <strong id="req-backfill-6">BACKFILL-6</strong> Production work MUST coalesce by <code>[=ActionKey=]</code> and compatible authorization scope.
-  Search-projection work MUST coalesce by exact admitted inputs, scope, and projection recipe, including any output-affecting model or resolver configuration.
-  Delivery retries MUST be idempotent at publication and index application boundaries.
-  Canceling a campaign MUST withdraw only its own requests and MUST NOT cancel work that another accepted request still requires (<a href="#req-pub-28">PUB-28</a>).
-- <strong id="req-backfill-7">BACKFILL-7</strong> The operator MUST bound campaign concurrency, fetched and expanded bytes, extraction, embedding, indexing, storage, retries, and queued work.
-  Campaign work MUST yield capacity to required foreground progress under an explicit scheduling policy.
-  Scheduling priority MAY affect when an artifact becomes available but MUST NOT change its version selection, canonical result, provenance, or coverage.
-- <strong id="req-backfill-8">BACKFILL-8</strong> Campaign reporting MUST distinguish inventory membership, artifact admission, context eligibility, canonical production, projection construction, and query-visible index readiness.
-  It MUST report progress and gaps per advertised operation, including denied or unsupported work.
-  Completion of an inventory scan MUST NOT imply that every selected artifact supports every requested operation.
-- <strong id="req-backfill-9">BACKFILL-9</strong> A campaign MAY make independently completed artifacts or projections available before the entire campaign finishes.
-  A search corpus exposed during backfill MUST identify its actual serving inventory and operation coverage, rather than claim the eventual campaign target as already searchable.
-- <strong id="req-backfill-10">BACKFILL-10</strong> A superseded campaign or late worker result MUST NOT overwrite a newer accepted inventory, reintroduce removed membership, or restore withdrawn content.
-  Before applying a completion, the receiver MUST recheck whether the work is still requested, current authority, status, and the expected predecessor or revision of any mutable publication pointer.
-
-<figure class="diagram" id="fig-backfill-states">
-  <div class="diagram-canvas" tabindex="0" role="region" aria-label="Backfill work-item states diagram">
-  <pre class="include-raw">
-  path: diagrams/backfill-states.svg
-  </pre>
-  </div>
-  <ul class="legend">
-    <li><span class="chip ok">completed</span></li>
-    <li><span class="chip no">refused, obsolete, or canceled</span></li>
-  </ul>
-  <figcaption>The seven work-item states a scheduler distinguishes (<a href="#req-backfill-5">BACKFILL-5</a>). The transitions are illustrative: the requirements fix the states, reconciliation against the current campaign revision, and the rule that only a checkpoint naming exact inputs and verified outputs establishes completion.</figcaption>
-</figure>
+- <strong id="req-backfill-5">BACKFILL-5</strong> A scheduler MUST keep durable state for each work item (pending, running, completed, refused, retryable failure, obsolete, or canceled) and MUST reconcile it against the current campaign revision after a restart or lost notification.
+  A work item MUST count as completed only when a checkpoint names its exact inputs and verified outputs; a queue acknowledgment is not enough.
+- <strong id="req-backfill-6">BACKFILL-6</strong> Production work MUST coalesce by <code>[=ActionKey=]</code> and compatible authorization scope, and search-projection work by exact admitted inputs, scope, and projection recipe, including output-affecting model or resolver configuration.
+  Delivery retries MUST be idempotent at publication and index-application boundaries.
+- <strong id="req-backfill-7">BACKFILL-7</strong> The operator MUST bound campaign concurrency, fetched and expanded bytes, extraction, embedding, indexing, storage, retries, and queued work, and campaign work MUST yield to required foreground work under an explicit scheduling policy.
+  Priority MAY change when an artifact becomes available but MUST NOT change its version selection, canonical result, provenance, or coverage.
+- <strong id="req-backfill-8">BACKFILL-8</strong> Campaign reports MUST separate inventory membership, artifact admission, context eligibility, canonical production, projection construction, and query-visible readiness, and MUST report progress and gaps per advertised operation, including denied or unsupported work.
+- <strong id="req-backfill-9">BACKFILL-9</strong> A campaign MAY expose completed artifacts or projections before it finishes; a search corpus exposed during backfill MUST state its actual serving inventory and operation coverage, not the campaign target.
+- <strong id="req-backfill-10">BACKFILL-10</strong> A superseded campaign or late worker result MUST NOT overwrite a newer accepted inventory or restore removed membership.
+  Before applying a completion, the receiver MUST recheck that the work is still requested, current authority and status, and the expected revision of any mutable publication pointer.
 
 ## Incremental changes to facts and derived indexes ## {#incremental-maintenance}
 
-An artifact update, a newly supported type form, and a search-tokenizer change affect different computations.
-Maintenance follows declared dependencies so that each change reaches the work that consumes it.
-
-- <strong id="req-change-1">CHANGE-1</strong> A producer or derived-index service claiming incremental maintenance MUST retain a dependency inventory linking its outputs to exact source artifacts, units, layers, context, profiles, recipes, and other output-affecting inputs.
-  Derivation and scheduling metadata MUST remain outside history-independent normalized fact bytes.
-  An implementation MAY invalidate a larger domain instead of proving a smaller one sufficient.
-- <strong id="req-change-2">CHANGE-2</strong> A change MUST create new immutable facts and roots where canonical inputs or results differ; it MUST NOT mutate the bytes named by an existing identity.
-  Unchanged canonical leaves and eligible projection payloads MAY be reused under their existing identities.
-  A new producer recipe MUST have a new action identity even when its resulting content is unchanged.
-- <strong id="req-change-3">CHANGE-3</strong> An incremental change set MUST state additions, replacements, and removals for an exact predecessor and resulting revision or inventory.
-  Replacement MUST remove the superseded contribution from the affected domain; merging only newly observed facts is insufficient.
-  An interrupted consumer MUST detect a missing predecessor, revision gap, or incompatible recipe and reconcile from an authoritative inventory before claiming that it is current.
-- <strong id="req-change-4">CHANGE-4</strong> A producer MUST invalidate resolution-dependent facts when any required binding, lookup scope, candidate set, or other declared resolution input changes.
-  A reference that becomes resolved, becomes unresolved, or changes target MUST trigger replacement of its affected facts and derived postings, even if its source text is unchanged.
-- <strong id="req-change-5">CHANGE-5</strong> A change to documentation, declaration types, source positions, or resolution MUST invalidate the outputs whose dependency contract requires it (<a href="#req-change-1">CHANGE-1</a> permits a larger domain).
-  Text or vector reuse MUST depend on the actual projection or embedding input, not merely on unchanged package names or symbol spellings.
-  Every resulting hit MUST still carry the correct source and semantic bindings for its serving revision.
-- <strong id="req-change-6">CHANGE-6</strong> A maintenance implementation MUST converge, after completing the same declared work, to the canonical facts and coverage of a clean production run.
-  A derived search implementation MUST likewise converge to the same logical documents, membership, and relationship postings under the same projection profile.
-  Approximate vector structures and ranking execution need not be byte-identical, but MUST NOT alter those logical bindings or claim deterministic ranking unless their profile establishes it.
-- <strong id="req-change-7">CHANGE-7</strong> Services MUST apply current withdrawal, purge, and authorization restrictions even while a backfill, incremental update, or replacement index is incomplete.
-  They MUST retain enough derivation metadata to remove affected access paths and derived content, including embeddings and cached snippets.
-  A late replay or rebuild MUST NOT restore purged content within the affected scope.
-- <strong id="req-change-8">CHANGE-8</strong> Notification streams MAY accelerate maintenance but MUST NOT be the only means of recovery.
-  A service MUST be able to rebuild from retained, currently admissible canonical inputs and a versioned inventory, or explicitly report the inputs it can no longer reconstruct.
-  Search index files and backend row identifiers MUST NOT be required to recover the underlying Rote facts.
-
-<figure class="diagram" id="fig-change-set">
-  <div class="diagram-canvas" tabindex="0" role="region" aria-label="Incremental change-set application diagram">
-  <pre class="include-raw">
-  path: diagrams/change-set.svg
-  </pre>
-  </div>
-  <ul class="legend">
-    <li><span class="chip ok">current</span></li>
-    <li><span class="chip no">not current until reconciled</span></li>
-  </ul>
-  <figcaption>A consumer applies a change set only on its exact predecessor; a missing predecessor, revision gap, or incompatible recipe sends it to reconciliation from an authoritative inventory (<a href="#req-change-3">CHANGE-3</a>, <a href="#req-change-8">CHANGE-8</a>). Replacement removes the superseded contribution, and purged content is never restored (<a href="#req-change-7">CHANGE-7</a>).</figcaption>
-</figure>
+- <strong id="req-change-1">CHANGE-1</strong> A producer or derived-index service that claims incremental maintenance MUST keep a dependency inventory, outside the normalized fact bytes, linking its outputs to the exact source artifacts, units, layers, context, profiles, recipes, and other output-affecting inputs.
+  It MAY invalidate a larger domain instead of proving a smaller one sufficient.
+- <strong id="req-change-2">CHANGE-2</strong> A change MUST create new immutable facts and roots where canonical inputs or results differ, and MUST NOT mutate the bytes named by an existing identity.
+  Unchanged canonical leaves and eligible projection payloads MAY keep their identities.
+  A new producer recipe MUST have a new action identity even when its output is unchanged.
+- <strong id="req-change-3">CHANGE-3</strong> An incremental change set MUST state additions, replacements, and removals against an exact predecessor and name the resulting revision or inventory.
+  A replacement MUST remove the superseded contribution, not only add new facts.
+  A consumer that finds a missing predecessor, a revision gap, or an incompatible recipe MUST reconcile from an authoritative inventory before claiming to be current.
+- <strong id="req-change-4">CHANGE-4</strong> A producer MUST invalidate resolution-dependent facts when a declared resolution input changes, such as a required binding, lookup scope, or candidate set, and MUST invalidate the outputs whose dependency contract covers a changed documentation, declaration type, or source position.
+  A reference that becomes resolved, becomes unresolved, or changes target MUST trigger replacement of its facts and derived postings even if its source text is unchanged.
+  Text or vector reuse MUST depend on the actual projection or embedding input, not on unchanged names, and every hit MUST carry the correct source and semantic bindings for its serving revision.
+- <strong id="req-change-6">CHANGE-6</strong> After the same declared work, incremental maintenance MUST converge to the canonical facts and coverage of a clean production run, and derived search MUST converge to the same logical documents, membership, and relationship postings under the same projection profile.
+  Approximate vector structures and ranking need not be byte-identical, but MUST NOT change those logical bindings or claim deterministic ranking unless their profile establishes it.
+- <strong id="req-change-7">CHANGE-7</strong> Services MUST apply current withdrawal, purge, and authorization restrictions even while a backfill, incremental update, or replacement index is incomplete, and MUST keep enough derivation metadata to remove affected access paths and derived content, including embeddings and cached snippets.
+  A late replay or rebuild MUST NOT restore purged content.
+- <strong id="req-change-8">CHANGE-8</strong> Notification streams MAY speed up maintenance but MUST NOT be the only means of recovery.
+  A service MUST be able to rebuild from retained, currently admissible canonical inputs and a versioned inventory, or report the inputs it can no longer reconstruct.
+  Recovering Rote facts MUST NOT require search index files or backend row identifiers.
 
 ## New types, analyses, and resolution over time ## {#evolving-analysis-support}
 
-Support can grow along several axes: a new language, a new type or relation within a language, a more capable extractor, or resolution under a newly supported context.
-A search projection can also learn to expose a facet that Rote already stores.
-
-- <strong id="req-extend-1">EXTEND-1</strong> A new language, type form, relation, or analysis MUST have an immutable semantic specification and exact schemas describing its subjects, context, dependencies, conflict behavior, and coverage.
-  Linked enrichment or an explicitly versioned replacement schema MUST follow <a href="#req-model-28">MODEL-28</a> and <a href="#req-evolve-1">EVOLVE-1</a> through <a href="#req-evolve-7">EVOLVE-7</a>.
-  Existing schema identities MUST NOT acquire new fields or new meanings in place.
-- <strong id="req-extend-2">EXTEND-2</strong> New extractor or resolver capability MUST identify its pinned recipe and the exact profiles and contexts for which it produces facts.
-  A service MUST be able to select historical admitted inputs for capability backfill and report which requested operations remain unsupported while that work proceeds.
-  Installing a new decoder or advertising a capability MUST NOT imply that historical artifacts have already been reanalyzed.
-- <strong id="req-extend-3">EXTEND-3</strong> Enrichment MUST remain a separate layer where the existing base facts retain their meaning.
-  A correction or replacement MUST explicitly supersede or replace its affected domain under the applicable schema and selection policy.
-  Additional precise types or resolved relations MUST NOT silently coexist with stale singleton claims as though both were current.
-- <strong id="req-extend-4">EXTEND-4</strong> A search projection MUST declare how each supported type and relation contributes to filters, lexical fields, semantic input, and typed postings.
-  Unknown optional forms MAY remain opaque or be omitted with reduced coverage; an unsupported form required by an operation MUST block that operation or yield an explicitly incomplete result.
-  Unsupported semantics MUST NOT be rendered as an unconstrained type, absent reference, or complete empty domain.
-- <strong id="req-extend-5">EXTEND-5</strong> A changed search schema, tokenizer, embedding profile, or resolver mapping MUST be built and evaluated under an identified projection generation.
-  The serving service MUST distinguish schema compatibility, source revision, and indexing readiness before switching operations to it.
-  Parallel old and new generations MAY serve supported operations during migration, but a response MUST NOT silently combine incompatible field meanings, vectors, or resolution contexts.
-- <strong id="req-extend-6">EXTEND-6</strong> Conformance MUST compare clean and incremental production across a new artifact version, documentation-only edit, added overload, newly supported type, newly resolved and retracted reference, deleted subject, and changed projection or embedding profile.
-  It MUST exercise restart during backfill, duplicate and out-of-order delivery, concurrent foreground requests, withdrawal during rebuild, and migration with partially indexed historical inputs.
-  Expected identities, invalidation, coverage, and query-visible membership MUST be explicit.
+- <strong id="req-extend-1">EXTEND-1</strong> A new language, type form, relation, or analysis MUST have an immutable semantic specification and exact schemas for its subjects, context, dependencies, conflict behavior, and coverage.
+  Linked enrichment and versioned replacement schemas MUST follow <a href="#req-model-28">MODEL-28</a> and <a href="#req-evolve-1">EVOLVE-1</a> to <a href="#req-evolve-7">EVOLVE-7</a>; an existing schema identity MUST NOT gain fields or meanings.
+- <strong id="req-extend-2">EXTEND-2</strong> A new extractor or resolver capability MUST name its pinned recipe and the exact profiles and contexts it produces facts for.
+  A service MUST be able to select historical admitted inputs for capability backfill and report which requested operations stay unsupported meanwhile.
+- <strong id="req-extend-3">EXTEND-3</strong> Enrichment MUST be a separate layer when the base facts keep their meaning.
+  A correction or replacement MUST explicitly supersede its affected domain under the applicable schema and selection policy, so stale claims never appear current beside new ones.
+- <strong id="req-extend-4">EXTEND-4</strong> A search projection MUST declare how each supported type and relation feeds filters, lexical fields, semantic input, and typed postings.
+  It MAY leave an unknown optional form opaque or omit it with reduced coverage.
+  An unsupported form that an operation requires MUST block the operation or yield an explicitly incomplete result.
+- <strong id="req-extend-5">EXTEND-5</strong> A changed search schema, tokenizer, embedding profile, or resolver mapping MUST be built and evaluated as an identified projection generation, and the service MUST check its schema compatibility, source revision, and indexing readiness separately before switching operations to it.
+  Old and new generations MAY serve in parallel during migration, but a response MUST NOT combine incompatible field meanings, vectors, or resolution contexts.
+- <strong id="req-extend-6">EXTEND-6</strong> Conformance tests MUST compare clean and incremental production across a new artifact version, a documentation-only edit, an added overload, a newly supported type, a newly resolved and a retracted reference, a deleted subject, and a changed projection or embedding profile.
+  They MUST also cover restart during backfill, duplicate and out-of-order delivery, concurrent foreground requests, withdrawal during rebuild, and migration with partially indexed historical inputs, stating expected identities, invalidation, coverage, and query-visible membership.
 
 # Private realms # {#private-realms}
 
-A realm controls its private signing identities, resolver, and authorized readers.
-It can compose private facts with public units without modifying those units or publishing the private relationships.
-Confidentiality follows both the facts and their derived metadata.
+A realm controls its own signing identities, resolver, and readers.
+It composes private facts with public units without modifying those units or publishing the private relationships.
 
 ## Signing and composition ## {#signing-and-composition}
 
-- <strong id="req-realm-1">REALM-1</strong> An identity listed in the realm anchor MUST sign every private binding record.
+- <strong id="req-realm-1">REALM-1</strong> An identity listed in the realm anchor MUST sign every private binding record, and the realm MUST hold its own signing keys in every deployment.
 - <strong id="req-realm-2">REALM-2</strong> A realm MUST NOT write its records to the Rote log; it MAY run its own log.
 - <strong id="req-realm-3">REALM-3</strong> A realm MUST accept another realm's data only for packages that realm publishes, and only where its trust policy names that realm's identity for the namespace.
-  Such trust does not grant read or export permission (<a href="#req-priv-4">PRIV-4</a>).
 - <strong id="req-realm-4">REALM-4</strong> A closure manifest MUST bind each import slot to an exact public <code>[=UnitRoot=]</code> or a private unit and MUST NOT rewrite a public unit.
 - <strong id="req-realm-5">REALM-5</strong> A producer MUST give the realm's label to every private unit, closure manifest, layer, out-reference table, anchor table, partition table, facet root, query, source map, recipe, provenance record, and consulted-set record.
 - <strong id="req-realm-6">REALM-6</strong> A producer MUST NOT emit a public object, record, or log entry that references a private object.
 - <strong id="req-realm-7">REALM-7</strong> A trust policy MUST pin each private namespace to the realm's resolver.
-- <strong id="req-realm-8">REALM-8</strong> A consumer MUST NOT send a coordinate not known to be public to a public resolver, nor fall back from a private resolver to a public one.
-- <strong id="req-realm-9">REALM-9</strong> A derived object MUST carry a label whose authorized-reader set is contained in the intersection of the authorized-reader sets of all its inputs; public inputs impose no additional restriction.
+  A consumer MUST NOT send a coordinate not known to be public to a public resolver, nor fall back from a private resolver to a public one.
+- <strong id="req-realm-9">REALM-9</strong> A derived object's authorized readers MUST be contained in the intersection of its inputs' authorized readers; public inputs add no restriction.
   Realm and group identities MUST be qualified by their issuing authority.
-  If an implementation cannot represent or enforce the intersection, it MUST reject that composition rather than choose one input label or broaden access.
-  An empty or unrepresentable reader intersection MUST NOT be published as readable output.
+  An implementation that cannot represent or enforce the intersection MUST reject the composition, and MUST NOT publish as readable any output whose reader intersection is empty or unrepresentable.
 - <strong id="req-realm-10">REALM-10</strong> A service MUST NOT filter a shared derived object per reader; a principal authorized for a subset of layers receives its own selection under its own <code>[=SelectionRoot=]</code>.
 - <strong id="req-realm-11">REALM-11</strong> A service MUST make a private object and a nonexistent object indistinguishable to an unauthorized principal in status and error body, and SHOULD in timing.
 - <strong id="req-realm-12">REALM-12</strong> A store shared by realms MUST NOT skip or accelerate an upload because another realm holds the same bytes, and MUST NOT expose have-lists across realms.
@@ -880,7 +708,7 @@ Confidentiality follows both the facts and their derived metadata.
     <li><span class="chip sig">signed record or signing authority</span></li>
     <li><span class="chip priv">private to the realm</span></li>
   </ul>
-  <figcaption>A realm signs its own units and composes them with public units through a closure manifest that binds each import slot to an exact root. Arrows cross the realm boundary inward only: no public object, record, or log entry references a private object (<a href="#req-realm-6">REALM-6</a>).</figcaption>
+  <figcaption>A realm composes its own units with exact public units through a closure manifest; references cross the realm boundary inward only.</figcaption>
 </figure>
 
 ## Local composition service ## {#local-composition-service}
@@ -909,34 +737,30 @@ Confidentiality follows both the facts and their derived metadata.
 </table>
 </div>
 
-- <strong id="req-realm-19">REALM-19</strong> In every deployment the realm MUST hold its own signing keys.
 - <strong id="req-realm-20">REALM-20</strong> A self-hosted mirror MUST obtain current status records and required checkpoints.
-  An air-gapped consumer MUST enforce an explicitly configured stale-use policy under <a href="#req-life-8">LIFE-8</a>; an offline snapshot MUST retain the signed freshness and authority evidence needed to evaluate that policy.
+  An air-gapped consumer MUST enforce an explicitly configured stale-use policy under <a href="#req-life-8">LIFE-8</a>, and an offline snapshot MUST keep the signed freshness and authority evidence that policy needs.
   Disconnection MUST NOT reset expiry or hide a known withdrawal.
 
 ## Private identifier confidentiality ## {#private-identifier-confidentiality}
 
-- <strong id="req-realm-21">REALM-21</strong> A realm MUST treat every identifier of private content as labeled metadata.
-  It MUST NOT emit that identifier in public outputs, public logs, or public resolver requests.
-  An identifier MAY cross into another private administrative boundary only through cross-realm sharing under <a href="#req-priv-4">PRIV-4</a>; <a href="#req-realm-3">REALM-3</a> governs trust in the received data.
+- <strong id="req-realm-21">REALM-21</strong> A realm MUST treat every identifier of private content as labeled metadata and MUST NOT emit it in public outputs, public logs, or public resolver requests.
+  Such an identifier MAY enter another private administrative boundary only through cross-realm sharing under <a href="#req-priv-4">PRIV-4</a>.
   Keyed private identifiers are rejected ([[#rejected-proposals]]).
 
 ## Private services, derived labels, and operational egress ## {#private-services-derived-labels-and-operational-egress}
 
-- <strong id="req-priv-1">PRIV-1</strong> Private identifiers, coordinates, paths, source excerpts, context, queries, signing identities where confidential, and access metadata MUST retain their labels when copied into diagnostics, crash reports, telemetry, support bundles, or model-service requests.
-  A service MUST authorize the destination and its readers before exporting that material; ordinary logging, failure reporting, or model invocation MUST NOT implicitly authorize export.
-  Redaction MUST occur before data reaches an unauthorized destination.
-- <strong id="req-priv-2">PRIV-2</strong> A realm MUST explicitly configure the external services allowed to receive its labeled data or metadata, including signing, identity, certificate, transparency-log, and timestamp services.
-  An approved service MUST be authorized for the specific labels it receives and its resulting outputs; an allowlisted network endpoint alone is insufficient.
-  <a href="#req-realm-7">REALM-7</a> and <a href="#req-realm-8">REALM-8</a> also apply to these auxiliary paths.
+- <strong id="req-priv-1">PRIV-1</strong> Private identifiers, coordinates, paths, source excerpts, context, queries, confidential signing identities, and access metadata MUST keep their labels when copied into diagnostics, crash reports, telemetry, support bundles, or model-service requests.
+  A service MUST authorize the destination and its readers before exporting that material, and MUST redact it before it reaches an unauthorized destination.
+- <strong id="req-priv-2">PRIV-2</strong> A realm MUST explicitly configure the external services that may receive its labeled data or metadata, including signing, identity, certificate, transparency-log, and timestamp services, and MUST authorize each for the specific labels it receives and the outputs it produces.
+  <a href="#req-realm-7">REALM-7</a> also applies to these paths.
 - <strong id="req-priv-3">PRIV-3</strong> A realm signing path MUST NOT publish private digests, binding records, identity details, or other labeled metadata to a public certificate or transparency log.
-  A realm using Sigstore MUST use trust roots and services whose disclosure behavior satisfies its labels and whose required evidence the verifier supports; otherwise it MUST use another permitted signing path that preserves confidentiality.
-  Suppressing required verification evidence MUST NOT be represented as a valid instance of the original signing profile.
-  <span class="rationale">The public Sigstore service records artifact digests, signatures, and certificates in a public transparency log, and takes certificate identity from the signing identity provider, so its availability does not make it an acceptable private-realm signing destination. [Sigstore's signing flow](https://docs.sigstore.dev/about/overview/)</span>
+  A realm using Sigstore MUST use trust roots and services whose disclosure behavior satisfies its labels and whose required evidence the verifier supports; otherwise it MUST use another permitted signing path.
+  Signing with required verification evidence suppressed MUST NOT be presented as the original signing profile.
+  <span class="rationale">Public Sigstore logs digests, signatures, and certificates publicly ([signing flow](https://docs.sigstore.dev/about/overview/)).</span>
 - <strong id="req-priv-4">PRIV-4</strong> Cross-realm sharing MUST explicitly map receiving principals and services to the source's reader constraints and MUST preserve those constraints on copies and derived results.
-  Equal group names, equal content digests, or acceptance of a signing identity MUST NOT establish an authorization mapping.
-- <strong id="req-priv-5">PRIV-5</strong> Labels MUST cover derivative routing, projection, filter, dictionary, and diagnostic metadata as well as semantic leaves.
-  A service MUST check authorization before revealing these objects or their existence, and MUST apply the same restrictions to cached responses; changing physical packaging MUST NOT change the authorized-reader set.
+  Equal group names, equal content digests, or acceptance of a signing identity MUST NOT establish that mapping.
+- <strong id="req-priv-5">PRIV-5</strong> Labels MUST cover derived routing, projection, filter, dictionary, and diagnostic metadata as well as semantic leaves.
+  A service MUST check authorization before revealing these objects or their existence, including from cache, and changing physical packaging MUST NOT change the authorized-reader set.
 
 # Data model and identity # {#data-model-and-identity}
 

@@ -1,7 +1,0 @@
-%% Five conditions bind a purl to one exact artifact, the artifact to a verified signature, and the signer back to the purl's coordinate.
-flowchart TD
-  P[Purl: concrete version and qualifiers] -->|1 resolves to| A[Artifact bytes, ArtifactId, registry digests]
-  A -->|3 digest signed by| S[Signature or attestation]
-  S -->|4 verifies as| I[Signer identity]
-  A -.->|2 metadata equals| P
-  I -.->|5 match rule ties| P

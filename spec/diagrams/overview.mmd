@@ -1,0 +1,6 @@
+%% A package release is indexed once and published as signed, immutable objects; a project fetches and verifies only what it needs, combines it with an index of its own code, and answers questions from tools.
+flowchart LR
+  P[Package release]:::ext -->|index once| S[(Signed public index)]:::ok
+  S -->|fetch and verify| C[Project view]
+  W[Your own code]:::priv -->|index privately| C
+  C -->|answer| T([IDE, agent, CI])

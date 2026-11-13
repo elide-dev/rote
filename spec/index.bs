@@ -41,6 +41,20 @@ A dependency contributes reusable declarations, structured types, documentation,
 A project binds those units to its exact dependency instances and adds private workspace facts and annotations.
 Tools retrieve the verified objects an operation needs and report the scope and coverage of their answer.
 
+<figure class="diagram" id="fig-overview">
+  <div class="diagram-canvas" tabindex="0" role="region" aria-label="Overview diagram">
+  <pre class="include-raw">
+  path: diagrams/overview.svg
+  </pre>
+  </div>
+  <ul class="legend">
+    <li><span class="chip ext">untrusted input</span></li>
+    <li><span class="chip ok">published, verifiable</span></li>
+    <li><span class="chip priv">private to you</span></li>
+  </ul>
+  <figcaption>Rote in one picture. A package is indexed once and published as signed, immutable objects. A project fetches and verifies only the parts it needs, combines them with a private index of its own code, and answers questions from tools.</figcaption>
+</figure>
+
 The architecture retains strict canonical Bebop as the current encoding choice, immutable schemas, linked typed extensions, and a canonical Merkle hierarchy.
 Concrete storage layouts and any additional representations are selected through the [[#bounded-launch-profile]]; canonical Cap'n Proto remains a required encoding comparator before freeze.
 The operator controls public publication; realms control private authority and access.

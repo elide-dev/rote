@@ -2049,115 +2049,61 @@ Merkle inclusion and append-only consistency are separate checks, as in [RFC 916
 
 # Assurance # {#assurance}
 
-The strict Bebop profile and canonicalization algorithms have separate correctness obligations.
-Executable reference implementations, positive and negative vectors, and differential checks are the initial assurance path for supported capabilities.
-Machine-checked proofs are staged by capability and claimed coverage; their absence does not waive correctness, and tests are not proofs.
-No proof or implementation is claimed to exist yet.
+The strict Bebop profile and the canonicalization algorithms are checked against executable references, positive and negative vectors, and differential tests; machine-checked proofs can be added per capability.
+A missing proof does not waive correctness.
+No proof or implementation exists yet.
 
 ## Properties ## {#properties}
 
-<a href="#req-proof-1">PROOF-1</a> to <a href="#req-proof-5">PROOF-5</a> define properties; <a href="#req-proof-6">PROOF-6</a> binds every implemented capability to them.
-
-- <strong id="req-proof-1">PROOF-1</strong> Round trip: for every profile-admitted canonical value `v` of a supported schema within the profile bounds, `decode(encode(v)) = v`.
-  Equality is the abstract equality of <a href="#req-assure-1">ASSURE-1</a>, not equality of arbitrary host-language representations.
+- <strong id="req-proof-1">PROOF-1</strong> Round trip: for every profile-admitted canonical value `v` of a supported schema within the profile bounds, `decode(encode(v)) = v` under the abstract equality of <a href="#req-assure-1">ASSURE-1</a>.
 - <strong id="req-proof-2">PROOF-2</strong> Canonicality: if the strict decoder accepts bytes `b` as value `v`, then `b = encode(v)`.
 - <strong id="req-proof-3">PROOF-3</strong> Safety: the decoder terminates on every input, never reads outside the input, and checks count, length, arithmetic, work, and allocation bounds before expansion or access.
-  Its resource bound is explicit in terms of input size and profile limits, including collections of zero-width values; local resource refusal is distinct from malformed encoding.
+  Its resource bound is stated in terms of input size and profile limits, including collections of zero-width values.
+  A local resource refusal is reported separately from malformed encoding.
 - <strong id="req-proof-4">PROOF-4</strong> Views: every zero-copy accessor returns what decode-then-project returns.
-- <strong id="req-proof-5">PROOF-5</strong> History independence: normalization, sort order, partition boundaries, and logical Merkle roots are deterministic functions of the facts, scope, context, coverage, applicable profiles, and effective conflict and normalization rules, independent of production history or worker scheduling.
-  Those rules are explicit algorithm inputs or fixed by a committed profile; trust-policy identities and derivation history remain outside normalized content.
-- <strong id="req-proof-6">PROOF-6</strong> Every implemented capability MUST satisfy its applicable properties in <a href="#req-proof-1">PROOF-1</a> to <a href="#req-proof-5">PROOF-5</a> whether or not a proof exists.
-  An implementation that offers selected views without normalization MUST NOT claim a history-independent normalized result; canonical objects and their partitioning remain deterministic under their profiles.
+- <strong id="req-proof-5">PROOF-5</strong> History independence: normalization, sort order, partition boundaries, and logical Merkle roots are deterministic functions of the facts, scope, context, coverage, applicable profiles, and effective conflict and normalization rules, not of production history or worker scheduling.
+  Those rules are explicit algorithm inputs or fixed by a committed profile.
+  Trust-policy identities and derivation history are not normalized content.
+- <strong id="req-proof-6">PROOF-6</strong> Every implemented capability MUST satisfy its applicable properties among <a href="#req-proof-1">PROOF-1</a> to <a href="#req-proof-5">PROOF-5</a>, whether or not a proof exists.
+  An implementation that offers selected views without normalization MUST NOT claim a history-independent normalized result.
 
-Under the same schema, header, and encoding profile, <a href="#req-proof-1">PROOF-1</a> and <a href="#req-proof-2">PROOF-2</a> give a one-to-one correspondence between canonical values and accepted canonical bytes.
-Equal bytes have equal identifiers; accepting a matching digest as byte identity additionally relies on the selected hash's collision resistance.
-This is a cryptographic assumption, not a proof of extractor correctness or arbitrary semantic equivalence.
+Under one schema, header, and encoding profile, <a href="#req-proof-1">PROOF-1</a> and <a href="#req-proof-2">PROOF-2</a> make canonical values and accepted bytes correspond one to one.
+Equating a matching digest with equal bytes also assumes the hash is collision resistant.
 
 ## Executable specifications and differential testing ## {#plan}
 
-- <strong id="req-proof-7">PROOF-7</strong> A release MUST publish an assurance inventory identifying supported capabilities, executable references, conformance vectors, differential checks, any machine-checked proofs, and known gaps.
-  Machine-checked specifications MAY be introduced in stages and are not a universal prerequisite for the first profile freeze; formal verification of a production implementation MAY be deferred independently of that freeze.
-  A formal-assurance claim MUST identify the exact primitives, schemas, algorithms, properties, and assumptions covered by its proofs.
-  Codec or schema induction MUST NOT be claimed to prove normalization, ordering, partitioning, or Merkle history independence; those require their own algorithm evidence.
-  A proof of a reference model MUST NOT be described as a proof of the production implementation, extractor correctness, or useful ecosystem coverage.
+- <strong id="req-proof-7">PROOF-7</strong> A release MUST publish an assurance inventory listing supported capabilities, executable references, conformance vectors, differential checks, any machine-checked proofs, and known gaps.
+  Machine-checked specifications and formal verification of a production implementation MAY come later and in stages, independently of the first profile freeze.
+  A formal-assurance claim MUST name the exact primitives, schemas, algorithms, properties, and assumptions its proofs cover, and MUST NOT claim more.
+  Codec proofs do not cover normalization, ordering, partitioning, or Merkle history independence, and reference-model proofs do not cover the production implementation, extractor correctness, or useful coverage.
 - <strong id="req-proof-8">PROOF-8</strong> The codec specification MUST be executable as an encoder and strict decoder over the canonical value domain.
-  Each implemented normalizer, partitioner, and logical Merkle algorithm MUST also have an executable reference for its corresponding conformance fixtures and differential checks.
-- <strong id="req-proof-9">PROOF-9</strong> The project MUST use the executable specification as the oracle for differential fuzzing of the production parser under matched supported schemas, profiles, and configured resource limits.
-  Within that comparison domain, canonical acceptance or rejection and accepted values MUST agree; the project MUST treat a disagreement as a release-blocking defect.
-  An explicit local resource refusal MUST be checked against the configured budget and recorded separately from malformed-input rejection; it MUST NOT conceal a semantic disagreement or be counted as a successful canonical verdict.
+  Each implemented normalizer, partitioner, and logical Merkle algorithm MUST also have an executable reference for its conformance fixtures and differential checks.
+- <strong id="req-proof-9">PROOF-9</strong> The project MUST use the executable specification as the oracle for differential fuzzing of the production parser, under matched schemas, profiles, and resource limits.
+  The two MUST agree on canonical acceptance and on accepted values, and the project MUST treat a disagreement as a release-blocking defect.
+  A local resource refusal MUST be checked against the configured budget, recorded separately from malformed-input rejection, and never counted as a canonical verdict or used to hide a disagreement.
 - <strong id="req-proof-11">PROOF-11</strong> Before admitting a new primitive or schema construct, the project MUST extend the affected executable references and positive, negative, and differential conformance vectors.
-  A change to normalization, ordering, partitioning, or Merkle construction MUST update its corresponding reference and fixtures; a new schema alone does not discharge them.
-  If a formal-assurance claim is retained, the affected proofs MUST be extended before the new behavior is included in that claim; otherwise the assurance inventory MUST explicitly narrow the claim.
-
-<figure class="diagram" id="fig-plan">
-  <div class="diagram-canvas" tabindex="0" role="region" aria-label="Plan diagram">
-  <pre class="include-raw">
-  path: diagrams/plan.svg
-  </pre>
-  </div>
-  <ul class="legend">
-    <li><span class="chip ext">untrusted input</span></li>
-    <li><span class="chip ok">agreement</span></li>
-    <li><span class="chip no">release blocked</span></li>
-    <li><span class="chip opt">optional</span></li>
-  </ul>
-  <figcaption>Differential checking under <a href="#req-proof-9">PROOF-9</a>: the executable reference is the oracle for the production parser.
-  Optional machine-checked proofs carry explicit coverage and assumptions; neither path alone establishes extractor correctness or useful reuse.</figcaption>
-</figure>
+  A change to normalization, ordering, partitioning, or Merkle construction MUST update its own reference and fixtures.
+  Before changed behavior enters a formal-assurance claim, the affected proofs MUST be extended; otherwise the assurance inventory MUST narrow the claim.
 
 # Interoperability # {#interoperability}
 
-Adapters connect Rote to existing semantic formats, native artifacts, and service protocols.
-Each adapter declares which meanings it preserves and which client versions it supports.
-The adapters described here have not been implemented or interoperability-tested.
+Adapters, none of them built yet, connect Rote to existing semantic formats, native artifacts, and service protocols.
 
 - <strong id="req-interop-1">INTEROP-1</strong> An adapter MUST state which of these capabilities it provides: accepting an artifact, preserving its bytes, understanding its semantics, producing native data, and speaking a service protocol.
-- <strong id="req-interop-2">INTEROP-2</strong> A consumer MUST accept a native IDE artifact (such as `.ijx`) only when the operator pipeline generated it from a verified and fully matched artifact and signed it, or the consumer's realm generated and signed it.
-  A party MUST NOT accept a native artifact from the publisher tier or deliver one through the layer path.
-- <strong id="req-interop-4">INTEROP-4</strong> Before handing a native artifact to a native loader, a client MUST verify its signed binding, exact byte identity, and authenticated compatibility descriptor (<a href="#req-interop-7">INTEROP-7</a>).
-  The client MUST reject an unsupported or mismatched descriptor and MUST NOT probe compatibility by loading first.
-  <span class="rationale">Origin authentication does not establish parser safety or compatibility.</span>
+- <strong id="req-interop-2">INTEROP-2</strong> A consumer MUST accept a native IDE artifact (such as `.ijx`) only if the operator pipeline generated and signed it from a verified and fully matched artifact, or the consumer's realm generated and signed it.
+  A party MUST NOT accept a native artifact from the publisher tier or through the layer path.
+- <strong id="req-interop-4">INTEROP-4</strong> Before passing a native artifact to a native loader, a client MUST verify its signed binding, exact byte identity, and authenticated compatibility descriptor (<a href="#req-interop-7">INTEROP-7</a>).
+  The client MUST reject an unsupported or mismatched descriptor and MUST NOT load the artifact to test compatibility.
 - <strong id="req-interop-5">INTEROP-5</strong> A foreign-format input (SCIP, SemanticDB, an IDE bridge) MUST enter as extractor output through the operator pipeline or under a realm key, and its text is untrusted text. [[ROTE-S3]] [[ROTE-S31]] [[ROTE-S36]]
 - <strong id="req-interop-6">INTEROP-6</strong> An association to an external identity (purl, bill of materials, DWARF) MUST be typed, scoped, and explicit about the relation it asserts. [[ROTE-S26]] [[ROTE-S27]] [[ROTE-S28]] [[ROTE-S29]]
-- <strong id="req-interop-7">INTEROP-7</strong> A native-artifact profile MUST define its compatibility descriptor, including:
-  - the artifact family and its format or serializer version;
-  - the supported loader or IDE build range;
-  - required plugins and their versions; and
-  - target or platform properties where they affect compatibility.
+- <strong id="req-interop-7">INTEROP-7</strong> A native-artifact profile MUST define a compatibility descriptor giving the artifact family and its format or serializer version, the supported loader or IDE build range, required plugins and their versions, and target or platform properties that affect compatibility.
+  A binding MUST tie that descriptor to the exact native bytes.
+- <strong id="req-interop-8">INTEROP-8</strong> A native adapter MUST enforce local limits while unpacking and loading, confine its filesystem writes, and keep the artifact from gaining network, execution, or plugin-installation authority.
+  It SHOULD run an untrusted-data parser or loader in a constrained process where the host supports that.
+  Where it cannot, it MUST declare the unisolated path in its capabilities so local policy can disable it.
+  A signature MUST NOT be described as evidence of memory safety.
 
-  A binding MUST associate that descriptor with the exact native bytes.
-- <strong id="req-interop-8">INTEROP-8</strong> A native adapter MUST enforce local limits while unpacking and loading, confine its filesystem writes, and prevent the artifact from granting additional network, execution, or plugin-installation authority.
-  The adapter SHOULD run an untrusted-data parser or loader in a constrained process where the host supports that isolation.
-  Where it cannot isolate loading, it MUST declare that boundary in the adapter's capabilities so local policy can disable that path; a signature MUST NOT be described as evidence of memory safety.
-
-<figure class="diagram" id="fig-native-artifact-acceptance">
-  <div class="diagram-canvas" tabindex="0" role="region" aria-label="Native artifact acceptance diagram">
-  <pre class="include-raw">
-  path: diagrams/native-artifact-acceptance.svg
-  </pre>
-  </div>
-  <ul class="legend">
-    <li><span class="chip ext">untrusted input</span></li>
-    <li><span class="chip no">rejected</span></li>
-    <li><span class="chip ok">accepted</span></li>
-  </ul>
-  <figcaption>Acceptance of a native artifact under <a href="#req-interop-2">INTEROP-2</a>, <a href="#req-interop-4">INTEROP-4</a>, <a href="#req-interop-7">INTEROP-7</a>, and <a href="#req-interop-8">INTEROP-8</a>.
-  The three verifications are drawn as one step because the requirements fix no order among them.</figcaption>
-</figure>
-
-<div class="table-scroll" role="region" aria-label="JetBrains adapter routes" tabindex="0">
-<table class="data" id="table-18">
-  <caption>JetBrains adapter routes</caption>
-  <thead>
-    <tr><th>JetBrains route</th><th>Result</th><th>Constraint</th></tr>
-  </thead>
-  <tbody>
-    <tr><td>Native artifact reuse</td><td>Publish and retrieve `.ijx` with compatibility metadata</td><td><a href="#req-interop-2">INTEROP-2</a></td></tr>
-    <tr><td>Semantic bridge</td><td>Extract facts through a pinned IDE and plugin environment</td><td><a href="#req-interop-5">INTEROP-5</a></td></tr>
-    <tr><td>Native materializer</td><td>Produce native index families from Rote facts</td><td>Uninvestigated backend [[ROTE-S52]] [[ROTE-S57]]</td></tr>
-  </tbody>
-</table>
-</div>
+A JetBrains IDE can be served three ways: reuse of native `.ijx` artifacts with compatibility metadata (<a href="#req-interop-2">INTEROP-2</a>), a semantic bridge that extracts facts through a pinned IDE and plugin environment (<a href="#req-interop-5">INTEROP-5</a>), or a native materializer that produces native index families from Rote facts, which is uninvestigated [[ROTE-S52]] [[ROTE-S57]].
 
 # Accepted risks # {#accepted-risks}
 
@@ -2180,47 +2126,40 @@ The adapters described here have not been implemented or interoperability-tested
 </table>
 </div>
 
-## Additional disclosure awaiting an author decision ## {#additional-disclosure-awaiting-an-author-decision}
+## Public on-demand activity disclosure ## {#additional-disclosure-awaiting-an-author-decision}
 
-On-demand public indexing plus publicly enumerable admissions can reveal that someone requested a package and approximately when, even to an observer who sees no client network traffic.
-It does not necessarily reveal the requester, but rare coordinates and external timing information can make correlation possible.
-This is separate from D3's accepted disclosure of fetch patterns to serving infrastructure.
+With on-demand public indexing and publicly enumerable admissions, anyone reading the log can learn that a package was requested and roughly when; the log does not name the requester, but rare coordinates and outside timing data can allow correlation.
+D3 covers only the fetch patterns seen by serving infrastructure.
 
-- <strong id="req-priv-6">PRIV-6</strong> Before production launch of on-demand public indexing, the operator MUST explicitly document acceptance of this public activity disclosure or adopt a reviewed publication design that reduces it while preserving the stated transparency and freshness guarantees.
-  It MUST NOT describe the decision as already covered by D3 or promise requester anonymity from the log alone.
-
-The choice between accepting this disclosure with a clear service statement and requiring publication batching or another measured mitigation is open ([[#decision-dec-9]]).
-Batching can coarsen timing but does not by itself hide which packages were indexed, and its delay must fit freshness policy.
+- <strong id="req-priv-6">PRIV-6</strong> Before launching on-demand public indexing in production, the operator MUST either document that it accepts this disclosure or adopt a reviewed publication design that reduces it while keeping the stated transparency and freshness guarantees ([[#decision-dec-9]]).
+  The operator MUST NOT describe the disclosure as covered by D3 or promise requester anonymity from the log alone.
 
 # Adopted decisions and implementation scope # {#adopted-decisions-and-implementation-scope}
 
-The requirements above state the chosen architectural invariants.
-A profile is not interoperably frozen until its referenced schemas, algorithms, constants and wire rules are fixed and its conformance evidence exists.
-Specifying an optional capability's correctness rules here does not make it a prerequisite.
+A profile is frozen for interoperability only when its schemas, algorithms, constants, and wire rules are fixed and its conformance evidence exists.
+Optional capabilities have correctness rules here but are not prerequisites.
 
 <div class="table-scroll" role="region" aria-label="Adopted decisions" tabindex="0">
 <table class="data" id="table-20">
   <caption>Adopted decisions</caption>
   <thead>
-    <tr><th>Decision</th><th>Disposition</th></tr>
+    <tr><th>Decision</th><th>Scope and status</th></tr>
   </thead>
   <tbody>
-    <tr><td><a href="#publisher-shipped-index-data">D1: publisher-signed index data is the long-term third-party policy</a></td><td>Retained; public admission requires both publisher authority and operator publication. Onboarding remains gated by an ecosystem profile and conformance evidence.</td></tr>
-    <tr><td><a href="#public-indexing">D2: operator-controlled public indexing; realm-owned private authority; restricted native artifacts</a></td><td>Retained. Public callers have no authoritative-store write permission.</td></tr>
-    <tr><td><a href="#additional-disclosure-awaiting-an-author-decision">D3: operator observation of public fetch patterns</a></td><td>Retained. Public on-demand log activity is a separate unresolved disclosure choice (<a href="#issue-dec-9">DEC-9</a>).</td></tr>
-    <tr><td><a href="#lifecycle">D4: lifecycle controls and a fuzzed, safe parser</a></td><td>Retained, with explicit stale-use, derivation invalidation, purge and bounded verification rules.</td></tr>
-    <tr><td><a href="#signatures">D5: existing signing ecosystems</a></td><td>Retained; no new signature primitive. Exact signing and bootstrap profiles remain to be frozen.</td></tr>
-    <tr><td><a href="#canonical-encoding">Strict canonical Bebop, exact schemas and linked typed extension</a></td><td>Retained, using pinned Bebop 2026 indexed-format evidence; operation compatibility and batched annotations are explicit.</td></tr>
-    <tr><td><a href="#assurance">Executable references and staged formal assurance</a></td><td>Required references, vectors, and differential checks for implemented capabilities; machine-checked proofs have explicit coverage and can be staged independently of initial freeze.</td></tr>
-    <tr><td><a href="#merkle-hierarchy">Merkle hierarchy and client composition</a></td><td>Adopted design invariant: canonical leaves and parents, independently verifiable subtrees, transport-independent identities, and separate selected versus normalized results.</td></tr>
-    <tr><td><a href="#bounded-hierarchical-lookup">Storage routing</a></td><td>Bounded authenticated range inventories are required. Shared aligned ranges and independent facet partitions are candidates with distinct profiles; selection follows measured lookup, metadata, and edit costs.</td></tr>
-    <tr><td><a href="#trust-policy-and-verification-order">Trust before normalization</a></td><td>Retained; local composition and matching hashes confer no new authority or authorization. Acceptance checks are per subject and operation, not a whole-graph I/O barrier.</td></tr>
-    <tr><td><a href="#pipelined-graph-resolution-and-retrieval">Pipelined graph resolution</a></td><td>Adopted: asynchronous revision-scoped demand, parallel retrieval, per-object verified readiness, bounded cache-only speculation, and safe backtracking. Required for solver-integrated retrieval; no solver or duplex protocol is required of static hosts.</td></tr>
-    <tr><td><a href="#backfill-and-incremental-maintenance">Backfill and incremental maintenance</a></td><td>Adopted: explicit operator campaigns over exact trusted artifact inventories, resumable and coalesced work, revision-safe replacement, and capability backfill. Existing admission rules remain unchanged.</td></tr>
-    <tr><td><a href="#search-projections">Search projections</a></td><td>Optional service capability with adopted correctness rules: exact subject bindings, distinct content and membership, typed relationship postings, scoped retrieval, and rebuildable indexes. No backend or model is selected.</td></tr>
-    <tr><td><a href="#batch-query-execution">Batch query execution</a></td><td>Bounded bulk column access for leaf-query consumers; scalar semantics with optional SIMD and derived compute buffers. Canonical wire bytes remain hardware-independent; optimization requires conformance and end-to-end evidence.</td></tr>
-    <tr><td><a href="#bounded-launch-profile">Bounded launch and expansion</a></td><td>One ecosystem and three named operations first; measure useful reuse, incremental correctness, and withdrawal before expanding the support matrix.</td></tr>
-    <tr><td><a href="#rejected-proposals">Former D6 proposals</a></td><td>Both rejected in [[#rejected-proposals]].</td></tr>
+    <tr><td><a href="#publisher-shipped-index-data">D1: publisher-signed index data is the long-term third-party policy</a></td><td>Public admission needs publisher authority and operator publication; each ecosystem first needs its profile and conformance evidence.</td></tr>
+    <tr><td><a href="#public-indexing">D2: operator-controlled public indexing, realm-owned private authority, restricted native artifacts</a></td><td>Public callers cannot write the authoritative store.</td></tr>
+    <tr><td><a href="#additional-disclosure-awaiting-an-author-decision">D3: the operator observes public fetch patterns</a></td><td>Public on-demand log activity is open ([[#decision-dec-9]]).</td></tr>
+    <tr><td><a href="#lifecycle">D4: lifecycle controls and a fuzzed, safe parser</a></td><td>Includes stale-use, derivation invalidation, purge, and bounded verification rules.</td></tr>
+    <tr><td><a href="#signatures">D5: existing signing ecosystems</a></td><td>No new signature primitive; signing and bootstrap profiles are not frozen.</td></tr>
+    <tr><td><a href="#canonical-encoding">Canonical encoding</a></td><td>Strict canonical Bebop on the pinned Bebop 2026 indexed format, exact schemas, linked typed extension, explicit operation compatibility and batched annotations.</td></tr>
+    <tr><td><a href="#assurance">Assurance</a></td><td>Executable references, vectors, and differential checks; staged machine-checked proofs.</td></tr>
+    <tr><td><a href="#merkle-hierarchy">Merkle hierarchy and client composition</a></td><td>Independently verifiable subtrees, transport-independent identities, separate selected and normalized results.</td></tr>
+    <tr><td><a href="#bounded-hierarchical-lookup">Storage routing</a></td><td>Bounded authenticated range inventories; layout open ([[#decision-dec-3]]).</td></tr>
+    <tr><td><a href="#trust-policy-and-verification-order">Trust before normalization</a></td><td>Local composition and matching hashes grant no authority; acceptance is per subject and operation, with no whole-graph I/O barrier.</td></tr>
+    <tr><td><a href="#pipelined-graph-resolution-and-retrieval">Pipelined graph resolution</a></td><td>Required for solver-integrated retrieval; static hosts need no solver or duplex protocol.</td></tr>
+    <tr><td><a href="#backfill-and-incremental-maintenance">Backfill and incremental maintenance</a></td><td>Explicit operator campaigns over exact trusted artifact inventories; admission rules unchanged.</td></tr>
+    <tr><td><a href="#search-projections">Search projections</a></td><td>Optional; correctness rules adopted; no backend or model selected.</td></tr>
+    <tr><td><a href="#batch-query-execution">Batch query execution</a></td><td>Scalar semantics; optional SIMD and derived compute buffers; hardware-independent canonical bytes.</td></tr>
   </tbody>
 </table>
 </div>
@@ -2229,272 +2168,213 @@ Specifying an optional capability's correctness rules here does not make it a pr
 <table class="data" id="table-21">
   <caption>Implementation scope</caption>
   <thead>
-    <tr><th>Implementation surface</th><th>Scope</th></tr>
+    <tr><th>Scope</th><th>Contents</th></tr>
   </thead>
   <tbody>
-    <tr><td>Baseline</td><td>Trusted bootstrap; canonical known-schema interpretation; opaque byte relay; authenticated whole-object/Merkle delivery; explicit scope, context, and coverage; conservative reuse; public operator publication; private authorization and lifecycle checks. A deployment implements only the producer, relay, consumer, or realm roles it advertises.</td></tr>
-    <tr><td>Optional capabilities</td><td>Materialized history-independent normalization, fine-grained incrementality, normalization memo exchange, exported-name filters, compression dictionaries, surface and delta packs, duplex sessions, edge execution, live editor service, campaign scheduling, public search hosting, SIMD, derived compute buffers, and specialized native materialization. Implementing one requires its applicable safety and semantic rules, not every optional capability.</td></tr>
-    <tr><td>Optional layout work</td><td>Independently hashed column groups and sub-object proof formats. Whole-leaf derivation of projected canonical objects already fits the baseline.</td></tr>
-    <tr><td>Future consideration</td><td>Separate contributor submissions, nominated-builder attestations, and consumer-selected quorum acceptance. No contributor tier, self-nomination, or consensus-based public write authority is enabled in this draft.</td></tr>
+    <tr><td>Baseline</td><td>Trusted bootstrap; canonical known-schema interpretation; opaque byte relay; authenticated whole-object and Merkle delivery, including whole-leaf derivation of projected canonical objects; explicit scope, context, and coverage; conservative reuse; public operator publication; private authorization and lifecycle checks. A deployment implements only the producer, relay, consumer, or realm roles it advertises.</td></tr>
+    <tr><td>Optional</td><td>Materialized history-independent normalization, fine-grained incrementality, normalization memo exchange, exported-name filters, compression dictionaries, surface and delta packs, duplex sessions, edge execution, live editor service, campaign scheduling, public search hosting, SIMD, derived compute buffers, specialized native materialization, independently hashed column groups, and sub-object proof formats. Each brings its own safety and semantic rules and needs none of the others.</td></tr>
+    <tr><td>Future consideration</td><td>Separate contributor submissions, nominated-builder attestations, and consumer-selected quorum acceptance. No contributor tier, self-nomination, or consensus-based public write authority is enabled.</td></tr>
   </tbody>
 </table>
 </div>
 
 ## Bounded launch profile ## {#bounded-launch-profile}
 
-<strong>The first milestone is a useful end-to-end pilot.</strong>
-Its initial operation set is declaration lookup with documentation, exported-name prefix lookup, and exact-context references.
-Experiment 00 selects the ecosystem, actual build contexts, corpus, and measurable budgets; it may recommend changing or narrowing that operation set through an explicit profile revision.
-The pilot uses admitted immutable objects, exact selected views, whole-object validation, scalar column access, and conservative invalidation.
-It does not depend on eager normalization, embeddings, native IDE artifacts, SIMD, or a general-purpose query engine.
+The first milestone is a useful end-to-end pilot of three operations: declaration lookup with documentation, exported-name prefix lookup, and exact-context references.
+Experiment 00 picks the ecosystem, build contexts, corpus, and budgets, and may revise the operations in a new profile revision.
+The pilot uses admitted immutable objects, exact selected views, whole-object validation, scalar column access, and conservative invalidation, and no eager normalization, embeddings, native IDE artifacts, SIMD, or general-purpose query engine.
 
-- <strong id="req-launch-1">LAUNCH-1</strong> Before claiming pilot acceptance, the project MUST publish one versioned launch profile naming its ecosystem, bounded contexts and artifact inventory, three operations, supported schemas and recipes, trust policy, resource budgets, evaluation corpus, and acceptance thresholds.
-  Thresholds and comparator configuration MUST be recorded before the scored run; a changed evaluation contract MUST be identified as a new revision.
-  Every unsupported operation, context, or schema MUST remain explicit; broader ecosystem support MUST NOT be inferred from the pilot.
-- <strong id="req-launch-2">LAUNCH-2</strong> Acceptance MUST measure applicable operation coverage and avoided local extraction or analysis, alongside cold and warm latency, transfer, validation, storage, production, and refresh costs.
-  Comparisons MUST use equivalent requested operations and coverage against an identified local baseline, including representative real dependency closures and configurations under <a href="#req-flow-2">FLOW-2</a>.
-  Refused artifacts, missing context variants, partial results, and local fallback work MUST remain in the denominator and cost accounting.
-  Failure to meet the declared usefulness or cost thresholds MUST result in a documented narrowing, redesign, or stop decision, not a package-count success claim.
-- <strong id="req-launch-3">LAUNCH-3</strong> The pilot MUST demonstrate an exact trusted-artifact backfill, the three declared queries, an incremental version or content update, a resolution-capability change, and a withdrawal through the complete serving path.
-  A clean rebuild and completed incremental execution MUST agree on supported facts, results, bindings, and coverage; newly resolved references without a previous target edge MUST be included.
+- <strong id="req-launch-1">LAUNCH-1</strong> Before claiming pilot acceptance, the project MUST publish a versioned launch profile naming its ecosystem, bounded contexts and artifact inventory, three operations, trust policy, resource budgets, evaluation corpus, and acceptance thresholds.
+  The profile MUST list its supported combinations of schema, context, recipe, resolution capability, and operation, with their compatibility and retirement behavior, and every unsupported operation, context, and schema.
+  Thresholds and comparator configuration MUST be recorded before the scored run; a changed evaluation contract MUST be published as a new revision.
+  Broader ecosystem support MUST NOT be inferred from the pilot.
+- <strong id="req-launch-2">LAUNCH-2</strong> Acceptance MUST measure operation coverage, avoided local extraction or analysis, and cold and warm latency, transfer, validation, storage, production, and refresh costs, against an identified local baseline running equivalent operations on representative real dependency closures and configurations (<a href="#req-flow-2">FLOW-2</a>).
+  Refused artifacts, missing context variants, partial results, and local fallback work MUST count in the denominator and the costs.
+  If the pilot misses its declared usefulness or cost thresholds, the project MUST document a narrowing, redesign, or stop, not claim success by package count.
+- <strong id="req-launch-3">LAUNCH-3</strong> The pilot MUST run an exact trusted-artifact backfill, the three declared queries, an incremental version or content update, a resolution-capability change, and a withdrawal through the complete serving path.
+  A clean rebuild and a completed incremental run MUST agree on supported facts, results, bindings, and coverage, including newly resolved references that had no previous target edge.
   Interrupted work, stale completions, and withdrawn inputs MUST NOT restore stale results.
-- <strong id="req-launch-4">LAUNCH-4</strong> Each enabled derived representation MUST have an identified consumer, owner, source and conversion identities, resource budget, and tested invalidation and rebuild path.
-  A representation whose dependencies cannot be tracked precisely MUST use conservative invalidation or be omitted; incomplete dependency tracking MUST NOT justify reuse.
-  Whole-view or whole-unit recomputation MAY satisfy the baseline when measured within the launch budget.
-- <strong id="req-launch-5">LAUNCH-5</strong> The launch profile MUST enumerate its supported combinations of schema, context, recipe, resolution capability, and operation, with compatibility and retirement behavior.
-  Expansion MUST have a concrete consumer and acceptance evidence for incremental correctness, lifecycle behavior, and operational cost; the availability of an optional format or kernel alone is insufficient.
+- <strong id="req-launch-4">LAUNCH-4</strong> Each enabled derived representation MUST have a named consumer, owner, source and conversion identities, resource budget, and tested invalidation and rebuild path.
+  A representation whose dependencies cannot be tracked precisely MUST use conservative invalidation or be omitted.
+  Whole-view or whole-unit recomputation MAY satisfy the baseline if it fits the launch budget.
+- <strong id="req-launch-5">LAUNCH-5</strong> Each expansion of the launch profile MUST have a concrete consumer and acceptance evidence for incremental correctness, lifecycle behavior, and operational cost.
   Unimplemented optional capabilities and unavailable experiment strategies MUST be reported as unmeasured, not passed.
-- <strong id="req-launch-6">LAUNCH-6</strong> The pilot MUST exercise the authentication, expiry, rollback, withdrawal, and authority-transition behavior of its declared trust policy, including dependency outages and restart.
-  A public deployment MUST satisfy the public log and freshness requirements in [[#lifecycle]]; this revision does not authorize an implicit log or witness bypass.
-  A local simulation or narrower experimental trust model MUST identify its reduced assumptions and MUST NOT claim public-profile conformance or the omitted guarantees.
-
-<figure class="diagram" id="fig-evidence-path">
-  <div class="diagram-canvas" tabindex="0" role="region" aria-label="Evidence gates from a bounded pilot to profile expansion">
-  <pre class="include-raw">
-  path: diagrams/evidence-path.svg
-  </pre>
-  </div>
-  <ul class="legend">
-    <li><span class="chip ok">profile frozen</span></li>
-    <li><span class="chip no">thresholds missed</span></li>
-    <li><span class="chip opt">optional expansion</span></li>
-  </ul>
-  <figcaption>Evidence gates from pilot to expansion (<a href="#req-launch-1">LAUNCH-1</a>, <a href="#req-launch-2">LAUNCH-2</a>, <a href="#req-launch-5">LAUNCH-5</a>).
-  Thresholds are recorded before the scored run; a miss leads to a documented narrowing, redesign, or stop, and each expansion needs its own evidence.</figcaption>
-</figure>
+- <strong id="req-launch-6">LAUNCH-6</strong> The pilot MUST exercise the authentication, expiry, rollback, withdrawal, and authority-transition behavior of its trust policy, including dependency outages and restart.
+  A public deployment MUST meet the public log and freshness requirements of [[#lifecycle]], with no implicit log or witness bypass.
+  A local simulation or narrower experimental trust model MUST state its reduced assumptions and MUST NOT claim public-profile conformance or the guarantees it omits.
 
 ## Experiment program ## {#experiment-program}
 
-<em>This program is non-normative; its briefings are implementation work plans.</em>
-The <a href="https://github.com/elide-dev/rote/tree/main/experiments">experiments directory</a> contains numbered briefings and a common Make/mise runner.
-Every experiment starts as a briefing only; skipped placeholders are not successful measurements.
-The numbering is a stable reading and scheduling order, not a requirement to implement all ten before a pilot.
-Begin with 00, implement only the codec, layout, and maintenance work needed by 09, and expand the other comparisons when their capabilities are in scope.
+<em>Non-normative.</em>
+Each experiment starts as a briefing in the <a href="https://github.com/elide-dev/rote/tree/main/experiments">experiments directory</a>, run by a shared Make and mise runner; a skipped placeholder is not a measurement.
+An implemented experiment records input identities, profile and code revisions, toolchains, host and runtime, workload, limits, raw measurements, correctness checks, and a decision.
+Synthetic fixtures can test correctness and hostile cases but cannot show useful ecosystem coverage.
+Experiments do not publish artifacts or change external trust infrastructure.
 
-<div class="table-scroll" role="region" aria-label="Experiments and the decisions they inform" tabindex="0">
+<div class="table-scroll" role="region" aria-label="Experiments" tabindex="0">
 <table class="data" id="table-experiments">
-  <caption>Experiments that can justify or reject complexity</caption>
-  <thead><tr><th scope="col">Experiment</th><th scope="col">Decision and required evidence</th></tr></thead>
+  <caption>Experiments</caption>
+  <thead><tr><th scope="col">Experiment</th><th scope="col">What it compares or measures</th></tr></thead>
   <tbody>
-    <tr><th scope="row"><a href="https://github.com/elide-dev/rote/tree/main/experiments/00-useful-coverage">00 — Useful coverage</a></th><td>Choose one ecosystem and three operations; measure actual applicability, context fragmentation, local fallback, and avoided work.</td></tr>
-    <tr><th scope="row"><a href="https://github.com/elide-dev/rote/tree/main/experiments/01-canonical-codecs">01 — Canonical codecs</a></th><td>Compare strict Bebop with canonical Cap'n Proto under identical semantics, including validation, mapping, allocation, compression, and implementation effort; scope any formal-proof claim separately.</td></tr>
-    <tr><th scope="row"><a href="https://github.com/elide-dev/rote/tree/main/experiments/02-storage-layout">02 — Storage layout</a></th><td>Compare aligned ranges with simple independent facets; measure dictionaries, outlining, object counts, cold reads, and adversarial edit amplification.</td></tr>
-    <tr><th scope="row"><a href="https://github.com/elide-dev/rote/tree/main/experiments/03-selection-and-normalization">03 — Selection and normalization</a></th><td>Establish whether eager normalized roots save useful work over lazy selected views, including conflicts, overlapping inputs, and provenance costs.</td></tr>
-    <tr><th scope="row"><a href="https://github.com/elide-dev/rote/tree/main/experiments/04-incremental-invalidation">04 — Incremental invalidation</a></th><td>Compare conservative and selective updates with clean rebuilds; include unknown-to-known resolution, restart, stale completions, and withdrawal.</td></tr>
-    <tr><th scope="row"><a href="https://github.com/elide-dev/rote/tree/main/experiments/05-trust-and-freshness">05 — Trust and freshness</a></th><td>Measure the complete acceptance path, renewal work, outages, offline deadlines, rollback, key transitions, and withdrawal delay.</td></tr>
-    <tr><th scope="row"><a href="https://github.com/elide-dev/rote/tree/main/experiments/06-query-execution">06 — Query execution</a></th><td>Compare direct scalar scans, implemented SIMD kernels, and optional aligned materialization with equivalent results and all conversion costs.</td></tr>
-    <tr><th scope="row"><a href="https://github.com/elide-dev/rote/tree/main/experiments/07-search-projections">07 — Search projections</a></th><td>Start with lexical discovery and exact bindings; add source-pattern, vector, and relationship modalities only when useful coverage repays their cost.</td></tr>
-    <tr><th scope="row"><a href="https://github.com/elide-dev/rote/tree/main/experiments/08-evolution-and-compatibility">08 — Evolution and compatibility</a></th><td>Bound the support matrix; test mixed versions, exact schemas, adapters, capability backfills, retirement, and migration cost.</td></tr>
-    <tr><th scope="row"><a href="https://github.com/elide-dev/rote/tree/main/experiments/09-end-to-end-pilot">09 — End-to-end pilot</a></th><td>Combine a trusted backfill, three queries, an update, a resolver upgrade, and withdrawal under the launch budgets; record proceed, narrow, redesign, or stop.</td></tr>
+    <tr><th scope="row"><a href="https://github.com/elide-dev/rote/tree/main/experiments/00-useful-coverage">00 — Useful coverage</a></th><td>For one ecosystem and three operations: actual applicability, context fragmentation, local fallback, and avoided work.</td></tr>
+    <tr><th scope="row"><a href="https://github.com/elide-dev/rote/tree/main/experiments/01-canonical-codecs">01 — Canonical codecs</a></th><td>Strict Bebop against canonical Cap'n Proto under identical semantics: validation, mapping, allocation, compression, and implementation effort. Formal-proof claims are scoped separately.</td></tr>
+    <tr><th scope="row"><a href="https://github.com/elide-dev/rote/tree/main/experiments/02-storage-layout">02 — Storage layout</a></th><td>Aligned ranges against simple independent facets: dictionaries, outlining, object counts, cold reads, and ordinary and adversarial edit amplification.</td></tr>
+    <tr><th scope="row"><a href="https://github.com/elide-dev/rote/tree/main/experiments/03-selection-and-normalization">03 — Selection and normalization</a></th><td>Whether eager normalized roots save useful work over lazy selected views, including conflicts, overlapping inputs, and provenance costs.</td></tr>
+    <tr><th scope="row"><a href="https://github.com/elide-dev/rote/tree/main/experiments/04-incremental-invalidation">04 — Incremental invalidation</a></th><td>Conservative and selective updates against clean rebuilds over a fixed trusted-artifact inventory, comparing facts, documents, and postings, through unknown-to-known resolution, capability upgrades, restart, retries, out-of-order and stale completions, shared demand, context gaps, and withdrawal.</td></tr>
+    <tr><th scope="row"><a href="https://github.com/elide-dev/rote/tree/main/experiments/05-trust-and-freshness">05 — Trust and freshness</a></th><td>The complete acceptance path; renewal work and volume at the intended catalog size; outages, log and witness failures, offline deadlines, and stale views; rollback, key transitions, missed rotations, and compromised authorities; shared-object purge, incompatible upgrades, and withdrawal delay.</td></tr>
+    <tr><th scope="row"><a href="https://github.com/elide-dev/rote/tree/main/experiments/06-query-execution">06 — Query execution</a></th><td>Direct scalar scans, implemented SIMD kernels, and optional aligned materialization, with equivalent results and all conversion costs (<a href="#req-perf-8">PERF-8</a>).</td></tr>
+    <tr><th scope="row"><a href="https://github.com/elide-dev/rote/tree/main/experiments/07-search-projections">07 — Search projections</a></th><td>Lexical discovery with exact bindings first, then source-pattern, vector, and relationship modalities only where useful coverage repays the cost; retrieval quality, duplicate handling, backfill cost, update lag, and withdrawal suppression under [[#search-evaluation]].</td></tr>
+    <tr><th scope="row"><a href="https://github.com/elide-dev/rote/tree/main/experiments/08-evolution-and-compatibility">08 — Evolution and compatibility</a></th><td>A bounded support matrix: mixed versions, exact schemas, adapters, capability backfills, retirement, and migration cost.</td></tr>
+    <tr><th scope="row"><a href="https://github.com/elide-dev/rote/tree/main/experiments/09-end-to-end-pilot">09 — End-to-end pilot</a></th><td>The <a href="#req-launch-3">LAUNCH-3</a> scenario under the launch budgets, ending in proceed, narrow, redesign, or stop.</td></tr>
   </tbody>
 </table>
 </div>
 
-Each implemented experiment records input identities, profile and code revisions, toolchains, host and runtime, workload, limits, raw measurements, correctness checks, and a decision.
-Synthetic fixtures can test correctness and hostile cases; they cannot by themselves establish useful ecosystem coverage.
-Being runnable does not authorize an experiment to publish artifacts or alter external trust infrastructure.
-
 ## Implementation path ## {#implementation-path}
 
-<em>This section is non-normative.</em>
-The steps organize existing obligations by what they enable.
-They are neither delivery dates nor a requirement to implement every optional capability, and can proceed in parallel where prerequisites are available.
-
-1. **Choose the useful slice.** Run experiment 00 to identify one ecosystem, actual contexts, three operations, the local baseline, and budgets.
-  Record a versioned evaluation contract before a scored run; stop or narrow if useful coverage is inadequate.
-2. **Build the smallest executable core.** Implement the necessary primitive and schema subset, reference codec, bounded storage, selected views, and scalar readers.
-  Use experiments 01 and 02 to compare encodings and layouts; keep unresolved envelope and hash choices explicit under [[#decision-dec-1]] and [[#decision-dec-2]].
-3. **Make updates and withdrawal correct.** Implement derivation inventories and conservative invalidation, then exercise experiments 04 and 05 for the pilot's trust domain.
-  Add solver/fetch integration under <a href="#req-pipe-12">PIPE-12</a> only where the client implements that role.
-4. **Run the complete pilot.** Use experiment 09 for backfill, queries, updates, resolution change, and withdrawal against the declared local baseline.
-  Evaluate the supported compatibility matrix under experiment 08; record costs and failures with the useful results.
-5. **Freeze the measured profile, then expand.** Resolve the applicable open decisions and [[#freeze-evidence]].
-  Enable normalization, SIMD or materialization, search modalities, native adapters, or stronger formal-assurance claims only with the corresponding evidence and maintenance owner.
+<em>Non-normative.</em>
+Run experiment 00 first, and stop or narrow if useful coverage is inadequate.
+Then build only what experiment 09 needs: the primitive and schema subset, reference codec, bounded storage, selected views, and scalar readers (experiments 01 and 02); derivation inventories and conservative invalidation (experiments 04 and 05); and solver and fetch integration (<a href="#req-pipe-12">PIPE-12</a>) only for clients with that role.
+Run experiments 09 and 08, settle the applicable open decisions and [[#freeze-evidence]], and freeze the profile.
+Add normalization, SIMD or materialization, search modalities, native adapters, or stronger formal-assurance claims afterwards, one at a time, each with its experiment, evidence, and maintenance owner.
 
 # Rejected proposals # {#rejected-proposals}
 
+D6 proposed the two optimizations below.
+Both are rejected for the baseline.
+
 ## Observed-input action keys ## {#observed-input-action-keys}
 
-**Disposition: rejected for the baseline and removed from the active proposal.**
-
-An earlier proposal described a two-level cache whose manifests recorded the inputs a run actually read, allowing reuse across otherwise different contexts.
-
-The benefit is optional cache efficiency.
-The costs are complete read tracking (including absence and environment observations), silent wrong-result reuse if tracking is incomplete, manifest disclosure of paths and flags, and additional lookup and comparison machinery.
-Complete declared-input and exact-context keys already give a sound baseline.
-The public cache's write policy does not depend on this optimization.
-
-Conservative invalidation remains conforming.
-Language-profile projections and candidate-set dependencies remain allowed where their correctness is specified; they do not depend on the rejected generic observed-run manifest cache.
-Reconsideration requires measured benefit, a demonstrated sound tracking contract, and an explicit later design decision.
+A two-level cache would record the inputs a run actually read and reuse results across otherwise different contexts.
+That needs complete read tracking, including absent files and environment reads; a miss causes silent wrong reuse; manifests disclose paths and flags; and lookup gets more machinery, all for optional cache efficiency.
+Keys over complete declared inputs and the exact context are already sound, and the public cache's write policy does not depend on this.
+Conservative invalidation is conforming, and language-profile projections and candidate-set dependencies are allowed where their correctness is specified.
+Reconsidering needs measured benefit, a sound tracking contract, and a new design decision.
 
 ## Keyed private identifiers ## {#keyed-private-identifiers}
 
-**Disposition: rejected for the baseline and removed from the active proposal.**
-
-An earlier proposal used realm-secret keyed content identifiers to prevent observers of private fingerprints from testing candidate content or comparing identifiers across realms.
-
-That protects a specific metadata exposure scenario, not public-cache write authorization.
-It adds identifier-key provisioning, distribution, epoch rotation, verifier dependencies, rehashing and rebinding, and cross-realm interoperability costs.
-The chosen baseline keeps private identifiers as labeled metadata under explicit authorization, including auxiliary services and approved private sharing paths.
-
-The algorithm is no longer required to offer a keyed mode.
-Rejecting keyed identifiers neither makes ordinary private hashes safe to publish nor implies that plaintext stored by a service is concealed from that service.
-Reconsideration requires a concrete authorized external-fingerprint use case and an explicit new policy decision.
+Private content identifiers would be keyed with a realm secret, so observers of private fingerprints could not test candidate content or compare identifiers across realms.
+That addresses one metadata exposure, not public-cache write authorization, at the cost of key provisioning, distribution, and epoch rotation, verifier dependencies, rehashing and rebinding, and cross-realm interoperability.
+Private identifiers are instead labeled metadata under explicit authorization, including in auxiliary services and approved private sharing paths.
+Ordinary private hashes are still not safe to publish, and a service can read plaintext it stores.
+Reconsidering needs a concrete authorized use for external fingerprints and a new policy decision.
 
 # Decisions and evidence needed # {#decisions-and-evidence-needed}
 
-These entries are intentionally unresolved; a recommendation is not an adopted choice.
-Experimental implementations may parameterize the affected behavior; a production profile MUST identify its concrete choices before claiming interoperability or the corresponding security or performance guarantee.
-Decision identifiers are register labels, not normative requirement identifiers.
+These questions are open, and a recommendation is not a decision.
+Experimental implementations may parameterize the affected behavior, but a production profile MUST state its concrete choice before claiming interoperability or a security or performance guarantee that depends on it.
 
 ## DEC-1 — Binding envelope and bootstrap wire format ## {#decision-dec-1}
 
 <div class="issue decision" id="issue-dec-1">
-  <p><strong>DEC-1 recommendation.</strong> Use an existing in-toto-compatible statement and envelope with one explicit representation of the canonical Bebop predicate; validate compatibility with the external verifiers actually needed.</p>
-  <p><strong>Tradeoff and blocking scope.</strong> A standard outer envelope adds serialization but reuses tooling; an entirely Bebop envelope needs Rote-specific verifier support.
-  Exact signed bytes, bootstrap schemas, lengths, and rejection rules block wire freeze.</p>
+  <p>An existing in-toto-compatible statement and envelope adds serialization but reuses tooling; an all-Bebop envelope needs Rote-specific verifier support.
+  Recommended: the in-toto-compatible envelope with one explicit representation of the canonical Bebop predicate, tested against the external verifiers actually needed.
+  Blocks wire freeze: exact signed bytes, bootstrap schemas, lengths, and rejection rules.</p>
 </div>
 
 ## DEC-2 — Initial content hash and digest size ## {#decision-dec-2}
 
 <div class="issue decision" id="issue-dec-2">
-  <p><strong>DEC-2 recommendation.</strong> Benchmark BLAKE3 as the leading candidate and freeze a cryptographic digest size appropriate to the threat model; retain independently tagged references for migration.</p>
-  <p><strong>Tradeoff and blocking scope.</strong> Throughput, proof support, and platform and compliance constraints must be evaluated together.
-  This blocks the initial identity and profile freeze, not the Merkle architecture.</p>
+  <p>Recommended: benchmark BLAKE3 as the leading candidate, weighing throughput, proof support, and platform and compliance constraints; freeze a cryptographic digest size suited to the threat model; keep independently tagged references for migration.
+  Blocks the initial identity and profile freeze, not the Merkle architecture.</p>
 </div>
 
 ## DEC-3 — Storage layout and projection granularity ## {#decision-dec-3}
 
 <div class="issue decision" id="issue-dec-3">
-  <p><strong>DEC-3 recommendation.</strong> Begin with whole-object verification and lazy selected views.
-  Compare aligned declaration ranges with simple independent facet partitions, then choose the smallest bounded layout meeting the pilot's lookup and update budgets.
-  Materialized projections and independently hashed column groups require separate measured benefit.</p>
-  <p><strong>Tradeoff and blocking scope.</strong> Smaller reads and additional reuse cost descriptors, dictionaries, alignment checks, and rewrite work.
-  Freeze a concrete partitioning profile only after experiment 02; optional sub-object proofs remain separate work.</p>
+  <p>Aligned declaration ranges or simple independent facet partitions: smaller reads and more reuse cost descriptors, dictionaries, alignment checks, and rewrite work.
+  Recommended: start with whole-object verification and lazy selected views, then choose the smallest bounded layout that meets the pilot's lookup and update budgets.
+  Materialized projections and independently hashed column groups each need measured benefit; sub-object proofs are separate work.
+  Decided by experiment 02; the frozen partitioning profile fixes grouping, bounds, dictionary scope, and empty-range rules.</p>
 </div>
 
 ## DEC-4 — Operator signing and anchor recovery ## {#decision-dec-4}
 
 <div class="issue decision" id="issue-dec-4">
-  <p><strong>DEC-4 recommendation.</strong> Use established signing implementations, separate online publication keys from anchor-update authority, and provide an authenticated recovery path.
-  Select held-key versus short-lived-certificate operation and update thresholds explicitly.</p>
-  <p><strong>Tradeoff and blocking scope.</strong> Operational latency, key protection, external-service dependencies, and recovery procedures differ.
-  An identity and authority profile and initial trust distribution are required before production.</p>
+  <p>Held keys or short-lived certificates, and which update thresholds: the options differ in latency, key protection, external-service dependencies, and recovery.
+  Recommended: established signing implementations, online publication keys separate from anchor-update authority, and an authenticated recovery path.
+  Blocks production: an identity and authority profile and the initial trust distribution.</p>
 </div>
 
 ## DEC-5 — Transparency service and witnesses ## {#decision-dec-5}
 
 <div class="issue decision" id="issue-dec-5">
-  <p><strong>DEC-5 recommendation.</strong> Prefer an existing compatible log and witness implementation where it meets the requirements; name the actual log identity, independent witnesses, thresholds, and migration policy.</p>
-  <p>Exercise the full acceptance and outage path in experiment 05 before public rollout.
-  A narrower simulated policy can measure costs but does not satisfy omitted public requirements; changing those guarantees requires an explicit later profile decision.</p>
-  <p><strong>Tradeoff and blocking scope.</strong> Running infrastructure versus integration cost; stronger witness requirements affect availability.
-  The documented split-view guarantee depends on the chosen witness assumptions and cannot be supplied by inclusion proofs alone.</p>
+  <p>Running a log or integrating an existing one; stronger witness requirements cost availability.
+  Recommended: an existing compatible log and witness implementation where it meets the requirements, with a named log identity, independent witnesses, thresholds, and migration policy.
+  The split-view guarantee rests on the witness assumptions; inclusion proofs alone cannot provide it.
+  Decided by experiment 05 before public rollout.
+  A narrower simulated policy can measure costs but does not meet the omitted public requirements, which change only by a later profile decision.</p>
 </div>
 
 ## DEC-6 — Freshness and offline behavior ## {#decision-dec-6}
 
 <div class="issue decision" id="issue-dec-6">
-  <p><strong>DEC-6 recommendation.</strong> Set status, discovery, checkpoint, and anchor validity and bounded stale grace from measured renewal cost and an explicitly accepted withdrawal window.
-  Stale grace must never override known adverse status.</p>
-  <p><strong>Tradeoff and blocking scope.</strong> Short windows improve withdrawal response but increase signing, traffic, and offline failures.
-  Concrete time and clock bounds are required before production; no durations are silently selected here.</p>
+  <p>Short validity windows speed withdrawal but add signing, traffic, and offline failures.
+  Recommended: set the validity and bounded stale grace of status, discovery, checkpoints, and anchors from measured renewal cost and an explicitly accepted withdrawal window; stale grace never overrides known adverse status.
+  Blocks production: concrete time and clock bounds, none chosen yet.</p>
 </div>
 
 ## DEC-7 — Compatibility support contract ## {#decision-dec-7}
 
 <div class="issue decision" id="issue-dec-7">
-  <p><strong>DEC-7 recommendation.</strong> Name the initial base schemas and operations and retain compatible predecessors for a declared deprecation window.</p>
-  <p><strong>Tradeoff and blocking scope.</strong> Longer support increases storage, testing, and producer work; shorter support forces client upgrades.
-  Exact support windows and the mandatory client feature set remain author choices.</p>
+  <p>Longer support costs storage, testing, and producer work; shorter support forces client upgrades.
+  Recommended: name the initial base schemas and operations and keep compatible predecessors for a declared deprecation window.
+  Open: the exact support windows and the mandatory client feature set.</p>
 </div>
 
 ## DEC-8 — Initial ecosystem and context scope, and publisher onboarding ## {#decision-dec-8}
 
 <div class="issue decision" id="issue-dec-8">
-  <p><strong>DEC-8 recommendation.</strong> Launch with a small measured set of verification and language profiles and useful portable surfaces; fill exact-context gaps in realms.
-  Start with the single ecosystem and bounded support matrix of [[#bounded-launch-profile]], using experiment 00 to set usefulness and cost thresholds.
-  Activate publisher bundles only where package matching, distribution, and admission fixtures are complete.
-  Keep continuity-bound matching disabled unless an ecosystem profile explicitly approves it.</p>
-  <p><strong>Tradeoff and blocking scope.</strong> Breadth and onboarding speed versus usable exact-context coverage and verifiable authority.
-  Choose target ecosystems, operations, and launch acceptance criteria after representative-project measurements.</p>
+  <p>Breadth and onboarding speed trade against usable exact-context coverage and verifiable authority.
+  Recommended: launch with the single ecosystem and bounded support matrix of [[#bounded-launch-profile]], a small measured set of verification and language profiles, and useful portable surfaces; fill exact-context gaps in realms; activate publisher bundles only where package matching, distribution, and admission fixtures are complete; keep continuity-bound matching disabled unless an ecosystem profile approves it.
+  Decided by experiment 00 and representative-project measurements.</p>
 </div>
 
 ## DEC-9 — Public on-demand activity disclosure ## {#decision-dec-9}
 
 <div class="issue decision" id="issue-dec-9">
-  <p><strong>DEC-9 recommendation.</strong> If accepted, document that log observers can infer publication and package-interest timing, exclude requester identity and per-request and cache-hit telemetry, and evaluate batching without weakening transparency.
-  Otherwise redesign publication timing before launch.</p>
-  <p><strong>Tradeoff and blocking scope.</strong> Acceptance preserves simple on-demand public publication; mitigation can add delay, cost, or less direct demand correlation.
-  D3 does not decide this.
-  Explicit author acceptance or a reviewed alternative is required before production.</p>
+  <p>Accept the disclosure of <a href="#req-priv-6">PRIV-6</a>, keeping on-demand publication simple, or redesign publication timing before launch, at a cost in delay, expense, or less direct demand correlation.
+  Accepting means a service statement that log observers can infer publication and package-interest timing, no requester identity or per-request and cache-hit telemetry, and an evaluation of batching that keeps transparency.
+  Batching coarsens timing but does not hide which packages were indexed, and its delay must fit freshness policy.
+  D3 does not decide this; production needs explicit author acceptance or a reviewed alternative.</p>
 </div>
 
 ## DEC-10 — Public redistribution and publication policy ## {#decision-dec-10}
 
 <div class="issue decision" id="issue-dec-10">
-  <p><strong>DEC-10 recommendation.</strong> Define ecosystem-specific eligibility for source-reproducing facets and the handling of restricted or credential-bearing content before enabling those facets publicly.</p>
-  <p><strong>Tradeoff and blocking scope.</strong> Useful documentation, body, and navigation coverage versus redistribution constraints and irreversible disclosure.
-  The concrete policy requires review and is not supplied by artifact signatures or secret scanning.</p>
+  <p>Useful documentation, body, and navigation coverage trades against redistribution limits and irreversible disclosure.
+  Recommended: before enabling source-reproducing facets publicly, define ecosystem-specific eligibility for them and the handling of restricted or credential-bearing content.
+  The policy needs review; artifact signatures and secret scanning do not supply it.</p>
 </div>
 
 ## DEC-11 — Initial search and backfill profile ## {#decision-dec-11}
 
 <div class="issue decision" id="issue-dec-11">
-  <p><strong>DEC-11 recommendation.</strong> Begin with an exact, curated inventory of validated trusted artifacts and declaration-oriented lexical search with source bindings.
-  Add source-pattern, vector, and relationship operations where published content and resolution coverage support them.
-  Measure the useful coverage gained by each operation before expanding the campaign or enabling more expensive indexes.</p>
-  <p><strong>Tradeoff and blocking scope.</strong> Select the campaign ranking and refresh policy, supported languages and contexts, document boundaries, source-pattern domain, embedding configuration if offered, serving revision strategy, and resource budgets.
-  These choices govern a search deployment and its acceptance evidence; they do not change package admission or require static object hosts to implement search.</p>
+  <p>Recommended: start with an exact, curated inventory of validated trusted artifacts and declaration-oriented lexical search with source bindings; expand the campaign or enable costlier indexes only after measuring each operation's useful coverage.
+  To choose: campaign ranking and refresh policy, languages and contexts, subject and document boundaries, source-pattern domain and semantics, text and embedding configuration if offered, corpus and serving revision strategy, operation coverage, and resource budgets.
+  Decided by experiment 07.
+  These choices govern a search deployment, not package admission, and static object hosts need not serve search.</p>
 </div>
 
 ## Evidence required before profile freeze ## {#freeze-evidence}
 
-These tasks establish the schemas, limits, correctness, and performance evidence needed to freeze a profile for its declared capabilities.
-Implemented core behavior and enabled capabilities require their corresponding evidence; absent optional capabilities do not require implementation or successful benchmarks.
-An unavailable required comparator remains an evidence gap, while unavailable optional strategies are reported as unmeasured under <a href="#req-perf-8">PERF-8</a>.
-Formal proofs are scoped under [[#assurance]]; the bounded pilot's acceptance thresholds are recorded before its scored run.
+A profile freezes for its declared capabilities once the applicable decisions above are made and its implemented capabilities have their evidence: experiment results, the assurance inventory of <a href="#req-proof-7">PROOF-7</a>, and the items below.
+An absent optional capability needs none.
+A missing required comparator is an evidence gap; an unavailable optional strategy is reported as unmeasured (<a href="#req-perf-8">PERF-8</a>).
 
-<div class="table-scroll" role="region" aria-label="Engineering evidence and completion criteria" tabindex="0">
+<div class="table-scroll" role="region" aria-label="Freeze evidence" tabindex="0">
 <table class="data" id="table-23">
-  <caption>Engineering evidence and completion criteria</caption>
+  <caption>Further freeze evidence</caption>
   <thead>
-    <tr><th>Evidence or specification</th><th>Completion criterion</th></tr>
+    <tr><th>Item</th><th>Completion criterion</th></tr>
   </thead>
   <tbody>
-    <tr><td>Partitioning and Merkle profile</td><td>Compare the aligned-range candidate with simple independent facets in experiment 02; fix the chosen grouping, bounds, dictionary scope, and empty-range rules, with measured cold reads and ordinary and adversarial edit locality.</td></tr>
-    <tr><td>Complete wire schemas and primitive subset</td><td>Publish the exact supported Bebop 2026 types, canonical primitive and temporal rules, bootstrap objects, and routing and compatibility descriptors; provide cross-language positive and negative vectors.</td></tr>
-    <tr><td>Batch query access and execution</td><td>Define bounded column views, presence and dictionary contracts, backing-storage lifetimes, and operation semantics; pass scalar/bulk differential checks and publish the direct-scan/materialization comparisons in [[#batch-query-evidence]]. No SIMD instruction set or new wire padding is required.</td></tr>
-    <tr><td>Assurance implementation</td><td>Provide executable references, vectors, and differential checks for supported capabilities and publish an assurance inventory. Select proof tooling and extend machine-checked coverage only with an explicit formal-assurance claim.</td></tr>
-    <tr><td>End-to-end performance</td><td>Measure cold and warm lookup, metadata and proof bytes, references, projections, composition, incremental edits, verification and decompression allocation, browser and WASM behavior, and optional-feature break-even points; include <a href="#req-pipe-12">PIPE-12</a> solver/fetch overlap and head-of-line barriers.</td></tr>
-    <tr><td>Solver/fetch integration</td><td>Fix the local adapter's demand and readiness semantics, reconcile revisions under backtracking and saturation, prove per-object authentication for any streaming pack, and measure speculation and concurrency budgets. The asynchronous contract is adopted; numerical budgets and optional bundle layouts are engineering work, not a new trust-tier decision.</td></tr>
-    <tr><td>Aggregate resource budgets</td><td>Bound hostile archives, fetches, graph traversals, signatures, normalization, and concurrent work; test lower-limit client behavior and deterministic partial execution.</td></tr>
-    <tr><td>Useful launch coverage</td><td>Pass the predeclared operation coverage, avoided-work, and cost thresholds in experiments 00 and 09 on real projects; include admission failures, context gaps, and local fallback in the accounting.</td></tr>
-    <tr><td>Lifecycle and operations</td><td>Exercise missed key rotations, compromised authorities, stale and offline views, shared-object purge, incompatible upgrades, log and witness failures, and renewal volume at intended catalog size.</td></tr>
-    <tr><td>Backfill and incremental convergence</td><td>Compare clean and incremental facts, documents, and postings; exercise restart, retries, out-of-order work, shared demand, context gaps, and capability upgrades over a fixed trusted-artifact inventory.</td></tr>
-    <tr><td>Public search profile</td><td>Fix subject boundaries, source-pattern semantics, text and embedding configuration, corpus revisions, and operation coverage; measure retrieval quality, duplicate handling, backfill cost, update lag, and withdrawal suppression under [[#search-evaluation]].</td></tr>
-    <tr><td>Native and external adapters</td><td>Demonstrate exact version and compatibility contracts and conversion losses separately from file acceptance or service-protocol compatibility; do not infer one adapter capability from another.</td></tr>
+    <tr><td>Wire schemas</td><td>Exact supported Bebop 2026 types, canonical primitive and temporal rules, bootstrap objects, and routing and compatibility descriptors, with cross-language positive and negative vectors.</td></tr>
+    <tr><td>Batch query access</td><td>Bounded column views, presence and dictionary contracts, backing-storage lifetimes, and operation semantics; scalar and bulk differential checks; the experiment 06 comparisons of [[#batch-query-evidence]]. No SIMD instruction set or new wire padding is required.</td></tr>
+    <tr><td>Solver and fetch integration</td><td>Demand and readiness semantics of the local adapter, revision reconciliation under backtracking and saturation, per-object authentication for any streaming pack, and measured speculation and concurrency budgets. Budgets and optional bundle layouts are engineering work, not a trust-tier decision.</td></tr>
+    <tr><td>End-to-end performance</td><td>Cold and warm lookup, metadata and proof bytes, references, projections, composition, incremental edits, verification and decompression allocation, browser and WASM behavior, optional-feature break-even points, and <a href="#req-pipe-12">PIPE-12</a> solver and fetch overlap and head-of-line barriers.</td></tr>
+    <tr><td>Aggregate resource budgets</td><td>Bounds on hostile archives, fetches, graph traversals, signatures, normalization, and concurrent work; tests of clients at lower limits and of deterministic partial execution.</td></tr>
+    <tr><td>Native and external adapters</td><td>Each adapter's exact version and compatibility contracts and conversion losses, shown separately from file acceptance or service-protocol compatibility.</td></tr>
   </tbody>
 </table>
 </div>
@@ -2502,11 +2382,9 @@ Formal proofs are scoped under [[#assurance]]; the bounded pilot's acceptance th
 # Source references # {#source-references}
 
 Sources describe existing formats and mechanisms, not an implementation or benchmark of Rote.
-Existing source labels from 0.5 are preserved.
-The pinned Bebop 2026 indexed format [[ROTE-S48]] is the wire-format evidence; legacy Bebop documentation is not substituted for it.
-Earlier briefings are historical context, not additional normative clauses.
+The pinned Bebop 2026 indexed format [[ROTE-S48]] is the wire-format evidence; legacy Bebop documentation does not substitute for it.
 
-<p class="issue" id="issue-briefing-versions">The introduction and revision table cite design briefing 0.7, the last entry below links briefing 0.6 as the earlier briefing, and source labels are said to date from 0.5. Confirm that these name three distinct documents and that 0.6 is the intended link.</p>
+<p class="issue" id="issue-briefing-versions">The last entry links design briefing 0.6 as the earlier briefing. Confirm that this is the intended document.</p>
 
 - **[[ROTE-S3]] SCIP schema:** [scip-code/scip, scip.proto](https://github.com/scip-code/scip/blob/main/scip.proto). Symbol identities, occurrences, documentation, signatures, relationships, and position encodings.
 - **[[ROTE-S6]] Glean, Incrementality:** [Implementation documentation](https://glean.software/docs/implementation/incrementality/). Unit ownership, visibility, and derived-fact ownership.
@@ -2549,3 +2427,4 @@ Earlier briefings are historical context, not additional normative clauses.
 - **[[ROTE-S74]] Apache Parquet File Format:** [Column chunks and file metadata](https://parquet.apache.org/docs/file-format/). Analytical file layout; its role in Rote is a candidate derived export.
 - **[[RFC8785]] JSON Canonicalization Scheme:** [Canonical JSON and its value-domain constraints](https://www.rfc-editor.org/rfc/rfc8785.html). Canonical JSON alone does not encode Rote's full abstract value domain.
 - **Earlier briefing:** [Rote design briefing 0.6](https://gist.github.com/sgammon/3afc7c916df3f2b453afc635c02d9b1e).
+

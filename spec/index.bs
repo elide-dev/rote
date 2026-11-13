@@ -5,7 +5,7 @@ Level: none
 Status: LD
 URL: https://elide-dev.github.io/rote/
 Repository: elide-dev/rote
-Editor: Sam Gammon, Elide Technologies https://elide.dev
+Editor: Sam Gammon, Elide Technologies https://elide.dev, https://github.com/sgammon
 Editor: Dario Valdespino, Elide Technologies https://elide.dev, dario@elide.dev
 !Reviewers: <a href="mailto:jaroslav@elide.dev">Jaroslav Tulach</a> (Elide Technologies)
 !Reviewers: <a href="mailto:ivo@elide.dev">Ivo Horak</a> (Elide Technologies)

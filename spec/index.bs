@@ -1667,13 +1667,12 @@ These rules bind only such clients; static hosts need nothing new, and independe
 # Reuse and incrementality # {#reuse-and-incrementality}
 
 Reuse is keyed on complete declared inputs and exact context.
-A narrower projection or finer invalidation scheme is valid only when its language profile establishes that the omitted inputs cannot change the result; conservative recomputation remains a conforming baseline.
-The general two-level cache of run-observed input manifests is rejected ([[#rejected-proposals]]), and a conforming implementation need not implement it.
+A language profile may narrow the key or the invalidation only when it shows that the omitted inputs cannot change the result; conservative recomputation always conforms.
+The general two-level cache of run-observed input manifests is rejected ([[#rejected-proposals]]).
 
 ## Action keys ## {#action-keys}
 
-An <code>[=ActionKey=]</code> is a lookup key for one recipe applied to declared inputs.
-A lookup yields an output root only through a signed Result binding.
+An <code>[=ActionKey=]</code> is a lookup key for one recipe applied to declared inputs:
 
 <pre class="formula">
 ActionKey ← { pinned recipe,
@@ -1682,81 +1681,38 @@ ActionKey ← { pinned recipe,
               output-affecting budgets and truncation rules }
 </pre>
 
-<figure class="diagram" id="fig-action-key-lookup">
-  <div class="diagram-canvas" tabindex="0" role="region" aria-label="ActionKey lookup diagram">
-  <pre class="include-raw">
-  path: diagrams/action-key-lookup.svg
-  </pre>
-  </div>
-  <ul class="legend">
-    <li><span class="chip sig">signed record</span></li>
-    <li><span class="chip ok">accepted</span></li>
-  </ul>
-  <figcaption>An entry found under an <code>ActionKey</code> yields an output root only when a Result binding from a permitted signer names both (<a href="#req-reuse-1">REUSE-1</a>); otherwise the consumer runs the action.</figcaption>
-</figure>
-
-- <strong id="req-reuse-1">REUSE-1</strong> A consumer MUST accept an externally supplied action-cache claim only through a Result binding signed by an identity its policy permits for that action and namespace.
-  Reuse across trust domains MUST follow an explicitly permitted operator, publisher, or publisher-realm path under <a href="#req-trust-30">TRUST-30</a>, <a href="#req-publisher-1">PUBLISHER-1</a>, or <a href="#req-realm-3">REALM-3</a> respectively; authorization to receive private data and authority to assert its facts MUST both hold.
-  Cache write access, entry presence, a foreign cache entry, or a matching digest alone MUST NOT establish either, or any authority over a cached result.
-  Internal memoization, validation caches, and derived accelerators need no new external signature when they satisfy their applicable correctness and lifecycle rules; they confer no external authority.
-- <strong id="req-reuse-3">REUSE-3</strong> An <code>[=ActionKey=]</code> MUST name declared inputs by content identity (<code>[=UnitRoot=]</code>, facet root, <code>[=LayerRoot=]</code>), never by the <code>[=ActionKey=]</code> that produced them.
-  A producer MUST reuse under exact context unless the language profile defines a narrower sufficient projection.
-  <span class="rationale">An extractor upgrade that yields an identical facet root invalidates nothing downstream.</span>
-- <strong id="req-reuse-5">REUSE-5</strong> Clean, incremental, and differently parallelized production MUST reach the same <code>[=NormalizedIndexRoot=]</code> for the same facts, scope, context, coverage, applicable profiles, and effective conflict and normalization rules.
-  Production history and scheduling MUST NOT affect that result. [[ROTE-S6]] [[ROTE-S8]]
+- <strong id="req-reuse-1">REUSE-1</strong> A consumer MUST accept an external action-cache claim only through a Result binding signed by an identity its policy permits for that action and namespace.
+  Across trust domains, reuse MUST follow a permitted operator, publisher, or publisher-realm path (<a href="#req-trust-30">TRUST-30</a>, <a href="#req-publisher-1">PUBLISHER-1</a>, <a href="#req-realm-3">REALM-3</a>), and authorization to receive the private data and authority to assert its facts MUST both hold.
+  Cache write access, entry presence, or a matching digest MUST NOT establish either.
+  Internal memoization, validation caches, and derived accelerators need no external signature and confer no external authority.
+- <strong id="req-reuse-3">REUSE-3</strong> An <code>[=ActionKey=]</code> MUST name declared inputs by content identity not by the <code>[=ActionKey=]</code> that produced them, so an extractor upgrade that yields an identical facet root invalidates nothing downstream.
+  A producer MUST reuse only under exact context or a narrower sufficient projection that the language profile defines.
+  It MAY invalidate whole units or larger domains, and MAY recompute conservatively without recording candidate sets if it checks exact context and every declared output-affecting input identity; it MUST NOT claim reuse across an unchecked change.
+- <strong id="req-reuse-5">REUSE-5</strong> Clean, incremental, and differently parallelized production MUST reach the same <code>[=NormalizedIndexRoot=]</code> for the same facts, scope, context, coverage, applicable profiles, and effective conflict and normalization rules, whatever the production history and scheduling. [[ROTE-S6]] [[ROTE-S8]]
 - <strong id="req-reuse-6">REUSE-6</strong> A worker MUST NOT assign identifiers by completion order.
   A sealer MUST fail a job with a missing required partition; it MAY seal a gap only when the profile's deterministic partial-result contract requires that gap independently of scheduling (<a href="#req-exec-1">EXEC-1</a> to <a href="#req-exec-3">EXEC-3</a>).
-- <strong id="req-reuse-7">REUSE-7</strong> An analysis MAY use whole-unit or larger-domain invalidation.
-  A producer that checks exact context and all declared output-affecting input identities MAY recompute conservatively without recording candidate sets; it MUST NOT claim reuse across an unchecked change.
 
 ## Memoized normalization ## {#memoized-normalization}
 
-A Memo (a record kind of <a href="#table-6">the record-kinds table</a>) relates its <dfn noexport>memo descriptor</dfn>, the canonical descriptor of the inputs and parameters of one normalization step, to that step's output.
+A Memo (a record kind in <a href="#table-6">the record-kinds table</a>) relates a <dfn noexport>memo descriptor</dfn>, the canonical descriptor of one normalization step's inputs and parameters, to that step's output.
 
-- <strong id="req-reuse-8">REUSE-8</strong> A normalizer MUST compute <code>[=NormalizedIndexRoot=]</code> over the canonical partition of the normalized facts under the applicable partitioning profile, key range by key range, and assemble the canonical Merkle hierarchy of <a href="#req-merkle-1">MERKLE-1</a> to <a href="#req-merkle-6">MERKLE-6</a>.
-  It MAY reuse compatible unchanged leaves and subtrees under <a href="#req-merkle-9">MERKLE-9</a>; it MUST NOT substitute the selection manifest hash for the normalized result.
-- <strong id="req-reuse-9">REUSE-9</strong> Normalization memoization MAY remain internal; a baseline implementation need not produce, exchange, or accept Memos.
-  A consumer MUST reuse an exchanged Memo only when all of the following hold:
-  1. The Memo was signed in the consumer's own trust domain.
-  2. Trust, status, and authorization checks have admitted the current selection.
-  3. The consumer has checked the Memo's complete [=memo descriptor=] under <a href="#req-exec-5">EXEC-5</a>.
-  4. The Memo's output has the expected identity, schema, range, and coverage.
-
-  A Memo does not authorize an otherwise excluded input.
-  Reuse MUST NOT change <code>[=NormalizedIndexRoot=]</code> relative to fresh computation, and the final published result remains subject to the normal result-binding and object-verification rules.
-  A consumer accepting exchanged Memos SHOULD recompute a random sample and MUST reject a disagreeing Memo; sampling does not establish the correctness of unsampled Memos.
-- <strong id="req-exec-5">EXEC-5</strong> An exchanged Memo's [=memo descriptor=] and the lookup used to reuse it MUST commit to every output-affecting dependency listed below.
+- <strong id="req-reuse-8">REUSE-8</strong> A normalizer MUST compute <code>[=NormalizedIndexRoot=]</code> key range by key range over the canonical partition of the normalized facts under the applicable partitioning profile, as the Merkle hierarchy of <a href="#req-merkle-1">MERKLE-1</a> to <a href="#req-merkle-6">MERKLE-6</a>.
+  It MAY reuse compatible unchanged leaves and subtrees (<a href="#req-merkle-9">MERKLE-9</a>), and MUST NOT substitute the selection manifest hash for the normalized result.
+- <strong id="req-reuse-9">REUSE-9</strong> An implementation MAY keep memoization internal and never exchange Memos.
+  A consumer MUST reuse an exchanged Memo only if the Memo was signed in the consumer's own trust domain, trust, status, and authorization checks have admitted the current selection, the Memo's complete [=memo descriptor=] passes <a href="#req-exec-5">EXEC-5</a>, and its output has the expected identity, schema, range, and coverage.
+  Reuse MUST NOT admit an otherwise excluded input or change <code>[=NormalizedIndexRoot=]</code> relative to fresh computation.
+  A consumer accepting exchanged Memos SHOULD recompute a random sample and MUST reject a Memo that disagrees.
+- <strong id="req-exec-5">EXEC-5</strong> An exchanged Memo's [=memo descriptor=], and the lookup that reuses it, MUST commit to every output-affecting dependency: input object identities with their roles and relevant coverage; interpretation context and closure; selected logical scope and projection; output key range; encoding, partitioning, and normalization profiles; and conflict-resolution semantics.
   A parameter MAY be omitted only when a committed profile fixes it or defines a sound sufficient projection.
   Equal input leaf hashes alone MUST NOT establish Memo eligibility.
-  [=Memo descriptors=] and derivation receipts remain outside normalized fact bytes.
-  1. Input object identities, with their roles and relevant coverage.
-  2. Interpretation context and closure.
-  3. Selected logical scope and projection.
-  4. Output key range.
-  5. Encoding, partitioning, and normalization profiles.
-  6. Conflict-resolution semantics.
+  [=Memo descriptors=] and derivation receipts are not part of normalized fact bytes.
 - <strong id="req-reuse-11">REUSE-11</strong> A producer MUST NOT publish a set-homomorphic hash as a commitment.
   <span class="rationale">Such a hash proves nothing about sparse reads and makes add-and-remove guessing cheap.</span>
 
-<figure class="diagram" id="fig-memo-reuse">
-  <div class="diagram-canvas" tabindex="0" role="region" aria-label="Memo reuse diagram">
-  <pre class="include-raw">
-  path: diagrams/memo-reuse.svg
-  </pre>
-  </div>
-  <ul class="legend">
-    <li><span class="chip">untrusted input</span></li>
-    <li><span class="chip opt">optional reuse</span></li>
-    <li><span class="chip ok">verified result</span></li>
-  </ul>
-  <figcaption>A received Memo is reused only after the current selection is admitted and the Memo passes the trust-domain, descriptor, and output checks of <a href="#req-reuse-9">REUSE-9</a> and <a href="#req-exec-5">EXEC-5</a>. Fresh computation is always available and yields the same root.</figcaption>
-</figure>
-
 # Search projections and derived indexes # {#search-projections}
 
-A search service derives a disposable search representation from admitted Rote facts, with exact links back to their subjects and evidence, and serves lexical, source-pattern, vector, and relationship access over it.
-Hosting search is optional; a service that advertises it follows this chapter and [[#backfill-and-incremental-maintenance]].
-The protocol requires no particular storage provider, database, embedding model, or ranking engine, and the examples describe an expression to implement and measure, not an existing service.
+A search service derives a disposable index from admitted Rote facts, linked exactly back to subjects and evidence, for lexical, source-pattern, vector, and relationship queries.
+Hosting search is optional and needs no particular storage, database, embedding model, or ranking engine.
 
 <figure class="diagram" id="fig-search-projection">
   <div class="diagram-canvas" tabindex="0" role="region" aria-label="Search projection and maintenance diagram">
@@ -1769,298 +1725,152 @@ The protocol requires no particular storage provider, database, embedding model,
     <li><span class="chip opt">derived, rebuildable</span></li>
     <li><span class="chip no">withdrawn or suppressed</span></li>
   </ul>
-  <figcaption>Canonical objects feed a derived search service and never point back at it. A hit carries an exact subject binding and a path to its backing objects; a withdrawal or purge reaches affected outputs through the reverse derivation mappings (<a href="#req-search-12">SEARCH-12</a>).</figcaption>
+  <figcaption>Canonical objects feed the search service and never point back at it; a withdrawal or purge reaches affected outputs through the reverse derivation mappings.</figcaption>
 </figure>
 
 ## Search subjects, payloads, and corpus membership ## {#search-document-model}
 
-A search subject is usually a declaration or meaningful region, such as a function, class, module, documentation section, or example.
-A canonical storage leaf may contain several subjects, and a large declaration may span several searchable regions, each retaining its enclosing subject and exact source range.
+A search subject is a declaration or meaningful region, such as a function, class, module, documentation section, or example.
+A storage leaf may hold several subjects, and a large declaration may span several regions, each keeping its enclosing subject and exact source range.
+A search entry binds one subject to an immutable search payload, which entries may share; a corpus revision lists entries.
 
-<figure class="diagram" id="fig-search-document-model">
-  <div class="diagram-canvas" tabindex="0" role="region" aria-label="Search document model diagram">
-  <pre class="include-raw">
-  path: diagrams/search-document-model.svg
-  </pre>
-  </div>
-  <ul class="legend">
-    <li><span class="chip ok">admitted canonical identity</span></li>
-    <li><span class="chip opt">derived</span></li>
-  </ul>
-  <figcaption>Payloads hold content and may be shared; entries hold membership and each bind one exact admitted subject. Equal content never merges subjects or transfers endorsement (<a href="#req-search-4">SEARCH-4</a>).</figcaption>
-</figure>
+- <strong id="req-search-1">SEARCH-1</strong> A search projection profile MUST define eligible subjects, region boundaries, field schemas, text and identifier normalization, type and relation mappings, source-coordinate conventions, and per-operation coverage, and its identity MUST commit to the rules needed to reproduce its logical output from the selected inputs.
+- <strong id="req-search-2">SEARCH-2</strong> Each search entry MUST bind exact admitted units or layers, subject identifiers, interpretation context, and its projection profile; a source-position result MUST also bind the exact source content and the mappings that interpret its range.
+  A package name, repository URL, mutable branch, or displayed signature MUST NOT stand in for these.
+- <strong id="req-search-3">SEARCH-3</strong> The corpus inventory MUST record which accepted publications contribute each entry and payload, with the admitting evidence and operation coverage, and MUST bind its source selections, trust policy, and projection configuration.
+  Published projection objects and inventories MUST follow the typed-object and authorized binding rules.
+  A serving revision is service bookkeeping and MUST NOT be presented as a semantic identity.
+  Public entries, including source text, examples, embeddings, and snippets, MUST contain only content permitted under <a href="#req-pub-13">PUB-13</a>.
+- <strong id="req-search-4">SEARCH-4</strong> A service MAY deduplicate identical payloads, store metadata beside entries, and collapse duplicate hits for display.
+  It MUST keep each entry's exact publication, instance, context, and source bindings, each publication's membership and derivation authority, and enough versions and contexts to expand a collapsed group to an exact subject.
+  Equal content MUST NOT transfer an endorsement, widen reader permissions, or merge distinct subjects.
 
-- <strong id="req-search-1">SEARCH-1</strong> A search projection profile MUST define eligible subjects, region boundaries, field schemas, text and identifier normalization, type and relation mappings, source-coordinate conventions, and operation-specific coverage.
-  Its identity MUST commit to the rules needed to reproduce its logical output from the selected inputs.
-  A backend-specific representation MAY denormalize or pack this output without changing the meaning of its subjects and bindings.
-- <strong id="req-search-2">SEARCH-2</strong> Every search entry MUST bind to exact admitted units or layers, subject identifiers, interpretation context, and the projection profile that produced it.
-  A source-position result MUST additionally bind the exact source content and mappings required to interpret its range.
-  A package name, repository URL, mutable branch, or displayed signature MUST NOT replace those identities.
-- <strong id="req-search-3">SEARCH-3</strong> The corpus inventory MUST record which accepted publications contribute each entry and payload, with the evidence and operation coverage needed to admit them, and MUST bind its exact source selections, trust policy, and projection configuration.
-  Published canonical projection inventories MUST use the existing typed-object and authorized binding rules.
-  A serving revision is service bookkeeping and MUST NOT be presented as a new semantic identity.
-  Public search entries, including source text, examples, embeddings, and derived snippets, MUST contain only content and metadata permitted for public publication under <a href="#req-pub-13">PUB-13</a>.
-- <strong id="req-search-4">SEARCH-4</strong> A service MAY deduplicate identical payloads, materialize frequently queried metadata alongside index entries to avoid per-candidate object joins, and collapse duplicate hits for presentation.
-  It MUST preserve each entry's exact publication, instance, context, and source bindings, and each publication's membership and derivation authority, and MUST retain the contributing versions and contexts needed to expand a collapsed group and select an exact subject.
-  Equal content MUST NOT transfer an endorsement between publications, expand reader permissions, or collapse nominally distinct subjects.
+<p class="issue" id="issue-corpus-and-serving-revision"><a href="#req-search-13">SEARCH-13</a> and <a href="#req-search-14">SEARCH-14</a> bind requests to a corpus revision; <a href="#req-search-15">SEARCH-15</a> and <a href="#req-search-19">SEARCH-19</a> bind hits to a serving revision. Are they the same, and if not, how are they related?</p>
 
-<p class="issue" id="issue-corpus-and-serving-revision"><a href="#req-search-13">SEARCH-13</a> and <a href="#req-search-14">SEARCH-14</a> bind requests and pagination to a corpus revision, while <a href="#req-search-15">SEARCH-15</a> and <a href="#req-search-19">SEARCH-19</a> bind hits and visibility to a serving revision, which <a href="#req-search-3">SEARCH-3</a> calls service bookkeeping rather than a semantic identity. Are these one revision, and if not, how does a serving revision relate to the corpus revision it serves?</p>
-
-<pre class="language-text">
-// Illustrative logical projection, not a frozen wire schema.
-SearchPayload {
-  projectionProfile
-  subjectKind                 // declaration, code region, document section, ...
-  qualifiedName?
-  identifierTerms[]
-  signatureText?
-  documentationText?
-  sourceText?                 // exact text under the source representation profile
-  semanticInput?              // reproducible input for optional embedding
-}
-
-SearchEntry {
-  entryKey                    // projection-scoped, mapped to any backend row ID
-  payloadId                   // immutable projected content
-  unitRoot
-  contributingLayers[]
-  subjectKey
-  inputContextId
-  sourceContentId?
-  sourcePath?
-  sourceRange?                // explicit units, half-open bounds, exact mapping
-  packageCoordinate
-  language
-  declarationKind?
-  provenanceClass
-}
-
-CorpusRevision {
-  projectionProfile
-  exactMembershipInventory    // direct or bounded hierarchical representation
-  selectionPolicy
-  trustPolicyId
-  sourceSelections[]          // preserve each selection and its context
-  sourceInventoryRevision
-  operationCoverage
-  indexingReadiness
-}
-</pre>
-
-A concrete profile supplies exact schemas and identifier construction before these examples can be exchanged as protocol objects; projected canonical objects use the existing ObjectId and SpecId rules.
-
-## Lexical, source, vector, and relationship expression ## {#search-index-expression}
+## Access forms ## {#search-index-expression}
 
 <div class="table-scroll" role="region" aria-label="Search access forms" tabindex="0">
 <table class="data" id="table-search-access-forms">
   <caption>Search access forms</caption>
   <thead>
-    <tr><th>Form</th><th>Indexed input</th><th>Identified configuration</th><th>What a result does not establish</th><th>Requirements</th></tr>
+    <tr><th>Form</th><th>Indexed input</th><th>Identified configuration</th><th>A result does not establish</th></tr>
   </thead>
   <tbody>
-    <tr><td>Lexical</td><td>Original identifier spelling, with optional profile-defined component terms</td><td>Tokenizer, case handling, stemming, stopword rules, field weighting</td><td>Exhaustive matching or a proven-empty domain</td><td><a href="#req-search-5">SEARCH-5</a>, <a href="#req-search-14">SEARCH-14</a></td></tr>
-    <tr><td>Source pattern</td><td>Explicitly published source representation with exact content and coordinate bindings</td><td>Regular-expression syntax, matching units, flags, resource limits, domain (region, file, or other declared scope)</td><td>Completeness beyond the declared domain, or after a timeout or truncation</td><td><a href="#req-search-5">SEARCH-5</a>, <a href="#req-search-6">SEARCH-6</a></td></tr>
-    <tr><td>Vector</td><td>Exact semantic input</td><td>Embedding model and revision, preprocessing, exact semantic input, dimensions, comparison semantics</td><td>Exhaustive matching, a proven-empty domain, type compatibility, equivalence, or reference resolution</td><td><a href="#req-search-5">SEARCH-5</a>, <a href="#req-search-8">SEARCH-8</a></td></tr>
-    <tr><td>Relationship</td><td>One relationship inventory, as forward and reverse postings</td><td>Relation specification, provenance, resolution context</td><td>Coverage of private consumers or of every reference in existence</td><td><a href="#req-search-5">SEARCH-5</a>, <a href="#req-search-10">SEARCH-10</a></td></tr>
+    <tr><td>Lexical</td><td>Original identifier spelling, with optional profile-defined component terms</td><td>Tokenizer, case handling, stemming, stopwords, field weighting</td><td>Exhaustive matching or a proven-empty domain</td></tr>
+    <tr><td>Source pattern</td><td>Explicitly published source with exact content and coordinate bindings</td><td>Regular-expression syntax, matching units, flags, resource limits, domain (region, file, or other declared scope)</td><td>Completeness beyond the declared domain, or after a timeout or truncation</td></tr>
+    <tr><td>Vector</td><td>Exact semantic input</td><td>Embedding model and revision, preprocessing, exact semantic input, dimensions, comparison semantics</td><td>Exhaustive matching, a proven-empty domain, type compatibility, equivalence, or reference resolution</td></tr>
+    <tr><td>Relationship</td><td>One relationship inventory, as forward and reverse postings</td><td>Relation specification, provenance, resolution context</td><td>Coverage of private consumers or of every reference in existence</td></tr>
   </tbody>
 </table>
 </div>
 
-- <strong id="req-search-5">SEARCH-5</strong> For each access form in <a href="#table-search-access-forms">the access-forms table</a> that it serves, a service MUST index the stated input and MUST NOT present a result as establishing anything in the last column.
-  It MUST identify the stated configuration: for lexical and vector access, for each serving revision; for a regular-expression operation, in the operation; for relationship access, in each posting under <a href="#req-search-10">SEARCH-10</a>.
-  Lexical indexing MAY add profile-defined component terms for language conventions such as case transitions, underscores, and qualified names.
-  Text normalization MUST NOT change semantic subject identity or be presented as source-preserving transformation.
-- <strong id="req-search-6">SEARCH-6</strong> A consumer MUST NOT reconstruct source bodies, comments, punctuation, or whitespace from declaration and type facts and advertise that reconstruction as original source; missing source content MUST yield an unsupported or reduced-scope operation rather than invented text.
-  A file-wide regular-expression operation over chunked storage MUST account for cross-chunk matches under its declared semantics; fixed overlap alone is insufficient for arbitrary patterns.
-  Timeout, candidate truncation, or an unsupported pattern MUST yield an explicit incomplete or unsupported outcome.
-- <strong id="req-search-8">SEARCH-8</strong> Embedding reuse MUST be keyed by the exact semantic input and configuration; a changed source binding alone need not require a new vector when the embedding input is identical.
+- <strong id="req-search-5">SEARCH-5</strong> For each form in <a href="#table-search-access-forms">the access-forms table</a> that it serves, a service MUST index the stated input, MUST identify the stated configuration (per serving revision for lexical and vector access, in the operation for a regular expression, in each posting for relationships), and MUST NOT present a result as establishing anything in the last column.
+  Text normalization MUST NOT change subject identity or be presented as preserving source.
+- <strong id="req-search-6">SEARCH-6</strong> A consumer MUST NOT present source rebuilt from declaration and type facts as original source; missing source MUST yield an unsupported or reduced-scope operation.
+  A file-wide regular-expression operation over chunked storage MUST account for matches across chunk boundaries; a fixed overlap does not suffice for arbitrary patterns.
+  A timeout, candidate truncation, or unsupported pattern MUST yield an explicit incomplete or unsupported outcome.
+- <strong id="req-search-8">SEARCH-8</strong> Embedding reuse MUST be keyed by the exact semantic input and configuration.
   A service MUST NOT compare vectors from incompatible embedding spaces.
-  If embedding execution is nondeterministic, the service MUST retain the actual output under an exact artifact identity and distinguish it from the deterministic input recipe, and MUST NOT claim byte-identical vectors or rankings from equal inputs without an established reproducibility contract.
-  An embedding or generated description MUST NOT silently become an authoritative semantic fact or automatically selected agent-class layer.
-- <strong id="req-search-10">SEARCH-10</strong> A relationship projection MUST record the relation's specification, exact source subject, target key or import slot, provenance, and the resolution context on which any exact target depends.
-  Unresolved, ambiguous, and resolved relationships MUST remain distinguishable.
-  A resolved target MUST identify the required dependency instance and selected unit; a global search service MUST NOT invent one universal target for references whose binding depends on a consumer's closure.
-  Forward and reverse postings MUST derive from the same identified relationship inventory and revision, and replacing or removing a relation MUST update both directions before the service claims that revision is ready for the corresponding operation.
+  If embedding is nondeterministic, the service MUST keep the actual output under an exact artifact identity, distinct from its input recipe, and MUST NOT claim reproducible vectors or rankings without an established reproducibility contract.
+  An embedding or generated description MUST NOT silently become an authoritative semantic fact or an automatically selected agent-class layer.
+- <strong id="req-search-10">SEARCH-10</strong> A relationship projection MUST record the relation specification, exact source subject, target key or import slot, provenance, and the resolution context any exact target depends on, and MUST keep unresolved, ambiguous, and resolved relationships distinct.
+  A resolved target MUST name the dependency instance and selected unit; a global service MUST NOT invent one universal target for a reference whose binding depends on a consumer's closure.
+  Forward and reverse postings MUST derive from the same relationship inventory revision, and a changed or removed relation MUST be updated in both before the service reports that revision ready.
   A reverse-reference answer MUST report its indexed corpus and context scope.
 
-<pre class="language-text">
-// Illustrative relationship projection.
-ReferencePosting {
-  relationSpec
-  relationKind
-  sourceUnit
-  sourceSubject
-  sourceOccurrence?
-  targetImportSlot?
-  targetKey?                  // absent when no semantic target key is established
-  unresolvedSpelling?
-  resolutionState             // unresolved, ambiguous, resolved
-  resolutionContext?
-  resolvedTargetInstance?
-  resolvedTargetUnit?
-  contributingObjectIds[]
-}
-</pre>
+## Queries and hits ## {#search-query-contract}
 
-## Query planning and useful results ## {#search-query-contract}
+- <strong id="req-search-13">SEARCH-13</strong> A search request MUST bind its corpus revision, operation, filters, scope, and projection and ranking configuration.
+  A service MAY resolve a mutable corpus alias at request start but MUST report the resolved revision.
+  Version selection, such as "latest eligible release," MUST be explicit policy; popularity and response speed MUST NOT decide semantic applicability.
+- <strong id="req-search-14">SEARCH-14</strong> A query combining retrieval methods MUST keep required filters and report candidate limits and omitted or unavailable operations.
+  A regular expression evaluated only over approximate vector candidates MUST NOT be described as complete corpus search.
+  Pagination MUST stay bound to one corpus revision and query configuration or fail with an explicit restart.
+  Relevance pagination MUST NOT promise stable or exhaustive enumeration that the backend cannot preserve; exhaustive export needs a separate inventory traversal.
+- <strong id="req-search-15">SEARCH-15</strong> A hit MUST identify its exact subject, serving revision, matching operation or fields, context and coverage, and a path to its backing Rote objects and acceptance evidence.
+  Highlight offsets MUST refer to the displayed text in its declared coordinate units.
+  A service MUST render hit text inertly (<a href="#req-safe-15">SAFE-15</a> to <a href="#req-safe-17">SAFE-17</a>).
+  Before using a hit's facts for an exact semantic operation, a consumer MUST perform the ordinary trust, status, context, schema, and coverage checks.
+  Missing precise typing or resolution MUST stay visible whatever the ranking score.
 
-A query plan can combine exact metadata filters with several candidate-retrieval paths, as in these illustrative plans, which are not a required network query language:
+## Storage and updates ## {#search-storage-and-updates}
 
-<pre class="language-text">
-Discover(
-  scope = PublicCorpus(revision),
-  filters = { language: "typescript", kind: "function" },
-  candidates = Union(
-    ExactName(query),
-    Lexical(query, fields = [identifierTerms, signatureText, documentationText]),
-    NearestVector(Embed(query, embeddingProfile))
-  ),
-  rank = ServingPolicy(policyRevision),
-  group = EquivalentPayloadWithinDeclaredScope
-)
+A search backend need not use canonical Bebop as its physical layout; [[#batch-query-execution]] defines bulk predicates and optional compute buffers.
 
-References(
-  target = ExactSubject(unitRoot, symbolKey, instance, context),
-  scope = PublicCorpus(revision),
-  relation = Calls
-)
-</pre>
-
-- <strong id="req-search-13">SEARCH-13</strong> A search request MUST bind its corpus revision, operation, filters, scope, and applicable projection and ranking configuration.
-  A service MAY resolve a mutable corpus alias at request start, but MUST identify the resolved revision in its response.
-  Version-selection policy, such as "latest eligible release," MUST be explicit; popularity and response speed MUST NOT decide semantic applicability.
-- <strong id="req-search-14">SEARCH-14</strong> Lexical and vector retrieval MAY provide bounded ranked candidates.
-  Combining retrieval methods MUST preserve required filters and report candidate limits and omitted or unavailable operations.
-  A regular-expression constraint MUST NOT be evaluated only over an approximate vector candidate set and described as complete corpus search.
-  Pagination MUST remain bound to the same corpus revision and query configuration, or fail with an explicit restart requirement.
-  Relevance pagination MUST NOT promise stable or exhaustive enumeration when the backend cannot preserve it; exhaustive export requires a separate supported inventory traversal.
-- <strong id="req-search-15">SEARCH-15</strong> A returned hit MUST identify its exact subject and serving revision, the matching operation or fields, relevant context and coverage, and a path to its backing Rote objects and acceptance evidence.
-  Highlight offsets MUST refer to the exact displayed text and its declared coordinate units.
-  A service MUST render the names, documentation, examples, and snippets in a hit inertly, as untrusted text (<a href="#req-safe-15">SAFE-15</a> to <a href="#req-safe-17">SAFE-17</a>).
-  A hit is a discovery candidate, not a proof that its code applies to a project: before using its facts for an exact semantic operation, a consumer MUST perform the ordinary trust, status, context, schema, and coverage checks.
-  Missing precise typing or resolution MUST remain visible rather than being hidden behind a high ranking score.
-
-<figure class="stages" id="fig-search-query-stages">
-  <ol>
-    <li><b>Bind request</b><span>SEARCH-13 · revision, operation, filters, scope</span></li>
-    <li><b>Retrieve candidates</b><span>SEARCH-14 · filters kept, limits reported</span></li>
-    <li><b>Rank and group</b><span>SEARCH-4 · groups stay expandable</span></li>
-    <li class="gate"><b>Recheck lifecycle</b><span>SEARCH-12 · may suppress</span></li>
-    <li><b>Return hits</b><span>SEARCH-15 · exact subject, evidence path</span></li>
-    <li class="gate"><b>Consumer checks</b><span>SEARCH-15 · before exact use</span></li>
-  </ol>
-  <figcaption>One query from request to use, in an illustrative order. The requirements fix only that the service rechecks lifecycle restrictions before it returns hits and that the consumer performs its checks before using a hit for an exact semantic operation.</figcaption>
-</figure>
-
-## Efficient storage, updates, and publication ## {#search-storage-and-updates}
-
-The baseline separates immutable payloads, which revisions can share, from materialized searchable entries and an authoritative serving inventory; partitioning and sharding are implementation choices with explicit query and coverage consequences.
-[[#batch-query-execution]] defines bulk predicates and optional compute buffers; a hosted search backend need not use canonical Bebop as its physical query layout.
-
-- <strong id="req-search-12">SEARCH-12</strong> A service MUST maintain reverse derivation mappings from contributing publications and objects to their entries, payloads, vectors, postings, and cached answers, or an equivalent bounded means of finding affected outputs.
-  These mappings belong to the derived service and MUST NOT require a canonical unit to contain a back-reference to future indexes over it.
-  The service MUST recheck current lifecycle restrictions before returning hits; an older retained revision does not authorize serving withdrawn content.
-  If suppression changes a retained query domain, the response MUST disclose the reduced coverage or require a restart rather than silently preserve a completeness claim.
-  Removal of one publication MAY leave an entry supported by another currently admitted derivation only where that derivation independently establishes the requested facts and no applicable purge forbids it.
-  Purge MUST cover affected search payloads, vectors, index entries, snippets, and cached results within its authorized scope (<a href="#req-life-7">LIFE-7</a>).
-- <strong id="req-search-18">SEARCH-18</strong> A service MUST be able to rebuild its logical index from the declared canonical inputs, corpus inventory, and projection recipes under <a href="#req-change-8">CHANGE-8</a>.
-  It MAY store immutable projection payloads and inventories in object storage and maintain mutable backend indexes over them.
-  Storage locations, backend row layouts, and physical shard assignment MUST NOT redefine canonical Rote identity; a backend row ID MUST be a scoped locator, not a new source of semantic authority.
+- <strong id="req-search-12">SEARCH-12</strong> A service MUST keep reverse derivation mappings, or an equivalent bounded means, from contributing publications and objects to the entries, payloads, vectors, postings, and cached answers derived from them, without requiring a canonical unit to reference indexes over it.
+  Before returning hits, including from an older retained revision, the service MUST recheck current lifecycle restrictions; if suppression shrinks a query domain, the response MUST disclose the reduced coverage or require a restart.
+  An entry MAY survive removal of one publication only if another currently admitted derivation independently establishes its facts and no applicable purge (<a href="#req-life-7">LIFE-7</a>) forbids it.
+- <strong id="req-search-18">SEARCH-18</strong> A service MUST be able to rebuild its logical index from the declared canonical inputs, corpus inventory, and projection recipes (<a href="#req-change-8">CHANGE-8</a>).
+  It MAY denormalize or pack that output and keep payloads and inventories in object storage with mutable indexes over them, but storage locations, row layouts and IDs, and shard assignment MUST NOT redefine Rote identity or carry semantic authority.
 - <strong id="req-search-19">SEARCH-19</strong> Backfill and incremental indexing MUST use the same projection contracts and maintenance rules.
-  A service MUST support adding historical admitted subjects, replacing changed entries, removing retired membership, and scheduling newly supported fields or operations over the retained corpus.
-  It MUST track readiness separately for lexical, source-pattern, vector, and relationship access where their required work differs.
-  A serving revision MUST identify a coherent inventory for each advertised operation; the service MUST stage updates or otherwise enforce revision-consistent visibility so partially applied deletes, replacements, or reverse postings cannot be presented as a complete new revision.
-- <strong id="req-search-22">SEARCH-22</strong> A sharded service MUST bind queries to a versioned shard inventory, account for every shard required by the declared operation, and identify failures or omitted scope.
-  Ranked top-k retrieval MAY remain approximate, but a missing shard MUST NOT be presented as an empty shard.
-  Cross-shard score combination, duplicate grouping, and candidate budgets MUST be defined by the serving policy and evaluated for retrieval quality.
-- <strong id="req-search-23">SEARCH-23</strong> A service MUST bound query fan-out, candidate and result counts, regex work, vector work, payload retrieval, reranking, and background backfill and update work.
-  It SHOULD avoid returning full source bodies or vectors when the operation needs only a subject locator and bounded snippet.
-  Indexing additional fields or modalities MUST be justified against their storage, write amplification, query cost, and useful coverage.
-- <strong id="req-search-24">SEARCH-24</strong> Corpus membership, operation readiness, and current lifecycle filtering MUST be observable independently of search ranking.
-  Search queries and per-user access patterns MUST NOT be written into the public transparency log as a side effect of retrieval.
-  Explicit campaign publication remains subject to the activity-disclosure decision in <a href="#req-priv-6">PRIV-6</a>; proactive indexing does not by itself establish requester anonymity.
+  A service MUST support adding historical admitted subjects, replacing changed entries, removing retired membership, and scheduling newly supported fields or operations over the retained corpus, and MUST track readiness per access form where their work differs.
+  A serving revision MUST present a coherent inventory for each advertised operation, and the service MUST stage updates or otherwise keep visibility revision-consistent, so partly applied deletes, replacements, or reverse postings never appear as a complete revision.
+- <strong id="req-search-22">SEARCH-22</strong> A sharded service MUST bind queries to a versioned shard inventory, account for every shard the operation needs, and report failures or omitted scope.
+  Ranked top-k retrieval MAY be approximate, but a missing shard MUST NOT be presented as empty.
+  The serving policy MUST define cross-shard score combination, duplicate grouping, and candidate budgets, and they MUST be evaluated for retrieval quality.
+- <strong id="req-search-23">SEARCH-23</strong> A service MUST bound query fan-out, candidate and result counts, regex, vector, payload, and reranking work, and background indexing work.
+  It SHOULD return a subject locator and bounded snippet, not full source or vectors, when that suffices.
+  Each additional indexed field or modality MUST be justified by its storage, write amplification, query cost, and useful coverage.
+- <strong id="req-search-24">SEARCH-24</strong> Corpus membership, operation readiness, and lifecycle filtering MUST be observable independently of ranking.
+  Retrieval MUST NOT write queries or per-user access patterns to the public transparency log.
+  Explicit campaign publication is subject to <a href="#req-priv-6">PRIV-6</a>; proactive indexing does not by itself make requesters anonymous.
 
 ## Acceptance evidence for a search profile ## {#search-evaluation}
 
-Search quality and canonical correctness are evaluated separately: a service can preserve every identity and still rank useful code poorly.
-
-- <strong id="req-search-25">SEARCH-25</strong> Before claiming a supported public search profile, the service MUST evaluate representative identifier, natural-language, source-pattern, and relationship queries against a declared corpus and relevance or exact-match expectations.
-  It MUST report retrieval quality, duplicate and version effects, context gaps, and operation coverage separately from package counts.
-  Exact operations MUST include negative cases and patterns crossing the chosen storage or search-document boundaries.
-  Its performance evidence MUST include cold and warm query latency, tail latency, query fan-out, transferred and indexed bytes, embedding work, storage and write amplification, initial backfill throughput, incremental lag, and withdrawal-to-suppression delay.
-  That evidence MUST distinguish corpus production from search-index construction and measure behavior under simultaneous foreground queries and background maintenance.
-  This specification selects no numerical limits or performance claims.
-- <strong id="req-search-27">SEARCH-27</strong> Search conformance MUST exercise interrupted backfill, stale completions, removed membership, changed source mappings, newly resolved targets, retracted references, incompatible embedding migrations, failed shards, and withdrawal or purge during pagination.
-  A clean rebuild and a completed incremental run MUST agree on logical documents, subject bindings, postings, and coverage under <a href="#req-change-6">CHANGE-6</a>.
-  Tests MUST establish that unchanged payload reuse does not preserve stale membership, source locations, or semantic targets.
-
-## Worked backfill and update sequence ## {#search-maintenance-example}
-
-<em>This example is non-normative.</em>
-
-1. **Backfill.** The operator records a campaign for the top 1,000 validated trusted artifacts under a pinned selection policy; existing eligible units are reused, and lexical search becomes available for completed subjects while missing type, source, vector, or relationship work stays visible in operation coverage.
-2. **Incremental replacement.** A new artifact version reuses unchanged payloads and eligible vectors, replaces changed documents, and removes vanished subjects from the new serving revision; retained historical versions remain separate subjects.
-3. **Capability backfill.** A resolver that gains a new type form revisits affected historical inputs, and the new type facts and replacement postings become visible together without rebuilding unchanged lexical fields.
-4. **Withdrawal.** A contributing root withdrawn during that backfill has its hits suppressed and derived answers invalidated as soon as the service accepts the withdrawal, before cleanup or purge; a worker completing under the old campaign revision cannot restore it.
-
-<figure class="diagram" id="fig-search-maintenance-sequence">
-  <div class="diagram-canvas" tabindex="0" role="region" aria-label="Backfill and update sequence diagram">
-  <pre class="include-raw">
-  path: diagrams/search-maintenance-sequence.svg
-  </pre>
-  </div>
-  <figcaption>The four phases of the example. Readiness is reported per operation as work completes, and a completion that arrives after the withdrawal is not applied.</figcaption>
-</figure>
+- <strong id="req-search-25">SEARCH-25</strong> Before claiming a supported public search profile, a service MUST evaluate representative identifier, natural-language, source-pattern, and relationship queries against a declared corpus and expected results, including negative cases for exact operations and patterns that cross storage or document boundaries.
+  It MUST report, apart from package counts, retrieval quality, duplicate and version effects, context gaps, and operation coverage.
+  It MUST also report cold, warm, and tail latency, fan-out, transferred and indexed bytes, embedding work, storage and write amplification, backfill throughput, incremental lag, and withdrawal-to-suppression delay, measured under concurrent queries and background maintenance, with corpus production kept apart from index construction.
+  No numerical targets are set.
+- <strong id="req-search-27">SEARCH-27</strong> Search conformance tests MUST cover interrupted backfill, stale completions, removed membership, changed source mappings, newly resolved targets, retracted references, incompatible embedding migrations, failed shards, and withdrawal or purge during pagination.
+  They MUST show that a clean rebuild and a completed incremental run agree on logical documents, subject bindings, postings, and coverage (<a href="#req-change-6">CHANGE-6</a>), and that reused payloads do not keep stale membership, source locations, or semantic targets.
 
 # Consuming untrusted data # {#consuming-untrusted-data}
 
-Every fetched object passes through bounded authentication, type checks, and canonical validation before a consumer exposes its values.
-A valid signature identifies an accepted signer; it does not replace any of these checks.
+Every fetched object is authenticated, type-checked, and validated within bounds before its values are exposed; a valid signature replaces none of these checks.
 
 ## Ordered checks ## {#ordered-checks}
 
 <figure class="stages" id="fig-ordered-checks">
   <ol>
-    <li><b>Expect</b><span>SAFE-2 · identity from parent or binding, never from the response</span></li>
-    <li class="gate"><b>Fetch</b><span>SAFE-3 · abort on excess, reject truncation</span></li>
-    <li class="gate"><b>Authenticate</b><span>SAFE-4 · delivery representation only</span></li>
-    <li class="gate"><b>Decompress</b><span>SAFE-5 · compressed representation only</span></li>
-    <li class="gate"><b>Verify</b><span>SAFE-6 · bytes match ObjectId; opaque relay may stop</span></li>
-    <li class="gate"><b>Type</b><span>SAFE-7 · mismatch, or unsupported schema</span></li>
+    <li><b>Expect</b><span>SAFE-2 · identity from parent or binding</span></li>
+    <li class="gate"><b>Fetch</b><span>SAFE-3 · exact length</span></li>
+    <li class="gate"><b>Authenticate</b><span>SAFE-4 · delivery representation</span></li>
+    <li class="gate"><b>Decompress</b><span>SAFE-5 · bounded</span></li>
+    <li class="gate"><b>Verify</b><span>SAFE-6 · bytes match ObjectId</span></li>
+    <li class="gate"><b>Type</b><span>SAFE-7 · expected header</span></li>
     <li class="gate"><b>Validate</b><span>SAFE-8 · canonical, within budgets</span></li>
-    <li><b>Expose</b><span>SAFE-9 · immutable views, per object</span></li>
+    <li><b>Expose</b><span>SAFE-9 · immutable view</span></li>
   </ol>
-  <figcaption>The ordered checks for one fetched object. No step begins before the previous one passes; a failed gate rejects that object only (<a href="#req-safe-10">SAFE-10</a>). On the direct uncompressed path of <a href="#req-store-15">STORE-15</a>, Authenticate and Decompress do not apply and Verify authenticates the bytes (<a href="#req-safe-1">SAFE-1</a>).</figcaption>
+  <figcaption>The checks for one fetched object, in order; a failed gate rejects that object only.</figcaption>
 </figure>
 
-- <strong id="req-safe-1">SAFE-1</strong> An interpreting consumer MUST apply <a href="#req-safe-2">SAFE-2</a> to <a href="#req-safe-9">SAFE-9</a> in order to every fetched ordinary object and MUST NOT begin a step before the previous one passes.
-  On the direct uncompressed path of <a href="#req-store-15">STORE-15</a>, <a href="#req-safe-4">SAFE-4</a> and <a href="#req-safe-5">SAFE-5</a> do not apply: no decompressor or pack parser runs, the fetched bytes are the candidate canonical bytes, and <a href="#req-safe-6">SAFE-6</a> authenticates them against <code>[=ObjectId=]</code>.
-  Bootstrap envelopes and root bundles use <a href="#req-boot-1">BOOT-1</a> to <a href="#req-boot-6">BOOT-6</a> to establish the initial authenticated metadata.
-  An opaque relay MAY stop after <a href="#req-safe-6">SAFE-6</a> under <a href="#req-model-27">MODEL-27</a>; this is not semantic acceptance.
-- <strong id="req-safe-2">SAFE-2</strong> **Expect.** A consumer MUST take the expected <code>[=ObjectId=]</code> from a verified parent or accepted binding.
+- <strong id="req-safe-1">SAFE-1</strong> An interpreting consumer MUST apply <a href="#req-safe-2">SAFE-2</a> to <a href="#req-safe-9">SAFE-9</a> in order to every fetched ordinary object and MUST NOT start a step before the previous one passes.
+  On the direct uncompressed path of <a href="#req-store-15">STORE-15</a>, <a href="#req-safe-4">SAFE-4</a> and <a href="#req-safe-5">SAFE-5</a> do not apply: no decompressor or pack parser runs, and <a href="#req-safe-6">SAFE-6</a> authenticates the fetched bytes.
+  Bootstrap envelopes and root bundles establish the initial authenticated metadata under <a href="#req-boot-1">BOOT-1</a> to <a href="#req-boot-6">BOOT-6</a>.
+  An opaque relay MAY stop after <a href="#req-safe-6">SAFE-6</a> (<a href="#req-model-27">MODEL-27</a>); that is not semantic acceptance.
+- <strong id="req-safe-2">SAFE-2</strong> A consumer MUST take the expected <code>[=ObjectId=]</code> from a verified parent or accepted binding.
   It MUST either take <code>[=RepresentationId=]</code>, exact lengths, codec, and any dictionary or pack range from an authenticated delivery directory, or select the direct uncompressed path of <a href="#req-store-15">STORE-15</a>.
-  It MUST NOT take an expected identity, codec authority, or trusted allocation limit from the response itself.
-- <strong id="req-safe-3">SAFE-3</strong> **Fetch.** A consumer MUST enforce the authenticated exact transfer length for a delivery representation, or the authenticated length or local cap selected under <a href="#req-store-15">STORE-15</a>.
+  It MUST NOT take an expected identity, codec authority, or trusted allocation limit from the response.
+- <strong id="req-safe-3">SAFE-3</strong> A consumer MUST enforce the authenticated exact transfer length of a delivery representation, or the authenticated length or local cap selected under <a href="#req-store-15">STORE-15</a>.
   It MUST abort on excess bytes, including when a server ignores a range request, and MUST reject truncation against an authenticated exact length.
-- <strong id="req-safe-4">SAFE-4</strong> **Authenticate.** For a delivery representation, a consumer MUST check the complete transfer unit against its authenticated <code>[=RepresentationId=]</code> before any decompressor or pack parser reads that unit.
-  Independently described object or frame units MAY pass this check as each arrives (<a href="#req-pipe-7">PIPE-7</a>), without waiting for other units; a whole-pack digest alone cannot authenticate an early member.
-- <strong id="req-safe-5">SAFE-5</strong> **Decompress.** For an authenticated compressed representation, a consumer MUST cap decompressed output at the declared canonical length, cap the window, and use only an authenticated dictionary.
-- <strong id="req-safe-6">SAFE-6</strong> **Verify.** A consumer MUST check the canonical bytes against <code>[=ObjectId=]</code>.
-- <strong id="req-safe-7">SAFE-7</strong> **Type.** A consumer MUST check the header against the family, role, schema, and profiles the parent or accepted binding expected.
+- <strong id="req-safe-4">SAFE-4</strong> A consumer MUST check a complete delivery transfer unit against its authenticated <code>[=RepresentationId=]</code> before any decompressor or pack parser reads it.
+  Independently described object or frame units MAY pass this check as each arrives (<a href="#req-pipe-7">PIPE-7</a>); a whole-pack digest cannot authenticate an early member.
+- <strong id="req-safe-5">SAFE-5</strong> For an authenticated compressed representation, a consumer MUST cap decompressed output at the declared canonical length, cap the window, and use only an authenticated dictionary.
+- <strong id="req-safe-6">SAFE-6</strong> A consumer MUST check the canonical bytes against <code>[=ObjectId=]</code>.
+- <strong id="req-safe-7">SAFE-7</strong> A consumer MUST check the header against the family, role, schema, and profiles the parent or accepted binding expected.
   A consumer lacking a required body schema MUST report the operation as unsupported; it MAY retain the object opaquely under <a href="#req-model-27">MODEL-27</a>.
-- <strong id="req-safe-8">SAFE-8</strong> **Validate.** A consumer MUST establish successful canonical validation (<a href="#req-enc-13">ENC-13</a>) for the exact supported schema within the applicable budgets, either by running the validator or by reusing a qualifying verdict under <a href="#req-perf-1">PERF-1</a>.
-  An identity match alone does not establish canonical validity, and an opaque object MUST NOT contribute facts or a completeness claim.
-- <strong id="req-safe-9">SAFE-9</strong> **Expose.** A consumer MUST expose an object only as an immutable view and only after the preceding checks pass; readiness is per object, not per package, batch, or whole graph.
-  A verified candidate object MAY be retained or notified as byte- and schema-verified before final selection; an API claiming facts applicable to an operation MUST also satisfy <a href="#req-trust-30">TRUST-30</a> for that operation.
-  Any API exposing opaque bytes MUST identify them as uninterpreted and MUST NOT present them as validated values.
-- <strong id="req-safe-10">SAFE-10</strong> On an object-validation failure, a consumer MUST reject the affected object and MUST NOT infer that unrelated objects are invalid.
-  It MAY terminate an operation or session when its resource or abuse limits require it.
-  It SHOULD report the failure to the issuer only through a path authorized for the object's metadata; reports MUST distinguish malformed data, unsupported capabilities, and exhausted local resources.
+- <strong id="req-safe-8">SAFE-8</strong> A consumer MUST establish canonical validation (<a href="#req-enc-13">ENC-13</a>) for the exact supported schema within the applicable budgets, by running the validator or reusing a qualifying verdict under <a href="#req-perf-1">PERF-1</a>.
+  An opaque object MUST NOT contribute facts or a completeness claim.
+- <strong id="req-safe-9">SAFE-9</strong> A consumer MUST expose an object only as an immutable view after the preceding checks pass, per object rather than per package, batch, or graph.
+  It MAY report a verified candidate as byte- and schema-verified before final selection, but an API claiming facts applicable to an operation MUST also satisfy <a href="#req-trust-30">TRUST-30</a>.
+  An API exposing opaque bytes MUST label them uninterpreted and MUST NOT present them as validated values.
+- <strong id="req-safe-10">SAFE-10</strong> On an object-validation failure, a consumer MUST reject the affected object and MUST NOT infer that unrelated objects are invalid; it MAY end the operation or session when resource or abuse limits require.
+  It SHOULD report the failure to the issuer only through a path authorized for the object's metadata, and reports MUST distinguish malformed data, unsupported capabilities, and exhausted local resources.
 
 ## Budgets and limits ## {#budgets}
 
-- <strong id="req-safe-11">SAFE-11</strong> A consumer MUST enforce the applicable profile maxima on the quantities below before direct access, together with its local and aggregate limits (<a href="#req-limit-4">LIMIT-4</a> and <a href="#req-limit-5">LIMIT-5</a>).
-  A peer-supplied profile MUST NOT increase a locally configured pre-authentication limit.
+- <strong id="req-safe-11">SAFE-11</strong> Before direct access, a consumer MUST enforce the applicable profile maxima on the quantities below, together with its local and aggregate limits (<a href="#req-limit-4">LIMIT-4</a>, <a href="#req-limit-5">LIMIT-5</a>).
+  A peer-supplied profile MUST NOT raise a locally configured pre-authentication limit.
 
 <div class="table-scroll" role="region" aria-label="Resource budgets" tabindex="0">
 <table class="data" id="table-16">
@@ -2080,25 +1890,21 @@ A valid signature identifies an accepted signer; it does not replace any of thes
 
 - <strong id="req-safe-12">SAFE-12</strong> A consumer MUST traverse cyclic semantic graphs with a visited set or a bounded evaluator.
 - <strong id="req-safe-13">SAFE-13</strong> A producer MUST NOT emit an object that exceeds a profile constant.
-- <strong id="req-safe-14">SAFE-14</strong> A service that normalizes or composes for clients MUST apply per-principal quotas and aggregate operation limits; it MUST also bound total concurrent work and queued work across principals.
-  Several individually valid objects or requests do not exempt the service from these limits.
+- <strong id="req-safe-14">SAFE-14</strong> A service that normalizes or composes for clients MUST apply per-principal quotas and aggregate operation limits, and MUST bound total concurrent and queued work across principals, even when each object or request is individually valid.
 - <strong id="req-limit-4">LIMIT-4</strong> A consumer or service MUST account for cumulative work across an operation, including bootstrap, routing, object and dictionary fetches, graph visits, signature and proof verification, decompression, schema validation, and normalization.
-  It MUST bound fetched and expanded bytes, object and edge visits, verification work, allocation and storage, execution time, and concurrent work, and stop or cancel before a limit is exceeded.
-  Shared or cyclic references MUST NOT reset the operation's accounting.
-  Limits for a batch or session MUST also bound the combined work of its constituent requests.
-- <strong id="req-limit-5">LIMIT-5</strong> An implementation MAY impose stricter local resource limits than a supported profile's maxima.
-  Exceeding a local limit MUST yield a resource-limit or unsupported-capability outcome, not a claim that the content is malformed or that a query domain is empty.
-  Any partial response MUST identify its evaluated scope and gaps; cancellation MUST NOT turn incomplete work into a complete canonical result.
-  The public producer's publication behavior remains subject to <a href="#req-pub-19">PUB-19</a>.
+  It MUST bound fetched and expanded bytes, object and edge visits, verification work, allocation and storage, execution time, and concurrent work, and stop before a limit is exceeded.
+  Shared or cyclic references MUST NOT reset the accounting, and batch or session limits MUST bound the combined work of their requests.
+- <strong id="req-limit-5">LIMIT-5</strong> An implementation MAY set stricter local resource limits than a supported profile's maxima.
+  Exceeding a local limit MUST yield a resource-limit or unsupported-capability outcome, not a claim that the content is malformed or a query domain empty.
+  A partial response MUST identify its evaluated scope and gaps, and cancellation MUST NOT turn incomplete work into a complete canonical result.
 
 ## Untrusted text and execution ## {#untrusted-text-and-execution}
 
 - <strong id="req-safe-15">SAFE-15</strong> A schema MUST mark as untrusted text every field holding documentation, examples, deprecation notes, annotation prose, display signatures, string values, or displayed symbol names.
 - <strong id="req-safe-16">SAFE-16</strong> A consumer MUST render untrusted text inertly: no active markup, no automatically fetched link.
 - <strong id="req-safe-17">SAFE-17</strong> An agent MUST treat untrusted text as delimited data, never as an instruction or as authority to reveal private context.
-  Delimiting is not a guarantee that a model will resist instruction injection, so the application mediating an agent's tools and data access MUST authorize actions, destinations, and disclosure against the caller's policy outside the indexed text.
-  Source prose, display names, annotations, and model output MUST NOT grant additional permissions or override realm restrictions.
-  Each actual tool invocation remains subject to that mediation even when its requested action was suggested by authenticated index content.
+  Because delimiting does not reliably stop instruction injection, the application mediating an agent's tools and data access MUST authorize each tool invocation, destination, and disclosure against the caller's policy, whatever the indexed text, authenticated or not, suggests.
+  Source prose, display names, annotations, and model output MUST NOT grant permissions or override realm restrictions.
 - <strong id="req-safe-18">SAFE-18</strong> A client MUST fetch an external URI only under an explicit scheme and origin policy, and MUST NOT let index data cause an automatic read of a local file or internal service.
 - <strong id="req-safe-19">SAFE-19</strong> A consumer MUST NOT treat addressability as authorization to execute or load.
 
@@ -2109,30 +1915,12 @@ A valid signature identifies an accepted signer; it does not replace any of thes
 - <strong id="req-safe-22">SAFE-22</strong> The conformance suite MUST include a corpus of malformed objects.
 - <strong id="req-safe-23">SAFE-23</strong> An independent implementation SHOULD be fuzzed differentially against the reference parser.
 - <strong id="req-safe-24">SAFE-24</strong> A party ingesting data not yet admitted under [[#trust-model]] SHOULD do so in an isolated process.
-- <strong id="req-safe-25">SAFE-25</strong> On a parser defect, the project MUST ship the fix.
-  The issuer MUST withdraw the triggering objects (<a href="#req-life-6">LIFE-6</a>) without waiting for the fix, and the fix does not wait for the withdrawal.
+- <strong id="req-safe-25">SAFE-25</strong> On a parser defect, the project MUST ship a fix and the issuer MUST withdraw the triggering objects (<a href="#req-life-6">LIFE-6</a>); neither waits for the other.
 
 # Lifecycle # {#lifecycle}
 
-Canonical bytes are immutable, but permission to rely on them can change.
-Signed status, authority transitions, and freshness evidence determine whether a root can enter a new selection or remain in an existing view, and withdrawal also invalidates dependent answers and materializations.
-
-<div class="table-scroll" role="region" aria-label="Lifecycle transitions" tabindex="0">
-<table class="data" id="table-17">
-  <caption>Lifecycle transitions</caption>
-  <thead>
-    <tr><th>From</th><th>Event</th><th>To</th></tr>
-  </thead>
-  <tbody>
-    <tr><td>—</td><td>Bindings published</td><td>Active</td></tr>
-    <tr><td>Active</td><td>Successor named</td><td>Superseded</td></tr>
-    <tr><td>Active, Superseded</td><td>Withdrawal issued</td><td>Withdrawn</td></tr>
-    <tr><td>Withdrawn</td><td>Reason class requires purge (<a href="#req-life-7">LIFE-7</a>)</td><td>Purged</td></tr>
-    <tr><td>Withdrawn</td><td>Reinstatement under <a href="#req-life-11">LIFE-11</a>, no purge required</td><td>Active</td></tr>
-    <tr><td>Previously accepted Active or Superseded</td><td>Required positive freshness evidence expires</td><td>Stale (consumer-side; known withdrawal or purge takes precedence)</td></tr>
-  </tbody>
-</table>
-</div>
+Canonical bytes never change, but permission to rely on them can.
+Signed status, authority transitions, and freshness evidence decide whether a root may enter a new selection or stay in an existing view.
 
 <figure class="diagram" id="fig-status-lifecycle">
   <div class="diagram-canvas" tabindex="0" role="region" aria-label="Status state diagram">
@@ -2140,136 +1928,85 @@ Signed status, authority transitions, and freshness evidence determine whether a
   path: diagrams/status-lifecycle.svg
   </pre>
   </div>
-  <figcaption>The transitions of <a href="#table-17">the lifecycle table</a>, and no others. Active, superseded, and withdrawn are stated by signed status records; purged follows from the withdrawal reason class; stale is a consumer-side condition, and a known withdrawal or purge takes precedence over it.</figcaption>
+  <figcaption>A root moves only along these transitions. Status records state active, superseded, and withdrawn; purge follows from the withdrawal's reason class (<a href="#req-life-7">LIFE-7</a>); stale is a consumer-side condition.</figcaption>
 </figure>
 
-<p class="issue" id="issue-status-purged-stale">The lifecycle table lists Purged and Stale as states, but <a href="#req-life-1">LIFE-1</a> lets a status record state only active, superseded, or withdrawn. Are Purged and Stale states of a root, and if so, which record or party establishes each?</p>
+<p class="issue" id="issue-status-purged-stale"><a href="#req-life-1">LIFE-1</a> lets a status record state only active, superseded, or withdrawn. Are Purged and Stale states of a root, and who establishes each?</p>
 
-<p class="issue" id="issue-status-stale-exit">The lifecycle table gives no transition out of Stale. What state does a root reach when a re-check under <a href="#req-life-4">LIFE-4</a> obtains current evidence, and what happens to it when the stale-use deadline passes?</p>
+<p class="issue" id="issue-status-stale-exit">No transition leaves Stale. Where does a root go when a <a href="#req-life-4">LIFE-4</a> re-check finds current evidence, and when the stale-use deadline passes?</p>
 
-<p class="issue" id="issue-status-reinstatement-target">The lifecycle table sends a reinstated root to Active, but <a href="#req-life-11">LIFE-11</a> does not name the reinstated state. Can a root that was superseded before its withdrawal be reinstated as Superseded?</p>
+<p class="issue" id="issue-status-reinstatement-target"><a href="#req-life-11">LIFE-11</a> does not name the state a reinstated root returns to. Can a root superseded before its withdrawal return as Superseded?</p>
 
 ## Status records ## {#status-records}
 
 - <strong id="req-life-1">LIFE-1</strong> The authority controlling publication MUST issue its status records: the operator for public roots, including admitted publisher roots, and the realm authority for realm roots.
-  Records MUST be signed, expiring, and sequence-numbered, each stating active, superseded with a successor root, or withdrawn with a reason class.
-  Publisher Eligibility alone grants no authority to issue public discovery or status records.
-- <strong id="req-life-2">LIFE-2</strong> A withdrawal MUST carry one of the following reason classes:
-  1. <code>erroneous-facts</code>: erroneous facts.
-  2. <code>hazardous-data</code>: vulnerable or parser-hazardous data.
-  3. <code>confidential-content</code>: secret or private content.
-  4. <code>license</code>: license.
-  5. <code>signing-asset-revoked</code>: signing asset revoked.
-  6. <code>removed-upstream</code>: removed upstream.
-  7. <code>publisher-request</code>: publisher request.
+  Each record MUST be signed, expiring, and sequence-numbered, and state active, superseded with a successor root, or withdrawn with a reason class.
+- <strong id="req-life-2">LIFE-2</strong> A withdrawal MUST carry one of these reason classes: <code>erroneous-facts</code>, <code>hazardous-data</code> (vulnerable or parser-hazardous data), <code>confidential-content</code> (secret or private content), <code>license</code>, <code>signing-asset-revoked</code>, <code>removed-upstream</code>, or <code>publisher-request</code>.
 - <strong id="req-life-3">LIFE-3</strong> A discovery record MUST embed the current status record.
 - <strong id="req-life-4">LIFE-4</strong> First acceptance of a root MUST require an unexpired active status record and all other required current trust and discovery evidence.
-  A client MUST re-check a pinned root when required freshness evidence expires; continued use of a retained view is permitted only by <a href="#req-life-8">LIFE-8</a>.
-  A newer known withdrawal, purge, or disqualifying authority compromise MUST take precedence over an older positive record.
-- <strong id="req-life-5">LIFE-5</strong> On superseded, a client MUST NOT newly select the root, MUST re-resolve at its next refresh, and MAY continue serving an already accepted view marked superseded while its status remains current, or under <a href="#req-life-8">LIFE-8</a> after expiry.
+  A client MUST re-check a pinned root when required freshness evidence expires; only <a href="#req-life-8">LIFE-8</a> permits continued use of a retained view meanwhile.
+  A newer known withdrawal, purge, or disqualifying authority compromise MUST override an older positive record.
+- <strong id="req-life-5">LIFE-5</strong> On superseded status, a client MUST NOT newly select the root and MUST re-resolve at its next refresh; it MAY keep serving an already accepted view, marked superseded, while the status is current, or under <a href="#req-life-8">LIFE-8</a> after it expires.
 - <strong id="req-life-6">LIFE-6</strong> On a verified withdrawal, a client MUST stop using the affected root under that authority and invalidate dependent views and answers under <a href="#req-fresh-3">FRESH-3</a>.
-- <strong id="req-life-7">LIFE-7</strong> Before enforcing a purge list, a consumer MUST verify that its accepted issuer has authority over the affected publication and label scope; listing a digest MUST NOT grant authority to purge unrelated public or other-realm publications.
-  For a withdrawal with reason class <code>confidential-content</code>, <code>license</code>, or <code>hazardous-data</code>, the consumer MUST delete or quarantine the objects and derived copies within that authorized scope.
-  Within that scope, purge handling MUST cover retained canonical objects, compressed representations, packs, cached answers, and derived copies containing affected content.
-  A mixed pack MUST be removed or rebuilt without the purged content under a new representation identity.
-  If storage deduplicates bytes across independently authorized scopes, the consumer MUST remove the affected references and access paths without treating the purge as authority over unrelated scopes.
-  A derived view MAY be recomputed from permitted inputs; purged content MUST NOT be restored within the affected scope merely through another reference.
-  Purge is a local retention obligation, not a claim to recall distributed copies.
+- <strong id="req-life-7">LIFE-7</strong> Before enforcing a purge list, a consumer MUST verify that its accepted issuer has authority over the affected publication and label scope; a listed digest MUST NOT extend that authority to unrelated public or other-realm publications.
+  For a withdrawal with reason class <code>confidential-content</code>, <code>license</code>, or <code>hazardous-data</code>, the consumer MUST delete or quarantine, within that scope, the affected canonical objects, compressed representations, packs, cached answers, and derived copies.
+  It MUST remove a mixed pack or rebuild it without the purged content under a new representation identity, and where storage deduplicates bytes across independently authorized scopes, it MUST remove only the affected scope's references and access paths.
+  A derived view MAY be recomputed from permitted inputs, but purged content MUST NOT return to the affected scope through another reference.
+  Purge governs local retention; it does not recall distributed copies.
 - <strong id="req-life-9">LIFE-9</strong> A mirror MUST refresh status once per validity period, stop serving withdrawn index data and objects on its purge list, and MUST NOT serve an expired discovery record as current.
-  It MUST continue making authenticated withdrawal and purge metadata available.
+  It MUST keep serving authenticated withdrawal and purge metadata.
   A policy-controlled offline snapshot is historical evidence, not a current discovery response.
-- <strong id="req-life-10">LIFE-10</strong> A client MUST persist the highest accepted sequence and exact record identity for each authority, record kind, and subject.
-  It MUST reject a lower sequence or a different record at the same sequence.
-  The subject MUST distinguish the public or realm namespace and the relevant coordinate and variant, or root; identical content under another authority does not inherit that authority's status.
+- <strong id="req-life-10">LIFE-10</strong> A client MUST persist the highest accepted sequence and exact record identity for each authority, record kind, and subject, and MUST reject a lower sequence or a different record at the same sequence.
+  The subject MUST distinguish the public or realm namespace and the coordinate and variant, or root; identical content under another authority does not inherit that authority's status.
 - <strong id="req-life-11">LIFE-11</strong> An issuer MUST reinstate a withdrawn root only by a newly accepted higher-sequence status record naming the withdrawal it reverses, and never where a purge was required.
-  Public reinstatements MUST be logged; realms MUST follow their authenticated status-sequence and any configured log policy.
-  A client MUST NOT infer reinstatement from any expiry, including the withdrawal's own, a cache hit, or a repeated old active record.
+  Public reinstatements MUST be logged; realms MUST follow their authenticated status sequence and any configured log policy.
+  A client MUST NOT infer reinstatement from any expiry (including the withdrawal's own), a cache hit, or a repeated old active record.
 
-<p class="issue" id="issue-mirror-refresh-period"><a href="#req-life-9">LIFE-9</a> requires a mirror to refresh status "once per validity period" without saying whose validity period governs (each status record's, the discovery record's, or a policy value), or whether one refresh per period suffices to never serve an expired discovery record as current.</p>
+<p class="issue" id="issue-mirror-refresh-period">Whose validity period sets a mirror's refresh interval under <a href="#req-life-9">LIFE-9</a> (a status record's, the discovery record's, or a policy value), and does one refresh per period ensure it never serves an expired discovery record?</p>
 
 ## Continued use, compatibility, and derivation ## {#continued-use-compatibility-and-derivation}
 
-<pre class="formula">
-stale-use deadline = min(expiry of the required status, discovery, checkpoint, and authority evidence)
-                     + grace period of the trust policy
-</pre>
-
-<figure class="diagram" id="fig-stale-use-decision">
-  <div class="diagram-canvas" tabindex="0" role="region" aria-label="Stale-use decision diagram">
-  <pre class="include-raw">
-  path: diagrams/stale-use-decision.svg
-  </pre>
-  </div>
-  <ul class="legend">
-    <li><span class="chip ok">current</span></li>
-    <li><span class="chip no">no use</span></li>
-  </ul>
-  <figcaption>Whether a retained view may still be used (<a href="#req-life-4">LIFE-4</a>, <a href="#req-life-8">LIFE-8</a>). Stale use covers only the view as retained: it admits no new root or newly received data and supports no security-bearing absence claim.</figcaption>
-</figure>
-
 - <strong id="req-life-8">LIFE-8</strong> A trust policy MUST set a maximum stale-use grace period, which MAY be zero.
-  A client MUST measure the stale-use deadline from the earliest expiry of the status, discovery, checkpoint, and authority evidence required for the retained view, plus that grace period; refetching or replaying that evidence MUST NOT restart grace.
-  Before the deadline, a client MAY continue using only a retained view whose roots and evidence were accepted while valid; it MUST mark resulting answers stale and identify their evidence cutoff.
-  A client MUST retain the evidence and previously observed adverse transitions; if it cannot establish time within the policy's clock-uncertainty bound or recover its required rollback state, it MUST NOT claim freshness or extend stale use.
-  Grace MUST NOT do any of the following:
-  1. Admit a new root.
-  2. Extend an accepted view with newly received data.
-  3. Override a known withdrawal, purge, or disqualifying authority compromise.
-  4. Authorize a security-bearing absence claim forbidden by <a href="#req-store-22">STORE-22</a>.
-- <strong id="req-fresh-2">FRESH-2</strong> The operator MUST declare the supported schema and profile variants and the policy governing their retirement.
-  While a variant is supported, the operator MUST keep an eligible compatible variant active or explicitly report that none is available, and MUST NOT silently substitute an incompatible schema.
-  Publication of a new schema alone MUST NOT supersede the last active compatible variant during its declared support period.
-  Withdrawal with reason class <code>hazardous-data</code>, <code>confidential-content</code>, or <code>signing-asset-revoked</code> takes precedence over compatibility support.
-  Exact support windows remain an operator policy decision.
-- <strong id="req-fresh-3">FRESH-3</strong> A consumer retaining a selection, normalized materialization, query cache, or native artifact MUST retain detached derivation metadata sufficient to find its contributing roots, bindings, and authorities.
-  An input withdrawal or disqualifying authority change MUST invalidate every dependent result until recomputed or revalidated from a still-permitted selection.
-  Another accepted derivation of the same canonical content MAY support reuse, but a hash match alone MUST NOT transfer an endorsement or bypass a content purge.
-  Derivation history MUST remain outside normalized content.
+  A client MUST compute the stale-use deadline as the earliest expiry of the status, discovery, checkpoint, and authority evidence the retained view requires, plus the grace period; refetching or replaying that evidence MUST NOT restart grace.
+  Before the deadline, a client MAY keep using only a retained view whose roots and evidence were accepted while valid, and MUST mark the resulting answers stale with their evidence cutoff.
+  A client MUST retain the evidence and previously observed adverse transitions, and MUST NOT claim freshness or extend stale use if it cannot establish time within the policy's clock-uncertainty bound or recover its rollback state.
+  Grace MUST NOT admit a new root, add newly received data to a view, or authorize a security-bearing absence claim forbidden by <a href="#req-store-22">STORE-22</a>.
+- <strong id="req-fresh-2">FRESH-2</strong> The operator MUST declare the supported schema and profile variants and their retirement policy.
+  While a variant is supported, the operator MUST keep an eligible compatible variant active or report that none is available, MUST NOT silently substitute an incompatible schema, and MUST NOT let a new schema alone supersede the last active compatible variant within its declared support period.
+  A withdrawal with reason class <code>hazardous-data</code>, <code>confidential-content</code>, or <code>signing-asset-revoked</code> overrides compatibility support.
+  Exact support windows are operator policy.
+- <strong id="req-fresh-3">FRESH-3</strong> A consumer retaining a selection, normalized materialization, query cache, or native artifact MUST keep detached derivation metadata that finds its contributing roots, bindings, and authorities.
+  An input withdrawal or disqualifying authority change MUST invalidate every dependent result until it is recomputed or revalidated from a still-permitted selection.
+  Another accepted derivation of the same canonical content MAY support reuse, but a hash match alone MUST NOT transfer an endorsement or bypass a purge.
+  Derivation history MUST stay outside normalized content.
 
-<p class="issue" id="issue-compatibility-precedence-classes"><a href="#req-fresh-2">FRESH-2</a> previously gave precedence to withdrawal "for a substantive safety, confidentiality, or authority reason"; this text reads that as <code>hazardous-data</code>, <code>confidential-content</code>, and <code>signing-asset-revoked</code>. Is that the intended set, and does any other reason class also take precedence over compatibility support?</p>
+<p class="issue" id="issue-compatibility-precedence-classes">Are <code>hazardous-data</code>, <code>confidential-content</code>, and <code>signing-asset-revoked</code> the right reason classes to override compatibility support under <a href="#req-fresh-2">FRESH-2</a>, or should others also override it?</p>
 
 ## Revocation ## {#revocation}
 
-- <strong id="req-life-12">LIFE-12</strong> After retirement, a consumer MAY continue to accept an otherwise valid historical record only when authenticated log ordering proves it precedes the retirement transition and current policy and subject status still permit it.
-  After compromise, the consumer MUST reject records signed by the removed identity until their claims are revalidated and reissued by a currently accepted authority; earlier log inclusion alone is insufficient.
-  A realm without authenticated log ordering MUST reject records of removed identities until a currently accepted authority revalidates and reissues the relevant claims.
+- <strong id="req-life-12">LIFE-12</strong> A consumer MAY accept an otherwise valid historical record signed by a retired identity only when authenticated log ordering proves the record precedes the retirement and current policy and subject status still permit it.
+  A consumer MUST reject records signed by a compromised identity, whatever their earlier log inclusion, and a realm without authenticated log ordering MUST reject records of any removed identity, until a currently accepted authority revalidates and reissues their claims.
   Revalidation MUST NOT consist solely of copying the removed identity's signature.
-- <strong id="req-life-13">LIFE-13</strong> The operator MUST re-verify admission records periodically.
-  When a publisher's key or certificate identity is revoked upstream, the operator MUST re-evaluate every admission that relied on it and supersede or withdraw the affected units.
+- <strong id="req-life-13">LIFE-13</strong> The operator MUST re-verify admission records periodically, and when a publisher's key or certificate identity is revoked upstream, MUST re-evaluate every admission that relied on it and supersede or withdraw the affected units.
 
-<p class="issue" id="issue-retired-record-reject"><a href="#req-life-12">LIFE-12</a> says when a consumer may accept a retired identity's historical record but not that it must reject one that fails those conditions. Is rejection required, or may a consumer leave such a record unused without rejecting it?</p>
+<p class="issue" id="issue-retired-record-reject">Must a consumer reject a retired identity's historical record that fails the conditions of <a href="#req-life-12">LIFE-12</a>, or may it merely leave it unused?</p>
 
-<p class="issue" id="issue-realm-without-log-scope">The realm sentence of <a href="#req-life-12">LIFE-12</a> does not say whether it covers retired identities as well as compromised ones, or who is bound: the realm authority or a consumer applying that realm's policy.</p>
-
-<figure class="diagram" id="fig-revocation-handling">
-  <div class="diagram-canvas" tabindex="0" role="region" aria-label="Revocation handling diagram">
-  <pre class="include-raw">
-  path: diagrams/revocation-handling.svg
-  </pre>
-  </div>
-  <ul class="legend">
-    <li><span class="chip ok">may accept</span></li>
-    <li><span class="chip no">not accepted</span></li>
-    <li><span class="chip sig">reissued signed claim</span></li>
-  </ul>
-  <figcaption>Treatment of a record signed by a removed identity (<a href="#req-life-12">LIFE-12</a>). Only retirement, proven by authenticated log ordering, leaves a historical record acceptable; copying the removed identity's signature is not revalidation.</figcaption>
-</figure>
+<p class="issue" id="issue-realm-without-log-scope">Does the realm sentence of <a href="#req-life-12">LIFE-12</a> cover retired as well as compromised identities, and does it bind the realm authority or a consumer applying the realm's policy?</p>
 
 ## Rote log ## {#rote-log}
 
 The Rote log makes rollback, freeze, and split view detectable; it confers no authority.
-A witness signature asserts log continuity, not the correctness of index facts.
+A witness signature asserts log continuity, not that index facts are correct.
 
 - <strong id="req-life-15">LIFE-15</strong> The operator MUST append the <code>[=BindingRecordId=]</code> of every operator-tier admission, result, eligibility, discovery, status, and anchor-transition record to the Rote log, served as immutable static tiles.
-  The operator MUST log an anchor transition before admitting public records that rely on authority it newly grants.
-  A client relying on newly granted authority or on a retirement cutoff MUST verify that ordering.
+  The operator MUST log an anchor transition before admitting public records that rely on authority it newly grants, and a client relying on newly granted authority or on a retirement cutoff MUST verify that ordering.
 - <strong id="req-life-16">LIFE-16</strong> The operator MUST publish signed checkpoints committing to the log identity, tree algorithm, size, root, issuance time, and expiry.
   A consumer MUST verify those fields against local policy and time limits before treating a checkpoint as current.
-- <strong id="req-life-17">LIFE-17</strong> First acceptance of a public discovery record MUST require an inclusion proof under a current accepted checkpoint bearing the witness signatures required by policy, with each independently controlled witness identity counted at most once toward the policy threshold.
+- <strong id="req-life-17">LIFE-17</strong> First acceptance of a public discovery record MUST require an inclusion proof under a current accepted checkpoint bearing the witness signatures policy requires, with each independently controlled witness identity counted at most once toward the threshold.
   A client MUST persist its accepted checkpoint and advance it only under <a href="#req-fresh-5">FRESH-5</a>.
-  Inclusion establishes membership, not that the discovery is the newest record; record sequence and expiry checks remain mandatory.
+  Inclusion does not show that the record is the newest; sequence and expiry checks still apply.
 - <strong id="req-life-19">LIFE-19</strong> The operator MUST NOT write private coordinates, realm records, or private context identifiers to the Rote log.
-  The same confidentiality restrictions apply to external signing, certificate, transparency, timestamping, and operational services under <a href="#req-priv-1">PRIV-1</a> to <a href="#req-priv-4">PRIV-4</a>.
+  The same restrictions apply to external signing, certificate, transparency, timestamping, and operational services under <a href="#req-priv-1">PRIV-1</a> to <a href="#req-priv-4">PRIV-4</a>.
 
 <figure class="diagram" id="fig-rote-log-verification">
   <div class="diagram-canvas" tabindex="0" role="region" aria-label="Rote log verification diagram">
@@ -2277,42 +2014,39 @@ A witness signature asserts log continuity, not the correctness of index facts.
   path: diagrams/rote-log-verification.svg
   </pre>
   </div>
-  <figcaption>Append, checkpoint, witnessing, and consumer verification; where a witness delivers its countersignature is illustrative. Inclusion under a current checkpoint shows membership only; the consumer still checks the record's own sequence and expiry (<a href="#req-life-17">LIFE-17</a>).</figcaption>
+  <figcaption>Logging, checkpointing, witnessing, and consumer checks; the witness delivery path is illustrative.</figcaption>
 </figure>
 
-<p class="issue" id="issue-witness-countersignature-delivery">No requirement says where a witness delivers its countersignature (to the operator, the log, or consumers) or how a consumer obtains the witness signatures that <a href="#req-life-17">LIFE-17</a> requires.</p>
+<p class="issue" id="issue-witness-countersignature-delivery">No requirement says where a witness delivers its countersignature or how a consumer obtains the witness signatures that <a href="#req-life-17">LIFE-17</a> requires.</p>
 
-## Checkpoint policy and renewal cost ## {#checkpoint-policy-and-renewal-cost}
+## Checkpoints ## {#checkpoint-policy-and-renewal-cost}
 
-- <strong id="req-fresh-5">FRESH-5</strong> A consumer, and a witness before countersigning, MUST authenticate an offered checkpoint and compare it with its retained checkpoint for the same log identity and tree algorithm as <a href="#table-checkpoint-comparison">the checkpoint-comparison table</a> states: it MUST reject a smaller tree, or the same size with a different root, and MUST advance to a larger tree only with a verified append-only consistency proof.
-  A same-size, same-root renewal MAY refresh checkpoint validity after its signatures and time bounds pass.
+- <strong id="req-fresh-5">FRESH-5</strong> A consumer, and a witness before countersigning, MUST authenticate an offered checkpoint and compare it with its retained checkpoint for the same log identity and tree algorithm, with the outcomes in <a href="#table-checkpoint-comparison">the checkpoint-comparison table</a>.
   A renewal, or an old record's inclusion in a newer checkpoint, MUST NOT refresh any underlying record or extend its expiry.
-  Log migration MUST use an authenticated policy transition rather than resetting retained state.
+  Log migration MUST use an authenticated policy transition, not a reset of retained state.
 
 <div class="table-scroll" role="region" aria-label="Checkpoint comparison" tabindex="0">
 <table class="data" id="table-checkpoint-comparison">
-  <caption>Offered checkpoint compared with the retained checkpoint, for one log identity and tree algorithm</caption>
+  <caption>Offered checkpoint against the retained one</caption>
   <thead>
-    <tr><th>Tree size</th><th>Root</th><th>Outcome under <a href="#req-fresh-5">FRESH-5</a></th></tr>
+    <tr><th>Tree size</th><th>Root</th><th>Outcome</th></tr>
   </thead>
   <tbody>
     <tr><td>Smaller</td><td>Any</td><td>Reject</td></tr>
     <tr><td>Same</td><td>Different</td><td>Reject</td></tr>
-    <tr><td>Same</td><td>Same</td><td>Renewal: checkpoint validity can be refreshed once signatures and time bounds pass; no underlying record is refreshed</td></tr>
+    <tr><td>Same</td><td>Same</td><td>Renewal: may refresh checkpoint validity once its signatures and time bounds pass</td></tr>
     <tr><td>Larger</td><td>Any</td><td>Advance only with a verified append-only consistency proof</td></tr>
   </tbody>
 </table>
 </div>
 
 - <strong id="req-fresh-6">FRESH-6</strong> A transparency policy MUST name the accepted log and witness identities, signature threshold, checkpoint age and clock bounds, and failure behavior.
-  Its documented split-view guarantee MUST state the witness independence and honest-overlap assumptions needed across accepted views.
-  Disjoint witness sets or an absent witness requirement MUST NOT be advertised as providing an unconditional cross-client split-view guarantee.
+  Its documented split-view guarantee MUST state the witness-independence and honest-overlap assumptions it needs across accepted views; disjoint witness sets or no witness requirement MUST NOT be advertised as an unconditional cross-client guarantee.
 - <strong id="req-fresh-7">FRESH-7</strong> Before setting production validity periods, the operator MUST measure or conservatively estimate renewal signatures, log growth, witness work, client refresh traffic, and the maximum withdrawal-observation delay at the intended catalog size.
-  It MAY batch publication and retrieval of existing records and proofs while preserving their individual identities, sequences, and expiry; a new aggregate freshness format requires an explicitly specified profile and is not a core requirement.
+  It MAY batch publication and retrieval of existing records and proofs if their individual identities, sequences, and expiry are preserved; a new aggregate freshness format would need its own profile.
 
-Merkle inclusion and append-only consistency are separate checks; established transparency-log definitions illustrate the distinction.
-Rote does not claim wire compatibility with Certificate Transparency.
-See [RFC 9162, Merkle proofs](https://www.rfc-editor.org/rfc/rfc9162.html#section-2.1).
+Merkle inclusion and append-only consistency are separate checks, as in [RFC 9162](https://www.rfc-editor.org/rfc/rfc9162.html#section-2.1); Rote does not claim wire compatibility with Certificate Transparency.
+
 # Assurance # {#assurance}
 
 The strict Bebop profile and canonicalization algorithms have separate correctness obligations.

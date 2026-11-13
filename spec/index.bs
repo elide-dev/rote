@@ -779,7 +779,7 @@ A Merkle hierarchy commits to the resulting objects, their scope, and their cove
   A symbol's references are the matching entries in the tables of every unit whose import slot the closure binds to the symbol's unit.
 - <strong id="req-model-8">MODEL-8</strong> A unit MUST reference a dependency only through an import slot, which the closure binds (<a href="#req-flow-4">FLOW-4</a>).
 - <strong id="req-model-9">MODEL-9</strong> An object MUST NOT contain its own digest.
-  A producer MUST express semantic cycles, including cyclic dependency groups, through profile-defined canonical local references, finite recursive groups, and closure binding tables.
+  A producer MUST express semantic cycles through local references, finite recursive groups, and closure binding tables.
 - <strong id="req-model-10">MODEL-10</strong> A producer MUST NOT place machine-local paths, timestamps, worker identifiers, or enumeration order in a semantic object unless the language observes them.
 - <strong id="req-model-11">MODEL-11</strong> Extraction MUST be reproducible: equal effective inputs and recipe under one semantic profile yield equal normalized facts. [[ROTE-S30]]
   Representation MUST be canonical: equal normalized facts, logical scope, coverage, and context, under the same schemas and semantic, encoding, partitioning, and hash profiles, yield byte-identical objects and roots from every conforming encoder.
@@ -805,12 +805,13 @@ A Merkle hierarchy commits to the resulting objects, their scope, and their cove
 ## Identifiers and headers ## {#identifiers-and-headers}
 
 - <strong id="req-model-13">MODEL-13</strong> Every canonical object MUST begin with a header naming its family, role, schema, semantic profile, and encoding profile.
-- <strong id="req-model-15">MODEL-15</strong> An encoder MUST compute <code>[=ObjectId=]</code> over the complete canonical bytes, header included, with the cryptographic tree hash and digest size the profile fixes for new objects (BLAKE3 is the candidate, not frozen).
+- <strong id="req-model-15">MODEL-15</strong> An encoder MUST compute <code>[=ObjectId=]</code> over the complete canonical bytes, header included, with the cryptographic tree hash and digest size the profile fixes (BLAKE3 is the candidate, not frozen).
+  The encoding or materialization profile MUST fix the hash algorithm and digest size for newly produced objects.
   Every content identifier MUST carry an algorithm tag.
   A reference to an existing object, specification, or dependency MUST keep the target's own algorithm-tagged identity, so a unit MAY mix algorithms, subject to <a href="#req-evolve-6">EVOLVE-6</a>.
 - <strong id="req-model-18">MODEL-18</strong> A producer MUST publish a SHA-256 of an object only inside a signed binding record that also names its <code>[=ObjectId=]</code>.
 
-<p class="issue" id="issue-hash-profile"><a href="#req-model-11">MODEL-11</a> names a hash profile that the terms table does not define. Which profile fixes the hash algorithm and digest size in <a href="#req-model-15">MODEL-15</a>?</p>
+<p class="issue" id="issue-hash-profile"><a href="#req-model-11">MODEL-11</a> names a hash profile that the terms table does not define. How does it relate to the encoding or materialization profile that fixes the hash algorithm and digest size in <a href="#req-model-15">MODEL-15</a>?</p>
 
 ## Context, instance, and view construction ## {#context-instance-and-view-construction}
 
@@ -821,6 +822,7 @@ A Merkle hierarchy commits to the resulting objects, their scope, and their cove
 - <strong id="req-flow-4">FLOW-4</strong> A language profile MUST define <code>[=InstanceKey=]</code> from a canonical exact-artifact and context descriptor plus any nominal-instance discriminator its semantics require.
   A closure MUST contain a canonical instance table and ordered bindings from each importer and import slot to its exact instance and selected unit.
   Different versions and semantically distinct instances MUST have distinct keys even when they share leaf bytes.
+  Cyclic dependency groups MUST use profile-defined canonical local references, not mutually recursive object digests.
   An instance and its pre-analysis context MUST NOT depend on the resulting <code>[=ClosureRoot=]</code> or on the instance's own <code>[=UnitRoot=]</code>.
 - <strong id="req-flow-5">FLOW-5</strong> <code>[=ClosureRoot=]</code> MUST identify the canonical closure descriptor, including its instance and binding tables and its interpretation context.
   <code>[=SnapshotRoot=]</code> MUST identify a canonical descriptor that commits to that closure and to the exact source-content and source-map identities used for source positions.
@@ -839,7 +841,7 @@ A Merkle hierarchy commits to the resulting objects, their scope, and their cove
   <figcaption>What each derived identity hashes; the dashed edge into <code>[=ActionKey=]</code> is the open question below.</figcaption>
 </figure>
 
-<p class="issue" id="issue-action-key-context">Does the <code>[=ActionKey=]</code> descriptor of <a href="#req-flow-3">FLOW-3</a> include the <code>[=InputContextId=]</code>, or only the recipe and declared inputs?</p>
+<p class="issue" id="issue-action-key-context">Does the <code>[=ActionKey=]</code> descriptor of <a href="#req-flow-3">FLOW-3</a> include the <code>[=InputContextId=]</code>, or only the recipe and declared inputs? The 0.11 wording ("additionally binds") suggested it does.</p>
 
 ## Layers and provenance classes ## {#layers-and-provenance-classes}
 
@@ -884,10 +886,12 @@ A Merkle hierarchy commits to the resulting objects, their scope, and their cove
 
 - <strong id="req-evolve-1">EVOLVE-1</strong> A published unit or layer MUST authenticate, through its accepted root and discovery metadata, the schema, semantic-profile, and extension requirements of each advertised operation and coverage claim.
   A consumer MUST check them before claiming support or completeness.
-  It MUST block only the operations that need an unsupported schema or semantic extension, or an unknown operation descriptor or extension, and a blocked operation MUST report unsupported or incomplete, not an empty result.
+  It MUST block each operation that needs an unsupported schema or semantic extension, or an unknown operation descriptor or extension, and MUST NOT block unrelated supported operations.
+  A blocked operation MUST report unsupported or incomplete, not an empty result.
   It MUST NOT skip an unsupported layer except for operations whose authenticated requirements mark that layer optional, and MUST then drop any completeness claim that depends on it.
 - <strong id="req-evolve-2">EVOLVE-2</strong> Discovery MUST distinguish context variants from schema or encoding compatibility variants and identify each advertised variant's exact root, profiles, and supported operations.
   A consumer MUST select a variant that meets both its context and interpretation requirements under its trust policy, whether or not a newer one exists.
+  It MUST NOT treat a variant's missing support for an operation as a negative query answer.
 - <strong id="req-evolve-3">EVOLVE-3</strong> Each deployment's published compatibility policy MUST name its supported base schemas and operations, how a variant is deprecated, and how long a compatible predecessor stays available.
   An additive schema release MUST NOT by itself make a predecessor unsafe or unusable.
   Compatibility retention MUST NOT override a lifecycle withdrawal for a security, privacy, or correctness reason.
@@ -897,7 +901,7 @@ A Merkle hierarchy commits to the resulting objects, their scope, and their cove
 - <strong id="req-evolve-5">EVOLVE-5</strong> A replacement schema MUST identify the operations it preserves or changes and its supported migration direction.
   A converter claiming preservation MUST produce canonical output under the target profile, keep the applicable coverage and context, and report any dropped or unsupported meaning.
   Conversion receipts and source history MUST stay outside normalized facts, and conversion MUST NOT silently confer completeness or authority.
-  Dual publication during migration creates separately identified variants.
+  Dual publication during migration MAY occur and creates separately identified variants.
 - <strong id="req-evolve-6">EVOLVE-6</strong> A consumer MUST enforce its accepted-algorithm policy on every content identity it relies on, including references inside otherwise acceptable new objects.
   Migration MAY rehash authenticated canonical bytes and publish new authorized bindings, but MUST NOT reinterpret an old digest under another algorithm or rewrite the bytes an existing identity names.
 - <strong id="req-evolve-7">EVOLVE-7</strong> The conformance suite MUST exercise:
@@ -925,7 +929,7 @@ The initial support window and the mandatory base schemas and operations are ope
   <figcaption>Each parent commits to its children through child descriptors in its own canonical bytes (<a href="#req-merkle-2">MERKLE-2</a>).</figcaption>
 </figure>
 
-- <strong id="req-merkle-1">MERKLE-1</strong> A leaf, range node, facet root, and root descriptor MUST each be a canonical object identified by its <code>[=ObjectId=]</code>; <code>[=UnitRoot=]</code>, <code>[=LayerRoot=]</code>, and <code>[=NormalizedIndexRoot=]</code> name the corresponding root descriptor.
+- <strong id="req-merkle-1">MERKLE-1</strong> A leaf, range node, facet descriptor, and root descriptor MUST each be a canonical object identified by its <code>[=ObjectId=]</code>; <code>[=UnitRoot=]</code>, <code>[=LayerRoot=]</code>, and <code>[=NormalizedIndexRoot=]</code> name the corresponding root descriptor.
   A parent MUST commit to its children's content identities in its canonical bytes, not to the containers that carry them.
 - <strong id="req-merkle-2">MERKLE-2</strong> A range-node schema MUST encode its logical scope and facet, interval bounds, and an ordered list of child descriptors.
   Each descriptor MUST bind its key interval, record count, and coverage state.
@@ -938,7 +942,7 @@ The initial support window and the mandatory base schemas and operations are ope
   Tree shape MUST depend only on canonical content and the profile, not on worker grouping, arrival order, or delivery packaging.
 - <strong id="req-merkle-4">MERKLE-4</strong> A consumer MUST authenticate a selected leaf or subtree by checking its descriptor chain from an accepted root and checking fetched child bytes against the expected identity.
   It MUST validate every descriptor it interprets and check interval, count, and coverage consistency along the path it consumes.
-  It MAY keep authenticated sibling descriptors without fetching or validating their bodies.
+  It MAY keep authenticated sibling descriptors without fetching or validating their bodies; a commitment to unread content is not a claim to have validated it.
 - <strong id="req-merkle-5">MERKLE-5</strong> A producer or consumer MAY reuse the identity of an unchanged canonical object and compute an ancestor from child descriptors without rehashing descendant bytes.
   Reuse MUST preserve the canonical grouping and all committed metadata.
   An implementation MUST NOT assume that the hash of concatenated leaf bytes equals a hash built from their digests.
@@ -1020,7 +1024,7 @@ Backend-native search indexes ([[#search-projections]]) are derived, rebuildable
 ## Profile rules ## {#profile-rules}
 
 - <strong id="req-enc-1">ENC-1</strong> An encoder MUST encode every canonical object in the profile.
-- <strong id="req-enc-2">ENC-2</strong> An encoder MUST order map entries by bytewise comparison of the encoded keys and MUST NOT emit a duplicate key.
+- <strong id="req-enc-2">ENC-2</strong> An encoder MUST order map entries by bytewise comparison of each key's complete canonical encoding, including its length prefix, and MUST NOT emit a duplicate key.
   <span class="rationale">Language string orders disagree; encoded-byte order does not.</span>
 - <strong id="req-enc-3">ENC-3</strong> An encoder MUST encode indexed-message payloads in ascending field-tag order and MUST NOT emit duplicate tags.
   Field boundaries, directories, and control bytes MUST use the canonical forms of the pinned Bebop 2026 wire profile [[ROTE-S48]]: its minimal boundary widths, directory forms, and deterministic tie rules (<a href="#req-assure-3">ASSURE-3</a>).
@@ -1130,6 +1134,7 @@ A supported primitive has the same width and layout in scalars, fields, and arra
 - <strong id="req-type-5">TYPE-5</strong> The exact schema of a Rote-owned issuance, expiry, freshness, or observation instant MUST fix the timestamp offset at zero, and its validator MUST reject a nonzero wire offset and MUST NOT repair it.
   A host adapter MAY drop a presentation-only offset after obtaining the exact UTC pair, without shifting the pair again.
   Source-language data with a meaningful offset MAY use the full timestamp or an explicit offset field; an adapter MUST NOT drop a semantic offset silently.
+  This requirement does not rewrite externally signed timestamp evidence from another protocol or replace that protocol's verification rules.
 - <strong id="req-type-6">TYPE-6</strong> An admitted duration MUST use 12 bytes: full-range signed 64-bit seconds and signed 32-bit nanoseconds with `-1000000000 < nanos < 1000000000`.
   Positive seconds MUST NOT accompany negative nanos, and negative seconds MUST NOT accompany positive nanos; zero seconds permit either nanos sign.
   Its abstract span is `seconds * 1000000000 + nanos` nanoseconds, evaluated without overflow.
@@ -1184,7 +1189,7 @@ A supported primitive has the same width and layout in scalars, fields, and arra
   An encoder MUST order rows by storage ordering key with no duplicate key, and MUST derive every offsets column from its data column: first entry zero, non-decreasing, last entry equal to the data length.
   A reader MUST be able to binary-search the key column and read any one column without decoding another.
 
-A leaf page has no indexed-message directory: a reader finds its columns by bounded structural traversal and can keep their locations.
+A leaf page encoded without an indexed-message directory is read by bounded structural traversal; a reader can keep the column locations it finds.
 Batch access ([[#batch-query-execution]]) begins after verification and validation.
 
 ## Freeze ## {#freeze}

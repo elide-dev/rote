@@ -10,7 +10,6 @@ Editor: Dario Valdespino, Elide Technologies https://elide.dev, dario@elide.dev
 !Reviewers: <a href="mailto:jaroslav@elide.dev">Jaroslav Tulach</a> (Elide Technologies)
 !Reviewers: <a href="mailto:ivo@elide.dev">Ivo Horak</a> (Elide Technologies)
 !Reviewers: <a href="mailto:gautham@elide.dev">Gautham Venkatasubramanian</a> (Elide Technologies)
-!Reviewers: <a href="mailto:mike.hearn@oracle.com">Mike Hearn</a> (Oracle Labs)
 Abstract: Rote specifies content-addressed, composable semantic indexes for code over ordinary HTTP.
 Abstract: Immutable units and typed layers compose under exact dependency bindings, context, trust policy, and coverage.
 Abstract: Graph resolution overlaps bounded asynchronous retrieval and per-object verification.

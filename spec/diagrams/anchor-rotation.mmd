@@ -1,14 +1,14 @@
-%% A consumer accepts a candidate anchor only as the next version after its retained anchor, naming it as predecessor and meeting both anchors' update thresholds, and persists the transition before using it.
+%% A consumer accepts a candidate anchor only as the next version after its highest accepted anchor, naming that anchor as predecessor and meeting both anchors' update thresholds, and persists the transition before using it.
 flowchart TD
-  IN[Candidate anchor] --> V{{Version vs retained anchor}}
-  V -->|lower, or equal with different bytes| REJ([Reject])
-  V -->|retained + 1| P{{Names retained anchor as predecessor?}}
+  IN[Candidate anchor] --> V{{Version vs highest accepted anchor}}
+  V -->|lower, or different bytes at that version| REJ([Reject])
+  V -->|higher by one| P{{Names it as predecessor?}}
   P -->|no| REJ
   P -->|yes| T{{Update thresholds of both anchors met?}}
   T -->|no| REJ
-  T -->|yes| W{{Transition persisted?}}
-  W -->|no| NU([No authority used])
-  W -->|yes| U([New retained anchor])
+  T -->|yes| W{{Validated transition persisted?}}
+  W -->|no| NU([Authority not used; no rollback-protection claim])
+  W -->|yes| U([New highest accepted anchor])
   U --> E{{Unexpired?}}
   E -->|yes| NEW([May accept new data])
   E -->|no| SUC([May only authenticate a successor])

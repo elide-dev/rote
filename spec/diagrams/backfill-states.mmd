@@ -8,7 +8,7 @@ stateDiagram-v2
   Retryable --> Pending: retry within bounds
   Pending --> Obsolete: campaign revision superseded
   Running --> Obsolete: campaign revision superseded
-  Pending --> Canceled: demand withdrawn
+  Pending --> Canceled: requests withdrawn
   Completed --> [*]
   Refused --> [*]
   Obsolete --> [*]

@@ -5,13 +5,10 @@ facts about code once, compose them under exact dependency bindings and
 context, and retrieve only the verified information a tool needs.
 
 This repository holds the Rote specification, written in
-[Bikeshed](https://speced.github.io/bikeshed/). Draft 0.12 extends
+[Bikeshed](https://speced.github.io/bikeshed/). Draft 0.12 rewrites
 [specification 0.11](https://github.com/elide-dev/rote/blob/b5f2df388261244ee7442fd623d537994caffc4b/spec/index.bs)
-editorially: overlapping requirements are merged, each mechanism has a figure,
-and the page carries Elide's design tokens. It changes no wire layout or
-canonical rule. Draft 0.11 defined explicit canonical rules for extended Bebop
-types, fixed NaN patterns, schema-level UTC instants, and independent
-conformance evidence within the pinned upstream indexed-message layout.
+in plain language, merges overlapping requirements, and adds figures. It
+changes no wire layout or canonical rule.
 The bounded launch profile, staged formal assurance, and experiments that test
 whether added complexity earns its cost remain in place.
 The [format comparison](https://elide-dev.github.io/rote/#format-tradeoffs) explains the
@@ -21,7 +18,7 @@ registration claim.
 
 ## Revision history
 
-- **0.12:** [Current specification](spec/index.bs), merging overlapping requirements, adding a figure per mechanism, and restyling the page; no wire or rule change.
+- **0.12:** [Current specification](spec/index.bs), rewritten in plain language with overlapping requirements merged; no wire or rule change.
 - **0.11:** [Pinned specification](https://github.com/elide-dev/rote/blob/b5f2df388261244ee7442fd623d537994caffc4b/spec/index.bs) and [content revision](https://github.com/elide-dev/rote/commit/b5f2df388261244ee7442fd623d537994caffc4b), defining extended primitive semantics, schema refinements, and shared conformance evidence within the upstream Bebop wire layout.
 - **0.10:** [Pinned specification](https://github.com/elide-dev/rote/blob/5c132861eaa8293c67fb9be8bbe6f64de98f367f/spec/index.bs) and [content revision](https://github.com/elide-dev/rote/commit/dde26385e74cb096da90d8fc60b69e063c59b360), narrowing the launch profile, staging formal assurance and layout selection, and defining a numbered experiment program.
 - **0.9:** [Pinned specification](https://github.com/elide-dev/rote/blob/4f45ce863c56bc6a3ad752a88c41d0ad084892ab/spec/index.bs) and [content revision](https://github.com/elide-dev/rote/commit/0bf32e3c24e83875bf88218152de81cd1050aa19), adding batch queries and format tradeoffs; [publishing-link correction](https://github.com/elide-dev/rote/commit/4f45ce863c56bc6a3ad752a88c41d0ad084892ab).
@@ -78,7 +75,7 @@ are explicitly skipped; strict mode rejects them. See the
 | `spec/index.bs` | The specification source. |
 | `spec/biblio.json` | References that Bikeshed's bibliography does not already know. Cite as `[[KEY]]`; RFCs resolve on their own (`[[RFC9110]]`). |
 | `spec/diagrams/*.mmd` | Mermaid diagram sources. The first `%%` comment is the diagram's accessible label; use a descriptive sentence. |
-| `spec/theme.include` | The specification style sheet: Elide's design tokens ([elide-dev/components](https://github.com/elide-dev/components), `packages/tokens`) mapped onto Bikeshed's palette, plus the figure, table, and requirement components below. Light and dark follow the reader's system setting. Fetches nothing at view time. |
+| `spec/theme.include` | The specification style sheet: Elide's design tokens ([elide-dev/components](https://github.com/elide-dev/components), `packages/tokens`) mapped onto Bikeshed's palette, plus the figure, table, and requirement components below. Light and dark follow the reader's system setting (`?theme=light` or `?theme=dark` overrides it for testing). Text uses the system font; code uses JetBrains Mono from Google Fonts. |
 | `spec/copyright.include` | Copyright line in the page header (Elide Technologies, Inc.); replaces Bikeshed's default CC0 text. |
 | `tools/diagrams.ts` | Renders the diagrams, run by Elide. No browser needed. `elide run tools/diagrams.ts name` renders one. |
 | `experiments/` | Numbered briefing-only experiments, common Makefile, and execution/evidence contract. |

@@ -1,4 +1,4 @@
-%% Pre-analysis inputs feed InputContextId, the recipe and declared inputs extend it to ActionKey, and instance keys feed ClosureRoot, which with source identities feeds SnapshotRoot; no arrow runs back from a produced root.
+%% Pre-analysis inputs feed InputContextId; the pinned recipe and declared inputs feed ActionKey, whose dependence on InputContextId is unresolved; instance keys feed ClosureRoot, which with source identities feeds SnapshotRoot; no arrow runs back from a produced root.
 flowchart LR
   PRE[Pre-analysis inputs] --> ICI([InputContextId])
   ICI -.-> AK([ActionKey])

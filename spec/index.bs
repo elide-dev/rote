@@ -74,9 +74,22 @@ Each retired identifier maps to the requirement that now carries its obligations
     <tr><th>Retired</th><th>Now</th></tr>
   </thead>
   <tbody>
+    <tr><td>ENC-12</td><td><a href="#req-model-26">MODEL-26</a></td></tr>
+    <tr><td>ENC-14</td><td><a href="#req-enc-13">ENC-13</a></td></tr>
+    <tr><td>ENC-17</td><td><a href="#req-enc-13">ENC-13</a></td></tr>
+    <tr><td>ENC-19</td><td><a href="#req-enc-18">ENC-18</a></td></tr>
+    <tr><td>ENC-20</td><td><a href="#req-enc-18">ENC-18</a></td></tr>
+    <tr><td>ENC-21</td><td><a href="#req-enc-18">ENC-18</a></td></tr>
     <tr><td>INTEROP-3</td><td><a href="#req-interop-2">INTEROP-2</a></td></tr>
     <tr><td>LIMIT-7</td><td><a href="#req-interop-7">INTEROP-7</a></td></tr>
     <tr><td>LIMIT-8</td><td><a href="#req-interop-8">INTEROP-8</a></td></tr>
+    <tr><td>MODEL-14</td><td><a href="#req-model-15">MODEL-15</a></td></tr>
+    <tr><td>MODEL-17</td><td><a href="#req-flow-3">FLOW-3</a></td></tr>
+    <tr><td>MODEL-21</td><td><a href="#req-evolve-1">EVOLVE-1</a></td></tr>
+    <tr><td>MODEL-23</td><td><a href="#req-model-22">MODEL-22</a></td></tr>
+    <tr><td>MODEL-25</td><td><a href="#req-model-24">MODEL-24</a></td></tr>
+    <tr><td>MODEL-29</td><td><a href="#req-model-28">MODEL-28</a></td></tr>
+    <tr><td>MODEL-30</td><td><a href="#req-model-28">MODEL-28</a></td></tr>
     <tr><td>PROOF-10</td><td><a href="#req-proof-9">PROOF-9</a></td></tr>
     <tr><td>PROOF-12</td><td><a href="#req-proof-7">PROOF-7</a></td></tr>
     <tr><td>ROUTE-5</td><td><a href="#req-store-11">STORE-11</a></td></tr>
@@ -91,6 +104,7 @@ Each retired identifier maps to the requirement that now carries its obligations
     <tr><td>STORE-25</td><td><a href="#req-store-24">STORE-24</a></td></tr>
     <tr><td>STORE-31</td><td><a href="#req-store-30">STORE-30</a></td></tr>
     <tr><td>STORE-34</td><td><a href="#req-store-33">STORE-33</a></td></tr>
+    <tr><td>TYPE-7</td><td><a href="#req-enc-6">ENC-6</a></td></tr>
   </tbody>
 </table>
 </div>
@@ -594,7 +608,7 @@ An unmediated publisher-to-consumer public-index protocol is not part of the cor
     <tr><td>Pinned resolver</td><td><a href="#req-realm-7">REALM-7</a></td></tr>
     <tr><td>Accepted tiers and identities per record kind</td><td><a href="#req-trust-4">TRUST-4</a></td></tr>
     <tr><td>Minimum match rule</td><td><a href="#req-trust-23">TRUST-23</a></td></tr>
-    <tr><td>Automatically selectable provenance classes</td><td><a href="#req-model-25">MODEL-25</a></td></tr>
+    <tr><td>Automatically selectable provenance classes</td><td><a href="#req-model-24">MODEL-24</a></td></tr>
     <tr><td>Log and freshness conditions</td><td><a href="#req-life-8">LIFE-8</a>, <a href="#req-life-17">LIFE-17</a></td></tr>
     <tr><td>Policies accepted as equivalent</td><td><a href="#req-sel-6">SEL-6</a></td></tr>
   </tbody>
@@ -940,7 +954,7 @@ A search projection can also learn to expose a facet that Rote already stores.
 These changes share a maintenance path but have different identities and compatibility implications.
 
 - <strong id="req-extend-1">EXTEND-1</strong> A new language, type form, relation, or analysis MUST have an immutable semantic specification and exact schemas describing its subjects, context, dependencies, conflict behavior, and coverage.
-  Linked enrichment or an explicitly versioned replacement schema MUST follow <a href="#req-model-30">MODEL-30</a> and <a href="#req-evolve-1">EVOLVE-1</a> through <a href="#req-evolve-7">EVOLVE-7</a>.
+  Linked enrichment or an explicitly versioned replacement schema MUST follow <a href="#req-model-28">MODEL-28</a> and <a href="#req-evolve-1">EVOLVE-1</a> through <a href="#req-evolve-7">EVOLVE-7</a>.
   Existing schema identities MUST NOT acquire new fields or new meanings in place.
 - <strong id="req-extend-2">EXTEND-2</strong> New extractor or resolver capability MUST identify its pinned recipe and the exact profiles and contexts for which it produces facts.
   A service MUST be able to select historical admitted inputs for capability backfill and report which requested operations remain unsupported while that work proceeds.
@@ -1074,9 +1088,10 @@ The Merkle hierarchy commits to the resulting objects, their scope, and their co
 - <strong id="req-model-4">MODEL-4</strong> A language profile MUST be addable without change to the serving protocol.
 - <strong id="req-model-5">MODEL-5</strong> A unit MUST root each facet separately: declarations; types; documentation; occurrences; body and analysis; ABI and debug; evidence; out-references.
 - <strong id="req-model-6">MODEL-6</strong> A producer MUST store an occurrence span relative to the anchor of its owning declaration, and MUST store each file's anchor positions and line table in a separate anchor table.
-- <strong id="req-model-7">MODEL-7</strong> A unit MUST publish an out-reference table keyed by import slot and target key; a consumer computes references to a symbol as the union of the tables of the units the closure binds to its unit.
-- <strong id="req-model-8">MODEL-8</strong> A unit MUST reference a dependency only through an import slot; the closure binds slots to <code>[=InstanceKey=]</code>s.
-- <strong id="req-model-9">MODEL-9</strong> No object may contain its own digest: producers MUST express semantic cycles through local references, finite recursive groups, and closure binding tables.
+- <strong id="req-model-7">MODEL-7</strong> A unit MUST publish an out-reference table keyed by import slot and target key.
+  The references to a symbol are the union of the matching entries in the tables of the units whose import slots the closure binds to the symbol's unit.
+- <strong id="req-model-8">MODEL-8</strong> A unit MUST reference a dependency only through an import slot; the closure binds each slot to an <code>[=InstanceKey=]</code> (<a href="#req-flow-4">FLOW-4</a>).
+- <strong id="req-model-9">MODEL-9</strong> An object MUST NOT contain its own digest: a producer MUST express semantic cycles through local references, finite recursive groups, and closure binding tables.
 - <strong id="req-model-10">MODEL-10</strong> A producer MUST NOT place machine-local paths, timestamps, worker identifiers, or enumeration order in a semantic object unless the language observes them.
 - <strong id="req-model-11">MODEL-11</strong> Extraction MUST be reproducible: equal effective inputs and recipe, under one semantic profile, yield equal normalized facts. [[ROTE-S30]]
 - <strong id="req-model-12">MODEL-12</strong> Representation MUST be canonical: equal normalized facts, logical scope, coverage, and context, under the same schemas and the same semantic, encoding, partitioning, and hash profiles, yield byte-identical objects and roots from every conforming encoder.
@@ -1099,6 +1114,8 @@ The Merkle hierarchy commits to the resulting objects, their scope, and their co
   <figcaption>A unit names a dependency only by import slot. The closure binds each importer and slot to an exact instance and its selected unit, so the unit's bytes do not change when a binding does.</figcaption>
 </figure>
 
+<p class="issue" id="issue-anchor-table-root"><a href="#req-model-6">MODEL-6</a> requires a separate anchor table per file, but <a href="#req-model-5">MODEL-5</a> lists no facet that holds it. Under which root is the anchor table committed?</p>
+
 <div class="table-scroll" role="region" aria-label="Expected identity changes" tabindex="0">
 <table class="data" id="table-11">
   <caption>Expected identity changes</caption>
@@ -1106,7 +1123,7 @@ The Merkle hierarchy commits to the resulting objects, their scope, and their co
     <tr><th>Event</th><th>Stable</th><th>Changes</th></tr>
   </thead>
   <tbody>
-    <tr><td>Docstring edit</td><td>Declaration and type leaves</td><td>One documentation leaf and its facet root</td></tr>
+    <tr><td>Docstring edit</td><td>Declaration and type leaves</td><td>One documentation leaf and its ancestors up to the unit root</td></tr>
     <tr><td>Insertion above a declaration</td><td>Semantic facets; occurrence leaves of untouched declarations</td><td>Anchor table</td></tr>
     <tr><td>New overload</td><td>Unaffected declarations</td><td>One <code>[=CandidateSetId=]</code> and its readers</td></tr>
     <tr><td>Layer withdrawn or trust policy changed</td><td>Every addressed object</td><td><code>[=SelectionRoot=]</code>; normalized result if admitted facts differ</td></tr>
@@ -1138,42 +1155,37 @@ struct ObjectHeader {
     <span class="wire-field" style="--w:4"><b>encodingProfile</b><i>SpecId</i></span>
     <span class="wire-field" style="--w:7"><b>body</b><i>exactly the fields of schema</i></span>
   </div>
-  <figcaption>A canonical object is a header followed by the body that the header's schema fixes. <code>[=ObjectId=]</code> covers every byte shown. Widths are illustrative; this specification states no byte offsets for the header.</figcaption>
+  <figcaption>A canonical object is a header followed by the body that the header's schema fixes. <code>[=ObjectId=]</code> covers every byte shown. Widths are illustrative.</figcaption>
 </figure>
 
-<pre class="formula">
-ObjectId = H(header ‖ body)
-H        : the tree hash and digest size fixed by the profile
-</pre>
-
 - <strong id="req-model-13">MODEL-13</strong> Every canonical object MUST begin with a header naming its family, role, schema, semantic profile, and encoding profile.
-- <strong id="req-model-14">MODEL-14</strong> An encoder MUST include the header in the hashed bytes.
-- <strong id="req-model-15">MODEL-15</strong> An encoder MUST compute <code>[=ObjectId=]</code> over the complete canonical bytes, including the header, using the cryptographic tree-hash algorithm and digest size fixed by the profile; BLAKE3 is the candidate, not a frozen choice.
-  <span class="rationale">The same primitive hashes leaves and canonical parent descriptors. Verification within an object additionally requires a specified byte-proof format; a digest alone does not authenticate an arbitrary slice (<a href="#req-merkle-7">MERKLE-7</a>).</span>
+- <strong id="req-model-15">MODEL-15</strong> An encoder MUST compute <code>[=ObjectId=]</code> over the complete canonical bytes, header included, using the cryptographic tree-hash algorithm and digest size fixed by the profile; BLAKE3 is the candidate, not a frozen choice.
+  <span class="rationale">The same primitive hashes leaves and canonical parent descriptors.</span>
 - <strong id="req-model-16">MODEL-16</strong> Every content identifier MUST carry an algorithm tag.
   The encoding/materialization profile MUST fix the algorithm and digest size for newly produced objects; references to existing objects, specifications, and dependencies MUST retain their own algorithm-tagged identities.
-  A unit MAY therefore contain references using different algorithms, subject to the consumer's accepted-algorithm policy.
-- <strong id="req-model-17">MODEL-17</strong> An <code>[=ActionKey=]</code> MUST NOT depend on the root it looks up. [[ROTE-S9]]
+  A unit MAY therefore contain references under different algorithms, subject to the consumer's accepted-algorithm policy (<a href="#req-evolve-6">EVOLVE-6</a>).
 - <strong id="req-model-18">MODEL-18</strong> A producer MUST publish a SHA-256 of an object only inside a signed binding record that also names its <code>[=ObjectId=]</code>.
+
+<p class="issue" id="issue-hash-profile">Which profile fixes the hash algorithm and digest size? <a href="#req-model-12">MODEL-12</a> names a hash profile, <a href="#req-model-15">MODEL-15</a> says "the profile", and <a href="#req-model-16">MODEL-16</a> says the "encoding/materialization profile"; the terms table defines only semantic, encoding, and partitioning profiles.</p>
 
 ## Context, instance, and view construction ## {#context-instance-and-view-construction}
 
 - <strong id="req-flow-3">FLOW-3</strong> Every identifier derived from a descriptor MUST hash that descriptor's canonical bytes under a fixed schema and profile.
   An <code>[=InputContextId=]</code> descriptor MUST commit to all pre-analysis inputs that affect the claimed interpretation, including:
   - the target;
-  - the language/resolution mode;
+  - the language and resolution mode;
   - relevant flags and features;
   - the observable environment and generated inputs; and
   - exact dependency content or artifact identities.
 
   Inputs MAY be excluded only under a profile-defined sufficient projection.
   Machine-local locator strings MUST be replaced by content or logical identities unless their values are themselves language-observable.
-  The <code>[=ActionKey=]</code> additionally binds the pinned recipe and all declared action inputs.
-- <strong id="req-flow-4">FLOW-4</strong> A language profile MUST define <code>[=InstanceKey=]</code> from a canonical exact-artifact/context descriptor and any nominal-instance discriminator its semantics require.
+  An <code>[=ActionKey=]</code> descriptor MUST additionally bind the pinned recipe and all declared action inputs, and MUST NOT depend on the root it looks up. [[ROTE-S9]]
+- <strong id="req-flow-4">FLOW-4</strong> A language profile MUST define <code>[=InstanceKey=]</code> from a canonical exact-artifact and context descriptor and any nominal-instance discriminator its semantics require.
   A closure MUST contain a canonical instance table and ordered bindings from each importer and import slot to its exact instance and selected unit.
   Different versions or semantically distinct instances MUST remain distinct even when some leaf bytes are shared.
-  Cyclic dependency groups MUST use profile-defined canonical local references, not mutually recursive object digests.
-  Neither an instance nor its pre-analysis context may depend on the resulting <code>[=ClosureRoot=]</code> or its own produced <code>[=UnitRoot=]</code>.
+  Cyclic dependency groups MUST use profile-defined canonical local references, not mutually recursive object digests (<a href="#req-model-9">MODEL-9</a>).
+  An instance and its pre-analysis context MUST NOT depend on the resulting <code>[=ClosureRoot=]</code> or on the instance's own produced <code>[=UnitRoot=]</code>.
 - <strong id="req-flow-5">FLOW-5</strong> <code>[=ClosureRoot=]</code> MUST identify the canonical closure descriptor, including its instance and binding tables and its interpretation context.
   <code>[=SnapshotRoot=]</code> MUST identify a canonical descriptor committing to that closure and to the exact source-content and source-map identities used for source-position answers.
   A mutable <code>[=LiveViewId=]</code> MUST be scoped to an authorized realm session and identify a revision explicitly; it MUST NOT be presented as an immutable content identity.
@@ -1188,22 +1200,22 @@ H        : the tree hash and digest size fixed by the profile
   <ul class="legend">
     <li><span class="chip opt">present only where the language requires it</span></li>
   </ul>
-  <figcaption>Inputs to each derived identity. Each identity hashes one canonical descriptor (<a href="#req-flow-3">FLOW-3</a>); no input depends on the root it helps look up or produce (<a href="#req-model-17">MODEL-17</a>, <a href="#req-flow-4">FLOW-4</a>).</figcaption>
+  <figcaption>Inputs to each derived identity. Each identity hashes one canonical descriptor (<a href="#req-flow-3">FLOW-3</a>); no input depends on the root it helps look up or produce (<a href="#req-flow-3">FLOW-3</a>, <a href="#req-flow-4">FLOW-4</a>). The dashed edge from <code>[=InputContextId=]</code> to <code>[=ActionKey=]</code> is unresolved.</figcaption>
 </figure>
+
+<p class="issue" id="issue-action-key-context"><a href="#req-flow-3">FLOW-3</a> says an <code>[=ActionKey=]</code> "additionally" binds the recipe and declared inputs. Does the <code>[=ActionKey=]</code> descriptor include the <code>[=InputContextId=]</code>, or only the declared inputs?</p>
 
 ## Layers and provenance classes ## {#layers-and-provenance-classes}
 
 - <strong id="req-model-19">MODEL-19</strong> A layer MUST state its subjects, <code>[=SpecId=]</code>s, context requirements, coverage, dependencies, and conflict semantics.
 - <strong id="req-model-20">MODEL-20</strong> A unit MUST NOT reference a layer over it.
-- <strong id="req-model-21">MODEL-21</strong> A consumer MUST skip an unsupported layer only for operations whose authenticated requirements identify it as optional.
-  It MUST block an operation that requires an unsupported schema or semantic extension, without blocking unrelated supported operations.
-  Skipping a layer MUST NOT preserve a completeness claim that depends on that layer (<a href="#req-evolve-1">EVOLVE-1</a>).
 - <strong id="req-model-22">MODEL-22</strong> An eligibility binding MUST carry a provenance class (<a href="#table-12">provenance classes</a>).
   An operator or realm signer MUST have permission for that class in its anchor.
-  A publisher signer has no anchor: its authority derives from the artifact match rule, is limited to class publisher for that artifact, and is accepted only through the publisher path of [[#publisher-shipped-index-data]].
-- <strong id="req-model-23">MODEL-23</strong> An agent-class layer MUST be signed by an identity whose anchor entry permits only the agent class.
-- <strong id="req-model-24">MODEL-24</strong> A consumer MUST NOT select an agent-class layer except by explicit choice.
-- <strong id="req-model-25">MODEL-25</strong> A consumer MUST select other classes automatically only as <a href="#table-12">provenance classes</a> and its trust policy allow.
+  An agent-class layer MUST be signed by an identity whose anchor entry permits only the agent class.
+  A publisher signer has no anchor; a consumer MUST accept it only through the publisher path of [[#publisher-shipped-index-data]], where its authority derives from the artifact match rule and is limited to class publisher for that artifact.
+- <strong id="req-model-24">MODEL-24</strong> A consumer MUST NOT select an agent-class layer except by explicit choice, and MUST select the other classes automatically only as <a href="#table-12">provenance classes</a> and its trust policy allow.
+
+<p class="issue" id="issue-agent-class-exclusive"><a href="#req-model-22">MODEL-22</a> requires an agent-class signer whose anchor entry permits only the agent class. Is one identity therefore barred from holding both realm and agent permissions, and do the anchor rules say so?</p>
 
 <div class="table-scroll" role="region" aria-label="Provenance classes" tabindex="0">
 <table class="data" id="table-12">
@@ -1222,16 +1234,14 @@ H        : the tree hash and digest size fixed by the profile
 
 ## Schemas and annotation ## {#schemas-and-annotation}
 
-- <strong id="req-model-26">MODEL-26</strong> A canonical object MUST contain exactly the fields of the schema its header names.
+- <strong id="req-model-26">MODEL-26</strong> A canonical object MUST contain exactly the fields of the schema its header names; a validator MUST reject a field tag, union discriminator, or enumeration value that the schema does not define.
 - <strong id="req-model-27">MODEL-27</strong> A holder that does not know an object's body schema MUST treat the object as opaque.
   After the transport and byte-identity checks of <a href="#req-safe-2">SAFE-2</a> to <a href="#req-safe-6">SAFE-6</a>, it MAY store and forward the bytes, but MUST NOT interpret the body or claim canonical validity, semantic validity, or coverage from it.
-  Unsupported schema and malformed data MUST be distinct outcomes; a later interpreting consumer MUST validate the supported schema before exposing values.
-- <strong id="req-model-28">MODEL-28</strong> An annotation MUST reside in a separate canonical object under its own <code>[=SpecId=]</code>, linked to its subject by identifier.
-  A typed annotation page MAY hold many annotations and subject links under the same schema, context, and authorization label; one object per annotation is not required.
-- <strong id="req-model-29">MODEL-29</strong> A producer MUST NOT embed an annotation in its subject.
-- <strong id="req-model-30">MODEL-30</strong> Additive enrichment of an existing record type MUST use linked typed objects; the field set named by an existing <code>[=SpecId=]</code> MUST NOT change.
-  A specification author MAY define a deliberate replacement record schema under a new <code>[=SpecId=]</code>, with explicit compatibility and migration rules (<a href="#req-evolve-5">EVOLVE-5</a>).
-  A replacement is a distinct schema, not an extra field accepted under the old identity.
+  Unsupported schema and malformed data MUST be distinct outcomes.
+- <strong id="req-model-28">MODEL-28</strong> An annotation, or any other additive enrichment of an existing record type, MUST reside in a separate canonical object under its own <code>[=SpecId=]</code>, linked to its subject by identifier; a producer MUST NOT embed it in its subject.
+  A typed annotation page MAY hold many annotations and subject links under the same schema, context, and authorization label.
+  The field set named by an existing <code>[=SpecId=]</code> MUST NOT change.
+  A specification author MAY instead define a replacement record schema under a new <code>[=SpecId=]</code>, with explicit compatibility and migration rules (<a href="#req-evolve-5">EVOLVE-5</a>); it is a distinct schema, not an extra field accepted under the old identity.
 - <strong id="req-model-31">MODEL-31</strong> A consumer MUST NOT download or execute code because an object names a <code>[=SpecId=]</code>.
 
 <figure class="diagram" id="fig-schemas-and-annotation">
@@ -1264,7 +1274,9 @@ Keeping an unfamiliar object opaque does not make the operations that depend on 
 
 - <strong id="req-evolve-1">EVOLVE-1</strong> A published unit or layer MUST authenticate, through its accepted root and discovery metadata, the schema and semantic-profile requirements for each advertised operation and the extensions on which its coverage claims depend.
   A consumer MUST check those requirements before claiming support or completeness.
-  An unknown required operation descriptor or extension MUST yield unsupported or incomplete status for that operation; it MUST NOT be treated as an empty fact set.
+  A consumer MUST block an operation that requires an unsupported schema or semantic extension, or an unknown operation descriptor or extension, without blocking unrelated supported operations.
+  The blocked operation MUST yield unsupported or incomplete status; the gap MUST NOT be treated as an empty fact set.
+  A consumer MUST skip an unsupported layer only for operations whose authenticated requirements identify it as optional, and skipping it MUST NOT preserve a completeness claim that depends on that layer.
 - <strong id="req-evolve-2">EVOLVE-2</strong> Discovery MUST distinguish context variants from schema or encoding compatibility variants and identify the exact root, profiles, and supported operations of each advertised variant.
   A consumer MUST select a variant that satisfies both its context and interpretation requirements under its trust policy.
   It MUST NOT select an incompatible variant merely because it is newer, nor treat absent support as a negative query answer.
@@ -1300,17 +1312,15 @@ Keeping an unfamiliar object opaque does not make the operations that depend on 
     <li><span class="chip ok">operation proceeds</span></li>
     <li><span class="chip no">operation blocked</span></li>
   </ul>
-  <figcaption>Per-operation support under <a href="#req-model-21">MODEL-21</a> and <a href="#req-evolve-1">EVOLVE-1</a>. A blocked operation reports unsupported or incomplete status, never an empty result, and does not block unrelated operations.</figcaption>
+  <figcaption>Per-operation support under <a href="#req-evolve-1">EVOLVE-1</a>. A blocked operation reports unsupported or incomplete status, never an empty result, and does not block unrelated operations.</figcaption>
 </figure>
 
 The initial support window and the mandatory base-schema and operation set remain policy decisions before a production compatibility profile is frozen.
-These rules do not require clients to download schemas or executable decoders automatically.
 
 ## Merkle hierarchy ## {#merkle-hierarchy}
 
-The logical hierarchy is canonical leaves, range nodes where needed, facet roots, and the unit root.
-Each level is independently addressable; a small unit need not introduce an otherwise unnecessary intermediate node.
-Transport packs and compression frames are delivery containers outside this hierarchy.
+The logical hierarchy is canonical leaves, range nodes where needed, facet roots, and the unit root; each level is independently addressable.
+Transport packs and compression frames are delivery containers outside it.
 
 <figure class="diagram" id="fig-merkle-hierarchy">
   <div class="diagram-canvas" tabindex="0" role="region" aria-label="Merkle hierarchy diagram">
@@ -1321,10 +1331,10 @@ Transport packs and compression frames are delivery containers outside this hier
   <ul class="legend">
     <li><span class="chip opt">present only where needed</span></li>
   </ul>
-  <figcaption>Each parent commits to its children through child descriptors in its canonical bytes (<a href="#req-merkle-1">MERKLE-1</a>). Every child descriptor binds a key interval, record count, and coverage state; the edge labels show what differs between a materialized child and an inline empty one (<a href="#req-merkle-2">MERKLE-2</a>). No parent commits to a delivery container.</figcaption>
+  <figcaption>Each parent commits to its children through child descriptors in its canonical bytes. Edge labels show what a materialized child descriptor and an inline empty one bind beyond the common interval, count, and coverage (<a href="#req-merkle-2">MERKLE-2</a>).</figcaption>
 </figure>
 
-- <strong id="req-merkle-1">MERKLE-1</strong> A leaf, range node, facet descriptor, and root descriptor MUST each be a canonical object identified by its <code>[=ObjectId=]</code>; <code>[=UnitRoot=]</code>, <code>[=LayerRoot=]</code>, and <code>[=NormalizedIndexRoot=]</code> name the corresponding canonical root descriptor.
+- <strong id="req-merkle-1">MERKLE-1</strong> A leaf, range node, facet root, and root descriptor MUST each be a canonical object identified by its <code>[=ObjectId=]</code>; <code>[=UnitRoot=]</code>, <code>[=LayerRoot=]</code>, and <code>[=NormalizedIndexRoot=]</code> name the corresponding canonical root descriptor.
   A parent MUST commit to child content identities through its canonical bytes, not to the transfer containers holding those children.
 - <strong id="req-merkle-2">MERKLE-2</strong> A range-node schema MUST encode its logical scope and facet, interval bounds, and an ordered list of child descriptors.
   Each descriptor MUST bind its key interval, record count, and coverage state.
@@ -1340,13 +1350,15 @@ Transport packs and compression frames are delivery containers outside this hier
   It MAY retain authenticated sibling descriptors without fetching their bodies; a commitment to unread content is not a claim to have validated that content.
 - <strong id="req-merkle-5">MERKLE-5</strong> A producer or consumer MAY reuse the identity of an unchanged canonical object and compute an ancestor from its child descriptors without rehashing descendant bytes.
   Reuse MUST preserve the canonical grouping and all committed metadata; a changed leaf or boundary requires recomputing the affected descriptors and ancestors.
-  No implementation may assume that the hash of concatenated leaf bytes equals a hash constructed by concatenating their digests.
+  An implementation MUST NOT assume that the hash of concatenated leaf bytes equals a hash constructed by concatenating their digests.
 - <strong id="req-merkle-6">MERKLE-6</strong> Repacking, recompression, fetch order, and the choice of mirror MUST NOT change a logical content identity.
-  Arbitrary changes to logical leaf boundaries, local dictionaries, or parent grouping are not identity-preserving operations; equal normalized facts yield equal roots only under the same canonicalization and partitioning rules (<a href="#req-model-12">MODEL-12</a>).
+  Changes to logical leaf boundaries, local dictionaries, or parent grouping are not identity-preserving (<a href="#req-model-12">MODEL-12</a>).
 - <strong id="req-merkle-7">MERKLE-7</strong> Whole-object verification is the baseline.
   A consumer MUST NOT expose a byte range or column solely because it knows the enclosing object's digest.
   Any capability for verification within an object MUST specify proof encoding, authenticated length and range semantics, and sufficient schema validation for the exposed values.
   Such a capability is optional and its wire format is unresolved; the logical Merkle hierarchy does not depend on it.
+
+<p class="issue" id="issue-profile-names"><a href="#req-merkle-2">MERKLE-2</a> assigns count aggregation and coverage propagation to "the profile" without saying which, and <a href="#req-assure-5">ASSURE-5</a> names a "language/storage profile" that the terms table does not define. Which profiles are these?</p>
 
 BLAKE3 supplies a cryptographic tree hash; Bao illustrates the additional proof encodings needed for verified streaming and slices.
 Neither supplies Rote's logical ordering, partitioning, or semantic coverage rules.
@@ -1362,14 +1374,14 @@ That choice does not replace the profile, conformance, or declared assurance req
 ## Formats considered and tradeoffs ## {#format-tradeoffs}
 
 <em>This comparison is non-normative.</em>
-It records design judgments based on the cited format specifications, not measured rankings of Rote implementations.
-<strong>Storage</strong> means durable canonical facts or derived analytical files; <strong>query</strong> means accessing and computing over those facts; <strong>interchange</strong> means exchanging data between producers and consumers.
-Published canonical Rote objects always use the adopted strict profile; foreign producer inputs and optional exports need explicit semantic adapters.
+It records judgments from the cited format specifications, not measurements of Rote implementations.
+<strong>Storage</strong> means durable canonical facts or derived analytical files; <strong>query</strong> means access to and computation over those facts; <strong>interchange</strong> means exchange between producers and consumers.
 
 <div class="note" role="note">
-<p><strong>Current decision.</strong> Strict Bebop remains the adopted canonical format; <a href="#req-enc-22">ENC-22</a> requires a comparison with canonical Cap'n Proto before freeze.
+<p><strong>Current decision.</strong> Strict Bebop is the adopted canonical format; <a href="#req-enc-22">ENC-22</a> requires a comparison with canonical Cap'n Proto before freeze.
 Direct column scans are the query baseline; Arrow or backend-native layouts are optional derived representations.
-The table does not add required codecs or claim that any alternative has passed Rote conformance or performance evaluation.</p>
+Query performance depends on the execution engine, index layout, and measured workload; it is evaluated, with conversion and validation costs, under [[#freeze]] and [[#batch-query-evidence]].
+The table adds no required codec and does not claim that any alternative has passed Rote conformance or performance evaluation.</p>
 </div>
 
 <div class="table-scroll" role="region" aria-label="Format tradeoffs for storage, query, and interchange" tabindex="0">
@@ -1381,54 +1393,52 @@ The table does not add required codecs or claim that any alternative has passed 
   <tbody>
     <tr>
       <th scope="row">Strict Bebop 2026<br><small>Adopted design [[ROTE-S48]]</small></th>
-      <td><strong class="format-role">Canonical facts</strong>The strict profile gives each admitted value unique bytes for hashing and reuse.<span class="tradeoff"><strong>Cost:</strong> project-owned validation, schemas, and conformance over a pinned prerelease wire format.</span></td>
-      <td><strong class="format-role">Direct column scans</strong>Fixed-width arrays and Rote offsets support batch views; message directories locate fields.<span class="tradeoff"><strong>Cost:</strong> unaligned data, separate query kernels, and derived search indexes. Column layout is a Rote schema choice.</span></td>
-      <td><strong class="format-role">Exact Rote objects</strong>One strict contract carries explicit presence and exact schema identities.<span class="tradeoff"><strong>Cost:</strong> peers need the Rote profile; a general Bebop decoder does not establish canonical validity.</span></td>
+      <td><strong class="format-role">Canonical facts</strong>Unique bytes per admitted value.<span class="tradeoff"><strong>Cost:</strong> project-owned validation and conformance over a pinned prerelease wire format.</span></td>
+      <td><strong class="format-role">Direct column scans</strong>Fixed-width arrays and Rote offsets.<span class="tradeoff"><strong>Cost:</strong> unaligned data; separate kernels and search indexes.</span></td>
+      <td><strong class="format-role">Exact Rote objects</strong>Explicit presence and exact schema identities.<span class="tradeoff"><strong>Cost:</strong> peers need the Rote profile; a general Bebop decoder does not validate canonicality.</span></td>
     </tr>
     <tr>
       <th scope="row">Canonical Cap'n Proto<br><small>Required comparator [[ROTE-S13]]</small></th>
-      <td><strong class="format-role">Canonical alternative</strong>Published canonicalization rules support stable bytes.<span class="tradeoff"><strong>Cost:</strong> ordinary encoders need canonicalization; Rote still needs mappings for presence, sets, maps, and float semantics.</span></td>
-      <td><strong class="format-role">Direct structured access</strong>Aligned primitives and relative pointers support views without an ordinary object decode.<span class="tradeoff"><strong>Cost:</strong> column layouts and kernels remain schema work; packed delivery must be unpacked before direct access.</span></td>
-      <td><strong class="format-role">Schema-based messages</strong>Existing schema and message machinery could carry equivalent facts.<span class="tradeoff"><strong>Cost:</strong> default-value semantics need an explicit mapping to Rote's distinction between absent and present; not a drop-in wire substitution.</span></td>
+      <td><strong class="format-role">Canonical alternative</strong>Published canonicalization rules.<span class="tradeoff"><strong>Cost:</strong> encoders must canonicalize; presence, sets, maps, and floats need Rote mappings.</span></td>
+      <td><strong class="format-role">Direct structured access</strong>Aligned primitives and relative pointers.<span class="tradeoff"><strong>Cost:</strong> column layouts remain schema work; packed delivery needs unpacking.</span></td>
+      <td><strong class="format-role">Schema-based messages</strong>Could carry equivalent facts.<span class="tradeoff"><strong>Cost:</strong> default values need mapping to absent versus present; not a drop-in substitute.</span></td>
     </tr>
     <tr>
       <th scope="row">Protocol Buffers<br><small>Producer adapter candidate [[ROTE-S71]] [[ROTE-S72]]</small></th>
-      <td><strong class="format-role">Producer records</strong>Tagged fields and packed repeated values can represent extracted facts.<span class="tradeoff"><strong>Cost:</strong> deterministic serialization is not canonical; durable Rote identity needs normalization and re-encoding.</span></td>
-      <td><strong class="format-role">Decode or project</strong>Packed fields support sequential processing.<span class="tradeoff"><strong>Cost:</strong> tagged varint streams are not a general random-access column directory; repeated queries may need derived columns.</span></td>
-      <td><strong class="format-role">Existing extractor inputs</strong>A boundary for producers that already emit protobuf-based semantic formats.<span class="tradeoff"><strong>Cost:</strong> adapters must fix presence, unknown-field, type, and coverage mappings, not inherit producer behavior.</span></td>
+      <td><strong class="format-role">Producer records</strong>Tagged fields and packed repeated values.<span class="tradeoff"><strong>Cost:</strong> deterministic is not canonical; needs normalization and re-encoding.</span></td>
+      <td><strong class="format-role">Decode or project</strong>Sequential processing of packed fields.<span class="tradeoff"><strong>Cost:</strong> no random-access column directory.</span></td>
+      <td><strong class="format-role">Existing extractor inputs</strong>Producers that already emit protobuf formats.<span class="tradeoff"><strong>Cost:</strong> adapters fix presence, unknown-field, type, and coverage mappings.</span></td>
     </tr>
     <tr>
       <th scope="row">FlatBuffers<br><small>Direct-access alternative [[ROTE-S73]]</small></th>
-      <td><strong class="format-role">Structured binary records</strong>Offsets and vtables preserve direct access in stored bytes.<span class="tradeoff"><strong>Cost:</strong> valid layouts can encode one value differently; canonical storage needs additional rules.</span></td>
-      <td><strong class="format-role">Views and scalar vectors</strong>Aligned contiguous scalar vectors support bulk reads.<span class="tradeoff"><strong>Cost:</strong> table indirection, verification, and a deliberate column schema remain; accessors do not supply search indexes.</span></td>
-      <td><strong class="format-role">Schema-based buffers</strong>Generated accessors can exchange directly readable records.<span class="tradeoff"><strong>Cost:</strong> default and presence behavior and canonical construction must be reconciled with the Rote value domain.</span></td>
+      <td><strong class="format-role">Structured binary records</strong>Offsets and vtables allow direct access.<span class="tradeoff"><strong>Cost:</strong> one value has several valid layouts.</span></td>
+      <td><strong class="format-role">Views and scalar vectors</strong>Aligned scalar vectors for bulk reads.<span class="tradeoff"><strong>Cost:</strong> table indirection and verification; no search indexes.</span></td>
+      <td><strong class="format-role">Schema-based buffers</strong>Generated accessors.<span class="tradeoff"><strong>Cost:</strong> default, presence, and canonical construction need reconciling.</span></td>
     </tr>
     <tr>
       <th scope="row">Apache Arrow / IPC<br><small>Optional compute layout [[ROTE-S70]]</small></th>
-      <td><strong class="format-role">Derived column batches</strong>IPC can persist analytical buffers and dictionaries.<span class="tradeoff"><strong>Cost:</strong> padding, unspecified null payloads, and layout choices do not supply Rote's unique canonical bytes.</span></td>
-      <td><strong class="format-role">Batch computation</strong>Typed buffers, validity bitmaps, offsets, and alignment suit vectorized kernels.<span class="tradeoff"><strong>Cost:</strong> conversion, extra memory, dictionary reconciliation, and exact subject bindings must be measured and maintained.</span></td>
-      <td><strong class="format-role">Bulk analytical exchange</strong>Shared column conventions and IPC support batch-oriented consumers.<span class="tradeoff"><strong>Cost:</strong> custom semantic types and Rote identity and coverage metadata still need an explicit adapter.</span></td>
+      <td><strong class="format-role">Derived column batches</strong>Persisted analytical buffers.<span class="tradeoff"><strong>Cost:</strong> padding and null payloads defeat unique bytes.</span></td>
+      <td><strong class="format-role">Batch computation</strong>Typed buffers, bitmaps, and alignment for vectorized kernels.<span class="tradeoff"><strong>Cost:</strong> conversion, memory, and exact subject bindings.</span></td>
+      <td><strong class="format-role">Bulk analytical exchange</strong>Shared column conventions.<span class="tradeoff"><strong>Cost:</strong> Rote types, identity, and coverage need an adapter.</span></td>
     </tr>
     <tr>
       <th scope="row">Apache Parquet<br><small>Optional analytical export [[ROTE-S74]]</small></th>
-      <td><strong class="format-role">Large derived datasets</strong>Column chunks, row groups, and encoded pages suit analytical snapshots.<span class="tradeoff"><strong>Cost:</strong> physical layout and encoding choices need extra constraints for canonical identity; for Rote it is only a candidate derived export.</span></td>
-      <td><strong class="format-role">Column-oriented scans</strong>Readers can fetch relevant column chunks.<span class="tradeoff"><strong>Cost:</strong> footer access and page decoding must be evaluated for small interactive lookups; the files provide no code-search indexes.</span></td>
-      <td><strong class="format-role">Offline bulk exchange</strong>Exports a declared corpus revision to analytical readers.<span class="tradeoff"><strong>Cost:</strong> schemas, exact subject bindings, and snapshot coverage must accompany the files.</span></td>
+      <td><strong class="format-role">Large derived datasets</strong>Column chunks and row groups.<span class="tradeoff"><strong>Cost:</strong> layout choices need constraints for canonical identity.</span></td>
+      <td><strong class="format-role">Column-oriented scans</strong>Fetch only relevant chunks.<span class="tradeoff"><strong>Cost:</strong> unevaluated for small interactive lookups; no code-search indexes.</span></td>
+      <td><strong class="format-role">Offline bulk exchange</strong>A declared corpus revision for analytical readers.<span class="tradeoff"><strong>Cost:</strong> schemas, subject bindings, and coverage must accompany it.</span></td>
     </tr>
     <tr>
       <th scope="row">JSON / JCS<br><small>API and inspection candidate [[RFC8785]]</small></th>
-      <td><strong class="format-role">Inspectable records</strong>JCS supplies canonical JSON serialization.<span class="tradeoff"><strong>Cost:</strong> its numeric domain does not preserve Rote's NaNs, signed zeros, or arbitrary integer widths without lossless tagged mappings.</span></td>
-      <td><strong class="format-role">Simple result inspection</strong>Named textual fields are easy to inspect.<span class="tradeoff"><strong>Cost:</strong> parsing and typed conversion precede ordinary column kernels; JSON text is not a column index.</span></td>
-      <td><strong class="format-role">APIs and diagnostics</strong>Readable requests and responses suit service boundaries.<span class="tradeoff"><strong>Cost:</strong> binary, numeric, and presence mappings must be specified; ordinary JSON output does not imply JCS canonicality.</span></td>
+      <td><strong class="format-role">Inspectable records</strong>JCS gives canonical JSON.<span class="tradeoff"><strong>Cost:</strong> NaNs, signed zeros, and wide integers need tagged mappings.</span></td>
+      <td><strong class="format-role">Simple result inspection</strong>Readable named fields.<span class="tradeoff"><strong>Cost:</strong> parsing precedes column kernels.</span></td>
+      <td><strong class="format-role">APIs and diagnostics</strong>Suits service boundaries.<span class="tradeoff"><strong>Cost:</strong> binary, numeric, and presence mappings; plain JSON is not JCS.</span></td>
     </tr>
   </tbody>
 </table>
 </div>
 
-<strong>Backend-native search indexes are a separate derived representation.</strong>
-Lexical postings, source-pattern candidates, relationship indexes, and embedding indexes follow [[#search-projections]]; their physical files need not use a canonical object format.
-They retain exact subject bindings and serving revisions, and can be rebuilt from admitted inputs.
-The benefit is operation-specific access; the costs are construction, update lag, storage amplification, and lifecycle invalidation.
+Backend-native search indexes ([[#search-projections]]) are derived representations whose files need not use a canonical object format.
+They keep exact subject bindings and serving revisions, can be rebuilt from admitted inputs, and buy operation-specific access at the cost of construction, update lag, storage amplification, and lifecycle invalidation.
 
 <figure class="diagram" id="fig-format-roles">
   <div class="diagram-canvas" tabindex="0" role="region" aria-label="Format roles from producer input to canonical storage and derived queries">
@@ -1437,40 +1447,36 @@ The benefit is operation-specific access; the costs are construction, update lag
   </pre>
   </div>
   <ul class="legend">
-    <li><span class="chip warn">untrusted input</span></li>
+    <li><span class="chip ext">untrusted input</span></li>
     <li><span class="chip ok">canonical, admitted</span></li>
     <li><span class="chip opt">optional derived representation</span></li>
   </ul>
-  <figcaption>Producer adapters establish the canonical facts; query layouts and exports derive from them with exact bindings. Format conversion adds no authority.</figcaption>
+  <figcaption>Foreign producer formats reach the canonical strict profile only through explicit semantic adapters; query layouts and exports derive from canonical objects with exact bindings. Format conversion adds no authority.</figcaption>
 </figure>
-
-<p class="note" role="note"><strong>What the strict subset buys.</strong> Unique bytes, explicit presence, and closed-schema validation serve interchange and content-addressed storage.
-Rote's column schemas and offsets provide the batch-access structure; query performance still depends on the execution engine, index layout, and measured workload.
-The choice is evaluated under [[#freeze]] and [[#batch-query-evidence]], including conversion and validation costs.</p>
 
 ## Profile rules ## {#profile-rules}
 
 - <strong id="req-enc-1">ENC-1</strong> An encoder MUST encode every canonical object in the profile.
 - <strong id="req-enc-2">ENC-2</strong> An encoder MUST order map entries by bytewise comparison of the encoded keys and MUST NOT emit a duplicate key.
   <span class="rationale">Language string orders disagree; encoded-byte order does not.</span>
-- <strong id="req-enc-3">ENC-3</strong> An encoder MUST encode indexed message payloads in ascending field-tag order and MUST NOT emit duplicate tags.
-  Field boundaries, directories, and control bytes MUST use the canonical representation of the pinned Bebop 2026 wire profile [[ROTE-S48]], subject to <a href="#req-assure-3">ASSURE-3</a>; legacy message layouts are not interchangeable.
+- <strong id="req-enc-3">ENC-3</strong> An encoder MUST encode indexed-message payloads in ascending field-tag order and MUST NOT emit duplicate tags.
+  Field boundaries, directories, and control bytes MUST use the canonical representation of the pinned Bebop 2026 wire profile [[ROTE-S48]], with its minimal boundary widths and directory forms and its deterministic tie rules (<a href="#req-assure-3">ASSURE-3</a>); legacy message layouts are not interchangeable.
 - <strong id="req-enc-4">ENC-4</strong> The profile MUST define no default values: a message field is absent or present, a present field is encoded even when zero or empty, and a schema MUST NOT define absence as equivalent to any present value.
-- <strong id="req-enc-5">ENC-5</strong> For each admitted floating-point type, the abstract value domain MUST contain one NaN value with one profile-fixed encoding, and MUST distinguish positive and negative zero.
-  Equality of other floating-point values is equality of their canonical bits.
-  Host NaN payloads are normalized before entering this domain (<a href="#req-assure-1">ASSURE-1</a>).
-- <strong id="req-enc-6">ENC-6</strong> A schema MUST declare each array a sequence or a set.
-  The abstract value of a set array is a finite set; its encoder MUST emit distinct elements ordered by their canonical encoded bytes.
-  Host collection normalization MUST remove duplicate set members before canonical encoding; wire duplicates remain invalid.
+- <strong id="req-enc-5">ENC-5</strong> For each admitted floating-point type, the abstract value domain MUST contain exactly one NaN value, with one profile-fixed encoding, and MUST distinguish positive and negative zero; other values are equal exactly when their canonical bits are equal.
+  <a href="#req-type-3">TYPE-3</a> fixes the NaN encodings and host normalization.
+- <strong id="req-enc-6">ENC-6</strong> The exact schema MUST declare every array occurrence, including nested arrays, a sequence or a set, without changing upstream array framing.
+  A decorator or schema overlay MAY carry the declaration, but the resolved semantics MUST participate in schema identity.
+  Sequence equality MUST preserve order and repetition.
+  Set equality MUST ignore order and repeated host members: host collection normalization MUST remove duplicate set members before canonical encoding, and the encoder MUST emit distinct elements ordered by their canonical encoded bytes, so wire duplicates are invalid.
+  A loader MUST NOT silently ignore an unrecognized required semantic annotation or reinterpret a declared set as a sequence.
+  This revision does not reserve new upstream decorator syntax or require a descriptor loader before programmatic schemas can be tested.
 - <strong id="req-enc-7">ENC-7</strong> An object's length MUST be exactly what its structure implies: no trailing bytes and no byte inside a length-prefixed region that the region's content does not consume.
 - <strong id="req-enc-8">ENC-8</strong> Every directory, offset table, or index inside an object MUST be a function of the object's content.
 - <strong id="req-enc-9">ENC-9</strong> Numeric primitives and the lengths of collections and strings MUST use the fixed widths specified by the pinned wire profile [[ROTE-S48]]; an implementation MUST NOT substitute variable-length integers.
-  Indexed-message boundary widths and directory representations MUST use that profile's minimal forms and deterministic tie rules.
 - <strong id="req-enc-10">ENC-10</strong> A string MUST be well-formed UTF-8 without Unicode normalization.
   The encoder MUST use the pinned profile's byte length and required NUL terminator [[ROTE-S48]]; the terminator is framing, not part of the string value.
   Readers MUST use the authenticated length and preserve embedded NUL characters rather than applying host C-string termination.
-- <strong id="req-enc-11">ENC-11</strong> An encoder MUST emit every entry of a leaf-local dictionary as a set array (<a href="#req-enc-6">ENC-6</a>) and MUST NOT emit an unreferenced entry.
-- <strong id="req-enc-12">ENC-12</strong> A validator MUST reject a field tag, union discriminator, or enumeration value that the named schema does not define.
+- <strong id="req-enc-11">ENC-11</strong> A leaf-local dictionary MUST be a set array (<a href="#req-enc-6">ENC-6</a>), and an encoder MUST NOT emit an entry that no row references.
 
 ## Canonical values and admitted wire primitives ## {#canonical-values-and-admitted-wire-primitives}
 
@@ -1483,21 +1489,30 @@ The choice is evaluated under [[#freeze]] and [[#batch-query-evidence]], includi
   A newly supported upstream feature MUST NOT silently change an existing <code>[=SpecId=]</code> or encoding profile.
 - <strong id="req-assure-3">ASSURE-3</strong> Indexed-message validation MUST check reserved control bits, permitted directory kinds, minimal boundary width, canonical directory choice, tag ordering and uniqueness, rank and count consistency, and exact bounded consumption of every present field.
   Equal adjacent boundaries are permitted only when the named field schema admits a zero-byte encoding.
-  No field range may justify reading outside the authenticated object. [[ROTE-S48]]
-- <strong id="req-assure-4">ASSURE-4</strong> If timestamp or duration primitives are admitted, the profile MUST define their abstract equality, valid ranges, normalization, and unique encoding, including whether timezone offset is semantic data.
+  A field range MUST NOT justify reading outside the authenticated object. [[ROTE-S48]]
+- <strong id="req-assure-4">ASSURE-4</strong> A profile MUST NOT admit a timestamp, duration, UUID, or reduced-precision floating-point type without explicit rules for its abstract equality, valid range, normalization, and unique encoding, including whether a timezone offset is semantic data.
   Host-library defaults MUST NOT choose these rules.
-  UUID and reduced-precision floating-point types likewise require explicit byte and equality rules before admission; the core need not adopt every upstream primitive.
-  Profiles following this revision MUST use the rules in [[#extended-primitive-rules]] for the types they admit.
+  Profiles following this revision MUST use the rules in [[#extended-primitive-rules]] for the types they admit; the core need not adopt every upstream primitive.
 - <strong id="req-assure-5">ASSURE-5</strong> The language/storage profile MUST separately define logical symbol-key comparison and prefix-range construction.
   Encoded-byte order for canonical maps and sets MUST NOT be assumed to be lexical Unicode or numeric order: fixed-width little-endian lengths and values can change that order.
   Routing and prefix queries MUST use the declared logical comparator, while serialization follows <a href="#req-enc-2">ENC-2</a> and <a href="#req-enc-6">ENC-6</a>.
-- <strong id="req-assure-6">ASSURE-6</strong> Conformance vectors MUST cover admitted primitive boundaries, alternate Boolean and NaN encodings, signed zeros, absent versus present-empty fields, malformed UTF-8, embedded NULs and string terminators, lengths around width transitions, canonical directory ties, zero-width collection elements, invalid enums and unions, dictionary ordering and unused entries, and checked offset and count arithmetic.
-  Positive and negative vectors MUST state expected canonical values or rejection outcomes and be shared across implementations.
+- <strong id="req-assure-6">ASSURE-6</strong> Conformance vectors MUST cover:
+  - admitted primitive boundaries, integer extrema and overflow, and UUID byte order;
+  - alternate Boolean and NaN encodings and signed zeros;
+  - temporal bounds and normalization, and timestamp-containing arrays and structs with following fields;
+  - absent versus present-empty fields;
+  - malformed UTF-8, embedded NULs, and string terminators;
+  - lengths around width transitions and canonical directory ties;
+  - zero-width collection elements and nested collection semantics;
+  - invalid enums and unions;
+  - dictionary ordering and unused entries; and
+  - checked offset and count arithmetic.
+
+  <a href="#req-type-9">TYPE-9</a> fixes the fixture format.
 
 ## Extended primitive rules ## {#extended-primitive-rules}
 
-<strong>These are canonical restrictions on the pinned upstream format.</strong>
-They do not introduce new wire primitives, tags, message directories, alignment padding, or collection framing.
+These rules restrict the pinned upstream format; they introduce no wire primitives, tags, message directories, alignment padding, or collection framing.
 A supported primitive has the same width and physical layout in scalars, fields, and arrays.
 Profiles still enumerate their supported subset and evidence under <a href="#req-assure-2">ASSURE-2</a>.
 
@@ -1555,7 +1570,7 @@ Profiles still enumerate their supported subset and evidence under <a href="#req
 - <strong id="req-type-4">TYPE-4</strong> An admitted timestamp MUST use the upstream 16-byte encoding, with seconds in the full signed 64-bit range, nanoseconds in `[0, 999999999]`, and offset milliseconds in `[-86400000, 86400000]`.
   The (seconds, nanoseconds) pair denotes the instant since the Unix epoch in UTC; the offset is additional semantic data, not an adjustment to apply again to that pair.
   Equality MUST include all three fields; the same instant at different offsets is distinct in this primitive domain.
-  No host calendar range, whole-minute offset requirement, or narrower timezone-library limit may silently restrict that domain.
+  A host calendar range, whole-minute offset requirement, or narrower timezone-library limit MUST NOT silently restrict that domain.
   A decoder MUST reject out-of-range fields; it MUST NOT normalize malformed timestamps.
 - <strong id="req-type-5">TYPE-5</strong> Rote-owned operational fields representing issuance, expiry, freshness, or observation instants MUST constrain the timestamp offset to zero in their exact schema.
   A validator for such a schema MUST reject a nonzero wire offset; it MUST NOT repair it during decoding.
@@ -1581,14 +1596,14 @@ Profiles still enumerate their supported subset and evidence under <a href="#req
     <span class="wire-field" style="--w:8" data-off="0"><b>seconds</b><i>int64 · full range</i></span>
     <span class="wire-field" style="--w:4" data-off="8"><b>nanos</b><i>int32 · sign never opposes seconds</i></span>
   </div>
-  <figcaption>Temporal primitives, little-endian, with byte offsets inside the value (<a href="#req-type-4">TYPE-4</a>, <a href="#req-type-6">TYPE-6</a>). The timestamp offset is semantic data and takes part in equality; a UTC-instant schema fixes it at zero but keeps its four bytes. Rows are not drawn to a common scale.</figcaption>
+  <figcaption>Temporal primitives, little-endian, with byte offsets inside the value (<a href="#req-type-4">TYPE-4</a>, <a href="#req-type-6">TYPE-6</a>). Rows are not drawn to a common scale.</figcaption>
 </figure>
 
 <div class="note" role="note" id="timestamp-upstream-resolution">
 <p><strong>Why 16 bytes, not 12.</strong> Upstream deliberately added a four-byte offset to preserve timestamp-literal offsets; the accepted change explains that decision. [[ROTE-S75]]
 The pinned wire specification and C runtime size constant specify 16 bytes. [[ROTE-S48]] [[ROTE-S76]]
-The pinned descriptor documentation and scalar-type table retain conflicting 12-byte entries; they do not define an alternative accepted wire encoding here. [[ROTE-S77]] [[ROTE-S78]]
-Implementations must check generated size metadata, array strides, and following-field offsets against the actual pinned layout.
+The pinned descriptor documentation and scalar-type table retain conflicting 12-byte entries, which define no alternative wire encoding here. [[ROTE-S77]] [[ROTE-S78]]
+Generated size metadata, array strides, and following-field offsets therefore need checking against the pinned layout (<a href="#req-assure-6">ASSURE-6</a>).
 The offset is data, not padding, and a 16-byte value does not imply an aligned starting address.</p>
 </div>
 
@@ -1598,43 +1613,34 @@ Only the first satisfies a UTC-instant schema.
 For durations, a host pair `(-1, 500000000)` denotes minus half a second: an explicitly normalizing adapter produces `(0, -500000000)`, while the decoder rejects the original pair on the wire.</p>
 </div>
 
-### Schema semantics and conformance evidence ### {#extended-type-conformance}
+### Conformance evidence ### {#extended-type-conformance}
 
-- <strong id="req-type-7">TYPE-7</strong> The exact schema MUST resolve sequence versus set for every array occurrence, including nested arrays, without changing upstream array framing.
-  Mathematical-set equality MUST ignore order and repeated host members; sequence equality MUST preserve both.
-  A decorator or schema overlay MAY carry these semantics, but the resolved semantics MUST participate in schema identity.
-  A loader MUST NOT silently ignore an unrecognized required semantic annotation or reinterpret a declared set as a sequence.
-  This revision does not reserve new upstream decorator syntax or require a descriptor loader before programmatic schemas can be tested.
 - <strong id="req-type-8">TYPE-8</strong> Conformance evidence MUST check value preservation against an independently specified, schema-aware abstract normalization and equality reference.
   The reference MUST cover supported host mappings, nested sets and sequences, canonical map-key collisions, field presence, integer signedness, floating-point distinctions, and temporal refinements.
   A round-trip assertion MUST compare the decoded result with the original input's abstract value, not merely with another round trip of the decoded result.
   Computing the expected value by invoking the encoder or decoder under test is insufficient.
-  Byte-for-byte re-encoding and differential acceptance under <a href="#req-enc-13">ENC-13</a> through <a href="#req-enc-17">ENC-17</a> remain separately required.
-- <strong id="req-type-9">TYPE-9</strong> Shared positive and negative vectors MUST use versioned JSON fixtures with an explicit fixture schema, exact wire, profile, and root-schema identities, hexadecimal wire bytes, and typed expected values or rejection outcomes.
+  Byte-for-byte re-encoding and differential acceptance under <a href="#req-enc-13">ENC-13</a> to <a href="#req-enc-16">ENC-16</a> remain separately required.
+- <strong id="req-type-9">TYPE-9</strong> Positive and negative vectors MUST be shared across implementations as versioned JSON fixtures with an explicit fixture schema, exact wire, profile, and root-schema identities, hexadecimal wire bytes, and typed expected values or rejection outcomes.
   Wide integers MUST use decimal strings, and floating-point expectations MUST use fixed-width hexadecimal bit strings so JSON number conversion cannot erase precision, NaNs, or signed zero.
   Fixtures MUST distinguish malformed or noncanonical bytes, unsupported schemas or types, host mapping failures, and local resource limits; limit cases MUST identify their budgets and tested operation.
+  Conformance reports MUST separate semantic acceptance from operation-specific budget exhaustion.
   For each admitted 16-bit floating-point type, conformance evidence MUST exhaust all 65536 wire bit patterns, accepting all non-NaNs and the single canonical NaN and checking exact re-encoding of every accepted pattern.
-  Shared cases MUST additionally cover integer extrema and overflow, UUID byte order, temporal bounds and normalization, nested collection semantics, and timestamp-containing arrays and structs with following fields.
   Upstream interoperability checks MUST compare shared valid values and physical layout; upstream's more permissive acceptance MUST NOT become the strict canonical oracle.
 
 <div class="note" role="note">
-<p><strong>Evidence scope.</strong> A resource refusal is not a malformed-byte verdict.
-An allocating decoder and a non-allocating validator can reach different local allocation limits; conformance reports must separate semantic acceptance from operation-specific budget exhaustion.
-Fixture JSON is a test interchange format, not a new canonical object format.
-These requirements define evidence to obtain, not a claim that the experiment program has produced it.</p>
+<p><strong>Evidence scope.</strong> A resource refusal is not a malformed-byte verdict: an allocating decoder and a non-allocating validator can reach different local allocation limits.
+Fixture JSON is a test interchange format, not a canonical object format.
+These requirements define evidence to obtain; they do not claim that the experiment program has produced it.</p>
 </div>
 
 ## Validation ## {#validation}
 
-- <strong id="req-enc-13">ENC-13</strong> A validator MUST accept bytes `b` only if the strict decoder yields a value `v` and `encode(v)` equals `b` byte for byte.
-- <strong id="req-enc-14">ENC-14</strong> A validator MUST reject all other input.
+- <strong id="req-enc-13">ENC-13</strong> A validator MUST accept bytes `b` only if the strict decoder yields a value `v` and `encode(v)` equals `b` byte for byte, and MUST reject all other input.
+  An implementation MAY replace literal re-encoding with a single-pass check that accepts exactly the same inputs.
   <span class="rationale">An accepted second encoding gives the same facts a second <code>[=ObjectId=]</code>.</span>
 - <strong id="req-enc-15">ENC-15</strong> An admission service or producer that endorses canonical validity MUST validate every object it endorses under its exact schema and MUST refuse an object that fails.
-  A store acting only as an opaque relay MAY accept objects under <a href="#req-model-27">MODEL-27</a>; it MUST distinguish byte-identity verification from canonical validation and MUST NOT advertise the former as the latter.
-- <strong id="req-enc-16">ENC-16</strong> An interpreting consumer MUST establish successful validation under the same canonical rules before exposing values from an object (<a href="#req-safe-8">SAFE-8</a>).
-  It MAY reuse a qualifying cached validation result under <a href="#req-perf-1">PERF-1</a>.
-  Opaque forwarding does not establish canonical validity for a later interpreter.
-- <strong id="req-enc-17">ENC-17</strong> An implementation MAY replace literal re-encoding with a single-pass check that accepts exactly the same inputs.
+  A store acting only as an opaque relay (<a href="#req-model-27">MODEL-27</a>) MUST distinguish byte-identity verification from canonical validation and MUST NOT advertise the former as the latter.
+- <strong id="req-enc-16">ENC-16</strong> An interpreting consumer MUST establish successful validation under the same canonical rules before exposing values from an object (<a href="#req-safe-8">SAFE-8</a>); it MAY reuse a qualifying cached validation result under <a href="#req-perf-1">PERF-1</a>.
 
 <figure class="diagram" id="fig-validation">
   <div class="diagram-canvas" tabindex="0" role="region" aria-label="Validation diagram">
@@ -1643,27 +1649,24 @@ These requirements define evidence to obtain, not a claim that the experiment pr
   </pre>
   </div>
   <ul class="legend">
-    <li><span class="chip warn">untrusted input</span></li>
+    <li><span class="chip ext">untrusted input</span></li>
     <li><span class="chip ok">accepted</span></li>
     <li><span class="chip no">rejected</span></li>
   </ul>
-  <figcaption>The acceptance rule of <a href="#req-enc-13">ENC-13</a> and <a href="#req-enc-14">ENC-14</a>. A single-pass check that accepts exactly the same inputs may replace the literal loop (<a href="#req-enc-17">ENC-17</a>).</figcaption>
+  <figcaption>The acceptance rule of <a href="#req-enc-13">ENC-13</a>, drawn as the literal decode, re-encode, and compare loop.</figcaption>
 </figure>
 
 <div class="table-scroll" role="region" aria-label="Validation duties by role" tabindex="0">
 <table class="data matrix" id="table-validation-roles">
-  <caption>Canonical validation by role</caption>
+  <caption>Canonical validation by role (informative; see <a href="#req-model-27">MODEL-27</a>, <a href="#req-enc-15">ENC-15</a>, <a href="#req-enc-16">ENC-16</a>)</caption>
   <thead><tr><th>Role</th><th>Validates</th><th>Forwards bytes</th><th>Exposes values</th><th>Claims validity</th></tr></thead>
   <tbody>
-    <tr><td>Endorser</td><td class="yes">every endorsed object</td><td class="na"></td><td class="na"></td><td class="cond">objects that pass</td></tr>
+    <tr><td>Endorsing service or producer</td><td class="yes">every endorsed object</td><td class="na"></td><td class="na"></td><td class="cond">objects that pass</td></tr>
     <tr><td>Interpreting consumer</td><td class="yes">cached result allowed</td><td class="na"></td><td class="cond">after validation</td><td class="na"></td></tr>
     <tr><td>Opaque relay</td><td class="na"></td><td class="cond">after byte-identity checks</td><td class="no"></td><td class="no"></td></tr>
   </tbody>
 </table>
 </div>
-
-This table summarizes <a href="#req-model-27">MODEL-27</a>, <a href="#req-enc-15">ENC-15</a>, and <a href="#req-enc-16">ENC-16</a> and is informative.
-An endorser is an admission service or producer that endorses canonical validity; "validity" in the last column is canonical validity.
 
 <div class="table-scroll" role="region" aria-label="Validation examples" tabindex="0">
 <table class="data" id="table-13">
@@ -1685,9 +1688,9 @@ An endorser is an admission service or producer that endorses canonical validity
     <tr><td>Set array `[1, 1, 2]` or `[3, 1, 2]`</td><td>Reject</td><td><a href="#req-enc-6">ENC-6</a></td></tr>
     <tr><td>One byte after the object's end</td><td>Reject</td><td><a href="#req-enc-7">ENC-7</a></td></tr>
     <tr><td>Length prefix 12, content consumes 10</td><td>Reject</td><td><a href="#req-enc-7">ENC-7</a></td></tr>
-    <tr><td>Offsets column differing from the recomputed one</td><td>Reject</td><td><a href="#req-enc-8">ENC-8</a></td></tr>
+    <tr><td>Offsets column differing from the recomputed one</td><td>Reject</td><td><a href="#req-enc-8">ENC-8</a>, <a href="#req-enc-18">ENC-18</a></td></tr>
     <tr><td>Dictionary entry no row references</td><td>Reject</td><td><a href="#req-enc-11">ENC-11</a></td></tr>
-    <tr><td>Tag 7 where the schema defines 1 to 6</td><td>Reject</td><td><a href="#req-enc-12">ENC-12</a></td></tr>
+    <tr><td>Tag 7 where the schema defines 1 to 6</td><td>Reject</td><td><a href="#req-model-26">MODEL-26</a></td></tr>
   </tbody>
 </table>
 </div>
@@ -1695,9 +1698,9 @@ An endorser is an admission service or producer that endorses canonical validity
 ## Column-wise leaf pages ## {#column-wise-leaf-pages}
 
 - <strong id="req-enc-18">ENC-18</strong> A leaf-page schema MUST model the page as one array per column, row-aligned to the key column, with an offsets column for each variable-width column.
-- <strong id="req-enc-19">ENC-19</strong> An encoder MUST order rows by storage ordering key with no duplicate key.
-- <strong id="req-enc-20">ENC-20</strong> An encoder MUST derive every offsets column from its data column: first entry zero, non-decreasing, last entry equal to the data length.
-- <strong id="req-enc-21">ENC-21</strong> A reader MUST be able to binary-search the key column and read any one column without decoding another.
+  It MUST NOT assume that an owner occupies the same leaf as the row that names it.
+  An encoder MUST order rows by storage ordering key with no duplicate key, and MUST derive every offsets column from its data column: first entry zero, non-decreasing, last entry equal to the data length.
+  A reader MUST be able to binary-search the key column and read any one column without decoding another.
 
 <pre class="language-text">
 // Illustrative
@@ -1734,15 +1737,14 @@ struct DeclarationLeaf {
     <span class="wire-field" style="--w:1"><b>row 1</b><i>uint16</i></span>
     <span class="wire-field" style="--w:1"><b>row 2</b><i>uint16</i></span>
   </div>
-  <figcaption>A three-row example page. Row <code>i</code> of a variable-width column occupies data bytes from <code>offsets[i]</code> up to, but not including, <code>offsets[i+1]</code>; a fixed-width column is indexed by row directly. The offsets are recomputable from the data column (<a href="#req-enc-20">ENC-20</a>), so each column reads without decoding another (<a href="#req-enc-21">ENC-21</a>).</figcaption>
+  <figcaption>A three-row example page (<a href="#req-enc-18">ENC-18</a>). Row <code>i</code> of a variable-width column occupies data bytes from <code>offsets[i]</code> up to, but not including, <code>offsets[i+1]</code>; a fixed-width column is indexed by row directly.</figcaption>
 </figure>
 
-The illustrative owner-key column uses the language profile's unambiguous <code>[=SymbolKey=]</code> encoding, with an explicit root-owner case; a real schema MUST NOT assume every owner occupies the same leaf.
-The profile must define row counts, reference forms, and dictionary offsets before this example becomes an executable schema.
+The illustrative owner-key column uses the language profile's unambiguous <code>[=SymbolKey=]</code> encoding, with an explicit root-owner case.
+The example becomes an executable schema only once the profile defines row counts, reference forms, and dictionary offsets.
+It has no indexed-message directory: a reader locates its columns by bounded structural traversal and can retain those locations without decoding every preceding value.
 
 Fixed-width columns, row alignment, and explicit offsets support batch scans; they do not implement SIMD or a query index.
-The illustrative struct has no indexed-message directory.
-A reader can locate its columns by bounded structural traversal and retain those locations without decoding every preceding value.
 The batch access contract in [[#batch-query-execution]] applies after the required verification and validation.
 
 ## Freeze ## {#freeze}
@@ -2171,7 +2173,7 @@ Its small set of schemas and verification rules is shipped with the implementati
   Once this path establishes the expected object and representation metadata, ordinary fetches MUST follow <a href="#req-safe-1">SAFE-1</a>.
   Cryptographic checks, schema validation, and trust-policy checks MUST have distinct success states in an implementation.
 - <strong id="req-boot-7">BOOT-7</strong> An implementation MAY relay unsupported object bodies after <a href="#req-safe-6">SAFE-6</a> but MUST NOT relay an unsupported control record as if it had authorized a root, a resolver, a codec, a schema, coverage, or a trust transition.
-  A required unknown control schema blocks the dependent operation; an optional unknown semantic object follows <a href="#req-model-21">MODEL-21</a> and <a href="#req-model-27">MODEL-27</a>.
+  A required unknown control schema blocks the dependent operation; an optional unknown semantic object follows <a href="#req-evolve-1">EVOLVE-1</a> and <a href="#req-model-27">MODEL-27</a>.
 
 **Wire-format decision pending:** the exact binding-record envelope and bootstrap profile remain to be selected before interoperable wire-format freeze; describing a record as in-toto-shaped is not a claim of compatibility with standard in-toto verifiers.
 
@@ -3208,7 +3210,7 @@ The adapters described here have not been implemented or interoperability-tested
     <tr><td>A verified package can be malicious; an extractor can be wrong</td><td>Signatures establish origin, not quality</td><td>Sandbox, untrusted-text rules, supersession</td></tr>
     <tr><td>The public index covers only verifiable packages</td><td>An unverifiable index is worse than none</td><td>Realm indexing</td></tr>
     <tr><td>Edit locality is bounded in expectation only</td><td>Price of history-independent ordered partitioning</td><td>Clamps (<a href="#req-store-3">STORE-3</a>)</td></tr>
-    <tr><td>A schema change is a new <code>[=SpecId=]</code>, opaque to older clients</td><td>Price of exact schemas and provable canonicality</td><td>Extension by linked objects (<a href="#req-model-30">MODEL-30</a>)</td></tr>
+    <tr><td>A schema change is a new <code>[=SpecId=]</code>, opaque to older clients</td><td>Price of exact schemas and provable canonicality</td><td>Extension by linked objects (<a href="#req-model-28">MODEL-28</a>)</td></tr>
   </tbody>
 </table>
 </div>

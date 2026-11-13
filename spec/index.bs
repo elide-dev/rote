@@ -58,82 +58,32 @@ The <a href="#rejected-proposals">rejected proposals</a> record why generic obse
 Version 0.12 is an editorial revision: it changes no wire layout, canonical rule, or trust decision.
 
 - <strong>Requirements.</strong> Long requirements are restructured as lists, rationale is marked, and requirements that restated one another are merged.
-  A merged requirement keeps the lowest identifier; [[#requirement-changes-0-12]] maps every retired identifier to its successor.
+  A merged or moved requirement keeps one identifier; [[#requirement-changes-0-12]] maps every retired identifier to its successor.
 - <strong>Figures.</strong> Each mechanism has one figure: trust boundaries, signing order, identity inputs, byte layouts, state machines, and check order.
   Figures are informative unless a requirement refers to them.
 - <strong>Presentation.</strong> Requirement identifiers sit in the margin, figures and tables are numbered, and the page follows the reader's light or dark setting.
 
 ### Requirement changes ### {#requirement-changes-0-12}
 
-No requirement identifier has been retired yet in this draft.
+Each retired identifier maps to the requirement that now carries its obligations.
 
-## Changes in 0.11 ## {#revision-0-11}
-
-<strong>Keep upstream bytes; specify canonical meaning.</strong>
-The [[#extended-primitive-rules]] define full-width integers, UUIDs, all four floating-point types, timestamps, and durations for profiles that admit them.
-They name the canonical NaN patterns and preserve every non-NaN floating-point bit pattern, including signed zeros and subnormals.
-They neither freeze the encoding profile nor require an implementation to support every type.
-
-- <strong>Layout.</strong> Indexed messages, primitive widths, byte order, and packed arrays are unchanged.
-  Timestamps keep upstream's 16-byte representation and semantic offset; Rote operational instants constrain that offset to zero at the schema layer.
-- <strong>Identity.</strong> Encoding rules, admitted types, exact root schemas, and collection or timestamp refinements participate in the applicable profile and schema identities, so a change cannot silently reinterpret previously named data.
-- <strong>Evidence.</strong> Round-trip checks compare against a schema-aware abstract reference independent of the codec under test.
-  Shared typed JSON vectors and exhaustive 16-bit floating-point checks complement byte round trips and differential validation.
-
-Requirements TYPE-1 through TYPE-9 settle choices previously open under ASSURE-2 and ASSURE-4; existing requirement identifiers are retained.
-The bounded pilot, staged assurance, and encoding comparison before freeze remain required.
-
-## Changes in 0.10 ## {#revision-0-10}
-
-<strong>Prove useful reuse before expanding the system.</strong>
-Version 0.10 introduced the bounded pilot: one ecosystem, a bounded set of actual build contexts, three named operations, a trusted-artifact backfill, an incremental update, and a withdrawal.
-The pilot measures applicability and avoided local work alongside latency, storage, and operational cost; package counts and codec microbenchmarks alone do not establish product value.
-The [[#experiment-program]] maps the four changes below to ten numbered experiment briefings, which contain no results or implementations yet.
-
-<div class="table-scroll" role="region" aria-label="Implementation obligations changed in 0.10" tabindex="0">
-<table class="data" id="table-revision-0-10">
-  <caption>Implementation obligations changed in 0.10</caption>
+<div class="table-scroll" role="region" aria-label="Retired requirement identifiers" tabindex="0">
+<table class="data" id="table-retired-requirements">
+  <caption>Retired requirement identifiers</caption>
   <thead>
-    <tr><th>Change</th><th>New in 0.10</th><th>Still required</th></tr>
+    <tr><th>Retired</th><th>Now</th></tr>
   </thead>
   <tbody>
-    <tr><td>Selected views first</td><td>Lazy queries under exact selections suffice initially</td><td>History-independent normalized roots, only when that capability is offered</td></tr>
-    <tr><td>Measured storage layouts</td><td>The aligned-range design is a named candidate; independently partitioned facets and explicit dictionary scopes are permitted under distinct profiles</td><td>Deterministic identities, bounded access, authenticated coverage, and exact subject bindings</td></tr>
-    <tr><td>Staged formal assurance</td><td>Full machine-checked proofs are a separately declared assurance claim, not a universal prerequisite for the first supported profile</td><td>Executable references, conformance vectors, and differential fuzzing for implemented capabilities</td></tr>
-    <tr><td>Controlled expansion</td><td>Each additional modality, materialization, schema variant, or optimization needs a consumer, owner, budget, and acceptance evidence</td><td>Conservative invalidation as the baseline; an absent optional capability does not authorize weaker answers</td></tr>
+    <tr><td>INTEROP-3</td><td><a href="#req-interop-2">INTEROP-2</a></td></tr>
+    <tr><td>LIMIT-7</td><td><a href="#req-interop-7">INTEROP-7</a></td></tr>
+    <tr><td>LIMIT-8</td><td><a href="#req-interop-8">INTEROP-8</a></td></tr>
+    <tr><td>PROOF-10</td><td><a href="#req-proof-9">PROOF-9</a></td></tr>
+    <tr><td>PROOF-12</td><td><a href="#req-proof-7">PROOF-7</a></td></tr>
   </tbody>
 </table>
 </div>
 
-Version 0.10 left the strict Bebop primitive rules unchanged and reinterpreted no bytes under an existing schema or encoding profile.
-Public authentication, admission, coverage, withdrawal, and confidentiality requirements remain in force.
-
-## Changes in 0.9 ## {#revision-0-9}
-
-Version 0.9 made batch query execution an explicit design contract ([[#batch-query-execution]]) and added the [[#format-tradeoffs]], which compare storage, query, and interchange roles with explicit benefits, costs, and adoption status.
-Readers expose bounded typed columns so query engines can filter batches and retrieve richer values only for selected rows.
-Scalar execution remains the reference; SIMD kernels and aligned compute buffers are optional implementations of the same operations.
-The contract defines bounds, presence, dictionary scope, numerical semantics, and differential checks, and requires comparisons of direct scans and materialization before profile freeze.
-
-<div class="note" role="note">
-<p><strong>Wire compatibility in 0.9.</strong> Version 0.9 did not change the pinned Bebop wire layout, canonical primitive rules, or existing requirement identifiers.
-Canonical bytes remain independent of CPU features, vector width, and allocation alignment.
-Batch access adds a reader contract; it requires no SIMD implementation, new nullable-array encoding, or additional query service on a static object host.</p>
-</div>
-
-## Changes in 0.8 ## {#revision-0-8}
-
-Version 0.8 added a shared maintenance contract for canonical Rote production and derived search indexes.
-
-- <strong>Backfill.</strong> Through explicit backfill campaigns, the operator can proactively index an exact inventory of important, already validated and trusted published artifacts, including a selected top 1,000.
-  Backfill does not admit arbitrary repositories, confer trust through popularity, or turn a lookup or search miss into a production request.
-- <strong>Search projections.</strong> Projections express content, exact subject bindings, and forward and reverse relationships for lexical, source-pattern, and vector retrieval.
-  Search hosting is optional, and its physical indexes and ranking outputs remain separate from canonical semantic facts.
-- <strong>Incremental maintenance.</strong> Incremental updates and capability backfills make new types, analyses, and resolution results available without changing existing schema identities or silently retaining stale facts.
-
-The package admission rules, operator publication boundary, private-realm protections, and rejected proposals remain in force.
-
-## Revision history ## {#revision-history}
+## Earlier revisions ## {#revision-history}
 
 This draft supersedes the committed 0.11 specification.
 Earlier documents are lineage only and add no unstated requirements to this revision.
@@ -142,16 +92,25 @@ Earlier documents are lineage only and add no unstated requirements to this revi
 <table class="data" id="table-revisions">
   <caption>Revisions and their sources</caption>
   <thead>
-    <tr><th>Version</th><th>Summary</th><th>Specification</th><th>Commits</th></tr>
+    <tr><th>Version</th><th>Changed</th><th>Unchanged</th><th>Sources</th></tr>
   </thead>
   <tbody>
-    <tr><td>0.12</td><td>[[#revision-0-12]]</td><td>This draft</td><td><a href="https://github.com/elide-dev/rote/commits/main/spec/index.bs">Specification commit history</a>: subsequent edits.</td></tr>
-    <tr><td>0.11</td><td>[[#revision-0-11]]</td><td><a href="https://github.com/elide-dev/rote/blob/b5f2df388261244ee7442fd623d537994caffc4b/spec/index.bs">Committed 0.11 specification</a></td><td><a href="https://github.com/elide-dev/rote/commit/b5f2df388261244ee7442fd623d537994caffc4b">Content revision</a>: extended Bebop type semantics.</td></tr>
-    <tr><td>0.10</td><td>[[#revision-0-10]]</td><td><a href="https://github.com/elide-dev/rote/blob/5c132861eaa8293c67fb9be8bbe6f64de98f367f/spec/index.bs">Committed 0.10 specification</a></td><td><a href="https://github.com/elide-dev/rote/commit/dde26385e74cb096da90d8fc60b69e063c59b360">Content revision</a>: bounded pilot and experiment briefings. <a href="https://github.com/elide-dev/rote/commit/5c132861eaa8293c67fb9be8bbe6f64de98f367f">Credits revision</a>: editors and reviewers.</td></tr>
-    <tr><td>0.9</td><td>[[#revision-0-9]]</td><td><a href="https://github.com/elide-dev/rote/blob/4f45ce863c56bc6a3ad752a88c41d0ad084892ab/spec/index.bs">Committed 0.9 specification</a></td><td><a href="https://github.com/elide-dev/rote/commit/0bf32e3c24e83875bf88218152de81cd1050aa19">Content revision</a>: batch queries and format comparisons. <a href="https://github.com/elide-dev/rote/commit/4f45ce863c56bc6a3ad752a88c41d0ad084892ab">Link correction</a>: deployed site address.</td></tr>
-    <tr><td>0.8</td><td>[[#revision-0-8]]</td><td><a href="https://github.com/elide-dev/rote/blob/0dc8e55545533ba2e4b103288daa5cf7f75440fc/spec/index.bs">Committed 0.8 specification</a></td><td><a href="https://github.com/elide-dev/rote/commit/0dc8e55545533ba2e4b103288daa5cf7f75440fc">Revision commit</a>: search, backfill, and incremental-maintenance additions.</td></tr>
-    <tr><td>0.7</td><td></td><td><a href="https://github.com/elide-dev/rote/blob/db3efdca430980fcf3f9d5005ae636845c10a0f2/spec/index.bs">Committed 0.7 specification</a></td><td><a href="https://github.com/elide-dev/rote/commit/db3efdca430980fcf3f9d5005ae636845c10a0f2">Revision commit</a>: specification, diagrams, bibliography, and build tooling together.</td></tr>
-    <tr><td>Earlier</td><td>Historical references</td><td><a href="https://github.com/elide-dev/rote/blob/e0d99ac0b92337d521716a4bda521c07c0193bc2/spec/index.bs">Conceptual draft</a>; <a href="https://gist.github.com/sgammon/03003543b90493589e522f6f43db9ae8/6b8f706c70760090654483a3d20559467fd413c2">0.7 design briefing</a></td><td></td></tr>
+    <tr><td>0.12</td><td>[[#revision-0-12]]</td><td>Wire layout, canonical rules, and trust decisions</td><td>This draft; the <a href="https://github.com/elide-dev/rote/commits/main/spec/index.bs">specification commit history</a> records subsequent edits.</td></tr>
+    <tr><td>0.11</td><td>The [[#extended-primitive-rules]] give canonical meaning to full-width integers, UUIDs, all four floating-point types, timestamps, and durations for profiles that admit them.
+      Encoding rules, admitted types, exact root schemas, and refinements participate in profile and schema identities.
+      Round-trip evidence uses an abstract reference independent of the codec under test, shared typed JSON vectors, and exhaustive 16-bit floating-point checks.
+      TYPE-1 through TYPE-9 settle choices previously open under ASSURE-2 and ASSURE-4.</td><td>Existing requirement identifiers; upstream indexed messages, primitive widths, byte order, and packed arrays; the encoding profile is not frozen, and no implementation need support every type.
+      The bounded pilot, staged assurance, and encoding comparison before freeze remain required.</td><td><a href="https://github.com/elide-dev/rote/blob/b5f2df388261244ee7442fd623d537994caffc4b/spec/index.bs">Committed 0.11 specification</a>. <a href="https://github.com/elide-dev/rote/commit/b5f2df388261244ee7442fd623d537994caffc4b">Content revision</a>: extended Bebop type semantics.</td></tr>
+    <tr><td>0.10</td><td>The [[#bounded-launch-profile]] comes first, and the [[#experiment-program]] maps its questions to ten briefings, which contain no results or implementations yet.
+      Selected views suffice initially; the aligned-range layout is a named candidate; machine-checked proofs are a separately declared claim; each expansion needs a consumer, owner, budget, and acceptance evidence.</td><td>Strict Bebop primitive rules; no bytes reinterpreted under an existing schema or encoding profile.
+      Public authentication, admission, coverage, withdrawal, and confidentiality requirements; conservative invalidation as the baseline.</td><td><a href="https://github.com/elide-dev/rote/blob/5c132861eaa8293c67fb9be8bbe6f64de98f367f/spec/index.bs">Committed 0.10 specification</a>. <a href="https://github.com/elide-dev/rote/commit/dde26385e74cb096da90d8fc60b69e063c59b360">Content revision</a>: bounded pilot and experiment briefings. <a href="https://github.com/elide-dev/rote/commit/5c132861eaa8293c67fb9be8bbe6f64de98f367f">Credits revision</a>: editors and reviewers.</td></tr>
+    <tr><td>0.9</td><td>[[#batch-query-execution]] becomes an explicit reader contract over bounded typed columns, with scalar execution as the reference and SIMD kernels and aligned compute buffers optional.
+      The [[#format-tradeoffs]] compare storage, query, and interchange roles.</td><td>The pinned Bebop wire layout, canonical primitive rules, and existing requirement identifiers; canonical bytes stay independent of CPU features, vector width, and allocation alignment.
+      No SIMD implementation, nullable-array encoding, or query service on a static object host is required.</td><td><a href="https://github.com/elide-dev/rote/blob/4f45ce863c56bc6a3ad752a88c41d0ad084892ab/spec/index.bs">Committed 0.9 specification</a>. <a href="https://github.com/elide-dev/rote/commit/0bf32e3c24e83875bf88218152de81cd1050aa19">Content revision</a>: batch queries and format comparisons. <a href="https://github.com/elide-dev/rote/commit/4f45ce863c56bc6a3ad752a88c41d0ad084892ab">Link correction</a>: deployed site address.</td></tr>
+    <tr><td>0.8</td><td>A shared maintenance contract for canonical production and derived search indexes: explicit operator backfill campaigns over exact inventories of trusted artifacts ([[#backfill-and-incremental-maintenance]]), optional [[#search-projections]], and incremental updates and capability backfills that leave schema identities unchanged and retain no stale facts.</td><td>Package admission rules, the operator publication boundary, private-realm protections, and the rejected proposals.
+      Backfill admits no arbitrary repository and confers no trust through popularity; a lookup or search miss is not a production request.</td><td><a href="https://github.com/elide-dev/rote/blob/0dc8e55545533ba2e4b103288daa5cf7f75440fc/spec/index.bs">Committed 0.8 specification</a>. <a href="https://github.com/elide-dev/rote/commit/0dc8e55545533ba2e4b103288daa5cf7f75440fc">Revision commit</a>: search, backfill, and incremental-maintenance additions.</td></tr>
+    <tr><td>0.7</td><td></td><td></td><td><a href="https://github.com/elide-dev/rote/blob/db3efdca430980fcf3f9d5005ae636845c10a0f2/spec/index.bs">Committed 0.7 specification</a>. <a href="https://github.com/elide-dev/rote/commit/db3efdca430980fcf3f9d5005ae636845c10a0f2">Revision commit</a>: specification, diagrams, bibliography, and build tooling together.</td></tr>
+    <tr><td>Earlier</td><td></td><td></td><td><a href="https://github.com/elide-dev/rote/blob/e0d99ac0b92337d521716a4bda521c07c0193bc2/spec/index.bs">Conceptual draft</a>; <a href="https://gist.github.com/sgammon/03003543b90493589e522f6f43db9ae8/6b8f706c70760090654483a3d20559467fd413c2">0.7 design briefing</a>. Historical references.</td></tr>
   </tbody>
 </table>
 </div>
@@ -325,20 +284,8 @@ The key words MUST, MUST NOT, SHOULD, SHOULD NOT, and MAY are to be interpreted 
 </table>
 </div>
 
-<figure class="diagram" id="fig-identifier-commitments">
-  <div class="diagram-canvas" tabindex="0" role="region" aria-label="Identifier commitments diagram">
-  <pre class="include-raw">
-  path: diagrams/identifier-commitments.svg
-  </pre>
-  </div>
-  <ul class="legend">
-    <li><span class="chip opt">optional</span></li>
-  </ul>
-  <figcaption>Commitments between identifiers: an arrow points from an identifier to one its descriptor commits to.
-  The dotted arrow is a relation a binding record asserts, not a commitment in content (<a href="#req-sel-4">SEL-4</a>, <a href="#req-sel-5">SEL-5</a>).</figcaption>
-</figure>
-
-Each descriptor's full inputs, as the requirements state them (<a href="#req-model-15">MODEL-15</a>, <a href="#req-trust-16">TRUST-16</a>, <a href="#req-merkle-1">MERKLE-1</a>, <a href="#req-flow-3">FLOW-3</a> to <a href="#req-flow-5">FLOW-5</a>, <a href="#req-reuse-3">REUSE-3</a>, <a href="#req-sel-1">SEL-1</a>, <a href="#req-sel-13">SEL-13</a>):
+Identifiers that are digests or name a canonical root descriptor are constructed as follows (<a href="#req-model-15">MODEL-15</a>, <a href="#req-trust-16">TRUST-16</a>, <a href="#req-sel-13">SEL-13</a>, <a href="#req-merkle-1">MERKLE-1</a>).
+<a href="#fig-identity-inputs">The identity-inputs figure</a> shows the inputs of <code>[=InputContextId=]</code>, <code>[=ActionKey=]</code>, <code>[=InstanceKey=]</code>, <code>[=ClosureRoot=]</code>, and <code>[=SnapshotRoot=]</code>; <a href="#req-sel-1">SEL-1</a> lists those of <code>[=SelectionRoot=]</code>.
 
 <pre class="formula">
 ObjectId        = H(canonical bytes, header included)
@@ -347,20 +294,9 @@ CandidateSetId  = H(scope, name, canonical member list,
                     member attributes resolution reads)
 UnitRoot, LayerRoot, NormalizedIndexRoot
                 = ObjectId of the canonical root descriptor
-InputContextId  ← {pre-analysis inputs that affect interpretation}
-ActionKey       ← {pinned recipe, declared action inputs named by
-                   UnitRoot, facet root, or LayerRoot}
-InstanceKey     ← {exact artifact and context descriptor,
-                   nominal-instance discriminator if required}
-ClosureRoot     ← {instance table, import-slot bindings,
-                   interpretation context}
-SnapshotRoot    ← {ClosureRoot, source-content identities,
-                   source-map identities}
-SelectionRoot   ← {base view, selected layers and source identities,
-                   interpretation context, logical scope,
-                   projection selectors, applicable profiles,
-                   selection policy, TrustPolicyId}
 </pre>
+
+<p class="issue" id="issue-identifier-constructions">The specification states no construction for <code>ArtifactId</code>, <code>RepresentationId</code>, <code>TrustPolicyId</code>, <code>VerificationProfileId</code>, <code>DefinitionId</code>, or <code>RealmId</code> beyond the table above. Which of these are digests under MODEL-15, and over which bytes?</p>
 
 # Trust model # {#trust-model}
 
@@ -3206,38 +3142,38 @@ No proof or implementation is claimed to exist yet.
 
 ## Properties ## {#properties}
 
+<a href="#req-proof-1">PROOF-1</a> to <a href="#req-proof-5">PROOF-5</a> define properties; <a href="#req-proof-6">PROOF-6</a> binds every implemented capability to them.
+
 - <strong id="req-proof-1">PROOF-1</strong> Round trip: for every profile-admitted canonical value `v` of a supported schema within the profile bounds, `decode(encode(v)) = v`.
   Equality is the abstract equality of <a href="#req-assure-1">ASSURE-1</a>, not equality of arbitrary host-language representations.
 - <strong id="req-proof-2">PROOF-2</strong> Canonicality: if the strict decoder accepts bytes `b` as value `v`, then `b = encode(v)`.
 - <strong id="req-proof-3">PROOF-3</strong> Safety: the decoder terminates on every input, never reads outside the input, and checks count, length, arithmetic, work, and allocation bounds before expansion or access.
-  Its resource bound MUST be explicit in terms of input size and profile limits, including collections of zero-width values; local resource refusal is distinct from malformed encoding.
+  Its resource bound is explicit in terms of input size and profile limits, including collections of zero-width values; local resource refusal is distinct from malformed encoding.
 - <strong id="req-proof-4">PROOF-4</strong> Views: every zero-copy accessor returns what decode-then-project returns.
 - <strong id="req-proof-5">PROOF-5</strong> History independence: normalization, sort order, partition boundaries, and logical Merkle roots are deterministic functions of the facts, scope, context, coverage, applicable profiles, and effective conflict and normalization rules, independent of production history or worker scheduling.
   Those rules are explicit algorithm inputs or fixed by a committed profile; trust-policy identities and derivation history remain outside normalized content.
 - <strong id="req-proof-6">PROOF-6</strong> Every implemented capability MUST satisfy its applicable properties in <a href="#req-proof-1">PROOF-1</a> to <a href="#req-proof-5">PROOF-5</a> whether or not a proof exists.
   An implementation that offers selected views without normalization MUST NOT claim a history-independent normalized result; canonical objects and their partitioning remain deterministic under their profiles.
 
-Under the same schema/header and encoding profile, <a href="#req-proof-1">PROOF-1</a> and <a href="#req-proof-2">PROOF-2</a> give a one-to-one correspondence between canonical values and accepted canonical bytes.
+Under the same schema, header, and encoding profile, <a href="#req-proof-1">PROOF-1</a> and <a href="#req-proof-2">PROOF-2</a> give a one-to-one correspondence between canonical values and accepted canonical bytes.
 Equal bytes have equal identifiers; accepting a matching digest as byte identity additionally relies on the selected hash's collision resistance.
 This is a cryptographic assumption, not a proof of extractor correctness or arbitrary semantic equivalence.
 
 ## Executable specifications and differential testing ## {#plan}
 
 - <strong id="req-proof-7">PROOF-7</strong> A release MUST publish an assurance inventory identifying supported capabilities, executable references, conformance vectors, differential checks, any machine-checked proofs, and known gaps.
-  Machine-checked specifications MAY be introduced in stages and are not a universal prerequisite for the first profile freeze.
+  Machine-checked specifications MAY be introduced in stages and are not a universal prerequisite for the first profile freeze; formal verification of a production implementation MAY be deferred independently of that freeze.
   A formal-assurance claim MUST identify the exact primitives, schemas, algorithms, properties, and assumptions covered by its proofs.
   Codec or schema induction MUST NOT be claimed to prove normalization, ordering, partitioning, or Merkle history independence; those require their own algorithm evidence.
+  A proof of a reference model MUST NOT be described as a proof of the production implementation, extractor correctness, or useful ecosystem coverage.
 - <strong id="req-proof-8">PROOF-8</strong> The codec specification MUST be executable as an encoder and strict decoder over the canonical value domain.
   Each implemented normalizer, partitioner, and logical Merkle algorithm MUST also have an executable reference for its corresponding conformance fixtures and differential checks.
 - <strong id="req-proof-9">PROOF-9</strong> The project MUST use the executable specification as the oracle for differential fuzzing of the production parser under matched supported schemas, profiles, and configured resource limits.
-  Within that comparison domain, canonical acceptance or rejection and accepted values MUST agree.
+  Within that comparison domain, canonical acceptance or rejection and accepted values MUST agree; the project MUST treat a disagreement as a release-blocking defect.
   An explicit local resource refusal MUST be checked against the configured budget and recorded separately from malformed-input rejection; it MUST NOT conceal a semantic disagreement or be counted as a successful canonical verdict.
-- <strong id="req-proof-10">PROOF-10</strong> The project MUST treat an oracle disagreement as a release-blocking defect.
 - <strong id="req-proof-11">PROOF-11</strong> Before admitting a new primitive or schema construct, the project MUST extend the affected executable references and positive, negative, and differential conformance vectors.
   A change to normalization, ordering, partitioning, or Merkle construction MUST update its corresponding reference and fixtures; a new schema alone does not discharge them.
   If a formal-assurance claim is retained, the affected proofs MUST be extended before the new behavior is included in that claim; otherwise the assurance inventory MUST explicitly narrow the claim.
-- <strong id="req-proof-12">PROOF-12</strong> Formal verification of a production implementation MAY be deferred independently of profile freeze.
-  A proof of a reference model MUST NOT be described as a proof of the production implementation, extractor correctness, or useful ecosystem coverage.
 
 <figure class="diagram" id="fig-plan">
   <div class="diagram-canvas" tabindex="0" role="region" aria-label="Plan diagram">
@@ -3251,7 +3187,7 @@ This is a cryptographic assumption, not a proof of extractor correctness or arbi
     <li><span class="chip no">release blocked</span></li>
     <li><span class="chip opt">optional</span></li>
   </ul>
-  <figcaption>Differential checking under <a href="#req-proof-9">PROOF-9</a> and <a href="#req-proof-10">PROOF-10</a>: the executable reference is the oracle for the production parser.
+  <figcaption>Differential checking under <a href="#req-proof-9">PROOF-9</a>: the executable reference is the oracle for the production parser.
   Optional machine-checked proofs carry explicit coverage and assumptions; neither path alone establishes extractor correctness or useful reuse.</figcaption>
 </figure>
 
@@ -3263,22 +3199,20 @@ The adapters described here have not been implemented or interoperability-tested
 
 - <strong id="req-interop-1">INTEROP-1</strong> An adapter MUST state which of these capabilities it provides: accepting an artifact, preserving its bytes, understanding its semantics, producing native data, and speaking a service protocol.
 - <strong id="req-interop-2">INTEROP-2</strong> A consumer MUST accept a native IDE artifact (such as `.ijx`) only when the operator pipeline generated it from a verified and fully matched artifact and signed it, or the consumer's realm generated and signed it.
-- <strong id="req-interop-3">INTEROP-3</strong> No party may accept a native artifact from the publisher tier or deliver one through the layer path.
-- <strong id="req-interop-4">INTEROP-4</strong> A client MUST verify a native artifact's signed binding, exact byte identity, and authenticated compatibility descriptor before handing it to a native loader (<a href="#req-limit-7">LIMIT-7</a> and <a href="#req-limit-8">LIMIT-8</a>).
-  <span class="rationale">Origin authentication does not establish parser safety or compatibility.
-  Native artifacts retain the restricted trust policy of <a href="#req-interop-2">INTEROP-2</a> and <a href="#req-interop-3">INTEROP-3</a>.</span>
+  A party MUST NOT accept a native artifact from the publisher tier or deliver one through the layer path.
+- <strong id="req-interop-4">INTEROP-4</strong> Before handing a native artifact to a native loader, a client MUST verify its signed binding, exact byte identity, and authenticated compatibility descriptor (<a href="#req-interop-7">INTEROP-7</a>).
+  The client MUST reject an unsupported or mismatched descriptor and MUST NOT probe compatibility by loading first.
+  <span class="rationale">Origin authentication does not establish parser safety or compatibility.</span>
 - <strong id="req-interop-5">INTEROP-5</strong> A foreign-format input (SCIP, SemanticDB, an IDE bridge) MUST enter as extractor output through the operator pipeline or under a realm key, and its text is untrusted text. [[ROTE-S3]] [[ROTE-S31]] [[ROTE-S36]]
 - <strong id="req-interop-6">INTEROP-6</strong> An association to an external identity (purl, bill of materials, DWARF) MUST be typed, scoped, and explicit about the relation it asserts. [[ROTE-S26]] [[ROTE-S27]] [[ROTE-S28]] [[ROTE-S29]]
-
-- <strong id="req-limit-7">LIMIT-7</strong> A native-artifact profile MUST define its compatibility descriptor, including:
-  - the artifact family and format/serializer version;
+- <strong id="req-interop-7">INTEROP-7</strong> A native-artifact profile MUST define its compatibility descriptor, including:
+  - the artifact family and its format or serializer version;
   - the supported loader or IDE build range;
   - required plugins and their versions; and
-  - target/platform properties where they affect compatibility.
+  - target or platform properties where they affect compatibility.
 
   A binding MUST associate that descriptor with the exact native bytes.
-  A client MUST reject unsupported or mismatched descriptors and MUST NOT probe compatibility by loading first.
-- <strong id="req-limit-8">LIMIT-8</strong> A native adapter MUST enforce local limits while unpacking and loading, confine its filesystem writes, and prevent the artifact from granting additional network, execution, or plugin-installation authority.
+- <strong id="req-interop-8">INTEROP-8</strong> A native adapter MUST enforce local limits while unpacking and loading, confine its filesystem writes, and prevent the artifact from granting additional network, execution, or plugin-installation authority.
   The adapter SHOULD run an untrusted-data parser or loader in a constrained process where the host supports that isolation.
   Where it cannot isolate loading, it MUST declare that boundary in the adapter's capabilities so local policy can disable that path; a signature MUST NOT be described as evidence of memory safety.
 
@@ -3293,7 +3227,7 @@ The adapters described here have not been implemented or interoperability-tested
     <li><span class="chip no">rejected</span></li>
     <li><span class="chip ok">accepted</span></li>
   </ul>
-  <figcaption>Acceptance of a native artifact under <a href="#req-interop-2">INTEROP-2</a> to <a href="#req-interop-4">INTEROP-4</a>, <a href="#req-limit-7">LIMIT-7</a>, and <a href="#req-limit-8">LIMIT-8</a>.
+  <figcaption>Acceptance of a native artifact under <a href="#req-interop-2">INTEROP-2</a>, <a href="#req-interop-4">INTEROP-4</a>, <a href="#req-interop-7">INTEROP-7</a>, and <a href="#req-interop-8">INTEROP-8</a>.
   The three verifications are drawn as one step because the requirements fix no order among them.</figcaption>
 </figure>
 
@@ -3341,7 +3275,7 @@ This is separate from D3's accepted disclosure of fetch patterns to serving infr
 - <strong id="req-priv-6">PRIV-6</strong> Before production launch of on-demand public indexing, the operator MUST explicitly document acceptance of this public activity disclosure or adopt a reviewed publication design that reduces it while preserving the stated transparency and freshness guarantees.
   It MUST NOT describe the decision as already covered by D3 or promise requester anonymity from the log alone.
 
-Decision pending: whether to accept this disclosure with a clear service statement, or require publication batching or another measured mitigation.
+The choice between accepting this disclosure with a clear service statement and requiring publication batching or another measured mitigation is open ([[#decision-dec-9]]).
 Batching can coarsen timing but does not by itself hide which packages were indexed, and its delay must fit freshness policy.
 
 # Adopted decisions and implementation scope # {#adopted-decisions-and-implementation-scope}
@@ -3419,12 +3353,6 @@ It does not depend on eager normalization, embeddings, native IDE artifacts, SIM
 - <strong id="req-launch-6">LAUNCH-6</strong> The pilot MUST exercise the authentication, expiry, rollback, withdrawal, and authority-transition behavior of its declared trust policy, including dependency outages and restart.
   A public deployment MUST satisfy the public log and freshness requirements in [[#lifecycle]]; this revision does not authorize an implicit log or witness bypass.
   A local simulation or narrower experimental trust model MUST identify its reduced assumptions and MUST NOT claim public-profile conformance or the omitted guarantees.
-
-<div class="note" role="note">
-<p><strong>Keep the correctness boundary; reduce the work inside it.</strong>
-Exact bindings, bounded validation, explicit coverage, honest unknown results, and safe withdrawal remain required.
-The pilot can support fewer contexts, maintain fewer derived forms, and recompute more conservatively while retaining those properties.</p>
-</div>
 
 <figure class="diagram" id="fig-evidence-path">
   <div class="diagram-canvas" tabindex="0" role="region" aria-label="Evidence gates from a bounded pilot to profile expansion">
@@ -3526,8 +3454,6 @@ These entries are intentionally unresolved; a recommendation is not an adopted c
 Experimental implementations may parameterize the affected behavior; a production profile MUST identify its concrete choices before claiming interoperability or the corresponding security or performance guarantee.
 Decision identifiers are register labels, not normative requirement identifiers.
 
-<div id="table-22">
-
 ## DEC-1 — Binding envelope and bootstrap wire format ## {#decision-dec-1}
 
 <div class="issue decision" id="issue-dec-1">
@@ -3590,7 +3516,7 @@ Decision identifiers are register labels, not normative requirement identifiers.
   Exact support windows and the mandatory client feature set remain author choices.</p>
 </div>
 
-## DEC-8 — Initial ecosystem/context scope and publisher onboarding ## {#decision-dec-8}
+## DEC-8 — Initial ecosystem and context scope, and publisher onboarding ## {#decision-dec-8}
 
 <div class="issue decision" id="issue-dec-8">
   <p><strong>DEC-8 recommendation.</strong> Launch with a small measured set of verification and language profiles and useful portable surfaces; fill exact-context gaps in realms.
@@ -3617,8 +3543,6 @@ Decision identifiers are register labels, not normative requirement identifiers.
   <p><strong>DEC-10 recommendation.</strong> Define ecosystem-specific eligibility for source-reproducing facets and the handling of restricted or credential-bearing content before enabling those facets publicly.</p>
   <p><strong>Tradeoff and blocking scope.</strong> Useful documentation, body, and navigation coverage versus redistribution constraints and irreversible disclosure.
   The concrete policy requires review and is not supplied by artifact signatures or secret scanning.</p>
-</div>
-
 </div>
 
 ## DEC-11 — Initial search and backfill profile ## {#decision-dec-11}
@@ -3667,6 +3591,8 @@ Sources describe existing formats and mechanisms, not an implementation or bench
 Existing source labels from 0.5 are preserved.
 The pinned Bebop 2026 indexed format [[ROTE-S48]] is the wire-format evidence; legacy Bebop documentation is not substituted for it.
 Earlier briefings are historical context, not additional normative clauses.
+
+<p class="issue" id="issue-briefing-versions">The introduction and revision table cite design briefing 0.7, the last entry below links briefing 0.6 as the earlier briefing, and source labels are said to date from 0.5. Confirm that these name three distinct documents and that 0.6 is the intended link.</p>
 
 - **[[ROTE-S3]] SCIP schema:** [scip-code/scip, scip.proto](https://github.com/scip-code/scip/blob/main/scip.proto). Symbol identities, occurrences, documentation, signatures, relationships, and position encodings.
 - **[[ROTE-S6]] Glean, Incrementality:** [Implementation documentation](https://glean.software/docs/implementation/incrementality/). Unit ownership, visibility, and derived-fact ownership.

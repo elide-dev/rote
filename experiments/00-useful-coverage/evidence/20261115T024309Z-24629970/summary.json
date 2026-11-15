@@ -1,0 +1,3228 @@
+{
+ "conflicts": [],
+ "environment": {
+  "commit": "24629970742abedf92481b0b4ffd792063d22b99",
+  "config_sha256": "cbdece6ffe311cc715cec2b1a1a3010a2ae89cd1c3cedef011891502f3a1d753",
+  "corpus_sha256": "2873d213e307af9acc3c822ffe6c4b084b573a3aeaa4cc1031eb5275d16eeaff",
+  "cpu": "Apple M5 Max",
+  "cpu_count": 18,
+  "dirty": false,
+  "evaluation": "evaluation-v1",
+  "machine": "arm64",
+  "memory_bytes": "51539607552",
+  "os": "macOS-26.6.2-arm64-arm-64bit-Mach-O",
+  "python": "3.14.6",
+  "status": "frozen"
+ },
+ "fragmentation": {
+  "distinct_fact_sets": 744,
+  "field_diffs": {
+   "cfgs": 20,
+   "cfgs,env_deps": 8,
+   "cfgs,env_deps,externs": 8,
+   "cfgs,env_deps,externs,target": 8,
+   "cfgs,env_deps,target": 8,
+   "cfgs,externs": 28,
+   "cfgs,externs,out_dir_digest,target": 2,
+   "cfgs,externs,target": 38,
+   "cfgs,target": 15,
+   "env_deps,externs,target": 8,
+   "env_deps,target": 6,
+   "externs": 67,
+   "externs,out_dir_digest,target": 3,
+   "externs,target": 152,
+   "out_dir_digest": 4,
+   "out_dir_digest,target": 1,
+   "target": 88
+  },
+  "keys": 745,
+  "keys_per_package_crate_max": 7,
+  "multi_key": 226,
+  "package_crates": 433,
+  "redundant_keys": 1,
+  "redundant_keys_by_part": {
+   "declarations": 190,
+   "exports": 249,
+   "references": 2,
+   "unresolved_exports": 308
+  }
+ },
+ "latency": {
+  "declaration": {
+   "cold": {
+    "max_ms": 483.89695794321597,
+    "n": 900,
+    "p50_ms": 13.379292096942663,
+    "p95_ms": 46.88858310692012,
+    "p99_ms": 52.85270791500807
+   },
+   "warm": {
+    "max_ms": 0.0024158507585525513,
+    "n": 4500,
+    "p50_ms": 0.000125030055642128,
+    "p95_ms": 0.0004169996827840805,
+    "p99_ms": 0.0013329554349184036
+   }
+  },
+  "prefix": {
+   "cold": {
+    "max_ms": 576.4604168944061,
+    "n": 900,
+    "p50_ms": 41.90075001679361,
+    "p95_ms": 71.50208298116922,
+    "p99_ms": 75.80729201436043
+   },
+   "warm": {
+    "max_ms": 1.0820829775184393,
+    "n": 4500,
+    "p50_ms": 0.08670915849506855,
+    "p95_ms": 0.8880419190973043,
+    "p99_ms": 0.9484170004725456
+   }
+  },
+  "references": {
+   "cold": {
+    "max_ms": 459.0260828845203,
+    "n": 900,
+    "p50_ms": 10.970666073262691,
+    "p95_ms": 36.92099987529218,
+    "p99_ms": 65.45979203656316
+   },
+   "warm": {
+    "max_ms": 1.4065830036997795,
+    "n": 4500,
+    "p50_ms": 0.1788749359548092,
+    "p95_ms": 0.5938329268246889,
+    "p99_ms": 1.1549158953130245
+   }
+  }
+ },
+ "mismatches": [],
+ "reference_targets": {
+  "exact item": 813123,
+  "exact local (src range)": 836687,
+  "html_root_url link (version, not context)": 46625,
+  "toolchain (exact for the pinned toolchain)": 645959
+ },
+ "runs": [
+  {
+   "admitted": 33,
+   "answer_mismatches": 0,
+   "baseline_cargo_wall_s": 4.458460208028555,
+   "covered": 10,
+   "dependency_doc_units": 33,
+   "direct_dependency_units": 9,
+   "env_dep_findings": 0,
+   "fetched_facts_bytes": 240582,
+   "mean_scope_coverage": {
+    "declaration": 0.0825,
+    "prefix": 0.1111111111111111,
+    "references": 0.04691025641025641
+   },
+   "query_counts": {
+    "declaration": 400,
+    "prefix": 200,
+    "references": 200
+   },
+   "query_coverage": {
+    "declaration": 0.0825,
+    "prefix": 0.0,
+    "references": 0.005
+   },
+   "refused": 0,
+   "run": "ripgrep-15.2.0/host",
+   "status": "ok",
+   "target": "aarch64-apple-darwin",
+   "unit_coverage": 0.30303030303030304,
+   "work": {
+    "build_script_run_wall_s": 9.0,
+    "context_establishment_cpu_s": 11.963991,
+    "context_establishment_share": 0.5389689872308312,
+    "declaration": {
+     "avoided_cpu_s": 1.6711370000000016,
+     "avoided_share": 0.07528349163869903,
+     "base_cpu_s": 22.197921,
+     "reuse_cpu_s": 20.526784
+    },
+    "fallback_units": 23,
+    "references": {
+     "avoided_cpu_s": 3.0114190000000036,
+     "avoided_share": 0.10976557939505249,
+     "base_cpu_s": 27.435003000000002,
+     "reuse_cpu_s": 24.423583999999998
+    }
+   }
+  },
+  {
+   "admitted": 33,
+   "answer_mismatches": 0,
+   "baseline_cargo_wall_s": 5.1211937088519335,
+   "covered": 6,
+   "dependency_doc_units": 33,
+   "direct_dependency_units": 9,
+   "env_dep_findings": 0,
+   "fetched_facts_bytes": 166759,
+   "mean_scope_coverage": {
+    "declaration": 0.025,
+    "prefix": 0.0,
+    "references": 0.024961538461538462
+   },
+   "query_counts": {
+    "declaration": 400,
+    "prefix": 200,
+    "references": 200
+   },
+   "query_coverage": {
+    "declaration": 0.025,
+    "prefix": 0.0,
+    "references": 0.005
+   },
+   "refused": 0,
+   "run": "ripgrep-15.2.0/linux",
+   "status": "ok",
+   "target": "x86_64-unknown-linux-gnu",
+   "unit_coverage": 0.18181818181818182,
+   "work": {
+    "build_script_run_wall_s": 8.34,
+    "context_establishment_cpu_s": 10.418502,
+    "context_establishment_share": 0.491285478611273,
+    "declaration": {
+     "avoided_cpu_s": 1.0378690000000006,
+     "avoided_share": 0.04894081398657922,
+     "base_cpu_s": 21.206615,
+     "reuse_cpu_s": 20.168746
+    },
+    "fallback_units": 27,
+    "references": {
+     "avoided_cpu_s": 1.4566119999999998,
+     "avoided_share": 0.04916949438439108,
+     "base_cpu_s": 29.624302999999998,
+     "reuse_cpu_s": 28.167690999999998
+    }
+   }
+  },
+  {
+   "admitted": 36,
+   "answer_mismatches": 0,
+   "baseline_cargo_wall_s": 4.7309267080854625,
+   "covered": 10,
+   "dependency_doc_units": 36,
+   "direct_dependency_units": 9,
+   "env_dep_findings": 0,
+   "fetched_facts_bytes": 240582,
+   "mean_scope_coverage": {
+    "declaration": 0.055,
+    "prefix": 0.1111111111111111,
+    "references": 0.05739285714285714
+   },
+   "query_counts": {
+    "declaration": 400,
+    "prefix": 200,
+    "references": 200
+   },
+   "query_coverage": {
+    "declaration": 0.055,
+    "prefix": 0.0,
+    "references": 0.01
+   },
+   "refused": 0,
+   "run": "ripgrep-15.2.0/host-pcre2",
+   "status": "ok",
+   "target": "aarch64-apple-darwin",
+   "unit_coverage": 0.2777777777777778,
+   "work": {
+    "build_script_run_wall_s": 9.16,
+    "context_establishment_cpu_s": 13.321348,
+    "context_establishment_share": 0.5661939085910381,
+    "declaration": {
+     "avoided_cpu_s": 1.6772780000000012,
+     "avoided_share": 0.07128892561126396,
+     "base_cpu_s": 23.52789,
+     "reuse_cpu_s": 21.850611999999998
+    },
+    "fallback_units": 26,
+    "references": {
+     "avoided_cpu_s": 3.022997,
+     "avoided_share": 0.10453797626726227,
+     "base_cpu_s": 28.917692,
+     "reuse_cpu_s": 25.894695
+    }
+   }
+  },
+  {
+   "admitted": 55,
+   "answer_mismatches": 0,
+   "baseline_cargo_wall_s": 6.125023916829377,
+   "covered": 33,
+   "dependency_doc_units": 55,
+   "direct_dependency_units": 20,
+   "env_dep_findings": 0,
+   "fetched_facts_bytes": 1112345,
+   "mean_scope_coverage": {
+    "declaration": 0.7375,
+    "prefix": 0.3,
+    "references": 0.2016666666666667
+   },
+   "query_counts": {
+    "declaration": 400,
+    "prefix": 200,
+    "references": 200
+   },
+   "query_coverage": {
+    "declaration": 0.7375,
+    "prefix": 0.0,
+    "references": 0.005
+   },
+   "refused": 0,
+   "run": "fd-find-10.5.2/host",
+   "status": "ok",
+   "target": "aarch64-apple-darwin",
+   "unit_coverage": 0.6,
+   "work": {
+    "build_script_run_wall_s": 10.1,
+    "context_establishment_cpu_s": 12.378959,
+    "context_establishment_share": 0.38405759511700754,
+    "declaration": {
+     "avoided_cpu_s": 7.697470999999997,
+     "avoided_share": 0.23881428161632218,
+     "base_cpu_s": 32.232037999999996,
+     "reuse_cpu_s": 24.534567
+    },
+    "fallback_units": 22,
+    "references": {
+     "avoided_cpu_s": 11.954559,
+     "avoided_share": 0.30815804474124947,
+     "base_cpu_s": 38.793597,
+     "reuse_cpu_s": 26.839038
+    }
+   }
+  },
+  {
+   "exit": 101,
+   "run": "fd-find-10.5.2/linux",
+   "status": "failed"
+  },
+  {
+   "admitted": 54,
+   "answer_mismatches": 0,
+   "baseline_cargo_wall_s": 5.662016874877736,
+   "covered": 33,
+   "dependency_doc_units": 54,
+   "direct_dependency_units": 19,
+   "env_dep_findings": 0,
+   "fetched_facts_bytes": 1112345,
+   "mean_scope_coverage": {
+    "declaration": 0.785,
+    "prefix": 0.3157894736842105,
+    "references": 0.25601515151515153
+   },
+   "query_counts": {
+    "declaration": 400,
+    "prefix": 200,
+    "references": 200
+   },
+   "query_coverage": {
+    "declaration": 0.785,
+    "prefix": 0.0,
+    "references": 0.01
+   },
+   "refused": 0,
+   "run": "fd-find-10.5.2/host-base",
+   "status": "ok",
+   "target": "aarch64-apple-darwin",
+   "unit_coverage": 0.6111111111111112,
+   "work": {
+    "build_script_run_wall_s": 5.0600000000000005,
+    "context_establishment_cpu_s": 7.256811000000001,
+    "context_establishment_share": 0.26328262226307925,
+    "declaration": {
+     "avoided_cpu_s": 8.571458,
+     "avoided_share": 0.31097901528065813,
+     "base_cpu_s": 27.562818,
+     "reuse_cpu_s": 18.99136
+    },
+    "fallback_units": 21,
+    "references": {
+     "avoided_cpu_s": 12.575281999999998,
+     "avoided_share": 0.37061828855171186,
+     "base_cpu_s": 33.930549,
+     "reuse_cpu_s": 21.355267
+    }
+   }
+  },
+  {
+   "admitted": 145,
+   "answer_mismatches": 0,
+   "baseline_cargo_wall_s": 15.367446458199993,
+   "covered": 21,
+   "dependency_doc_units": 145,
+   "direct_dependency_units": 33,
+   "env_dep_findings": 0,
+   "fetched_facts_bytes": 482123,
+   "mean_scope_coverage": {
+    "declaration": 0.1675,
+    "prefix": 0.06060606060606061,
+    "references": 0.04625
+   },
+   "query_counts": {
+    "declaration": 400,
+    "prefix": 200,
+    "references": 200
+   },
+   "query_coverage": {
+    "declaration": 0.1675,
+    "prefix": 0.0,
+    "references": 0.02
+   },
+   "refused": 0,
+   "run": "bat-0.26.1/host",
+   "status": "ok",
+   "target": "aarch64-apple-darwin",
+   "unit_coverage": 0.14482758620689656,
+   "work": {
+    "build_script_run_wall_s": 32.49,
+    "context_establishment_cpu_s": 62.645452000000006,
+    "context_establishment_share": 0.5726520974067014,
+    "declaration": {
+     "avoided_cpu_s": 11.656888999999993,
+     "avoided_share": 0.10655748696788238,
+     "base_cpu_s": 109.395307,
+     "reuse_cpu_s": 97.73841800000001
+    },
+    "fallback_units": 124,
+    "references": {
+     "avoided_cpu_s": 14.302927999999994,
+     "avoided_share": 0.1147281088153181,
+     "base_cpu_s": 124.668036,
+     "reuse_cpu_s": 110.365108
+    }
+   }
+  },
+  {
+   "exit": 101,
+   "run": "bat-0.26.1/linux",
+   "status": "failed"
+  },
+  {
+   "admitted": 99,
+   "answer_mismatches": 0,
+   "baseline_cargo_wall_s": 9.372516833944246,
+   "covered": 20,
+   "dependency_doc_units": 99,
+   "direct_dependency_units": 29,
+   "env_dep_findings": 0,
+   "fetched_facts_bytes": 367935,
+   "mean_scope_coverage": {
+    "declaration": 0.0775,
+    "prefix": 0.034482758620689655,
+    "references": 0.04531349206349207
+   },
+   "query_counts": {
+    "declaration": 400,
+    "prefix": 200,
+    "references": 200
+   },
+   "query_coverage": {
+    "declaration": 0.0775,
+    "prefix": 0.0,
+    "references": 0.005
+   },
+   "refused": 0,
+   "run": "bat-0.26.1/host-minimal",
+   "status": "ok",
+   "target": "aarch64-apple-darwin",
+   "unit_coverage": 0.20202020202020202,
+   "work": {
+    "build_script_run_wall_s": 22.26,
+    "context_establishment_cpu_s": 48.558819,
+    "context_establishment_share": 0.6038328976660893,
+    "declaration": {
+     "avoided_cpu_s": 10.824917999999997,
+     "avoided_share": 0.13460874332503445,
+     "base_cpu_s": 80.417644,
+     "reuse_cpu_s": 69.592726
+    },
+    "fallback_units": 79,
+    "references": {
+     "avoided_cpu_s": 12.73707300000001,
+     "avoided_share": 0.13995094108694692,
+     "base_cpu_s": 91.010985,
+     "reuse_cpu_s": 78.273912
+    }
+   }
+  },
+  {
+   "admitted": 53,
+   "answer_mismatches": 0,
+   "baseline_cargo_wall_s": 13.015181292081252,
+   "covered": 20,
+   "dependency_doc_units": 53,
+   "direct_dependency_units": 16,
+   "env_dep_findings": 0,
+   "fetched_facts_bytes": 197529,
+   "mean_scope_coverage": {
+    "declaration": 0.0375,
+    "prefix": 0.0625,
+    "references": 0.05666666666666667
+   },
+   "query_counts": {
+    "declaration": 400,
+    "prefix": 200,
+    "references": 200
+   },
+   "query_coverage": {
+    "declaration": 0.0375,
+    "prefix": 0.0,
+    "references": 0.03
+   },
+   "refused": 0,
+   "run": "hyperfine-2.0.0/host",
+   "status": "ok",
+   "target": "aarch64-apple-darwin",
+   "unit_coverage": 0.37735849056603776,
+   "work": {
+    "build_script_run_wall_s": 16.66,
+    "context_establishment_cpu_s": 24.610435,
+    "context_establishment_share": 0.4835753613728597,
+    "declaration": {
+     "avoided_cpu_s": 9.925295000000006,
+     "avoided_share": 0.19502410730884037,
+     "base_cpu_s": 50.892657,
+     "reuse_cpu_s": 40.967361999999994
+    },
+    "fallback_units": 33,
+    "references": {
+     "avoided_cpu_s": 10.544061,
+     "avoided_share": 0.17664707365309396,
+     "base_cpu_s": 59.689983999999995,
+     "reuse_cpu_s": 49.145922999999996
+    }
+   }
+  },
+  {
+   "admitted": 56,
+   "answer_mismatches": 0,
+   "baseline_cargo_wall_s": 12.782159625086933,
+   "covered": 21,
+   "dependency_doc_units": 56,
+   "direct_dependency_units": 18,
+   "env_dep_findings": 0,
+   "fetched_facts_bytes": 455613,
+   "mean_scope_coverage": {
+    "declaration": 0.25,
+    "prefix": 0.05555555555555555,
+    "references": 0.11391666666666665
+   },
+   "query_counts": {
+    "declaration": 400,
+    "prefix": 200,
+    "references": 200
+   },
+   "query_coverage": {
+    "declaration": 0.25,
+    "prefix": 0.0,
+    "references": 0.005
+   },
+   "refused": 0,
+   "run": "hyperfine-2.0.0/linux",
+   "status": "ok",
+   "target": "x86_64-unknown-linux-gnu",
+   "unit_coverage": 0.375,
+   "work": {
+    "build_script_run_wall_s": 19.52,
+    "context_establishment_cpu_s": 28.028947,
+    "context_establishment_share": 0.505466921194963,
+    "declaration": {
+     "avoided_cpu_s": 8.272565,
+     "avoided_share": 0.14918533903307923,
+     "base_cpu_s": 55.451595,
+     "reuse_cpu_s": 47.17903
+    },
+    "fallback_units": 35,
+    "references": {
+     "avoided_cpu_s": 10.713799000000009,
+     "avoided_share": 0.15791950052046325,
+     "base_cpu_s": 67.84342000000001,
+     "reuse_cpu_s": 57.129621
+    }
+   }
+  },
+  {
+   "admitted": 83,
+   "answer_mismatches": 0,
+   "baseline_cargo_wall_s": 10.431682541966438,
+   "covered": 15,
+   "dependency_doc_units": 83,
+   "direct_dependency_units": 23,
+   "env_dep_findings": 0,
+   "fetched_facts_bytes": 208066,
+   "mean_scope_coverage": {
+    "declaration": 0.0425,
+    "prefix": 0.043478260869565216,
+    "references": 0.01958333333333333
+   },
+   "query_counts": {
+    "declaration": 400,
+    "prefix": 200,
+    "references": 200
+   },
+   "query_coverage": {
+    "declaration": 0.0425,
+    "prefix": 0.0,
+    "references": 0.005
+   },
+   "refused": 0,
+   "run": "tokei-15.0.0/host",
+   "status": "ok",
+   "target": "aarch64-apple-darwin",
+   "unit_coverage": 0.18072289156626506,
+   "work": {
+    "build_script_run_wall_s": 15.55,
+    "context_establishment_cpu_s": 39.722283000000004,
+    "context_establishment_share": 0.5671129378623713,
+    "declaration": {
+     "avoided_cpu_s": 10.868015,
+     "avoided_share": 0.15516207654485312,
+     "base_cpu_s": 70.042985,
+     "reuse_cpu_s": 59.17497
+    },
+    "fallback_units": 68,
+    "references": {
+     "avoided_cpu_s": 11.423997999999997,
+     "avoided_share": 0.14471241284745978,
+     "base_cpu_s": 78.942765,
+     "reuse_cpu_s": 67.518767
+    }
+   }
+  },
+  {
+   "admitted": 83,
+   "answer_mismatches": 0,
+   "baseline_cargo_wall_s": 10.430316291982308,
+   "covered": 5,
+   "dependency_doc_units": 83,
+   "direct_dependency_units": 23,
+   "env_dep_findings": 0,
+   "fetched_facts_bytes": 28551,
+   "mean_scope_coverage": {
+    "declaration": 0.005,
+    "prefix": 0.0,
+    "references": 0.0019642857142857144
+   },
+   "query_counts": {
+    "declaration": 400,
+    "prefix": 200,
+    "references": 200
+   },
+   "query_coverage": {
+    "declaration": 0.005,
+    "prefix": 0.0,
+    "references": 0.0
+   },
+   "refused": 0,
+   "run": "tokei-15.0.0/linux",
+   "status": "ok",
+   "target": "x86_64-unknown-linux-gnu",
+   "unit_coverage": 0.060240963855421686,
+   "work": {
+    "build_script_run_wall_s": 14.76,
+    "context_establishment_cpu_s": 41.891279,
+    "context_establishment_share": 0.6077854930051162,
+    "declaration": {
+     "avoided_cpu_s": 4.251875999999982,
+     "avoided_share": 0.06168893890436266,
+     "base_cpu_s": 68.92444699999999,
+     "reuse_cpu_s": 64.672571
+    },
+    "fallback_units": 78,
+    "references": {
+     "avoided_cpu_s": 4.361768999999995,
+     "avoided_share": 0.05508769719854115,
+     "base_cpu_s": 79.178641,
+     "reuse_cpu_s": 74.816872
+    }
+   }
+  },
+  {
+   "admitted": 90,
+   "answer_mismatches": 0,
+   "baseline_cargo_wall_s": 10.425931208999828,
+   "covered": 18,
+   "dependency_doc_units": 90,
+   "direct_dependency_units": 26,
+   "env_dep_findings": 0,
+   "fetched_facts_bytes": 280356,
+   "mean_scope_coverage": {
+    "declaration": 0.07,
+    "prefix": 0.07692307692307693,
+    "references": 0.04136904761904762
+   },
+   "query_counts": {
+    "declaration": 400,
+    "prefix": 200,
+    "references": 200
+   },
+   "query_coverage": {
+    "declaration": 0.07,
+    "prefix": 0.0,
+    "references": 0.015
+   },
+   "refused": 0,
+   "run": "tokei-15.0.0/host-all",
+   "status": "ok",
+   "target": "aarch64-apple-darwin",
+   "unit_coverage": 0.2,
+   "work": {
+    "build_script_run_wall_s": 14.53,
+    "context_establishment_cpu_s": 40.078091,
+    "context_establishment_share": 0.5473869339808578,
+    "declaration": {
+     "avoided_cpu_s": 11.575648999999999,
+     "avoided_share": 0.15810032007134725,
+     "base_cpu_s": 73.217113,
+     "reuse_cpu_s": 61.641464
+    },
+    "fallback_units": 72,
+    "references": {
+     "avoided_cpu_s": 12.322888000000006,
+     "avoided_share": 0.1482252603230547,
+     "base_cpu_s": 83.136221,
+     "reuse_cpu_s": 70.813333
+    }
+   }
+  },
+  {
+   "admitted": 91,
+   "answer_mismatches": 0,
+   "baseline_cargo_wall_s": 8.512420709012076,
+   "covered": 38,
+   "dependency_doc_units": 91,
+   "direct_dependency_units": 34,
+   "env_dep_findings": 0,
+   "fetched_facts_bytes": 925063,
+   "mean_scope_coverage": {
+    "declaration": 0.225,
+    "prefix": 0.2352941176470588,
+    "references": 0.19430631868131867
+   },
+   "query_counts": {
+    "declaration": 400,
+    "prefix": 200,
+    "references": 200
+   },
+   "query_coverage": {
+    "declaration": 0.225,
+    "prefix": 0.0,
+    "references": 0.105
+   },
+   "refused": 0,
+   "run": "just-1.59.0/host",
+   "status": "ok",
+   "target": "aarch64-apple-darwin",
+   "unit_coverage": 0.4175824175824176,
+   "work": {
+    "build_script_run_wall_s": 17.75,
+    "context_establishment_cpu_s": 22.96498,
+    "context_establishment_share": 0.379131526049553,
+    "declaration": {
+     "avoided_cpu_s": 12.352839000000003,
+     "avoided_share": 0.203934455902615,
+     "base_cpu_s": 60.572594,
+     "reuse_cpu_s": 48.219755
+    },
+    "fallback_units": 53,
+    "references": {
+     "avoided_cpu_s": 15.297080999999991,
+     "avoided_share": 0.2054338986189279,
+     "base_cpu_s": 74.462302,
+     "reuse_cpu_s": 59.165221
+    }
+   }
+  },
+  {
+   "admitted": 90,
+   "answer_mismatches": 0,
+   "baseline_cargo_wall_s": 9.258829083992168,
+   "covered": 37,
+   "dependency_doc_units": 90,
+   "direct_dependency_units": 33,
+   "env_dep_findings": 0,
+   "fetched_facts_bytes": 1102359,
+   "mean_scope_coverage": {
+    "declaration": 0.3075,
+    "prefix": 0.12121212121212122,
+    "references": 0.13844917582417582
+   },
+   "query_counts": {
+    "declaration": 400,
+    "prefix": 200,
+    "references": 200
+   },
+   "query_coverage": {
+    "declaration": 0.3075,
+    "prefix": 0.0,
+    "references": 0.04
+   },
+   "refused": 0,
+   "run": "just-1.59.0/linux",
+   "status": "ok",
+   "target": "x86_64-unknown-linux-gnu",
+   "unit_coverage": 0.4111111111111111,
+   "work": {
+    "build_script_run_wall_s": 12.05,
+    "context_establishment_cpu_s": 17.329512,
+    "context_establishment_share": 0.3010297696774267,
+    "declaration": {
+     "avoided_cpu_s": 12.055059999999997,
+     "avoided_share": 0.20940762412972497,
+     "base_cpu_s": 57.567436,
+     "reuse_cpu_s": 45.512376
+    },
+    "fallback_units": 53,
+    "references": {
+     "avoided_cpu_s": 15.872168999999992,
+     "avoided_share": 0.21038106853517133,
+     "base_cpu_s": 75.44485399999999,
+     "reuse_cpu_s": 59.572685
+    }
+   }
+  },
+  {
+   "admitted": 90,
+   "answer_mismatches": 0,
+   "baseline_cargo_wall_s": 12.435744374990463,
+   "covered": 18,
+   "dependency_doc_units": 90,
+   "direct_dependency_units": 26,
+   "env_dep_findings": 0,
+   "fetched_facts_bytes": 286178,
+   "mean_scope_coverage": {
+    "declaration": 0.1375,
+    "prefix": 0.07692307692307693,
+    "references": 0.035833333333333335
+   },
+   "query_counts": {
+    "declaration": 400,
+    "prefix": 200,
+    "references": 200
+   },
+   "query_coverage": {
+    "declaration": 0.1375,
+    "prefix": 0.0,
+    "references": 0.02
+   },
+   "refused": 0,
+   "run": "eza-0.23.5/host",
+   "status": "ok",
+   "target": "aarch64-apple-darwin",
+   "unit_coverage": 0.2,
+   "work": {
+    "build_script_run_wall_s": 18.91,
+    "context_establishment_cpu_s": 25.449217,
+    "context_establishment_share": 0.3962641927477125,
+    "declaration": {
+     "avoided_cpu_s": 12.095451999999987,
+     "avoided_share": 0.1883356380944333,
+     "base_cpu_s": 64.22285299999999,
+     "reuse_cpu_s": 52.127401
+    },
+    "fallback_units": 72,
+    "references": {
+     "avoided_cpu_s": 13.787528999999992,
+     "avoided_share": 0.17488317131099573,
+     "base_cpu_s": 78.838512,
+     "reuse_cpu_s": 65.050983
+    }
+   }
+  },
+  {
+   "exit": 101,
+   "run": "eza-0.23.5/linux",
+   "status": "failed"
+  },
+  {
+   "admitted": 87,
+   "answer_mismatches": 0,
+   "baseline_cargo_wall_s": 9.159879333805293,
+   "covered": 18,
+   "dependency_doc_units": 87,
+   "direct_dependency_units": 25,
+   "env_dep_findings": 0,
+   "fetched_facts_bytes": 286178,
+   "mean_scope_coverage": {
+    "declaration": 0.1625,
+    "prefix": 0.08,
+    "references": 0.03675
+   },
+   "query_counts": {
+    "declaration": 400,
+    "prefix": 200,
+    "references": 200
+   },
+   "query_coverage": {
+    "declaration": 0.1625,
+    "prefix": 0.0,
+    "references": 0.015
+   },
+   "refused": 0,
+   "run": "eza-0.23.5/host-nogit",
+   "status": "ok",
+   "target": "aarch64-apple-darwin",
+   "unit_coverage": 0.20689655172413793,
+   "work": {
+    "build_script_run_wall_s": 13.44,
+    "context_establishment_cpu_s": 17.143703,
+    "context_establishment_share": 0.32375394213700714,
+    "declaration": {
+     "avoided_cpu_s": 8.547640000000001,
+     "avoided_share": 0.1614197437956064,
+     "base_cpu_s": 52.952878,
+     "reuse_cpu_s": 44.405238
+    },
+    "fallback_units": 69,
+    "references": {
+     "avoided_cpu_s": 10.14237,
+     "avoided_share": 0.15279218511096734,
+     "base_cpu_s": 66.380162,
+     "reuse_cpu_s": 56.237792
+    }
+   }
+  },
+  {
+   "admitted": 65,
+   "answer_mismatches": 0,
+   "baseline_cargo_wall_s": 7.907397208968177,
+   "covered": 41,
+   "dependency_doc_units": 65,
+   "direct_dependency_units": 16,
+   "env_dep_findings": 0,
+   "fetched_facts_bytes": 1463947,
+   "mean_scope_coverage": {
+    "declaration": 0.6675,
+    "prefix": 0.25,
+    "references": 0.281008658008658
+   },
+   "query_counts": {
+    "declaration": 400,
+    "prefix": 200,
+    "references": 200
+   },
+   "query_coverage": {
+    "declaration": 0.6675,
+    "prefix": 0.0,
+    "references": 0.125
+   },
+   "refused": 0,
+   "run": "du-dust-1.2.7/host",
+   "status": "ok",
+   "target": "aarch64-apple-darwin",
+   "unit_coverage": 0.6307692307692307,
+   "work": {
+    "build_script_run_wall_s": 17.63,
+    "context_establishment_cpu_s": 28.482927999999998,
+    "context_establishment_share": 0.5192611498410291,
+    "declaration": {
+     "avoided_cpu_s": 11.89034199999999,
+     "avoided_share": 0.21676818685645932,
+     "base_cpu_s": 54.85279999999999,
+     "reuse_cpu_s": 42.962458
+    },
+    "fallback_units": 24,
+    "references": {
+     "avoided_cpu_s": 17.778217999999995,
+     "avoided_share": 0.2719277780424759,
+     "base_cpu_s": 65.37845499999999,
+     "reuse_cpu_s": 47.60023699999999
+    }
+   }
+  },
+  {
+   "admitted": 56,
+   "answer_mismatches": 0,
+   "baseline_cargo_wall_s": 7.63980866712518,
+   "covered": 32,
+   "dependency_doc_units": 56,
+   "direct_dependency_units": 16,
+   "env_dep_findings": 0,
+   "fetched_facts_bytes": 968955,
+   "mean_scope_coverage": {
+    "declaration": 0.365,
+    "prefix": 0.1875,
+    "references": 0.20770021645021644
+   },
+   "query_counts": {
+    "declaration": 400,
+    "prefix": 200,
+    "references": 200
+   },
+   "query_coverage": {
+    "declaration": 0.365,
+    "prefix": 0.0,
+    "references": 0.06
+   },
+   "refused": 0,
+   "run": "du-dust-1.2.7/linux",
+   "status": "ok",
+   "target": "x86_64-unknown-linux-gnu",
+   "unit_coverage": 0.5714285714285714,
+   "work": {
+    "build_script_run_wall_s": 17.11,
+    "context_establishment_cpu_s": 28.234037999999998,
+    "context_establishment_share": 0.5417821946785408,
+    "declaration": {
+     "avoided_cpu_s": 9.492747000000001,
+     "avoided_share": 0.18215606648925442,
+     "base_cpu_s": 52.113262999999996,
+     "reuse_cpu_s": 42.620515999999995
+    },
+    "fallback_units": 24,
+    "references": {
+     "avoided_cpu_s": 13.078660999999997,
+     "avoided_share": 0.2007488853535594,
+     "base_cpu_s": 65.14935799999999,
+     "reuse_cpu_s": 52.070696999999996
+    }
+   }
+  }
+ ],
+ "toolchain": {
+  "rust_analyzer": "rust-analyzer 1.101.0-nightly (a30aa9064 2026-10-08)",
+  "rustc": "rustc 1.101.0-nightly (a30aa9064 2026-10-08)\nbinary: rustc\ncommit-hash: a30aa9064df6a504b6a323c6884a2f4cfbfff666\ncommit-date: 2026-10-08\nhost: aarch64-apple-darwin\nrelease: 1.101.0-nightly\nLLVM version: 23.1.3",
+  "toolchain": "nightly-2026-10-09"
+ },
+ "variants": {
+  "addr2line@0.25.1:addr2line": {
+   "fact_sets": 1,
+   "keys": 1,
+   "runs": 2
+  },
+  "adler2@2.0.0:adler2": {
+   "fact_sets": 1,
+   "keys": 1,
+   "runs": 2
+  },
+  "adler2@2.0.1:adler2": {
+   "fact_sets": 1,
+   "keys": 1,
+   "runs": 2
+  },
+  "aho-corasick@1.1.3:aho_corasick": {
+   "fact_sets": 2,
+   "keys": 2,
+   "runs": 5
+  },
+  "aho-corasick@1.1.4:aho_corasick": {
+   "fact_sets": 2,
+   "keys": 2,
+   "runs": 3
+  },
+  "aho-corasick@1.1.5:aho_corasick": {
+   "fact_sets": 4,
+   "keys": 4,
+   "runs": 6
+  },
+  "ansi-width@0.1.0:ansi_width": {
+   "fact_sets": 1,
+   "keys": 1,
+   "runs": 2
+  },
+  "ansi_colours@1.2.3:ansi_colours": {
+   "fact_sets": 1,
+   "keys": 1,
+   "runs": 2
+  },
+  "anstream@0.6.15:anstream": {
+   "fact_sets": 2,
+   "keys": 2,
+   "runs": 3
+  },
+  "anstream@0.6.18:anstream": {
+   "fact_sets": 1,
+   "keys": 1,
+   "runs": 2
+  },
+  "anstream@0.6.21:anstream": {
+   "fact_sets": 1,
+   "keys": 1,
+   "runs": 2
+  },
+  "anstream@1.0.0:anstream": {
+   "fact_sets": 2,
+   "keys": 2,
+   "runs": 8
+  },
+  "anstyle-parse@0.2.5:anstyle_parse": {
+   "fact_sets": 2,
+   "keys": 2,
+   "runs": 3
+  },
+  "anstyle-parse@0.2.6:anstyle_parse": {
+   "fact_sets": 1,
+   "keys": 1,
+   "runs": 2
+  },
+  "anstyle-parse@0.2.7:anstyle_parse": {
+   "fact_sets": 1,
+   "keys": 1,
+   "runs": 2
+  },
+  "anstyle-parse@1.0.0:anstyle_parse": {
+   "fact_sets": 2,
+   "keys": 2,
+   "runs": 8
+  },
+  "anstyle-query@1.1.1:anstyle_query": {
+   "fact_sets": 2,
+   "keys": 2,
+   "runs": 3
+  },
+  "anstyle-query@1.1.2:anstyle_query": {
+   "fact_sets": 1,
+   "keys": 1,
+   "runs": 2
+  },
+  "anstyle-query@1.1.5:anstyle_query": {
+   "fact_sets": 2,
+   "keys": 2,
+   "runs": 10
+  },
+  "anstyle@1.0.10:anstyle": {
+   "fact_sets": 1,
+   "keys": 1,
+   "runs": 2
+  },
+  "anstyle@1.0.13:anstyle": {
+   "fact_sets": 2,
+   "keys": 2,
+   "runs": 5
+  },
+  "anstyle@1.0.14:anstyle": {
+   "fact_sets": 2,
+   "keys": 2,
+   "runs": 8
+  },
+  "anyhow@1.0.103:anyhow": {
+   "fact_sets": 2,
+   "keys": 2,
+   "runs": 3
+  },
+  "anyhow@1.0.104:anyhow": {
+   "fact_sets": 2,
+   "keys": 2,
+   "runs": 4
+  },
+  "arbitrary@1.3.2:arbitrary": {
+   "fact_sets": 2,
+   "keys": 2,
+   "runs": 3
+  },
+  "argmax@0.4.0:argmax": {
+   "fact_sets": 1,
+   "keys": 1,
+   "runs": 2
+  },
+  "arrayvec@0.7.6:arrayvec": {
+   "fact_sets": 2,
+   "keys": 2,
+   "runs": 3
+  },
+  "arrayvec@0.7.8:arrayvec": {
+   "fact_sets": 4,
+   "keys": 4,
+   "runs": 4
+  },
+  "backtrace@0.3.76:backtrace": {
+   "fact_sets": 1,
+   "keys": 1,
+   "runs": 2
+  },
+  "base64@0.22.1:base64": {
+   "fact_sets": 1,
+   "keys": 1,
+   "runs": 4
+  },
+  "bincode@1.3.3:bincode": {
+   "fact_sets": 1,
+   "keys": 1,
+   "runs": 2
+  },
+  "bitflags@2.11.0:bitflags": {
+   "fact_sets": 1,
+   "keys": 1,
+   "runs": 2
+  },
+  "bitflags@2.13.2:bitflags": {
+   "fact_sets": 2,
+   "keys": 2,
+   "runs": 8
+  },
+  "bitflags@2.6.0:bitflags": {
+   "fact_sets": 2,
+   "keys": 2,
+   "runs": 5
+  },
+  "blake3@1.8.7:blake3": {
+   "fact_sets": 2,
+   "keys": 2,
+   "runs": 2
+  },
+  "block-buffer@0.12.1:block_buffer": {
+   "fact_sets": 2,
+   "keys": 2,
+   "runs": 2
+  },
+  "block2@0.6.2:block2": {
+   "fact_sets": 1,
+   "keys": 1,
+   "runs": 3
+  },
+  "bstr@1.10.0:bstr": {
+   "fact_sets": 2,
+   "keys": 2,
+   "runs": 3
+  },
+  "bstr@1.11.3:bstr": {
+   "fact_sets": 1,
+   "keys": 1,
+   "runs": 2
+  },
+  "bstr@1.13.0:bstr": {
+   "fact_sets": 2,
+   "keys": 2,
+   "runs": 3
+  },
+  "bstr@1.13.1:bstr": {
+   "fact_sets": 1,
+   "keys": 1,
+   "runs": 2
+  },
+  "bugreport@0.5.1:bugreport": {
+   "fact_sets": 1,
+   "keys": 1,
+   "runs": 1
+  },
+  "by_address@1.2.1:by_address": {
+   "fact_sets": 1,
+   "keys": 1,
+   "runs": 2
+  },
+  "bytemuck@1.21.0:bytemuck": {
+   "fact_sets": 1,
+   "keys": 1,
+   "runs": 2
+  },
+  "bytesize@1.3.0:bytesize": {
+   "fact_sets": 1,
+   "keys": 1,
+   "runs": 2
+  },
+  "camino@1.2.6:camino": {
+   "fact_sets": 2,
+   "keys": 2,
+   "runs": 2
+  },
+  "cfg-if@1.0.0:cfg_if": {
+   "fact_sets": 2,
+   "keys": 2,
+   "runs": 5
+  },
+  "cfg-if@1.0.4:cfg_if": {
+   "fact_sets": 2,
+   "keys": 2,
+   "runs": 5
+  },
+  "cfg-if@1.0.5:cfg_if": {
+   "fact_sets": 2,
+   "keys": 2,
+   "runs": 8
+  },
+  "chacha20@0.10.2:chacha20": {
+   "fact_sets": 2,
+   "keys": 2,
+   "runs": 4
+  },
+  "chrono@0.4.43:chrono": {
+   "fact_sets": 1,
+   "keys": 1,
+   "runs": 2
+  },
+  "chrono@0.4.45:chrono": {
+   "fact_sets": 2,
+   "keys": 2,
+   "runs": 4
+  },
+  "clap-cargo@0.18.3:clap_cargo": {
+   "fact_sets": 2,
+   "keys": 2,
+   "runs": 3
+  },
+  "clap@4.5.46:clap": {
+   "fact_sets": 1,
+   "keys": 1,
+   "runs": 2
+  },
+  "clap@4.5.53:clap": {
+   "fact_sets": 2,
+   "keys": 2,
+   "runs": 3
+  },
+  "clap@4.5.59:clap": {
+   "fact_sets": 1,
+   "keys": 1,
+   "runs": 2
+  },
+  "clap@4.6.7:clap": {
+   "fact_sets": 7,
+   "keys": 7,
+   "runs": 8
+  },
+  "clap_builder@4.5.46:clap_builder": {
+   "fact_sets": 1,
+   "keys": 1,
+   "runs": 2
+  },
+  "clap_builder@4.5.53:clap_builder": {
+   "fact_sets": 2,
+   "keys": 2,
+   "runs": 3
+  },
+  "clap_builder@4.5.59:clap_builder": {
+   "fact_sets": 1,
+   "keys": 1,
+   "runs": 2
+  },
+  "clap_builder@4.6.7:clap_builder": {
+   "fact_sets": 7,
+   "keys": 7,
+   "runs": 8
+  },
+  "clap_complete@4.6.11:clap_complete": {
+   "fact_sets": 3,
+   "keys": 3,
+   "runs": 3
+  },
+  "clap_derive@4.5.49:clap_derive": {
+   "fact_sets": 1,
+   "keys": 1,
+   "runs": 3
+  },
+  "clap_derive@4.5.55:clap_derive": {
+   "fact_sets": 1,
+   "keys": 1,
+   "runs": 2
+  },
+  "clap_derive@4.6.7:clap_derive": {
+   "fact_sets": 1,
+   "keys": 1,
+   "runs": 6
+  },
+  "clap_lex@0.7.4:clap_lex": {
+   "fact_sets": 1,
+   "keys": 1,
+   "runs": 2
+  },
+  "clap_lex@0.7.6:clap_lex": {
+   "fact_sets": 2,
+   "keys": 2,
+   "runs": 3
+  },
+  "clap_lex@1.0.0:clap_lex": {
+   "fact_sets": 1,
+   "keys": 1,
+   "runs": 2
+  },
+  "clap_lex@1.1.1:clap_lex": {
+   "fact_sets": 2,
+   "keys": 2,
+   "runs": 8
+  },
+  "clap_mangen@0.3.3:clap_mangen": {
+   "fact_sets": 2,
+   "keys": 2,
+   "runs": 2
+  },
+  "clircle@0.6.1:clircle": {
+   "fact_sets": 1,
+   "keys": 1,
+   "runs": 2
+  },
+  "colorchoice@1.0.2:colorchoice": {
+   "fact_sets": 2,
+   "keys": 2,
+   "runs": 3
+  },
+  "colorchoice@1.0.3:colorchoice": {
+   "fact_sets": 1,
+   "keys": 1,
+   "runs": 2
+  },
+  "colorchoice@1.0.4:colorchoice": {
+   "fact_sets": 1,
+   "keys": 1,
+   "runs": 2
+  },
+  "colorchoice@1.0.5:colorchoice": {
+   "fact_sets": 2,
+   "keys": 2,
+   "runs": 8
+  },
+  "colored@2.1.0:colored": {
+   "fact_sets": 2,
+   "keys": 2,
+   "runs": 3
+  },
+  "colored@3.1.1:colored": {
+   "fact_sets": 2,
+   "keys": 2,
+   "runs": 2
+  },
+  "config-file@0.2.3:config_file": {
+   "fact_sets": 2,
+   "keys": 2,
+   "runs": 2
+  },
+  "console@0.15.11:console": {
+   "fact_sets": 2,
+   "keys": 2,
+   "runs": 2
+  },
+  "console@0.16.0:console": {
+   "fact_sets": 2,
+   "keys": 2,
+   "runs": 2
+  },
+  "const-oid@0.10.2:const_oid": {
+   "fact_sets": 2,
+   "keys": 2,
+   "runs": 2
+  },
+  "constant_time_eq@0.4.2:constant_time_eq": {
+   "fact_sets": 2,
+   "keys": 2,
+   "runs": 2
+  },
+  "content_inspector@0.2.4:content_inspector": {
+   "fact_sets": 1,
+   "keys": 1,
+   "runs": 2
+  },
+  "core-foundation-sys@0.8.7:core_foundation_sys": {
+   "fact_sets": 1,
+   "keys": 1,
+   "runs": 5
+  },
+  "cpufeatures@0.3.1:cpufeatures": {
+   "fact_sets": 2,
+   "keys": 2,
+   "runs": 3
+  },
+  "crc32fast@1.4.2:crc32fast": {
+   "fact_sets": 1,
+   "keys": 1,
+   "runs": 2
+  },
+  "crossbeam-channel@0.5.13:crossbeam_channel": {
+   "fact_sets": 2,
+   "keys": 2,
+   "runs": 3
+  },
+  "crossbeam-channel@0.5.15:crossbeam_channel": {
+   "fact_sets": 2,
+   "keys": 2,
+   "runs": 2
+  },
+  "crossbeam-channel@0.5.17:crossbeam_channel": {
+   "fact_sets": 1,
+   "keys": 1,
+   "runs": 2
+  },
+  "crossbeam-deque@0.8.5:crossbeam_deque": {
+   "fact_sets": 2,
+   "keys": 2,
+   "runs": 3
+  },
+  "crossbeam-deque@0.8.6:crossbeam_deque": {
+   "fact_sets": 2,
+   "keys": 2,
+   "runs": 3
+  },
+  "crossbeam-deque@0.8.7:crossbeam_deque": {
+   "fact_sets": 2,
+   "keys": 2,
+   "runs": 3
+  },
+  "crossbeam-deque@0.8.8:crossbeam_deque": {
+   "fact_sets": 3,
+   "keys": 3,
+   "runs": 6
+  },
+  "crossbeam-epoch@0.9.18:crossbeam_epoch": {
+   "fact_sets": 3,
+   "keys": 3,
+   "runs": 4
+  },
+  "crossbeam-epoch@0.9.20:crossbeam_epoch": {
+   "fact_sets": 3,
+   "keys": 3,
+   "runs": 5
+  },
+  "crossbeam-epoch@0.9.21:crossbeam_epoch": {
+   "fact_sets": 3,
+   "keys": 3,
+   "runs": 6
+  },
+  "crossbeam-utils@0.8.20:crossbeam_utils": {
+   "fact_sets": 2,
+   "keys": 2,
+   "runs": 3
+  },
+  "crossbeam-utils@0.8.21:crossbeam_utils": {
+   "fact_sets": 2,
+   "keys": 2,
+   "runs": 4
+  },
+  "crossbeam-utils@0.8.22:crossbeam_utils": {
+   "fact_sets": 2,
+   "keys": 2,
+   "runs": 3
+  },
+  "crossbeam-utils@0.8.23:crossbeam_utils": {
+   "fact_sets": 3,
+   "keys": 3,
+   "runs": 6
+  },
+  "crossterm@0.27.0:crossterm": {
+   "fact_sets": 2,
+   "keys": 2,
+   "runs": 2
+  },
+  "crypto-common@0.2.2:crypto_common": {
+   "fact_sets": 2,
+   "keys": 2,
+   "runs": 2
+  },
+  "csv-core@0.1.13:csv_core": {
+   "fact_sets": 2,
+   "keys": 2,
+   "runs": 2
+  },
+  "csv@1.4.0:csv": {
+   "fact_sets": 2,
+   "keys": 2,
+   "runs": 2
+  },
+  "ctrlc@3.5.2:ctrlc": {
+   "fact_sets": 3,
+   "keys": 3,
+   "runs": 4
+  },
+  "dashmap@6.0.1:dashmap": {
+   "fact_sets": 2,
+   "keys": 2,
+   "runs": 3
+  },
+  "deranged@0.3.11:deranged": {
+   "fact_sets": 1,
+   "keys": 1,
+   "runs": 2
+  },
+  "deranged@0.5.6:deranged": {
+   "fact_sets": 1,
+   "keys": 1,
+   "runs": 2
+  },
+  "derive_arbitrary@1.3.2:derive_arbitrary": {
+   "fact_sets": 1,
+   "keys": 1,
+   "runs": 3
+  },
+  "digest-io@0.1.0:digest_io": {
+   "fact_sets": 2,
+   "keys": 2,
+   "runs": 2
+  },
+  "digest@0.11.3:digest": {
+   "fact_sets": 2,
+   "keys": 2,
+   "runs": 2
+  },
+  "dirs-sys@0.5.0:dirs_sys": {
+   "fact_sets": 3,
+   "keys": 3,
+   "runs": 4
+  },
+  "dirs@6.0.0:dirs": {
+   "fact_sets": 1,
+   "keys": 1,
+   "runs": 2
+  },
+  "dirs@7.0.0:dirs": {
+   "fact_sets": 2,
+   "keys": 2,
+   "runs": 2
+  },
+  "dispatch2@0.3.1:dispatch2": {
+   "fact_sets": 1,
+   "keys": 1,
+   "runs": 3
+  },
+  "displaydoc@0.2.5:displaydoc": {
+   "fact_sets": 1,
+   "keys": 1,
+   "runs": 1
+  },
+  "dotenvy@0.15.7:dotenvy": {
+   "fact_sets": 2,
+   "keys": 2,
+   "runs": 2
+  },
+  "either@1.13.0:either": {
+   "fact_sets": 2,
+   "keys": 2,
+   "runs": 5
+  },
+  "either@1.15.0:either": {
+   "fact_sets": 1,
+   "keys": 1,
+   "runs": 2
+  },
+  "either@1.19.0:either": {
+   "fact_sets": 2,
+   "keys": 2,
+   "runs": 2
+  },
+  "encoding_rs@0.8.34:encoding_rs": {
+   "fact_sets": 2,
+   "keys": 2,
+   "runs": 3
+  },
+  "encoding_rs@0.8.35:encoding_rs": {
+   "fact_sets": 3,
+   "keys": 3,
+   "runs": 5
+  },
+  "encoding_rs_io@0.1.7:encoding_rs_io": {
+   "fact_sets": 4,
+   "keys": 4,
+   "runs": 6
+  },
+  "env_filter@0.1.2:env_filter": {
+   "fact_sets": 2,
+   "keys": 2,
+   "runs": 3
+  },
+  "env_logger@0.11.5:env_logger": {
+   "fact_sets": 2,
+   "keys": 2,
+   "runs": 3
+  },
+  "equivalent@1.0.1:equivalent": {
+   "fact_sets": 1,
+   "keys": 1,
+   "runs": 3
+  },
+  "equivalent@1.0.2:equivalent": {
+   "fact_sets": 1,
+   "keys": 1,
+   "runs": 2
+  },
+  "errno@0.3.10:errno": {
+   "fact_sets": 1,
+   "keys": 1,
+   "runs": 2
+  },
+  "errno@0.3.14:errno": {
+   "fact_sets": 4,
+   "keys": 4,
+   "runs": 7
+  },
+  "errno@0.3.9:errno": {
+   "fact_sets": 1,
+   "keys": 1,
+   "runs": 2
+  },
+  "etcetera@0.11.0:etcetera": {
+   "fact_sets": 2,
+   "keys": 2,
+   "runs": 4
+  },
+  "etcetera@0.8.0:etcetera": {
+   "fact_sets": 2,
+   "keys": 2,
+   "runs": 3
+  },
+  "faccess@0.2.4:faccess": {
+   "fact_sets": 1,
+   "keys": 1,
+   "runs": 2
+  },
+  "fast-srgb8@1.0.0:fast_srgb8": {
+   "fact_sets": 1,
+   "keys": 1,
+   "runs": 2
+  },
+  "fastrand@2.3.0:fastrand": {
+   "fact_sets": 1,
+   "keys": 1,
+   "runs": 2
+  },
+  "fastrand@2.5.0:fastrand": {
+   "fact_sets": 2,
+   "keys": 2,
+   "runs": 2
+  },
+  "flate2@1.1.2:flate2": {
+   "fact_sets": 1,
+   "keys": 1,
+   "runs": 2
+  },
+  "fnv@1.0.7:fnv": {
+   "fact_sets": 1,
+   "keys": 1,
+   "runs": 2
+  },
+  "form_urlencoded@1.2.1:form_urlencoded": {
+   "fact_sets": 1,
+   "keys": 1,
+   "runs": 1
+  },
+  "getrandom@0.4.3:getrandom": {
+   "fact_sets": 4,
+   "keys": 4,
+   "runs": 4
+  },
+  "gimli@0.32.3:gimli": {
+   "fact_sets": 1,
+   "keys": 1,
+   "runs": 2
+  },
+  "git-version-macro@0.3.9:git_version_macro": {
+   "fact_sets": 1,
+   "keys": 1,
+   "runs": 1
+  },
+  "git-version@0.3.9:git_version": {
+   "fact_sets": 1,
+   "keys": 1,
+   "runs": 1
+  },
+  "git2@0.20.2:git2": {
+   "fact_sets": 1,
+   "keys": 1,
+   "runs": 1
+  },
+  "git2@0.21.0:git2": {
+   "fact_sets": 1,
+   "keys": 1,
+   "runs": 1
+  },
+  "glob@0.3.3:glob": {
+   "fact_sets": 1,
+   "keys": 1,
+   "runs": 2
+  },
+  "globset@0.4.14:globset": {
+   "fact_sets": 2,
+   "keys": 2,
+   "runs": 3
+  },
+  "globset@0.4.16:globset": {
+   "fact_sets": 1,
+   "keys": 1,
+   "runs": 2
+  },
+  "globset@0.4.19:globset": {
+   "fact_sets": 2,
+   "keys": 2,
+   "runs": 3
+  },
+  "globset@0.4.21:globset": {
+   "fact_sets": 1,
+   "keys": 1,
+   "runs": 2
+  },
+  "grep-cli@0.1.11:grep_cli": {
+   "fact_sets": 1,
+   "keys": 1,
+   "runs": 2
+  },
+  "grep-cli@0.1.12:grep_cli": {
+   "fact_sets": 2,
+   "keys": 2,
+   "runs": 3
+  },
+  "grep-matcher@0.1.7:grep_matcher": {
+   "fact_sets": 2,
+   "keys": 2,
+   "runs": 3
+  },
+  "grep-matcher@0.1.9:grep_matcher": {
+   "fact_sets": 2,
+   "keys": 2,
+   "runs": 3
+  },
+  "grep-pcre2@0.1.10:grep_pcre2": {
+   "fact_sets": 1,
+   "keys": 1,
+   "runs": 1
+  },
+  "grep-printer@0.3.1:grep_printer": {
+   "fact_sets": 2,
+   "keys": 2,
+   "runs": 3
+  },
+  "grep-regex@0.1.14:grep_regex": {
+   "fact_sets": 2,
+   "keys": 2,
+   "runs": 3
+  },
+  "grep-searcher@0.1.13:grep_searcher": {
+   "fact_sets": 2,
+   "keys": 2,
+   "runs": 3
+  },
+  "grep-searcher@0.1.17:grep_searcher": {
+   "fact_sets": 2,
+   "keys": 2,
+   "runs": 3
+  },
+  "grep@0.4.1:grep": {
+   "fact_sets": 2,
+   "keys": 3,
+   "runs": 3
+  },
+  "half@1.8.3:half": {
+   "fact_sets": 1,
+   "keys": 1,
+   "runs": 1
+  },
+  "hashbrown@0.14.5:hashbrown": {
+   "fact_sets": 2,
+   "keys": 2,
+   "runs": 2
+  },
+  "hashbrown@0.15.2:hashbrown": {
+   "fact_sets": 1,
+   "keys": 1,
+   "runs": 2
+  },
+  "hashbrown@0.16.1:hashbrown": {
+   "fact_sets": 1,
+   "keys": 1,
+   "runs": 2
+  },
+  "hashbrown@0.17.0:hashbrown": {
+   "fact_sets": 1,
+   "keys": 1,
+   "runs": 1
+  },
+  "heck@0.5.0:heck": {
+   "fact_sets": 2,
+   "keys": 2,
+   "runs": 11
+  },
+  "hex@0.4.3:hex": {
+   "fact_sets": 2,
+   "keys": 2,
+   "runs": 3
+  },
+  "home@0.5.9:home": {
+   "fact_sets": 2,
+   "keys": 2,
+   "runs": 3
+  },
+  "humantime@2.1.0:humantime": {
+   "fact_sets": 2,
+   "keys": 2,
+   "runs": 3
+  },
+  "humantime@2.4.0:humantime": {
+   "fact_sets": 2,
+   "keys": 2,
+   "runs": 2
+  },
+  "hybrid-array@0.4.15:hybrid_array": {
+   "fact_sets": 2,
+   "keys": 2,
+   "runs": 2
+  },
+  "iana-time-zone@0.1.65:iana_time_zone": {
+   "fact_sets": 2,
+   "keys": 2,
+   "runs": 6
+  },
+  "icu_collections@1.5.0:icu_collections": {
+   "fact_sets": 1,
+   "keys": 1,
+   "runs": 1
+  },
+  "icu_locid@1.5.0:icu_locid": {
+   "fact_sets": 1,
+   "keys": 1,
+   "runs": 1
+  },
+  "icu_locid_transform@1.5.0:icu_locid_transform": {
+   "fact_sets": 1,
+   "keys": 1,
+   "runs": 1
+  },
+  "icu_locid_transform_data@1.5.0:icu_locid_transform_data": {
+   "fact_sets": 1,
+   "keys": 1,
+   "runs": 1
+  },
+  "icu_normalizer@1.5.0:icu_normalizer": {
+   "fact_sets": 1,
+   "keys": 1,
+   "runs": 1
+  },
+  "icu_normalizer_data@1.5.0:icu_normalizer_data": {
+   "fact_sets": 1,
+   "keys": 1,
+   "runs": 1
+  },
+  "icu_properties@1.5.1:icu_properties": {
+   "fact_sets": 1,
+   "keys": 1,
+   "runs": 1
+  },
+  "icu_properties_data@1.5.0:icu_properties_data": {
+   "fact_sets": 1,
+   "keys": 1,
+   "runs": 1
+  },
+  "icu_provider@1.5.0:icu_provider": {
+   "fact_sets": 1,
+   "keys": 1,
+   "runs": 1
+  },
+  "icu_provider_macros@1.5.0:icu_provider_macros": {
+   "fact_sets": 1,
+   "keys": 1,
+   "runs": 1
+  },
+  "idna@1.0.3:idna": {
+   "fact_sets": 1,
+   "keys": 1,
+   "runs": 1
+  },
+  "idna_adapter@1.2.0:idna_adapter": {
+   "fact_sets": 1,
+   "keys": 1,
+   "runs": 1
+  },
+  "ignore@0.4.22:ignore": {
+   "fact_sets": 2,
+   "keys": 2,
+   "runs": 3
+  },
+  "ignore@0.4.29:ignore": {
+   "fact_sets": 2,
+   "keys": 2,
+   "runs": 3
+  },
+  "ignore@0.4.34:ignore": {
+   "fact_sets": 1,
+   "keys": 1,
+   "runs": 2
+  },
+  "indexmap@2.13.0:indexmap": {
+   "fact_sets": 1,
+   "keys": 1,
+   "runs": 2
+  },
+  "indexmap@2.14.0:indexmap": {
+   "fact_sets": 1,
+   "keys": 1,
+   "runs": 1
+  },
+  "indexmap@2.8.0:indexmap": {
+   "fact_sets": 1,
+   "keys": 1,
+   "runs": 2
+  },
+  "indicatif@0.17.4:indicatif": {
+   "fact_sets": 2,
+   "keys": 2,
+   "runs": 2
+  },
+  "is_executable@1.0.6:is_executable": {
+   "fact_sets": 2,
+   "keys": 2,
+   "runs": 2
+  },
+  "is_terminal_polyfill@1.70.1:is_terminal_polyfill": {
+   "fact_sets": 2,
+   "keys": 2,
+   "runs": 5
+  },
+  "is_terminal_polyfill@1.70.2:is_terminal_polyfill": {
+   "fact_sets": 2,
+   "keys": 2,
+   "runs": 10
+  },
+  "itertools@0.11.0:itertools": {
+   "fact_sets": 2,
+   "keys": 2,
+   "runs": 3
+  },
+  "itertools@0.14.0:itertools": {
+   "fact_sets": 1,
+   "keys": 1,
+   "runs": 2
+  },
+  "itoa@1.0.11:itoa": {
+   "fact_sets": 2,
+   "keys": 2,
+   "runs": 3
+  },
+  "itoa@1.0.14:itoa": {
+   "fact_sets": 1,
+   "keys": 1,
+   "runs": 2
+  },
+  "itoa@1.0.17:itoa": {
+   "fact_sets": 1,
+   "keys": 1,
+   "runs": 2
+  },
+  "itoa@1.0.18:itoa": {
+   "fact_sets": 2,
+   "keys": 2,
+   "runs": 9
+  },
+  "jiff-core@0.1.1:jiff_core": {
+   "fact_sets": 1,
+   "keys": 1,
+   "runs": 2
+  },
+  "jiff@0.2.38:jiff": {
+   "fact_sets": 1,
+   "keys": 1,
+   "runs": 2
+  },
+  "lazy_static@1.5.0:lazy_static": {
+   "fact_sets": 2,
+   "keys": 2,
+   "runs": 3
+  },
+  "lexopt@0.3.2:lexopt": {
+   "fact_sets": 2,
+   "keys": 2,
+   "runs": 3
+  },
+  "libc@0.2.156:libc": {
+   "fact_sets": 2,
+   "keys": 2,
+   "runs": 3
+  },
+  "libc@0.2.175:libc": {
+   "fact_sets": 1,
+   "keys": 1,
+   "runs": 2
+  },
+  "libc@0.2.182:libc": {
+   "fact_sets": 1,
+   "keys": 1,
+   "runs": 2
+  },
+  "libc@0.2.186:libc": {
+   "fact_sets": 2,
+   "keys": 2,
+   "runs": 3
+  },
+  "libc@0.2.189:libc": {
+   "fact_sets": 2,
+   "keys": 2,
+   "runs": 2
+  },
+  "libc@0.2.190:libc": {
+   "fact_sets": 2,
+   "keys": 2,
+   "runs": 2
+  },
+  "libc@0.2.191:libc": {
+   "fact_sets": 2,
+   "keys": 2,
+   "runs": 4
+  },
+  "libgit2-sys@0.18.2+1.9.1:libgit2_sys": {
+   "fact_sets": 1,
+   "keys": 1,
+   "runs": 1
+  },
+  "libgit2-sys@0.18.5+1.9.4:libgit2_sys": {
+   "fact_sets": 1,
+   "keys": 1,
+   "runs": 1
+  },
+  "libz-sys@1.1.21:libz_sys": {
+   "fact_sets": 1,
+   "keys": 1,
+   "runs": 1
+  },
+  "libz-sys@1.1.23:libz_sys": {
+   "fact_sets": 1,
+   "keys": 1,
+   "runs": 1
+  },
+  "linked-hash-map@0.5.6:linked_hash_map": {
+   "fact_sets": 1,
+   "keys": 1,
+   "runs": 1
+  },
+  "linux-raw-sys@0.12.1:linux_raw_sys": {
+   "fact_sets": 1,
+   "keys": 1,
+   "runs": 3
+  },
+  "linux-raw-sys@0.4.14:linux_raw_sys": {
+   "fact_sets": 1,
+   "keys": 1,
+   "runs": 1
+  },
+  "litemap@0.7.4:litemap": {
+   "fact_sets": 1,
+   "keys": 1,
+   "runs": 1
+  },
+  "locale@0.2.2:locale": {
+   "fact_sets": 1,
+   "keys": 1,
+   "runs": 2
+  },
+  "lock_api@0.4.12:lock_api": {
+   "fact_sets": 4,
+   "keys": 4,
+   "runs": 5
+  },
+  "log@0.4.22:log": {
+   "fact_sets": 3,
+   "keys": 3,
+   "runs": 5
+  },
+  "log@0.4.29:log": {
+   "fact_sets": 1,
+   "keys": 1,
+   "runs": 2
+  },
+  "log@0.4.33:log": {
+   "fact_sets": 2,
+   "keys": 2,
+   "runs": 3
+  },
+  "log@0.4.34:log": {
+   "fact_sets": 1,
+   "keys": 1,
+   "runs": 2
+  },
+  "lscolors@0.21.0:lscolors": {
+   "fact_sets": 3,
+   "keys": 3,
+   "runs": 4
+  },
+  "memchr@2.7.4:memchr": {
+   "fact_sets": 2,
+   "keys": 2,
+   "runs": 5
+  },
+  "memchr@2.8.0:memchr": {
+   "fact_sets": 1,
+   "keys": 1,
+   "runs": 2
+  },
+  "memchr@2.8.3:memchr": {
+   "fact_sets": 2,
+   "keys": 2,
+   "runs": 11
+  },
+  "memmap2@0.9.11:memmap2": {
+   "fact_sets": 4,
+   "keys": 4,
+   "runs": 5
+  },
+  "memmap2@0.9.4:memmap2": {
+   "fact_sets": 2,
+   "keys": 2,
+   "runs": 3
+  },
+  "miniz_oxide@0.8.9:miniz_oxide": {
+   "fact_sets": 2,
+   "keys": 2,
+   "runs": 4
+  },
+  "minus@5.6.1:minus": {
+   "fact_sets": 2,
+   "keys": 2,
+   "runs": 2
+  },
+  "mio@1.1.0:mio": {
+   "fact_sets": 1,
+   "keys": 1,
+   "runs": 2
+  },
+  "natord-plus-plus@2.0.0:natord": {
+   "fact_sets": 1,
+   "keys": 1,
+   "runs": 2
+  },
+  "nix@0.31.3:nix": {
+   "fact_sets": 6,
+   "keys": 6,
+   "runs": 7
+  },
+  "normpath@1.5.2:normpath": {
+   "fact_sets": 1,
+   "keys": 1,
+   "runs": 2
+  },
+  "nu-ansi-term@0.50.1:nu_ansi_term": {
+   "fact_sets": 1,
+   "keys": 1,
+   "runs": 2
+  },
+  "nu-ansi-term@0.50.3:nu_ansi_term": {
+   "fact_sets": 3,
+   "keys": 3,
+   "runs": 8
+  },
+  "num-conv@0.1.0:num_conv": {
+   "fact_sets": 1,
+   "keys": 1,
+   "runs": 2
+  },
+  "num-conv@0.2.0:num_conv": {
+   "fact_sets": 1,
+   "keys": 1,
+   "runs": 2
+  },
+  "num-format@0.4.4:num_format": {
+   "fact_sets": 2,
+   "keys": 2,
+   "runs": 3
+  },
+  "num-traits@0.2.19:num_traits": {
+   "fact_sets": 4,
+   "keys": 4,
+   "runs": 8
+  },
+  "num_cpus@1.17.0:num_cpus": {
+   "fact_sets": 2,
+   "keys": 2,
+   "runs": 2
+  },
+  "number_prefix@0.4.0:number_prefix": {
+   "fact_sets": 2,
+   "keys": 2,
+   "runs": 2
+  },
+  "objc2-core-foundation@0.3.2:objc2_core_foundation": {
+   "fact_sets": 1,
+   "keys": 1,
+   "runs": 1
+  },
+  "objc2-encode@4.1.0:objc2_encode": {
+   "fact_sets": 1,
+   "keys": 1,
+   "runs": 3
+  },
+  "objc2-foundation@0.3.2:objc2_foundation": {
+   "fact_sets": 1,
+   "keys": 1,
+   "runs": 1
+  },
+  "objc2-io-kit@0.3.2:objc2_io_kit": {
+   "fact_sets": 1,
+   "keys": 1,
+   "runs": 1
+  },
+  "objc2-open-directory@0.3.2:objc2_open_directory": {
+   "fact_sets": 1,
+   "keys": 1,
+   "runs": 1
+  },
+  "objc2@0.6.5:objc2": {
+   "fact_sets": 1,
+   "keys": 1,
+   "runs": 3
+  },
+  "object@0.37.3:object": {
+   "fact_sets": 1,
+   "keys": 1,
+   "runs": 2
+  },
+  "once_cell@1.19.0:once_cell": {
+   "fact_sets": 2,
+   "keys": 2,
+   "runs": 3
+  },
+  "once_cell@1.20.2:once_cell": {
+   "fact_sets": 2,
+   "keys": 2,
+   "runs": 2
+  },
+  "once_cell@1.21.4:once_cell": {
+   "fact_sets": 4,
+   "keys": 4,
+   "runs": 6
+  },
+  "onig@6.5.1:onig": {
+   "fact_sets": 2,
+   "keys": 2,
+   "runs": 2
+  },
+  "onig_sys@69.9.1:onig_sys": {
+   "fact_sets": 2,
+   "keys": 2,
+   "runs": 2
+  },
+  "option-ext@0.2.0:option_ext": {
+   "fact_sets": 2,
+   "keys": 2,
+   "runs": 4
+  },
+  "palette@0.7.5:palette": {
+   "fact_sets": 1,
+   "keys": 1,
+   "runs": 2
+  },
+  "palette_derive@0.7.6:palette_derive": {
+   "fact_sets": 1,
+   "keys": 1,
+   "runs": 2
+  },
+  "parking_lot@0.12.3:parking_lot": {
+   "fact_sets": 4,
+   "keys": 4,
+   "runs": 5
+  },
+  "parking_lot_core@0.9.10:parking_lot_core": {
+   "fact_sets": 4,
+   "keys": 4,
+   "runs": 5
+  },
+  "path-clean@1.0.1:path_clean": {
+   "fact_sets": 1,
+   "keys": 1,
+   "runs": 2
+  },
+  "path_abs@0.5.1:path_abs": {
+   "fact_sets": 1,
+   "keys": 1,
+   "runs": 2
+  },
+  "pcre2-sys@0.2.10:pcre2_sys": {
+   "fact_sets": 1,
+   "keys": 1,
+   "runs": 1
+  },
+  "pcre2@0.2.11:pcre2": {
+   "fact_sets": 1,
+   "keys": 1,
+   "runs": 1
+  },
+  "percent-encoding@2.3.1:percent_encoding": {
+   "fact_sets": 1,
+   "keys": 1,
+   "runs": 1
+  },
+  "percent-encoding@2.3.2:percent_encoding": {
+   "fact_sets": 2,
+   "keys": 2,
+   "runs": 4
+  },
+  "perf-event-open-sys@6.0.0:perf_event_open_sys": {
+   "fact_sets": 1,
+   "keys": 1,
+   "runs": 1
+  },
+  "phf@0.13.1:phf": {
+   "fact_sets": 1,
+   "keys": 1,
+   "runs": 2
+  },
+  "phf_generator@0.13.1:phf_generator": {
+   "fact_sets": 1,
+   "keys": 1,
+   "runs": 2
+  },
+  "phf_macros@0.13.1:phf_macros": {
+   "fact_sets": 1,
+   "keys": 1,
+   "runs": 2
+  },
+  "phf_shared@0.13.1:phf_shared": {
+   "fact_sets": 2,
+   "keys": 2,
+   "runs": 2
+  },
+  "platform-info@2.2.0:platform_info": {
+   "fact_sets": 2,
+   "keys": 2,
+   "runs": 2
+  },
+  "plist@1.10.0:plist": {
+   "fact_sets": 1,
+   "keys": 1,
+   "runs": 2
+  },
+  "plist@1.7.0:plist": {
+   "fact_sets": 1,
+   "keys": 1,
+   "runs": 2
+  },
+  "portable-atomic@1.15.0:portable_atomic": {
+   "fact_sets": 2,
+   "keys": 2,
+   "runs": 2
+  },
+  "powerfmt@0.2.0:powerfmt": {
+   "fact_sets": 1,
+   "keys": 1,
+   "runs": 4
+  },
+  "proc-macro2@1.0.106:proc_macro2": {
+   "fact_sets": 1,
+   "keys": 1,
+   "runs": 2
+  },
+  "proc-macro2@1.0.107:proc_macro2": {
+   "fact_sets": 2,
+   "keys": 2,
+   "runs": 8
+  },
+  "proc-macro2@1.0.86:proc_macro2": {
+   "fact_sets": 1,
+   "keys": 1,
+   "runs": 3
+  },
+  "proc-macro2@1.0.95:proc_macro2": {
+   "fact_sets": 1,
+   "keys": 1,
+   "runs": 2
+  },
+  "pulldown-cmark@0.13.4:pulldown_cmark": {
+   "fact_sets": 2,
+   "keys": 2,
+   "runs": 2
+  },
+  "quick-xml@0.32.0:quick_xml": {
+   "fact_sets": 1,
+   "keys": 1,
+   "runs": 2
+  },
+  "quick-xml@0.41.0:quick_xml": {
+   "fact_sets": 1,
+   "keys": 1,
+   "runs": 2
+  },
+  "quote@1.0.36:quote": {
+   "fact_sets": 1,
+   "keys": 1,
+   "runs": 3
+  },
+  "quote@1.0.40:quote": {
+   "fact_sets": 1,
+   "keys": 1,
+   "runs": 2
+  },
+  "quote@1.0.44:quote": {
+   "fact_sets": 1,
+   "keys": 1,
+   "runs": 2
+  },
+  "quote@1.0.47:quote": {
+   "fact_sets": 2,
+   "keys": 2,
+   "runs": 8
+  },
+  "rand@0.10.3:rand": {
+   "fact_sets": 4,
+   "keys": 4,
+   "runs": 4
+  },
+  "rand_core@0.10.1:rand_core": {
+   "fact_sets": 2,
+   "keys": 2,
+   "runs": 4
+  },
+  "rayon-core@1.12.1:rayon_core": {
+   "fact_sets": 3,
+   "keys": 3,
+   "runs": 4
+  },
+  "rayon-core@1.13.0:rayon_core": {
+   "fact_sets": 3,
+   "keys": 3,
+   "runs": 6
+  },
+  "rayon@1.10.0:rayon": {
+   "fact_sets": 3,
+   "keys": 3,
+   "runs": 4
+  },
+  "rayon@1.11.0:rayon": {
+   "fact_sets": 1,
+   "keys": 1,
+   "runs": 2
+  },
+  "rayon@1.12.0:rayon": {
+   "fact_sets": 2,
+   "keys": 2,
+   "runs": 2
+  },
+  "regex-automata@0.4.13:regex_automata": {
+   "fact_sets": 1,
+   "keys": 1,
+   "runs": 2
+  },
+  "regex-automata@0.4.15:regex_automata": {
+   "fact_sets": 2,
+   "keys": 2,
+   "runs": 3
+  },
+  "regex-automata@0.4.18:regex_automata": {
+   "fact_sets": 5,
+   "keys": 5,
+   "runs": 6
+  },
+  "regex-automata@0.4.7:regex_automata": {
+   "fact_sets": 2,
+   "keys": 2,
+   "runs": 3
+  },
+  "regex-syntax@0.8.11:regex_syntax": {
+   "fact_sets": 2,
+   "keys": 2,
+   "runs": 9
+  },
+  "regex-syntax@0.8.4:regex_syntax": {
+   "fact_sets": 2,
+   "keys": 2,
+   "runs": 3
+  },
+  "regex-syntax@0.8.5:regex_syntax": {
+   "fact_sets": 1,
+   "keys": 1,
+   "runs": 2
+  },
+  "regex@1.10.6:regex": {
+   "fact_sets": 2,
+   "keys": 2,
+   "runs": 3
+  },
+  "regex@1.12.2:regex": {
+   "fact_sets": 1,
+   "keys": 1,
+   "runs": 2
+  },
+  "regex@1.13.1:regex": {
+   "fact_sets": 5,
+   "keys": 5,
+   "runs": 6
+  },
+  "rgb@0.8.50:rgb": {
+   "fact_sets": 1,
+   "keys": 1,
+   "runs": 2
+  },
+  "roff@1.1.1:roff": {
+   "fact_sets": 2,
+   "keys": 2,
+   "runs": 2
+  },
+  "rust_decimal@1.43.0:rust_decimal": {
+   "fact_sets": 2,
+   "keys": 2,
+   "runs": 2
+  },
+  "rustc-demangle@0.1.27:rustc_demangle": {
+   "fact_sets": 1,
+   "keys": 1,
+   "runs": 2
+  },
+  "rustc-hash@2.1.3:rustc_hash": {
+   "fact_sets": 2,
+   "keys": 2,
+   "runs": 2
+  },
+  "rustix@0.38.34:rustix": {
+   "fact_sets": 2,
+   "keys": 2,
+   "runs": 3
+  },
+  "rustix@0.38.43:rustix": {
+   "fact_sets": 1,
+   "keys": 1,
+   "runs": 2
+  },
+  "rustix@1.1.3:rustix": {
+   "fact_sets": 1,
+   "keys": 1,
+   "runs": 2
+  },
+  "rustix@1.1.5:rustix": {
+   "fact_sets": 3,
+   "keys": 3,
+   "runs": 4
+  },
+  "rustix@1.1.6:rustix": {
+   "fact_sets": 2,
+   "keys": 2,
+   "runs": 4
+  },
+  "ryu@1.0.18:ryu": {
+   "fact_sets": 2,
+   "keys": 2,
+   "runs": 5
+  },
+  "ryu@1.0.23:ryu": {
+   "fact_sets": 2,
+   "keys": 2,
+   "runs": 4
+  },
+  "same-file@1.0.6:same_file": {
+   "fact_sets": 2,
+   "keys": 2,
+   "runs": 10
+  },
+  "scopeguard@1.2.0:scopeguard": {
+   "fact_sets": 2,
+   "keys": 2,
+   "runs": 5
+  },
+  "semver@1.0.25:semver": {
+   "fact_sets": 1,
+   "keys": 1,
+   "runs": 2
+  },
+  "semver@1.0.28:semver": {
+   "fact_sets": 2,
+   "keys": 2,
+   "runs": 2
+  },
+  "serde@1.0.228:serde": {
+   "fact_sets": 5,
+   "keys": 5,
+   "runs": 10
+  },
+  "serde@1.0.229:serde": {
+   "fact_sets": 6,
+   "keys": 6,
+   "runs": 6
+  },
+  "serde_cbor@0.11.2:serde_cbor": {
+   "fact_sets": 1,
+   "keys": 1,
+   "runs": 1
+  },
+  "serde_core@1.0.228:serde_core": {
+   "fact_sets": 4,
+   "keys": 4,
+   "runs": 10
+  },
+  "serde_core@1.0.229:serde_core": {
+   "fact_sets": 6,
+   "keys": 6,
+   "runs": 6
+  },
+  "serde_derive@1.0.228:serde_derive": {
+   "fact_sets": 4,
+   "keys": 4,
+   "runs": 7
+  },
+  "serde_derive@1.0.229:serde_derive": {
+   "fact_sets": 2,
+   "keys": 2,
+   "runs": 6
+  },
+  "serde_json@1.0.125:serde_json": {
+   "fact_sets": 2,
+   "keys": 2,
+   "runs": 3
+  },
+  "serde_json@1.0.135:serde_json": {
+   "fact_sets": 1,
+   "keys": 1,
+   "runs": 1
+  },
+  "serde_json@1.0.150:serde_json": {
+   "fact_sets": 2,
+   "keys": 2,
+   "runs": 3
+  },
+  "serde_json@1.0.151:serde_json": {
+   "fact_sets": 2,
+   "keys": 2,
+   "runs": 2
+  },
+  "serde_json@1.0.154:serde_json": {
+   "fact_sets": 4,
+   "keys": 4,
+   "runs": 4
+  },
+  "serde_norway@0.9.42:serde_norway": {
+   "fact_sets": 1,
+   "keys": 1,
+   "runs": 2
+  },
+  "serde_spanned@1.1.1:serde_spanned": {
+   "fact_sets": 2,
+   "keys": 2,
+   "runs": 3
+  },
+  "serde_yaml@0.9.34+deprecated:serde_yaml": {
+   "fact_sets": 2,
+   "keys": 2,
+   "runs": 3
+  },
+  "sha2@0.11.1:sha2": {
+   "fact_sets": 2,
+   "keys": 2,
+   "runs": 2
+  },
+  "shell-escape@0.1.5:shell_escape": {
+   "fact_sets": 1,
+   "keys": 1,
+   "runs": 1
+  },
+  "shell-words@1.1.0:shell_words": {
+   "fact_sets": 1,
+   "keys": 1,
+   "runs": 2
+  },
+  "shell-words@1.1.1:shell_words": {
+   "fact_sets": 2,
+   "keys": 2,
+   "runs": 2
+  },
+  "shellexpand@3.1.2:shellexpand": {
+   "fact_sets": 2,
+   "keys": 2,
+   "runs": 2
+  },
+  "shlex@2.0.1:shlex": {
+   "fact_sets": 2,
+   "keys": 2,
+   "runs": 2
+  },
+  "signal-hook-mio@0.2.4:signal_hook_mio": {
+   "fact_sets": 1,
+   "keys": 1,
+   "runs": 2
+  },
+  "signal-hook-registry@1.4.6:signal_hook_registry": {
+   "fact_sets": 1,
+   "keys": 1,
+   "runs": 2
+  },
+  "signal-hook@0.3.18:signal_hook": {
+   "fact_sets": 1,
+   "keys": 1,
+   "runs": 2
+  },
+  "similar@3.2.0:similar": {
+   "fact_sets": 2,
+   "keys": 2,
+   "runs": 2
+  },
+  "siphasher@1.0.2:siphasher": {
+   "fact_sets": 1,
+   "keys": 1,
+   "runs": 2
+  },
+  "smallvec@1.13.2:smallvec": {
+   "fact_sets": 3,
+   "keys": 3,
+   "runs": 5
+  },
+  "snafu-derive@0.9.2:snafu_derive": {
+   "fact_sets": 1,
+   "keys": 1,
+   "runs": 2
+  },
+  "snafu@0.9.2:snafu": {
+   "fact_sets": 2,
+   "keys": 2,
+   "runs": 2
+  },
+  "stable_deref_trait@1.2.0:stable_deref_trait": {
+   "fact_sets": 1,
+   "keys": 1,
+   "runs": 1
+  },
+  "std_prelude@0.2.12:std_prelude": {
+   "fact_sets": 1,
+   "keys": 1,
+   "runs": 2
+  },
+  "stfu8@0.2.7:stfu8": {
+   "fact_sets": 2,
+   "keys": 2,
+   "runs": 2
+  },
+  "strsim@0.11.1:strsim": {
+   "fact_sets": 2,
+   "keys": 2,
+   "runs": 15
+  },
+  "strum@0.28.0:strum": {
+   "fact_sets": 2,
+   "keys": 2,
+   "runs": 2
+  },
+  "strum_macros@0.28.0:strum_macros": {
+   "fact_sets": 1,
+   "keys": 1,
+   "runs": 2
+  },
+  "syn@2.0.108:syn": {
+   "fact_sets": 2,
+   "keys": 2,
+   "runs": 2
+  },
+  "syn@2.0.116:syn": {
+   "fact_sets": 1,
+   "keys": 1,
+   "runs": 2
+  },
+  "syn@2.0.87:syn": {
+   "fact_sets": 1,
+   "keys": 1,
+   "runs": 3
+  },
+  "syn@3.0.6:syn": {
+   "fact_sets": 1,
+   "keys": 1,
+   "runs": 2
+  },
+  "syn@3.0.9:syn": {
+   "fact_sets": 1,
+   "keys": 1,
+   "runs": 6
+  },
+  "synstructure@0.13.1:synstructure": {
+   "fact_sets": 1,
+   "keys": 1,
+   "runs": 1
+  },
+  "syntect@5.3.0:syntect": {
+   "fact_sets": 2,
+   "keys": 2,
+   "runs": 2
+  },
+  "sysinfo@0.33.1:sysinfo": {
+   "fact_sets": 1,
+   "keys": 1,
+   "runs": 1
+  },
+  "sysinfo@0.39.6:sysinfo": {
+   "fact_sets": 2,
+   "keys": 2,
+   "runs": 2
+  },
+  "table_formatter@0.6.1:table_formatter": {
+   "fact_sets": 2,
+   "keys": 2,
+   "runs": 3
+  },
+  "tempfile@3.27.0:tempfile": {
+   "fact_sets": 2,
+   "keys": 2,
+   "runs": 2
+  },
+  "term_size@0.3.2:term_size": {
+   "fact_sets": 2,
+   "keys": 2,
+   "runs": 3
+  },
+  "termcolor@1.4.1:termcolor": {
+   "fact_sets": 2,
+   "keys": 2,
+   "runs": 5
+  },
+  "terminal-colorsaurus@1.0.1:terminal_colorsaurus": {
+   "fact_sets": 1,
+   "keys": 1,
+   "runs": 2
+  },
+  "terminal-trx@0.2.5:terminal_trx": {
+   "fact_sets": 1,
+   "keys": 1,
+   "runs": 2
+  },
+  "terminal_size@0.4.1:terminal_size": {
+   "fact_sets": 3,
+   "keys": 3,
+   "runs": 5
+  },
+  "terminal_size@0.4.3:terminal_size": {
+   "fact_sets": 1,
+   "keys": 1,
+   "runs": 2
+  },
+  "terminal_size@0.4.4:terminal_size": {
+   "fact_sets": 5,
+   "keys": 5,
+   "runs": 8
+  },
+  "textwrap@0.16.2:textwrap": {
+   "fact_sets": 3,
+   "keys": 3,
+   "runs": 5
+  },
+  "thiserror-impl@1.0.63:thiserror_impl": {
+   "fact_sets": 1,
+   "keys": 1,
+   "runs": 3
+  },
+  "thiserror-impl@1.0.69:thiserror_impl": {
+   "fact_sets": 1,
+   "keys": 1,
+   "runs": 2
+  },
+  "thiserror-impl@2.0.16:thiserror_impl": {
+   "fact_sets": 2,
+   "keys": 2,
+   "runs": 2
+  },
+  "thiserror-impl@2.0.21:thiserror_impl": {
+   "fact_sets": 1,
+   "keys": 1,
+   "runs": 2
+  },
+  "thiserror@1.0.63:thiserror": {
+   "fact_sets": 2,
+   "keys": 2,
+   "runs": 3
+  },
+  "thiserror@1.0.69:thiserror": {
+   "fact_sets": 2,
+   "keys": 2,
+   "runs": 2
+  },
+  "thiserror@2.0.16:thiserror": {
+   "fact_sets": 2,
+   "keys": 2,
+   "runs": 2
+  },
+  "thiserror@2.0.21:thiserror": {
+   "fact_sets": 2,
+   "keys": 2,
+   "runs": 2
+  },
+  "thousands@0.2.0:thousands": {
+   "fact_sets": 2,
+   "keys": 2,
+   "runs": 2
+  },
+  "time-core@0.1.2:time_core": {
+   "fact_sets": 1,
+   "keys": 1,
+   "runs": 2
+  },
+  "time-core@0.1.8:time_core": {
+   "fact_sets": 1,
+   "keys": 1,
+   "runs": 2
+  },
+  "time@0.3.37:time": {
+   "fact_sets": 1,
+   "keys": 1,
+   "runs": 2
+  },
+  "time@0.3.47:time": {
+   "fact_sets": 1,
+   "keys": 1,
+   "runs": 2
+  },
+  "timeago@0.6.0:timeago": {
+   "fact_sets": 1,
+   "keys": 1,
+   "runs": 2
+  },
+  "tinystr@0.7.6:tinystr": {
+   "fact_sets": 1,
+   "keys": 1,
+   "runs": 1
+  },
+  "toml@0.5.11:toml": {
+   "fact_sets": 2,
+   "keys": 2,
+   "runs": 2
+  },
+  "toml@0.9.12+spec-1.1.0:toml": {
+   "fact_sets": 2,
+   "keys": 2,
+   "runs": 3
+  },
+  "toml_datetime@0.7.5+spec-1.1.0:toml_datetime": {
+   "fact_sets": 2,
+   "keys": 2,
+   "runs": 3
+  },
+  "toml_parser@1.1.2+spec-1.1.0:toml_parser": {
+   "fact_sets": 2,
+   "keys": 2,
+   "runs": 3
+  },
+  "toml_writer@1.1.1+spec-1.1.0:toml_writer": {
+   "fact_sets": 2,
+   "keys": 2,
+   "runs": 3
+  },
+  "typed-arena@2.0.2:typed_arena": {
+   "fact_sets": 2,
+   "keys": 2,
+   "runs": 2
+  },
+  "typenum@1.20.1:typenum": {
+   "fact_sets": 4,
+   "keys": 4,
+   "runs": 4
+  },
+  "unicase@2.10.0:unicase": {
+   "fact_sets": 2,
+   "keys": 2,
+   "runs": 2
+  },
+  "unicode-ident@1.0.12:unicode_ident": {
+   "fact_sets": 1,
+   "keys": 1,
+   "runs": 3
+  },
+  "unicode-ident@1.0.14:unicode_ident": {
+   "fact_sets": 1,
+   "keys": 1,
+   "runs": 2
+  },
+  "unicode-ident@1.0.24:unicode_ident": {
+   "fact_sets": 1,
+   "keys": 1,
+   "runs": 2
+  },
+  "unicode-ident@1.0.26:unicode_ident": {
+   "fact_sets": 1,
+   "keys": 1,
+   "runs": 2
+  },
+  "unicode-ident@1.0.27:unicode_ident": {
+   "fact_sets": 1,
+   "keys": 1,
+   "runs": 6
+  },
+  "unicode-segmentation@1.12.0:unicode_segmentation": {
+   "fact_sets": 1,
+   "keys": 1,
+   "runs": 2
+  },
+  "unicode-segmentation@1.13.3:unicode_segmentation": {
+   "fact_sets": 2,
+   "keys": 2,
+   "runs": 2
+  },
+  "unicode-width@0.2.1:unicode_width": {
+   "fact_sets": 1,
+   "keys": 1,
+   "runs": 2
+  },
+  "unicode-width@0.2.2:unicode_width": {
+   "fact_sets": 2,
+   "keys": 2,
+   "runs": 8
+  },
+  "unit-prefix@0.5.2:unit_prefix": {
+   "fact_sets": 1,
+   "keys": 1,
+   "runs": 2
+  },
+  "unsafe-libyaml-norway@0.2.15:unsafe_libyaml_norway": {
+   "fact_sets": 1,
+   "keys": 1,
+   "runs": 2
+  },
+  "unsafe-libyaml@0.2.11:unsafe_libyaml": {
+   "fact_sets": 1,
+   "keys": 1,
+   "runs": 3
+  },
+  "uom@0.36.0:uom": {
+   "fact_sets": 2,
+   "keys": 2,
+   "runs": 2
+  },
+  "url@2.5.4:url": {
+   "fact_sets": 1,
+   "keys": 1,
+   "runs": 1
+  },
+  "utf16_iter@1.0.5:utf16_iter": {
+   "fact_sets": 1,
+   "keys": 1,
+   "runs": 1
+  },
+  "utf8_iter@1.0.4:utf8_iter": {
+   "fact_sets": 1,
+   "keys": 1,
+   "runs": 1
+  },
+  "utf8parse@0.2.2:utf8parse": {
+   "fact_sets": 2,
+   "keys": 2,
+   "runs": 15
+  },
+  "uuid@1.28.0:uuid": {
+   "fact_sets": 2,
+   "keys": 2,
+   "runs": 2
+  },
+  "uutils_term_grid@0.7.0:term_grid": {
+   "fact_sets": 1,
+   "keys": 1,
+   "runs": 2
+  },
+  "uzers@0.12.2:uzers": {
+   "fact_sets": 1,
+   "keys": 1,
+   "runs": 2
+  },
+  "walkdir@2.5.0:walkdir": {
+   "fact_sets": 2,
+   "keys": 2,
+   "runs": 10
+  },
+  "wild@2.2.1:wild": {
+   "fact_sets": 1,
+   "keys": 1,
+   "runs": 2
+  },
+  "winnow@1.0.1:winnow": {
+   "fact_sets": 2,
+   "keys": 2,
+   "runs": 3
+  },
+  "write16@1.0.0:write16": {
+   "fact_sets": 1,
+   "keys": 1,
+   "runs": 1
+  },
+  "writeable@0.5.5:writeable": {
+   "fact_sets": 1,
+   "keys": 1,
+   "runs": 1
+  },
+  "xterm-color@1.0.1:xterm_color": {
+   "fact_sets": 1,
+   "keys": 1,
+   "runs": 2
+  },
+  "yaml-rust@0.4.5:yaml_rust": {
+   "fact_sets": 1,
+   "keys": 1,
+   "runs": 1
+  },
+  "yoke-derive@0.7.5:yoke_derive": {
+   "fact_sets": 1,
+   "keys": 1,
+   "runs": 1
+  },
+  "yoke@0.7.5:yoke": {
+   "fact_sets": 1,
+   "keys": 1,
+   "runs": 1
+  },
+  "zerofrom-derive@0.1.5:zerofrom_derive": {
+   "fact_sets": 1,
+   "keys": 1,
+   "runs": 1
+  },
+  "zerofrom@0.1.5:zerofrom": {
+   "fact_sets": 1,
+   "keys": 1,
+   "runs": 1
+  },
+  "zerovec-derive@0.10.3:zerovec_derive": {
+   "fact_sets": 1,
+   "keys": 1,
+   "runs": 1
+  },
+  "zerovec@0.10.4:zerovec": {
+   "fact_sets": 1,
+   "keys": 1,
+   "runs": 1
+  },
+  "zmij@1.0.23:zmij": {
+   "fact_sets": 2,
+   "keys": 2,
+   "runs": 9
+  }
+ },
+ "verdict": {
+  "max_cold_query_p95_ms": {
+   "op": "<=",
+   "pass": true,
+   "threshold": 250.0,
+   "value": 71.50208298116922
+  },
+  "max_context_establishment_share": {
+   "op": "<=",
+   "pass": false,
+   "threshold": 0.5,
+   "value": 0.512364035517996
+  },
+  "max_failed_run_share": {
+   "op": "<=",
+   "pass": true,
+   "threshold": 0.25,
+   "value": 0.1428571428571429
+  },
+  "max_fetched_bytes_per_run_mib": {
+   "op": "<=",
+   "pass": true,
+   "threshold": 64.0,
+   "value": 1.3961286544799805
+  },
+  "max_warm_query_p95_ms": {
+   "op": "<=",
+   "pass": true,
+   "threshold": 5.0,
+   "value": 0.8880419190973043
+  },
+  "min_avoided_extraction_share": {
+   "op": ">=",
+   "pass": false,
+   "threshold": 0.4,
+   "value": 0.15976003193347682
+  },
+  "min_query_coverage_declaration": {
+   "op": ">=",
+   "pass": false,
+   "threshold": 0.5,
+   "value": 0.15000000000000002
+  },
+  "min_query_coverage_prefix": {
+   "op": ">=",
+   "pass": false,
+   "threshold": 0.25,
+   "value": 0.0
+  },
+  "min_query_coverage_references": {
+   "op": ">=",
+   "pass": false,
+   "threshold": 0.25,
+   "value": 0.0125
+  },
+  "min_unit_coverage": {
+   "op": ">=",
+   "pass": false,
+   "threshold": 0.5,
+   "value": 0.29040404040404044
+  },
+  "required_answer_mismatches": {
+   "op": "<=",
+   "pass": true,
+   "threshold": 0,
+   "value": 0
+  }
+ }
+}

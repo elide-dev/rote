@@ -50,9 +50,10 @@ Each needs its own semantic justification and a new frozen revision before scori
 - partial answers: merge the reused part of a scope with local extraction of the
   rest, and score avoided work instead of all-or-nothing coverage;
 - a sufficient context projection for declarations and exports, keyed on a
-  dependency's public interface instead of its full extern closure (the run shows
-  facts often stay identical across some key differences, but that must be shown,
-  not assumed);
+  dependency's public interface instead of its full extern closure. Whole fact
+  sets almost never repeat across keys (745 keys, 744 fact sets), but the
+  declaration part repeats across 190 redundant keys and exports across 249, so
+  a projection limited to those parts may be justifiable;
 - producer-published build-script outputs, which would cut context establishment
   but move trust onto the producer;
 - a larger corpus, to show whether coverage grows with corpus size or levels off.

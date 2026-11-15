@@ -1,0 +1,103 @@
+# Rote pilot launch profile, revision 1 (LAUNCH-1). DRAFT.
+#
+# This names what the pilot actually ran: ecosystem, bounded contexts and
+# inventory, three operations, codec/layout identities, trust policy, the single
+# supported compatibility combination, and the budgets (in evaluation-v1.toml).
+# Identities that depend on code (profile digests, module digests, the exact
+# inventory digest) are computed by `make build` and recorded in
+# build/stages/profile.json and in every result. Broader ecosystem support must
+# not be inferred from this profile (LAUNCH-1).
+
+revision = "launch-profile-v1"
+status = "draft"
+
+[ecosystem]
+name = "rust-cargo"
+registry = "crates.io"
+corpus = "corpus-v1"                      # experiment 00, 8 CLI tools x 24 configurations
+toolchain = "nightly-2026-10-09"          # 00's pinned rustc/rustdoc
+context = "invocation-closure-v1"         # 00's exact-context key; no sufficient projection
+admission = "registry-checksum-match"     # 00's artifact admission
+
+[inventory]
+# Exact trusted-artifact backfill (BACKFILL-1/4, LAUNCH-3). The campaign covers
+# every registry rustdoc unit 00 extracted for corpus-v1 (a bounded dependency
+# expansion of the 8 named projects), resolved at build time to an exact list of
+# unit keys with their facts digests. Failed contexts (00 could not build them)
+# stay explicit gaps; consumer (private) crates are never in the inventory.
+campaign = "pilot-backfill-v1"
+selection = "every admitted registry unit in 00 corpus-v1's dependency closures"
+expansion = "bounded: dependency closures of the corpus projects"
+producer = "experiment 00 extraction (rustdoc JSON + link-to-definition), reused, not re-run"
+
+[operations]
+# 00's three operations with 00's semantics and scopes (frozen evaluation-v1).
+declaration = "decl(unit key, path|kind) -> 00's declaration fact; scope: that unit"
+prefix = "exported final segment prefix over the consumer's direct dependency units"
+references = "occurrences of an exact target over dependency units whose closure contains the defining unit"
+unsupported = ["search (07 lexical: optional modality, not enabled)",
+               "references over a unit whose references were not produced (answered unsupported, never empty)",
+               "who-references / refs-to-declaration (04 derived layer; maintenance-only, not served)"]
+
+[codec]
+# Leading candidate from 01 (strict Bebop, truffledata, JVM). Served leaves use
+# 06's leaves-v1 schema (RefLeaf = 01 pilot-v1 RefLeaf; ExportLeaf = 06-local).
+# Every served leaf is re-encoded by the truffledata codec and must be byte-equal.
+leaves = "strict-bebop rote-bebop-rules-0.11 (truffledata 1f3845bd), schema 06 leaves-v1"
+leaf_writer = "06 rote06/leaf.py (independent encoder), checked byte-equal against truffledata"
+leaf_reader = "06 engine scalar strict reader (Rust)"
+# Declaration trees have no Bebop schema yet: a PLACEHOLDER encoding (recorded).
+tree_objects = "placeholder-json-v0 (02/03), PLACEHOLDER"
+hash = "sha256 (placeholder for DEC-2)"
+
+[layout]
+# 02's byte-aware cut rule (its front-runner), as 03 parameterized it.
+id = "indep-bytes-v0-09"
+leaf = { rule = "byte-aware", bits = 5, min_bytes = 4096, max_bytes = 32768, max_records = 1024 }
+routing = { rule = "key-hash", bits = 4, min = 4, max = 64 }
+object_cap_bytes = 262144                 # 02's ROUTE-4 cap; a leaf above it is refused
+
+[selection]
+# 03: lazy SelectionRoot-bound views, no normalizer (03's draft "retain baseline").
+view = "lazy"
+policy = { producer = "all" }
+trust = { producers = "*" }               # producer trust is the operator's admission (05)
+store = "leave-one-project-out"           # a consumer reuses only other projects' production (00)
+
+[trust]
+# 05's acceptance path under its v24h candidate (the only one meeting the 24 h
+# stop-use budget at the lowest cost and the 0.95 fresh-or-stale share in 05's
+# draft run). LOCAL SIMULATION with reduced assumptions: local keys, local log
+# and witnesses, simulated clock; no public log, witness network or HSM
+# (LAUNCH-6: no public-profile conformance is claimed).
+candidate = "v24h"
+status_validity_h = 24
+stale_grace_h = 24
+checkpoint_validity_h = 4
+max_checkpoint_age_h = 4
+witnesses = 3
+witness_threshold = 2
+inclusion_on_renewal = false
+renew_fraction = 0.5
+max_clock_uncertainty_s = 300
+
+[maintenance]
+# 04's conservative unit-level invalidation, compared with a clean rebuild after
+# every transition.
+strategy = "unit"
+reference = "clean"
+resolver_initial = "resolve-unit-v1"
+resolver_upgrade = "resolve-decl-v2"
+references_recipe = "refs-v1"
+
+[compatibility]
+# 08 is in progress; its supported matrix is PENDING. The pilot supports exactly
+# one explicitly named combination and refuses everything else.
+combination = "rote09-c1"
+schema_leaves = "06 leaves-v1"
+schema_facts = "rote03-facts/v0"          # 03 layer schema; other schemas are excluded
+context = "invocation-closure-v1 @ nightly-2026-10-09"
+recipe = "00 rustdoc-json + link-to-definition @ nightly-2026-10-09"
+resolution = "exact target string (serving); resolve-unit-v1 -> resolve-decl-v2 (maintenance)"
+operations = ["declaration", "prefix", "references"]
+retirement = "none defined (single combination); a different combination is refused, not adapted"

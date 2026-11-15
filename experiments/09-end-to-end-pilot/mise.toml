@@ -1,0 +1,4 @@
+# Experiment 09 toolchain (in addition to the repository's uv/Python): the JVM that
+# runs experiment 01's truffledata Bebop driver. Same pin as experiment 01.
+[tools]
+java = "corretto-25.0.4.8.1"

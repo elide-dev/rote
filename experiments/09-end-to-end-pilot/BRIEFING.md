@@ -1,6 +1,7 @@
 # 09 — Bounded end-to-end pilot
 
-**Status: briefing only.** No implementation or results. Follow the shared
+**Status: implemented ([README](README.md)); evaluation contract `evaluation-v1`
+is a draft, so runs are unscored.** No accepted results. Follow the shared
 [execution and evidence contract](../README.md).
 
 ## Question and decision
@@ -50,4 +51,4 @@ artifacts simply to make the checklist longer.
 
 Dependencies: the applicable evidence above, not every numbered experiment.
 References: LAUNCH-1–LAUNCH-6, FLOW-2, PIPE-12 where applicable, and profile-freeze
-evidence. This directory currently contains no pilot code.
+evidence. The pilot groundwork is described in the [README](README.md).

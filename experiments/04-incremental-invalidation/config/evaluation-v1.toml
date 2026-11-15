@@ -1,0 +1,99 @@
+# Experiment 04 evaluation contract, revision 1.
+#
+# DRAFT. Every report produced against this file says UNSCORED. The thresholds
+# below are proposals for the user to revise and freeze. Budgets marked
+# "(added after first run)" were added after the first unscored run had been
+# seen. Changing a threshold after freezing needs a new revision file
+# (evaluation-v2.toml), not an edit here.
+
+revision = "evaluation-v1"
+status = "draft"
+
+[hypothesis]
+statement = """
+On experiment 00's real Rust units, reference graphs and configurations,
+incremental maintenance of the derived layers (reference bindings, who-references
+postings, unresolved-reference index, exported-name postings, view selections and
+coverage, and cached query answers) converges after every completed transition
+to exactly what a clean rebuild from the authoritative inventory produces
+(CHANGE-6). This covers admission in arbitrary order (late targets),
+resolver upgrade over historical units, dependency refreshes between real
+configurations, withdrawals, stale completions, purge with late replay,
+duplicate delivery, a references capability backfill, and an interrupted
+consumer. Conservative whole-unit/whole-view invalidation already meets the cost
+budget; a finer selective strategy is adopted only if conservative invalidation
+misses the budget and the selective strategy both converges and meets it.
+"""
+negative_result = """
+Any layer mismatch, stale entry, or false completeness claim from a candidate
+rejects that candidate's optimization (keep the clean rebuild or the
+conservative strategy). If the known-unsound old-edges control is NOT detected,
+the oracle comparison lacks power and the run is invalid, not a pass. If no
+candidate meets the cost budget, narrow the workload or redesign the
+dependency inventory. Never retain stale results to meet a budget.
+"""
+
+[workload]
+# experiment 00's canonical facts, read-only, converted by `make build`
+# (rote04/workload.py); input digests in build/workload/manifest.json.
+source = "experiments/00-useful-coverage/build/facts"
+definition = "workload-v1"
+include_private_units = false
+
+[encoding]
+# No codec or layout is applied to derived layers yet. Work is counted in
+# logical units (reference groups, postings entries, answers); no byte figures
+# are claimed. 01 decides the codec; 02's byte-aware layout is not applied here.
+id = "none (logical counts)"
+hash = "sha256-placeholder"
+
+[strategies]
+reference = "clean"                 # rebuild every derived layer from the inventory
+candidates = ["unit", "selective"]  # conservative whole-unit/view; fine-grained selective
+controls = ["old-edges"]            # known-unsound; must be caught by the oracle comparison
+
+[queries]
+seed = 20261115
+decl_per_view = 10
+prefix_per_view = 5
+refs_unit_per_view = 5
+refs_decl_per_view = 10
+prefix_min_len = 2
+prefix_max_len = 4
+
+[sequences]
+seed = 20261115
+admission_batches = 8
+backfill_batches = 4
+interrupt_batch = 1           # 0-based backfill batch the incremental consumers miss
+withdraw_top_fanin = 2        # withdraw the packages with the most dependents first
+withdraw_random = 2
+
+[timing]
+# (added after first run: the first run used one sample per transition.)
+# Each scenario is driven this many times from scratch; per-transition CPU is
+# the median, and every repetition's correctness results are kept. The
+# collector is paused inside each timed apply.
+repetitions = 3
+
+[budgets]
+# Correctness (any violation rejects the strategy):
+required_layer_mismatches = 0
+required_stale_entries = 0
+required_false_complete = 0
+required_control_detected = true
+# Cost, per applied transition except setup and transitions the inventory
+# refused (duplicate/gap/stale), relative to the clean rebuild on the same
+# transition (process CPU seconds; single process, no concurrent load):
+max_cpu_share_median = 0.25
+max_cpu_share_p95 = 1.10        # a full-domain change (resolver upgrade) may cost a rebuild
+max_answer_share_median = 0.50  # answers recomputed / answers in the clean rebuild
+max_update_lag_p95_s = 1.0      # incremental CPU seconds to apply one transition
+
+[decision]
+rule = """
+Among candidates meeting every correctness budget: if `unit` meets every cost
+budget, retain it (conservative invalidation) and record whether `selective`
+would also pass. Otherwise adopt `selective` only if it meets every cost budget.
+If neither does, record narrow/redesign with the binding budget.
+"""

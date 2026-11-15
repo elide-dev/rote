@@ -1,6 +1,7 @@
 # 02 — Bounded storage layout and edit amplification
 
-**Status: briefing only.** No implementation or results. Follow the shared
+**Status: implemented ([README](README.md)); evaluation contract `evaluation-v1`
+is a draft, so runs are unscored.** No accepted results. Follow the shared
 [execution and evidence contract](../README.md).
 
 ## Question and decision

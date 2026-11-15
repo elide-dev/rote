@@ -1,0 +1,13 @@
+"""Experiment-local paths. Nothing here writes outside this experiment directory."""
+
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parents[1]
+BUILD = HERE / "build"
+RESULTS = HERE / "results"
+CONFIG = HERE / "config"
+WORKLOAD = BUILD / "workload"
+
+# Read-only input: canonical facts written by experiment 00's `make run`.
+EXP00 = HERE.parent / "00-useful-coverage"
+EXP00_FACTS = EXP00 / "build" / "facts"

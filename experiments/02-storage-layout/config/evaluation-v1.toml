@@ -1,0 +1,191 @@
+# Experiment 02 evaluation contract, revision 1.
+#
+# DRAFT. Every report produced against this file says UNSCORED. The thresholds
+# below are proposals, written before any real-workload run, for the user to
+# revise and freeze. Changing a threshold after freezing needs a new revision
+# file (evaluation-v2.toml), not an edit here.
+
+revision = "evaluation-v1"
+status = "draft"
+
+[hypothesis]
+statement = """
+For the representative facts measured by experiment 00, a deterministic
+partitioning profile exists that meets the pilot's cold-lookup, bootstrap,
+metadata and edit-amplification budgets, and aligning the declaration, type,
+documentation and occurrence facets to shared declaration ranges (STORE-5,
+STORE-6) earns its extra descriptors, alignment checks and rewrite work against
+independently partitioned facets with the same cut rule.
+"""
+negative_result = """
+If the aligned profile loses to the independent profile with the same leaf rule
+on metadata bytes and edit amplification without a matching gain in requests or
+round trips for joined (hover) lookups, record "retain baseline" for alignment:
+drop it from the pilot and keep independent facets joined by exact subject key
+(STORE-5, second paragraph). If no candidate meets the budgets, record
+narrow/redesign with the binding measurement. Adversarial losses (forced-boundary
+cascades, refused rows) are reported as results, never hidden by clamps.
+"""
+
+[workload]
+# Representative facts: experiment 00's canonical per-unit facts, read-only.
+# `make build` converts them to ordered records (rote02/workload.py) and records
+# every input digest in build/workload/manifest.json. Private (consumer) units
+# are excluded: a public store never holds them.
+source = "experiments/00-useful-coverage/build/facts"
+definition = "workload-v1"
+include_private_units = false
+
+[encoding]
+# Placeholder identities, recorded in every profile identity. NOT codec or hash
+# decisions: 01 decides the codec, DEC-2 the hash. Byte totals in reports are
+# placeholder bytes and must not be quoted as codec sizes.
+id = "placeholder-json-v0"
+hash = "sha256-placeholder"
+
+[limits]
+# ROUTE-4 profile constants shared by every candidate. A leaf holds at most
+# max(leaf max_bytes, leaf rows) + one max_row_bytes row; both fit object_cap.
+object_cap_bytes = 262144
+max_key_bytes = 1024
+max_row_bytes = 196608
+max_depth = 8
+max_total_entries = 1000000
+dict_min_string = 8
+dict_max_entries = 4096
+dict_max_bytes = 65536
+outline_fields = ["docs", "signature", "attrs"]
+# Outlined payload chunk size in characters (<= 4 bytes each in UTF-8).
+outline_chunk_chars = 49152
+
+# Candidate layouts. The first is the reference partitioner. Each later one
+# changes one dimension against `indep-hash-v0` unless stated. Ids are profile
+# names; the recorded identity is `<id>@<digest of every parameter, the limits,
+# encoding and hash>`, so a changed parameter can never reuse an identity.
+# `simplicity` orders candidates for "choose the simplest that meets budgets".
+
+[[layouts]]
+id = "fixed-count-v0"
+role = "reference"
+simplicity = 1
+alignment = "independent"
+leaf = { rule = "fixed-count", max = 32 }
+routing = { rule = "fixed-count", max = 32 }
+dictionary = "leaf-local"
+outline_bytes = 0
+
+[[layouts]]
+id = "indep-hash-v0"
+role = "independent baseline"
+simplicity = 2
+alignment = "independent"
+leaf = { rule = "key-hash", bits = 5, min = 8, max = 128 }
+routing = { rule = "key-hash", bits = 4, min = 4, max = 64 }
+dictionary = "leaf-local"
+outline_bytes = 0
+
+[[layouts]]
+id = "aligned-hash-v0"
+role = "aligned candidate (vs indep-hash-v0: alignment)"
+simplicity = 4
+alignment = "aligned"
+partition = { rule = "key-hash", bits = 5, min = 8, max = 128 }
+leaf = { rule = "key-hash", bits = 5, min = 8, max = 128 }
+routing = { rule = "key-hash", bits = 4, min = 4, max = 64 }
+dictionary = "leaf-local"
+outline_bytes = 0
+
+[[layouts]]
+id = "indep-bytes-v0"
+role = "vs indep-hash-v0: byte-aware cuts (STORE-4)"
+simplicity = 3
+alignment = "independent"
+leaf = { rule = "byte-aware", bits = 5, min_bytes = 4096, max_bytes = 32768, max_records = 1024 }
+routing = { rule = "key-hash", bits = 4, min = 4, max = 64 }
+dictionary = "leaf-local"
+outline_bytes = 0
+
+[[layouts]]
+id = "indep-hash-shared-dict-v0"
+role = "vs indep-hash-v0: bounded shared per-facet dictionary"
+simplicity = 3
+alignment = "independent"
+leaf = { rule = "key-hash", bits = 5, min = 8, max = 128 }
+routing = { rule = "key-hash", bits = 4, min = 4, max = 64 }
+dictionary = "shared-bounded"
+outline_bytes = 0
+
+[[layouts]]
+id = "indep-hash-outline-v0"
+role = "vs indep-hash-v0: outlining payload fields above 2 KiB"
+simplicity = 3
+alignment = "independent"
+leaf = { rule = "key-hash", bits = 5, min = 8, max = 128 }
+routing = { rule = "key-hash", bits = 4, min = 4, max = 64 }
+dictionary = "leaf-local"
+outline_bytes = 2048
+
+[queries]
+# Per unit, drawn with seed + unit key. hover = declaration, type and
+# documentation for one key, joined by exact key. Absent keys are perturbed
+# real keys (complete-negative answers). prefix = export paths under a prefix
+# of a real export path. occurrences = occurrences owned by one declaration.
+seed = 20261115
+hover_present = 6
+hover_absent = 3
+prefix = 3
+occurrences = 3
+prefix_min_len = 3
+
+[edits]
+# Units for edit measurements: an evenly spaced sample by record count
+# (deterministic), so tiny and the largest units are both included.
+units = 40
+kinds = ["doc_edit", "doc_add", "sig_edit", "insert", "delete", "rename"]
+# Encoder peak memory (Python tracemalloc, encode only) on the largest units.
+memory_units = 8
+
+[budgets]
+# PROPOSED, not frozen. Lookup budgets derive from 00's frozen cold p95 budget
+# (250 ms including decode) and its measured cold p95 (71.5 ms whole-unit); a
+# layout should make a single lookup much cheaper than decoding a whole unit.
+# Request/round-trip counts exclude the one bootstrap round trip.
+max_hover_round_trips_p95 = 3
+max_hover_requests_p95 = 6
+max_cold_hover_p95_ms = 25.0
+max_prefix_round_trips_p95 = 3
+# Bootstrap: unit root + facet roots (+ partition root). Placeholder bytes;
+# provisional until a codec from 01 replaces the placeholder.
+max_bootstrap_p95_kib = 32.0
+# Routing, roots, empty descriptors and dictionaries as a share of total bytes.
+max_metadata_share = 0.15
+# Objects rewritten by a documentation-only edit, p95 over edited units.
+max_doc_edit_new_objects_p95 = 6
+max_doc_edit_new_kib_p95 = 64.0
+# Added after the first unscored run (results 20261115T183114Z), which every
+# layout passed: structural edits were unbudgeted although fixed-count rewrote
+# 318 objects at p95 for a delete, and real units refused for exceeding the
+# object cap did not count against a layout. Both proposals need user review.
+# Worst p95 of new objects over insert, delete and rename:
+max_structural_edit_new_objects_p95 = 16
+# Real units a layout cannot encode within its limits (refusal is explicit,
+# never a dropped row, but a pilot profile must cover the representative units):
+max_refused_units = 0
+# Correctness: any nonzero value rejects that layout.
+required_answer_mismatches = 0
+required_incremental_root_mismatches = 0
+required_nondeterministic_roots = 0
+required_dropped_rows = 0
+
+[decision]
+# Alignment is retained only if `candidate`, against `baseline` (same leaf rule)
+# on the same units, improves mean hover requests or mean doc-edit new objects
+# by at least `alignment_min_gain`, costs at most `alignment_max_byte_cost` more
+# total placeholder bytes, and at most `alignment_max_edit_cost` more mean new
+# objects for each of insert, delete and rename. Among layouts meeting every
+# budget, the lowest `simplicity` (then fewest bytes) is the proposed choice.
+baseline = "indep-hash-v0"
+candidate = "aligned-hash-v0"
+alignment_min_gain = 0.20
+alignment_max_byte_cost = 0.10
+alignment_max_edit_cost = 0.25

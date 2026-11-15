@@ -1,0 +1,108 @@
+# Experiment 00, JVM ecosystem (Java and Kotlin): evaluation contract, revision 1.
+#
+# DRAFT. Runs against this file are UNSCORED development runs. The thresholds are
+# 00's frozen Rust evaluation-v1 thresholds, copied unchanged as the starting
+# proposal so the ecosystems are comparable. Freezing needs a separate,
+# reviewed change of `status` before any scored run; a changed threshold or
+# narrowed profile needs a new revision file.
+
+revision = "jvm-evaluation-v1"
+status = "draft"
+corpus = "corpus-v1"
+
+[hypothesis]
+statement = """
+For real Java and Kotlin projects resolved from Maven Central, publicly produced
+facts reused only under an exact JVM extraction context avoid a material share
+of the local extraction work needed for declaration/documentation lookup,
+exported-name prefix lookup, and exact-context references, without any answer
+differing from local extraction of the same project configuration.
+"""
+negative_result = """
+If exact-context keys fragment so much that leave-one-project-out reuse misses
+most dependency units, or if the client must still perform most of the baseline
+work to establish its context, record narrow/redesign/stop. Do not weaken
+context soundness to raise coverage; a sufficient projection is a separate,
+separately justified candidate.
+"""
+
+[ecosystem]
+name = "jvm-maven-central"
+registry = "Maven Central (repo.maven.apache.org)"
+# Artifact admission: a Maven Central jar or sources jar whose sha256 equals the
+# committed lock entry (Gradle verification-metadata.xml or maven-lock.json),
+# written when the corpus was locked from Central downloads. Gradle enforces its
+# verification metadata itself; Maven runs with --strict-checksums (Central's
+# .sha1) and the harness compares sha256 against maven-lock.json. Any other
+# file is refused. The project's own components are private and never looked up.
+admission = "central-checksum-match"
+
+[toolchain]
+# Pinned in jvm/mise.toml. The harness refuses any other JDK, Gradle or Maven.
+java_runtime = "Corretto-25.0.4.8.1"
+gradle = "9.8.2"
+maven = "3.9.16"
+
+[baseline]
+# Extraction tools (tools/src) are compiled with the pinned JDK at this release.
+tool_release = 25
+# JVM flags for every extraction process (identical on both sides of the comparison).
+jvm_flags = ["-XX:+UseSerialGC", "-XX:TieredStopAtLevel=1"]
+workers = 6
+tool_dependencies = [
+  { path = "org/jetbrains/kotlin/kotlin-metadata-jvm/2.4.21/kotlin-metadata-jvm-2.4.21.jar", sha256 = "848e8db928d4265c0302ddb95544eb127b52b0be13bd724b31dbee6bc16d8223" },
+  { path = "org/jetbrains/kotlin/kotlin-stdlib/2.4.21/kotlin-stdlib-2.4.21.jar", sha256 = "bd8250210584cb659847dce9cda660f8e9906e5def7fbebcea93dc6dcb6a88a3" },
+]
+
+[context]
+# See README.md, "Exact context (jvm-context-v1)". A dependency unit's key is the
+# digest of: coordinates and jar sha256; sources-jar sha256; the release, when an
+# extraction observed it (--release for javadoc/javac over Java sources, or
+# multi-release entry selection); the toolchain and tool identity; and, when a
+# classpath was observed (Java sources were indexed), the base identities of
+# every jar in the unit's transitive closure as resolved in this consumer, in
+# classpath order. Variant attributes are recorded but are not key inputs (every
+# effect they have reaches extraction through the inputs above).
+definition = "jvm-context-v1"
+
+[operations.declaration]
+# Given a declaration key in a dependency, return its kind, signature (class
+# file or Kotlin metadata), annotations, deprecation, documentation comment and
+# source span.
+baseline = "class files (java.lang.classfile, kotlin-metadata-jvm 2.4.21) + javadoc doclet over the sources jar"
+
+[operations.prefix]
+# Given a prefix, return every exported name (package::Type::member) in the
+# consumer's direct dependencies whose final segment starts with it.
+baseline = "same class-file extraction as declaration (module exports when module-info is present)"
+
+[operations.references]
+# Given a symbol, return every compiler-resolved occurrence in the dependency
+# closure's Java sources. Kotlin sources are not indexed (unmeasured).
+baseline = "javac (pinned JDK) with the RoteIndex plugin over each sources jar, -proc:none, stop after flow"
+
+[queries]
+seed = 20261113
+declaration_per_run = 400
+prefix_per_run = 200
+references_per_run = 200
+prefix_min_len = 2
+prefix_max_len = 5
+
+[simulation]
+mode = "leave-one-project-out"
+repetitions = 5
+
+[budgets]
+# 00's evaluation-v1 thresholds, unchanged (proposal; not frozen for the JVM).
+min_unit_coverage = 0.50
+min_query_coverage_declaration = 0.50
+min_query_coverage_prefix = 0.25
+min_query_coverage_references = 0.25
+min_avoided_extraction_share = 0.40
+max_context_establishment_share = 0.50
+max_warm_query_p95_ms = 5.0
+max_cold_query_p95_ms = 250.0
+max_fetched_bytes_per_run_mib = 64.0
+max_failed_run_share = 0.25
+required_answer_mismatches = 0

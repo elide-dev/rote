@@ -1,0 +1,319 @@
+# 00 — Useful coverage: JVM ecosystem (Java and Kotlin)
+
+Implements [../BRIEFING.md](../BRIEFING.md) for a second ecosystem: **Java and
+Kotlin libraries on Maven Central**, resolved by **Gradle and Maven**. It asks
+00's question in 00's terms, so the two ecosystems can be compared: does reusing
+public facts under an exact context avoid enough local work?
+
+**Status: draft contract (`config/evaluation-v1.toml`, status `draft`); every run
+is UNSCORED.** The thresholds are 00's frozen Rust thresholds, copied unchanged
+as the starting proposal. Everything this harness reads or writes stays in this
+directory. That includes Gradle and Maven state: `GRADLE_USER_HOME` is
+`build/gradle-home`, the Maven repository is `build/m2`, and `HOME` is
+`build/home`.
+
+```sh
+(cd experiments/00-useful-coverage/jvm && mise trust && mise install)   # once
+make -C experiments/00-useful-coverage/jvm build check run
+make lock     # maintainer only: re-resolve and rewrite corpus/locks/ (network)
+```
+
+Requirements: `jvm/mise.toml` pins Corretto `25.0.4.8.1`, Gradle `9.8.2` and
+Maven `3.9.16`. The harness checks these exact versions and refuses others. It
+also needs uv and Python 3.14, and imports the Rust harness `rote00` one
+directory up, read-only, through `PYTHONPATH=..`.
+
+**Network.** `build` contacts only Maven Central: `repo.maven.apache.org`
+(Gradle `mavenCentral()` and Maven's default repository) and `repo1.maven.org`
+(the two tool libraries). Maven downloads `maven-dependency-plugin` 3.9.0 and
+its dependencies from the same host. `mise install` downloads the toolchain, with
+URLs recorded in `jvm/mise.lock`: Corretto from `corretto.aws`, Gradle from
+`github.com/gradle/gradle-distributions`, and Maven from `archive.apache.org`. `run` is offline: Gradle runs with
+`--offline` and Maven with `-o`.
+
+**Cost.** A full `build check run` on an 18-core M5 Max takes about 10 minutes
+of wall time and about 17 CPU minutes for `run` (about 20 for `build check run`), with 6 extraction workers. `build/`
+grows to about 1.1 GB, of which 0.84 GB is per-run raw tool output in `build/runs/`.
+
+## What is compared
+
+| | Local baseline (per project configuration) | Exact-context reuse |
+| --- | --- | --- |
+| Declaration + docs | every dependency jar's class files (JDK `java.lang.classfile`; Kotlin classes through kotlin-metadata-jvm 2.4.21), joined to doc comments and spans from a javadoc doclet run over its sources jar | facts for the same unit key, produced by another project |
+| Exported-name prefix | the same class-file extraction: public API, restricted to `module-info` exports when present, Kotlin `internal` excluded | same |
+| References | `javac` over the sources jar's Java files with the `RoteIndex` plugin: every compiler-resolved occurrence and the class file its target was loaded from | same |
+
+The store is simulated leave-one-project-out, exactly as in 00.
+
+The tools are in [`tools/src/rote/jvm`](tools/src/rote/jvm). Each one turns a
+pinned JDK tool's own output into JSON, and adds no analysis of its own:
+
+- [`ClassFacts`](tools/src/rote/jvm/ClassFacts.java): reads a jar's class files,
+  including multi-release selection and `@kotlin.Metadata`.
+- [`RoteDoclet`](tools/src/rote/jvm/RoteDoclet.java): records javadoc's doc
+  comments and positions. Its keys match the class-file keys exactly, including
+  javac's outer-instance parameter on inner-class constructors.
+- [`RoteIndex`](tools/src/rote/jvm/RoteIndex.java): a javac `Plugin` that scans
+  attributed trees after flow analysis. It names each target the way
+  declarations are named and gets the defining class file from
+  `Elements.getFileObjectOf`.
+
+## Corpus ([`corpus/projects-v1.toml`](corpus/projects-v1.toml))
+
+Eight published artifacts serve as consumers. Each one's own components are
+private, as 00's root crates were:
+
+- Java: jib-core, google-java-format, swagger-parser-v3, retrofit;
+- Kotlin: okhttp 5 (Kotlin Multiplatform), moshi-kotlin, ktor-client-okhttp
+  (Kotlin Multiplatform), clikt (Kotlin Multiplatform).
+
+Each project has three configurations, 24 in total. Each configuration varies
+one or more of: Gradle or Maven, target JVM 21/17/11, `java-runtime` or
+`java-api` usage, and `standard-jvm` or `android` environment.
+
+JVM artifacts ship no lockfile. `make lock` therefore resolved every
+configuration once and committed the result under
+[`corpus/locks/`](corpus/locks):
+
+- Gradle: a strict `gradle.lockfile`, plus `verification-metadata.xml` with the
+  sha256 of every jar, sources jar, POM and module file.
+- Maven: `maven-lock.json`, listing the selected components and the sha256 of
+  every jar and sources jar.
+
+`build` re-resolves against these locks and fails on any difference. The
+selection policy is in the manifest; it is not a popularity claim.
+
+**Admission:** a Maven Central jar or sources jar whose sha256 equals the
+committed lock entry. Gradle enforces its own verification metadata; Maven runs
+with `--strict-checksums`. The harness rechecks every file's sha256 in both
+cases. Other files would be `refused`: they stay in the denominator and are
+never reused. No file was refused in this corpus.
+
+## Exact context (`jvm-context-v1`)
+
+Unlike Rust, JVM dependencies arrive precompiled. A jar's own compile context
+(its compiler, flags and dependency versions) is baked into its bytes, and
+nothing the consumer does can change them. The extraction invocations observe:
+
+| Input | In the key | Why |
+| --- | --- | --- |
+| coordinates, jar file name, jar sha256 | always | the bytes every tool reads |
+| sources jar sha256 | always | doclet and javac read it; null when none was found |
+| multi-release selection: the highest `META-INF/versions/N` ≤ target JVM | multi-release jars | `ClassFacts` reads the selected entries (javac does the same on the classpath) |
+| `--release <target JVM>` | units with Java sources | javadoc and javac resolve the sources against that platform API; the JDK targets of references are only exact for it |
+| classpath: this jar, then the base identity of every jar in the unit's transitive closure as resolved in this consumer, in order | units with Java sources | javadoc and javac resolve names against it. Reference targets embed the keys of the defining jars, and duplicate classes resolve by order. A jar's own classpath never reaches another jar's extraction, so entries are base identities, not recursive keys |
+| toolchain: JDK identity, tool source digest, tool library sha256s, JVM flags, extraction profile string | always | changes in any of them change facts |
+| Gradle variant name and attributes | **recorded, not keyed** | the tools never observe them; selection reaches extraction only through which jar was chosen (its sha256) and which edges were resolved (the classpath) |
+| resolver (Gradle or Maven), consumer scope | not keyed | same reasoning; their effect is the selected jars and edges |
+
+Unknown inputs only ever split keys. The classpath is kept whole even though a
+declaration-only fact set may not need it; the candidate below tests that
+separately. Kotlin-only units are indexed by no tool, so their keys contain no
+classpath. That is exact for what was extracted, but it also means their reuse
+is not comparable with the Java units' reuse (see "Unmeasured").
+
+**Candidate projection (unscored, not adopted).** Key only on the artifact's own
+bytes, sources, multi-release selection and tools. FLOW-1 already separates
+artifact-derived facts from facts that depend on resolution inputs, and this is
+that separation for declarations and exports. The report states how many
+projection keys had differing facts, by part, and what coverage the projection
+would reach. Adopting it would need a new revision with this justification.
+
+## Facts and correctness
+
+[`rotejvm/facts.py`](rotejvm/facts.py) writes each unit's facts with rote00's
+`canonical_bytes`, in rote00's shape:
+
+- `declarations` (`path|kind` → path, kind, span, docs, deprecation, attrs,
+  signature, links);
+- `exports` (`path|kind` → path, kind, target);
+- `unresolved_exports`;
+- `references` (file, line, col, len, target).
+
+These are additive and documented differences:
+
+- Export paths are written `package::Type::Nested::member`, so that rote00's
+  final-segment prefix matcher applies unchanged.
+- Declarations carry an `origin`: `classfile` or `kotlin-metadata`.
+- Reference targets follow 00's forms: `<key>|<symbol>|<kind>`,
+  `<key>|src:<file>#<line>:<col>` for locals, and `toolchain|...` for JDK
+  platform classes. They add `unresolved|<name>` for names javac could not
+  resolve.
+- `links` is empty: javadoc `{@link}` targets are not extracted.
+- `unresolved_exports` is always empty, because class files leave nothing
+  unresolved.
+- JVM unit records (`build/facts/<p>/<c>/units.json`) keep rote00's row fields:
+  `unit`, `crate` (the artifactId), `package`, `key`, `self_key`, `externs`,
+  `cpu_s`, `refs_cpu_s`, `facts*` and `counts`. They add `closure_keys`,
+  `variant`, `material`, `language`, and byte counts.
+
+rote00's `analyze()` cannot read JVM runs directly. Its graph and cost model are
+keyed on `tool == "rustc"/"rustdoc"`, build scripts and Cargo timings.
+[`rotejvm/analyze.py`](rotejvm/analyze.py) therefore imports rote00's
+`answer`, `pct`, `median` and `verdict` and keeps the same three checks:
+
+1. equal keys give byte-identical facts, corpus-wide;
+2. every reused unit's facts equal the evaluated run's own extraction;
+3. every fully reused sampled query answers the same as local.
+
+## Accounting
+
+All costs are in CPU seconds, from `wait4` rusage of each process and every
+process it waited for.
+
+- **Context establishment** is the measured offline Gradle or Maven resolution
+  for the configuration. The client must know its closure, the selected jars,
+  their checksums and the edges before it can compute any key. The JVM has no
+  build scripts, so this replaces 00's build-script charge. It is paid on both
+  sides.
+- **Baseline:** context establishment, plus for every dependency unit
+  `ClassFacts` and the doclet (declaration and prefix), or javac with
+  `RoteIndex` (references).
+- **With reuse:** context establishment, plus the same extraction for uncovered
+  units only. Jars are precompiled, so fallback never compiles anything.
+- **Extraction only** leaves resolution out of both sides. This brackets the
+  cold-resolution charge (see Limitations).
+- **Bytes:** sources jars the baseline reads, sources bytes reuse avoids, and
+  compressed facts fetched. Binary jars are needed by the consumer's build
+  either way.
+
+## First results (unscored development run)
+
+Run `results/20261115T231326Z-4a85c2bd` covered 24 of 24 configurations,
+with no failures. The tree was dirty, the contract is a draft, and the run is
+UNSCORED. Figures below are medians over configurations unless stated.
+
+| Check (00's thresholds) | JVM value | Rust 00 (scored) |
+| --- | ---: | ---: |
+| unit coverage (≥ 0.50) | 0.125 | 0.290 |
+| declaration query coverage (≥ 0.50) | 0.003 | 0.141 |
+| prefix query coverage (≥ 0.25) | 0.000 | 0.000 |
+| references query coverage (≥ 0.25) | 0.000 | 0.013 |
+| avoided extraction share (≥ 0.40) | 0.025 | 0.172 |
+| context establishment share (≤ 0.50) | 0.556 | 0.481 |
+| warm / cold query p95 ms (≤ 5 / 250) | 2.5 / 270 | 0.9 / 78 |
+| fetched MiB per run (≤ 64) | 0.17 | 1.40 |
+| failed configurations (≤ 0.25) | 0 | 0.143 |
+| answer mismatches (= 0) | 0 | 0 |
+
+- **Correctness held.** Equal keys never gave different facts, no reused unit
+  differed from local extraction, and no answer differed among 19,200 sampled
+  queries.
+- **Fragmentation is lower than Rust's but still present.** 110 artifact
+  identities produced 153 keys; 37 identities have more than one key (at most
+  3). The differing key inputs were `classpath` (19 pairs), `release` (16),
+  both together (13), and multi-release selection with release (1).
+  Declarations and exports were byte-identical under 43 redundant keys.
+- **Version diversity, not context, is the main JVM limit.** The 8 closures
+  hold 84 dependency modules. 19 of them occur in two or more projects, but only
+  5 of the 109 module@version pairs do; kotlin-stdlib alone appears in 6
+  versions. The median share of a run's jars whose exact bytes another project
+  resolved is 15%. That is the ceiling for *any* key on this corpus.
+- **The candidate interface projection is empirically sound for declarations
+  and exports, and its ceiling is low.** It keys on the artifact's own bytes,
+  sources, multi-release selection and tools. No two units with the same
+  projection key had different declaration or export facts (0 conflicts); 35
+  had different references, as expected. Median unit coverage would rise only
+  from 12% to 15%.
+- **Context establishment** is the cold, daemon-less resolution: a median of 5.7
+  CPU s (1.8 s wall). Gradle takes about 6 CPU s and Maven about 3 CPU s. On
+  small closures this is more than all the extraction it is meant to save
+  (retrofit, okhttp, clikt: 58–78% of baseline). Jib-core's 30-unit closure costs
+  about 31 CPU s of extraction against 4–7 s of resolution. With resolution left
+  out of both sides, avoided extraction is 7% (median).
+- **Bytes.** Reuse would avoid 2.2 of the 65.4 MiB of sources jars the baseline
+  reads, and fetch 0.6 MiB of compressed facts, both summed over all runs.
+- **Extraction health.** There are 153 distinct units:
+  - Javadoc doc comments joined class-file declarations for 131,930 of 132,996
+    doclet elements; 1,066 are source-only.
+  - javac reported errors in 19 of 110 Java units. 5,772 of 2.24M references
+    (0.26%) are unresolved and kept as `unresolved|`.
+  - Reference targets are 41% exact items, 32% exact locals, and 27% JDK
+    platform classes.
+  - Prefix coverage is 0% for the same reason as in 00: one missing direct
+    dependency forces a full fallback.
+
+## Findings recorded while building the harness
+
+These are part of the result. Each one changed the harness instead of being
+hidden:
+
+- **Gradle and Maven resolve different closures for the same coordinates.**
+  - Maven picks the nearest version and Gradle the highest. For okhttp,
+    kotlin-stdlib is 2.1.21 under Maven and 2.2.21 under Gradle.
+  - Kotlin Multiplatform roots differ more. Gradle follows the module metadata
+    to `-jvm` artifacts. Maven takes the root jars (`okhttp-5.5.1.jar`,
+    `okio-3.18.1.jar`, `kotlinx-coroutines-core-1.11.0.jar`), which have other
+    bytes. For ktor-client-okhttp, Maven's closure is 4 units against Gradle's
+    21, because the root POM lists only the common dependencies.
+  - The resolver is therefore an input to closure identity even though it is
+    not a key input. Only google-java-format and swagger-parser resolved
+    identically under both.
+- **Gradle's variant-aware sources selection misses published sources.**
+  Modules whose Gradle module metadata declares no sources variant, such as
+  Guava 32.1.2-jre and Jackson 2.21, still publish `-sources.jar`. The harness
+  falls back to classifier lookup (`ArtifactResolutionQuery`), as IDEs do, and
+  records `sources_via`: 33 of 152 sources jars came that way.
+- **Sources jars are not faithful compile inputs.**
+  - auto-value-annotations' sources jar contains processor sources that are not
+    in its binary.
+  - opencensus-api needs jsr305, a compile-only dependency that is absent from
+    its published closure.
+  - The harness puts the unit's own jar first on the classpath, which fills in
+    generated and missing classes, and keeps what javac still cannot resolve as
+    `unresolved|` targets (0.26%).
+- **Source encoding is unrecorded.** commons-compress 1.26.0 contains an
+  ISO-8859-1 file, and `javadoc -encoding UTF-8` fails outright with no output.
+  The harness now retries with ISO-8859-1 on "unmappable character".
+- **Kotlin needs its metadata.**
+  - Multi-file class parts, where most kotlin-stdlib top-level functions live,
+    are package-private synthetic classes. Visibility from JVM flags dropped
+    them, and the kotlin-stdlib fixture test caught it.
+  - Kotlin `internal` declarations are JVM-public, so JVM-level exports
+    overcount the API.
+  - Both are decided from `@kotlin.Metadata` instead.
+- **Static imports name overload sets.** javac resolves a static-imported
+  method name to no single element. These names are counted separately instead
+  of as unresolved.
+- **Cold JVM build-tool start-up dominates small closures.** See "First
+  results". The rate at which resolution cost falls with a warm daemon is
+  unmeasured.
+- **The local references baseline does cover dependency sources.** This is
+  unlike rust-analyzer's SCIP in 00. The harness compiles every sources jar
+  itself, and javac produced an index for 110 of 110 units with Java sources,
+  19 of them with errors.
+
+## Unmeasured
+
+- **Kotlin references.** No compiler-resolved Kotlin indexer runs over
+  dependency sources. Kotlin Multiplatform sources jars mix `commonMain` and
+  `jvmMain` source sets with `expect`/`actual` declarations, and need the
+  library's own source-set layout to compile. Kotlin-only units therefore have
+  `references: null`. They are left out of reference query scopes instead of
+  answering "empty and complete" (the open question that 04 and 09 raised for
+  00's `answer()`).
+- **KDoc.** Kotlin declarations carry no documentation. Dokka was rejected as
+  the baseline: it needs each library's own source-set configuration and emits
+  HTML or javadoc, with no stable machine-readable form.
+- **scip-java / SemanticDB.** Not run. Like rust-analyzer's SCIP, its build
+  integration indexes the build's own compilation units. Pointing its javac
+  plugin at a sources jar is exactly what `RoteIndex` does, but SemanticDB
+  symbols do not name the defining jar, and jvm-context-v1 references need that.
+  `RoteIndex` gets it from javac.
+- Warm (daemon) resolution cost, the cost of producing the public store, and
+  network transfer.
+
+## Layout
+
+```
+mise.toml                    pinned JDK, Gradle, Maven
+config/evaluation-v1.toml    draft contract (00's thresholds), tool library pins
+corpus/projects-v1.toml      8 projects × 3 configurations
+corpus/locks/<p>/<c>/        committed lock state per configuration
+gradle/resolve.gradle        consumer build template (Groovy DSL)
+tools/src/rote/jvm/          ClassFacts, RoteDoclet, RoteIndex (Java, built by `make build`)
+rotejvm/                     harness (stdlib-only Python; imports rote00 read-only)
+tests/                       `make check`: keys, targets, resolvers, accounting, tool fixture
+build/                       ignored: gradle-home, m2, tools, resolve, sources, runs, facts
+results/<utc>-<commit>/      ignored: summary.json + report.md per analysis
+```

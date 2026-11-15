@@ -1,0 +1,9 @@
+# Toolchain for the JVM ecosystem of experiment 00. See README.md.
+#
+#   mise trust && mise install      (from this directory; downloads listed in README)
+#
+# The harness verifies these exact versions at `make build` and refuses others.
+[tools]
+java = "corretto-25.0.4.8.1"
+gradle = "9.8.2"
+maven = "3.9.16"

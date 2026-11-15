@@ -1,0 +1,26 @@
+{
+ "components": {
+  "com.squareup.okhttp3:okhttp:5.5.1": {
+   "okhttp-5.5.1-sources.jar": "36142476f16056b2fc6dcec198131403e581afb6c33b5d5e68f5a6f44a7a4088",
+   "okhttp-5.5.1.jar": "aebaab3fe77633befcf69fd0ee3052083999a7eaa98d6f2f7c4b498e7bdbb732"
+  },
+  "com.squareup.okio:okio-jvm:3.18.1": {
+   "okio-jvm-3.18.1-sources.jar": "967a2e30e8504e48c2de60acfc96d091d2fd44671def26875896a37a1624a0f4",
+   "okio-jvm-3.18.1.jar": "b97b640557a650d15411f2be29aef558c4e422a83653cb18ba494311dbed18be"
+  },
+  "com.squareup.okio:okio:3.18.1": {
+   "okio-3.18.1-sources.jar": "23b44d63a319960efcbd4d987cdccb2be8949e4b9cf5f0776af3f63c016c1775",
+   "okio-3.18.1.jar": "6d9746592170dee6db877969b520a5f79d974083835c911a3e1a58295ee51f67"
+  },
+  "org.jetbrains.kotlin:kotlin-stdlib:2.1.21": {
+   "kotlin-stdlib-2.1.21-sources.jar": "c05e6ead31a9bc17a6fbd5029c4824307992a012546aafb3800f27d1c7ee42be",
+   "kotlin-stdlib-2.1.21.jar": "263bdc679e1f62012db7b091796279b6d71cf36f4797a98ff1ace05835f201c8"
+  },
+  "org.jetbrains:annotations:13.0": {
+   "annotations-13.0-sources.jar": "42a5e144b8e81d50d6913d1007b695e62e614705268d8cf9f13dbdc478c2c68e",
+   "annotations-13.0.jar": "ace2a10dc8e2d5fd34925ecac03e4988b2c0f851650c94b8cef49ba1bd111478"
+  }
+ },
+ "plugin": "3.9.0",
+ "root": "com.squareup.okhttp3:okhttp:5.5.1"
+}

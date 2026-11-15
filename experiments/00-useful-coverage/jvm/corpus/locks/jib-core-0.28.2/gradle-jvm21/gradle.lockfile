@@ -1,0 +1,38 @@
+# This is a Gradle generated file for dependency locking.
+# Manual edits can break the build and are not advised.
+# This file is expected to be part of source control.
+# To regenerate this file, run: ./gradlew :dependencies --write-locks
+com.fasterxml.jackson.core:jackson-annotations:2.21=rote
+com.fasterxml.jackson.core:jackson-core:2.21.1=rote
+com.fasterxml.jackson.core:jackson-databind:2.21.1=rote
+com.fasterxml.jackson.datatype:jackson-datatype-jsr310:2.21.1=rote
+com.fasterxml.jackson:jackson-bom:2.21.1=rote
+com.google.auth:google-auth-library-credentials:1.10.0=rote
+com.google.auth:google-auth-library-oauth2-http:1.10.0=rote
+com.google.auto.value:auto-value-annotations:1.9=rote
+com.google.cloud.tools:jib-build-plan:0.4.0=rote
+com.google.cloud.tools:jib-core:0.28.2=rote
+com.google.code.findbugs:jsr305:3.0.2=rote
+com.google.code.gson:gson:2.9.0=rote
+com.google.errorprone:error_prone_annotations:2.18.0=rote
+com.google.guava:failureaccess:1.0.1=rote
+com.google.guava:guava-parent:32.1.2-jre=rote
+com.google.guava:guava:32.1.2-jre=rote
+com.google.guava:listenablefuture:9999.0-empty-to-avoid-conflict-with-guava=rote
+com.google.http-client:google-http-client-apache-v2:1.42.2=rote
+com.google.http-client:google-http-client-gson:1.42.2=rote
+com.google.http-client:google-http-client:1.42.2=rote
+com.google.j2objc:j2objc-annotations:2.8=rote
+commons-codec:commons-codec:1.11=rote
+commons-io:commons-io:2.15.1=rote
+commons-logging:commons-logging:1.2=rote
+io.grpc:grpc-context:1.27.2=rote
+io.opencensus:opencensus-api:0.31.1=rote
+io.opencensus:opencensus-contrib-http-util:0.31.1=rote
+org.apache.commons:commons-compress:1.26.0=rote
+org.apache.commons:commons-lang3:3.14.0=rote
+org.apache.httpcomponents:httpclient:4.5.13=rote
+org.apache.httpcomponents:httpcore:4.4.15=rote
+org.checkerframework:checker-qual:3.33.0=rote
+org.ow2.asm:asm:9.9=rote
+empty=

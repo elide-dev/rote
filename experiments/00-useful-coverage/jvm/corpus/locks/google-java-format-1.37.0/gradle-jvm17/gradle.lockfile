@@ -1,0 +1,14 @@
+# This is a Gradle generated file for dependency locking.
+# Manual edits can break the build and are not advised.
+# This file is expected to be part of source control.
+# To regenerate this file, run: ./gradlew :dependencies --write-locks
+com.google.errorprone:error_prone_annotations:2.47.0=rote
+com.google.googlejavaformat:google-java-format:1.37.0=rote
+com.google.guava:failureaccess:1.0.3=rote
+com.google.guava:guava:33.6.0-jre=rote
+com.google.guava:listenablefuture:9999.0-empty-to-avoid-conflict-with-guava=rote
+com.google.j2objc:j2objc-annotations:3.1=rote
+org.commonmark:commonmark-ext-gfm-tables:0.29.0=rote
+org.commonmark:commonmark:0.29.0=rote
+org.jspecify:jspecify:1.0.0=rote
+empty=

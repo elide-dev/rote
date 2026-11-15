@@ -1,0 +1,3 @@
+module fx {
+    exports fx;
+}

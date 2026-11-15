@@ -1,7 +1,9 @@
 # 00 — Useful coverage and reuse economics
 
 **Status: implemented ([README](README.md)); evaluation contract `evaluation-v1`
-is frozen, so runs are scored.** No accepted results yet. Follow the shared
+is frozen, so runs are scored. `evaluation-v2`, which tests partial answers, an
+interface projection and published build-script outputs, is a draft; its
+report is unscored.** No accepted results yet. Follow the shared
 [execution and evidence contract](../README.md).
 
 ## Question and decision

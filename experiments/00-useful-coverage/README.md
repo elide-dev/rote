@@ -15,8 +15,9 @@ Requirements: the pinned toolchain `nightly-2026-10-09` with the `rust-analyzer`
 component (`rustup toolchain install nightly-2026-10-09 --component
 rust-analyzer`), uv, Python 3.14. `build` needs network access to
 `index.crates.io` and `static.crates.io` only. `run` is offline (`--offline`).
-A full run takes about 5 minutes of extraction plus about 2 minutes of analysis on
-an 18-core M5 Max. It needs about 2 GB in `build/`.
+A full run takes about 5 minutes of extraction, 5 minutes of fact derivation
+(projected facts included) and 2.5 minutes of analysis (v1 and v2) on an 18-core
+M5 Max. It needs about 2 GB in `build/`.
 
 ## What is compared
 
@@ -115,6 +116,104 @@ dependency into a full local fallback.
 profile (for example host-target keys only, or partial prefix answers merged with
 local fallback) belongs in a separate `evaluation-v2`.
 
+## evaluation-v2 (draft, unscored)
+
+[`config/evaluation-v2.toml`](config/evaluation-v2.toml) tests three narrowings
+from v1's decision, separately and combined, on the same corpus, store and
+queries. It copies every v1 threshold verbatim. `make run` writes the v1 scored
+report as before, plus `v2-report.md` and `v2-summary.json` next to it. Each
+row is a combination of three switches:
+
+| Candidate | Partial answers | Interface projection | Published build-script outputs |
+| --- | :---: | :---: | :---: |
+| `exact` (v1 method, v2 accounting) | | | |
+| `partial` | ✓ | | |
+| `projection` | | ✓ | |
+| `build-scripts` | | | ✓ |
+| `combined` | ✓ | ✓ | ✓ |
+
+- **Partial answers** ([`rote00/v2.py`](rote00/v2.py)): a query's scope is
+  served from reused facts for covered units and from local extraction of the
+  rest. Every sampled query's merged answer is compared with the fully local
+  answer. Query coverage becomes the mean served share of each query's scope
+  work (`1 - local_work_share`).
+- **Interface projection** ([`rote00/projection.py`](rote00/projection.py),
+  `interface-projection-v1`): declaration and export facts are keyed on the
+  exact key with the target triple replaced by the target cfgs the package's
+  library sources name, plus pointer width and endianness, and with each
+  extern's key replaced by its projected key. The facts stage derives
+  projected facts from the same rustdoc JSON, naming external items by
+  projected key. References stay on exact keys. Every projected-key collision
+  across the corpus must carry identical projected parts.
+- **Published build-script outputs** ([`rote00/buildscripts.py`](rote00/buildscripts.py),
+  `build-script-run-v1`): a build-script run is keyed by the exact key of the
+  compiled script, package, platform, host, features, profile and its `links`
+  runs. A covered run is fetched (its cfgs, environment and OUT_DIR content)
+  instead of compiled and run. Coverage is leave-one-project-out. The client
+  still plans the build, computes keys, verifies fetched OUT_DIR content, and
+  runs every uncovered, private or unkeyable script.
+
+v2 accounting adds two client charges to context establishment for every
+candidate: planning (CPU of `cargo doc --unit-graph`, recorded at extraction)
+and key computation (measured during analysis).
+
+### First v2 run (2026-11-15, unscored, dirty tree on `8af56ee`)
+
+Cold extraction. No candidate meets the v1 thresholds:
+
+| Check (threshold) | exact | partial | projection | build-scripts | combined |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| unit coverage (≥ 0.5) | 0.290 | 0.290 | 0.290 | 0.290 | 0.290 |
+| prefix query coverage (≥ 0.25) | 0.000 | 0.011 | 0.000 | 0.000 | 0.013 |
+| references query coverage (≥ 0.25) | 0.013 | 0.032 | 0.013 | 0.013 | 0.032 |
+| avoided extraction (≥ 0.4) | 0.155 | 0.155 | 0.149 | 0.250 | 0.242 |
+| context establishment (≤ 0.5) | 0.519 | 0.519 | 0.526 | **0.334** | **0.340** |
+| answer mismatches + key conflicts (0) | 0 | 0 | 0 | 1 | 1 |
+
+- **Partial answers** are correct (0 mismatches over every sampled query) but
+  serve little: the median prefix or references query still needs 99–100% of
+  its scope work locally, because the uncovered scope units share almost the
+  whole rmeta closure.
+- **Projection** is sound on this corpus: 745 exact keys map to 669 projected
+  keys with 0 conflicts. Its gain is limited to Linux configurations reusing
+  macOS facts (tokei/linux 5 → 13 covered units). Most crates name a target
+  cfg somewhere, and that splits their dependents recursively. 3 units were
+  refused because a projected key was ambiguous within one closure.
+- **Build-script outputs** are the only candidate that moves a threshold:
+  context establishment drops from 0.52 to 0.33 (94 of 283 registry
+  build-script runs covered leave-one-project-out). It also records a
+  correctness failure: `lock_api 0.4.12` has one build-script key but two
+  OUT_DIR digests across two bat configurations. Its autocfg probes write
+  compiler output into OUT_DIR, which is not reproducible.
+
+## Completeness fix (v1 and v2)
+
+An answer whose scope includes a unit with no facts for the operation (for
+references: references never produced) is now refused as incomplete. Before,
+it was answered as an empty complete answer. A refused answer never counts as
+covered. On corpus-v1 every documented unit has references, so no v1 number
+moves.
+
+## Format changes (additive only)
+
+Existing fields keep their meaning; readers of v1 formats can ignore the new
+ones. The v2 analysis reports a candidate as unmeasured when its inputs are
+absent (for example a facts directory without projected facts).
+
+- Invocation records (`build/runs/*/*/invocations/*.json`): `out_dir_bytes`,
+  the raw size of OUT_DIR.
+- `build/runs/*/*/run.json`: `target_cfgs` (`rustc --print cfg` per triple for
+  the configuration's target and the host) and `unit_graph` (timing of
+  `cargo doc --unit-graph`, same fields as `rustdoc`). Cargo's stderr from that
+  command now goes to `unit-graph.log` instead of being discarded.
+- `build/facts/*/*/units.json`: top-level `projection_scheme`. Every unit row:
+  `extern_names` (parallel to `externs`), `out_dir_bytes`, `projected_key`.
+  Documented unit rows: `projected_scheme`, `projected_self_key`,
+  `projected_facts`, `projected_part_digests`, `projected_zst_bytes`.
+- `build/facts/*/*/<key>.iface.json.zst`: projected declaration and export
+  parts.
+- `results/<run>/summary.json`: per-run `refused_answers`.
+
 ## Findings recorded while building the harness
 
 These are part of the result. Each one changed the harness instead of being
@@ -137,11 +236,13 @@ hidden:
 
 ```
 config/evaluation-v1.toml   versioned contract, frozen 2026-11-14 ⇒ scored report
+config/evaluation-v2.toml   draft candidates contract ⇒ unscored v2-report.md
 corpus/projects-v1.toml     8 crates.io CLI tools × configurations, pinned checksums
 rote00/                     harness (stdlib-only Python)
 tests/                      `make check`
 build/                      ignored: cargo-home, downloads, runs, facts
-results/<utc>-<commit>/     ignored: summary.json + report.md for each analysis
+results/<utc>-<commit>/     ignored: summary.json + report.md (v1), v2-summary.json +
+                            v2-report.md (v2) for each analysis
 ```
 
 Commit reviewed evidence separately under `evidence/<run-id>/` once the

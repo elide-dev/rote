@@ -6,6 +6,7 @@ import tomllib
 from . import paths
 
 EVALUATION = paths.CONFIG / "evaluation-v1.toml"
+EVALUATION_V2 = paths.CONFIG / "evaluation-v2.toml"
 CORPUS = paths.CORPUS / "projects-v1.toml"
 
 
@@ -46,8 +47,8 @@ class Corpus:
         return [(p, c) for p in self.projects for c in p.configs]
 
 
-def load_evaluation():
-    with EVALUATION.open("rb") as handle:
+def load_evaluation(path=EVALUATION):
+    with path.open("rb") as handle:
         return tomllib.load(handle)
 
 

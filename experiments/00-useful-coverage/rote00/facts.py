@@ -17,10 +17,11 @@ import html
 import json
 import os
 import re
+import subprocess
 import sys
 from compression import zstd
 
-from . import keys, manifest, paths
+from . import keys, manifest, paths, projection
 
 FACTS = paths.BUILD / "facts"
 ANCHOR = re.compile(r'<a href=#\d+ id=\d+ data-nosnippet>\d+</a>')
@@ -330,6 +331,29 @@ def env_dep_audit(unmatched, norm):
             for f, lines in sorted(unmatched.items()) for line in lines]
 
 
+def target_cfgs(run, triples):
+    """`rustc --print cfg` lines per triple: recorded at extraction, else queried."""
+    recorded = run.get("target_cfgs") or {}
+    out = {t: recorded[t] for t in triples if t in recorded}
+    missing = [t for t in triples if t not in out]
+    if missing:
+        from . import toolchain
+        rustc = toolchain.require().rustc
+        for t in missing:
+            out[t] = subprocess.run([rustc, "--print", "cfg", "--target", t], capture_output=True,
+                                    text=True, check=True).stdout.splitlines()
+    return out
+
+
+def package_dir_of(units):
+    """Registry package -> its unpacked source directory, from CARGO_MANIFEST_DIR."""
+    dirs = {}
+    for u in units:
+        if u.package.get("kind") == "registry" and u.record["env"].get("CARGO_MANIFEST_DIR"):
+            dirs[(u.package["name"], u.package["version"])] = u.record["env"]["CARGO_MANIFEST_DIR"]
+    return lambda package: dirs.get((package.get("name"), package.get("version")))
+
+
 def extract_run(project, config):
     run_dir, run, norm, units, producers, unmatched = load_run(project, config)
     artifact_keys = {os.path.basename(p): u.key for p, u in producers.items()}
@@ -343,14 +367,24 @@ def extract_run(project, config):
             rustc_by_ident.setdefault(keys.unit_ident(u), []).append(u)
     for u in units:
         rec = u.record
-        row = {"unit": u.id, "tool": u.tool, "crate": u.crate_name, "package": u.package,
-               "key": u.key, "target": u.material["target"],
-               "crate_types": u.material["crate_types"],
-               "exit": rec["exit"], "wall_s": rec["wall_s"],
-               "cpu_s": rec["user_s"] + rec["sys_s"], "maxrss_bytes": rec["maxrss_bytes"],
-               "externs": [abs_keys.get(p, "builtin" if p is None else "unproduced")
-                           for _, p in u.externs],
-               "material": u.material}
+        rows.append({"unit": u.id, "tool": u.tool, "crate": u.crate_name, "package": u.package,
+                     "key": u.key, "target": u.material["target"],
+                     "crate_types": u.material["crate_types"],
+                     "exit": rec["exit"], "wall_s": rec["wall_s"],
+                     "cpu_s": rec["user_s"] + rec["sys_s"], "maxrss_bytes": rec["maxrss_bytes"],
+                     "externs": [abs_keys.get(p, "builtin" if p is None else "unproduced")
+                                 for _, p in u.externs],
+                     "extern_names": [name for name, _ in u.externs],
+                     "out_dir_bytes": rec.get("out_dir_bytes"),
+                     "material": u.material})
+    # Interface projection (evaluation-v2): projected keys for every unit.
+    projector = projection.Projector(target_cfgs(run, sorted({r["target"] for r in rows})),
+                                     package_dir_of(units), run["toolchain"]["rustc"])
+    rustc_pk, doc_pk = projector.keys(rows)
+    abs_pk = {p: rustc_pk[k] for p, k in abs_keys.items()}
+    for u, row in zip(units, rows):
+        rec = u.record
+        row["projected_key"] = (rustc_pk if u.tool == "rustc" else doc_pk)[u.key]
         if u.tool == "rustdoc" and rec.get("doc_out"):
             refs = rec.get("refs") or {}
             row["refs_exit"] = refs.get("exit")
@@ -361,7 +395,6 @@ def extract_run(project, config):
             if rec["exit"] != 0 or len(json_files) != 1:
                 row["facts"] = None
                 row["facts_error"] = "rustdoc failed or produced no JSON"
-                rows.append(row)
                 continue
             data = _read_json_zst(json_files[0])
             # The rustc unit for this crate: same identity and the same extern
@@ -405,11 +438,24 @@ def extract_run(project, config):
                              "unresolved_exports": len(unresolved),
                              "references": len(occ), "pages": ref_stats["pages"]}
             row["rustdoc_json_bytes"] = len(json.dumps(data))
-        rows.append(row)
+            # Projected declaration and export parts, derived from the same
+            # rustdoc JSON with external crates named by projected key.
+            pdoc = Doc(data, unit_norm, abs_pk)
+            pnames, _ = exports(pdoc)
+            pfacts = {"declarations": declarations(pdoc), "exports": pnames}
+            pblob = canonical_bytes(pfacts)
+            pname = f"{u.key}.iface.json.zst"
+            (out_dir / pname).write_bytes(zstd.compress(pblob, level=19))
+            row["projected_scheme"] = projection.SCHEME
+            row["projected_self_key"] = rustc_pk.get(self_key) or doc_pk[self_key]
+            row["projected_facts"] = pname
+            row["projected_part_digests"] = {k: digest(v) for k, v in pfacts.items()}
+            row["projected_zst_bytes"] = (out_dir / pname).stat().st_size
     audit = env_dep_audit(unmatched, norm)
     summary = {"project": project.id, "config": config.id, "target": config.target,
                "cargo": {k: run["rustdoc"][k] for k in ("exit", "wall_s", "user_s", "sys_s",
                                                        "maxrss_bytes")},
+               "projection_scheme": projection.SCHEME,
                "env_dep_findings": audit, "units": rows}
     (out_dir / "units.json").write_text(json.dumps(summary, indent=1, sort_keys=True))
     return summary

@@ -1,0 +1,209 @@
+# Experiment 00 evaluation contract, revision 2.
+#
+# DRAFT. Runs against this file are UNSCORED until it is frozen. Only the
+# experiment owner freezes it.
+#
+# evaluation-v1 (frozen 2026-11-14) scored narrow/redesign twice: 29% unit
+# coverage, 14-15% declaration query coverage, 0% prefix, 1.3% references,
+# 16-17% avoided work, context establishment 0.48-0.51. This revision tests
+# three narrowings named in v1's decision, separately and combined, on the same
+# corpus, toolchain, operations, queries and leave-one-project-out store. Every
+# v1 threshold is copied verbatim so the results stay comparable. No v1
+# threshold is relaxed; each candidate changes what is reused or how a query is
+# served, and each states what it costs and what it trusts.
+#
+# `make run` still produces the v1 scored report unchanged in method. The v2
+# report is written next to it as v2-report.md and v2-summary.json.
+
+revision = "evaluation-v2"
+status = "draft"
+corpus = "corpus-v1"
+supersedes = "evaluation-v1"
+
+[hypothesis]
+statement = """
+For real Rust command-line projects, one or more of (a) partial answers that
+merge reused facts with local extraction of the uncovered part of a query's
+scope, (b) a sufficient interface projection of the exact context for
+declarations and exported names, and (c) producer-published build-script
+outputs, avoids a material share of local extraction work and of the client's
+context establishment, without any answer differing from local extraction of
+the same project configuration and without any projected-key or build-script-key
+collision carrying different facts or outputs anywhere in the corpus.
+"""
+negative_result = """
+If no candidate meets the v1 thresholds, record which thresholds each misses
+and by how much, and recommend narrow/redesign/stop. A projection or
+build-script key collision with different facts or outputs is a correctness
+failure of that candidate: it is rejected, not repaired after the fact.
+"""
+
+[ecosystem]
+name = "rust-cargo"
+registry = "crates.io"
+admission = "registry-checksum-match"   # unchanged from v1
+
+[toolchain]
+rustup = "nightly-2026-10-09"
+rustc_commit_hash = "a30aa9064df6a504b6a323c6884a2f4cfbfff666"
+
+[context]
+# Exact context is unchanged: invocation-closure-v1. Candidates add keys next
+# to it; they never change it.
+definition = "invocation-closure-v1"
+
+[operations.declaration]
+baseline = "rustdoc --output-format json (pinned toolchain), dependency closure"
+
+[operations.prefix]
+baseline = "same rustdoc JSON as declaration"
+
+[operations.references]
+baseline = "rustdoc --generate-link-to-definition (pinned toolchain), dependency closure"
+
+[queries]
+# Identical to v1: the same seed draws the same queries.
+seed = 20261113
+declaration_per_run = 400
+prefix_per_run = 200
+references_per_run = 200
+prefix_min_len = 2
+prefix_max_len = 5
+
+[simulation]
+mode = "leave-one-project-out"
+repetitions = 5
+
+[completeness]
+# Applies to v1 and v2 (a correctness fix, not a narrowing): an answer whose
+# scope includes a unit with no facts for the operation (for references: the
+# unit's references were never produced) is refused as incomplete. It never
+# counts as a complete or empty answer, and never as covered.
+rule = "refuse-incomplete"
+
+[accounting]
+# v2 accounting, applied to every candidate including the exact reference row.
+# Baselines are v1's, unchanged. Context establishment adds, to v1's charge:
+#   * planning: CPU of `cargo doc --unit-graph` for the configuration (Cargo's
+#     resolution and unit planning), recorded at extraction;
+#   * key computation: CPU time to parse the recorded invocations and compute
+#     exact keys (and projected keys, for candidates that use them), measured
+#     during analysis.
+# Partial-answer local work is charged per query on top of the run-level work
+# model (which already extracts each uncovered unit once).
+# Latency keeps v1's definition (warm: decoded in memory; cold: decompress and
+# parse per query). For projected facts, the client's projected-key ambiguity
+# check runs once per fetched unit at admission and is reported separately.
+planning = "cargo doc --unit-graph CPU (user+sys), recorded per configuration"
+key_computation = "measured: parse recorded invocations + compute keys"
+
+# ---------------------------------------------------------------- candidates
+#
+# Each row is evaluated against the [budgets] below. `exact` is the v1 method
+# under v2 accounting, so each candidate's effect can be read against it.
+
+[candidates.exact]
+partial_answers = false
+projection = false
+build_script_outputs = false
+description = "v1 exact-context reuse, all-or-nothing answers, v2 accounting"
+
+[candidates.partial]
+partial_answers = true
+projection = false
+build_script_outputs = false
+description = """
+A query's scope is answered from reused facts for covered units and from local
+extraction of the uncovered units. The merged answer must equal the fully local
+answer (checked for every sampled query, not only fully covered ones).
+Query coverage for this candidate is the mean served share of the query's
+scope work: 1 - local_work_share, where local_work_share is the local work
+needed for the query's uncovered scope units (their rustdoc work plus the rustc
+units of their extern closures) over the same work for the whole scope. A fully
+covered query scores 1 and an uncovered one 0. Declaration queries have a
+one-unit scope, so they stay all-or-nothing.
+"""
+
+[candidates.projection]
+partial_answers = false
+projection = true
+build_script_outputs = false
+description = """
+interface-projection-v1 (rote00/projection.py). Declaration and export facts
+are keyed by a projected key: the exact key with (1) the target triple
+replaced by the `rustc --print cfg` entries whose names occur as identifiers in
+the package's library sources, plus target_pointer_width and target_endian
+always, and the full triple kept for any unit with non-empty generated OUT_DIR
+content; and (2) each --extern's exact key replaced by its projected key,
+recursively. Every other exact-key input is kept verbatim.
+Semantic justification: rustc observes the target in a crate's own code only
+through cfg evaluation and target layout; with source, cfgs, environment,
+generated inputs, flags and toolchain equal, and externs equal under the same
+rule, name resolution and type collection see equal inputs, so public
+declarations and exported names are equal. Not covered by the argument, hence
+measured: target cfgs that reach a crate only through another crate's macro,
+and target dependence rendered without a cfg.
+Projected facts name external items by projected key; a client maps them back
+to its own exact instances and refuses reuse when that mapping is ambiguous in
+its closure. References stay on exact keys: they name exact defining units and
+source ranges, and no justification for projecting them is offered.
+Soundness: every projected-key collision across the whole corpus must carry
+byte-identical projected declaration and export parts. Any conflict is a
+correctness failure of this candidate (counted in required_answer_mismatches).
+Unit coverage for this candidate counts declaration/export facets.
+"""
+
+[candidates.build-scripts]
+partial_answers = false
+projection = false
+build_script_outputs = true
+description = """
+build-script-run-v1 (rote00/buildscripts.py). Producers publish each build
+script run's outputs (non-feature cfgs, rustc-env variables, OUT_DIR content
+and its digest), keyed by the run's exact context: the exact key of the
+compiled build script, package identity, platform, host, features, Cargo
+profile, and the keys of the `links` runs it depends on. The client fetches
+covered outputs instead of compiling and running the script. Coverage of build
+script outputs is leave-one-project-out, like facts.
+The client still: plans Cargo's invocations (planning charge), computes keys
+(key-computation charge), verifies fetched OUT_DIR content against its digest
+(bytes / measured SHA-256 throughput on the host), compiles and runs every
+uncovered, private, or unkeyable build script with its build-dependencies, and
+fetches OUT_DIR content (counted in fetched bytes).
+Trust shift (limitation): the client relies on producer-published outputs. The
+key does not cover the ambient environment or system probes a script reads.
+Soundness: every build-script key collision across the corpus must carry equal
+outputs, and every reused output must equal the client's own; any conflict is
+a correctness failure of this candidate.
+"""
+
+[candidates.combined]
+partial_answers = true
+projection = true
+build_script_outputs = true
+description = "partial answers + interface projection + published build-script outputs"
+
+[budgets]
+# Copied verbatim from evaluation-v1 (frozen). No budget was added or changed.
+min_unit_coverage = 0.50
+min_query_coverage_declaration = 0.50
+min_query_coverage_prefix = 0.25
+min_query_coverage_references = 0.25
+min_avoided_extraction_share = 0.40
+max_context_establishment_share = 0.50
+max_warm_query_p95_ms = 5.0
+max_cold_query_p95_ms = 250.0
+max_fetched_bytes_per_run_mib = 64.0
+max_failed_run_share = 0.25
+required_answer_mismatches = 0        # includes projection and build-script key conflicts
+
+[reported_metrics]
+# Reported per candidate without a threshold (no budget added before the
+# first run; none may be added afterwards without saying so).
+metrics = [
+  "all_or_nothing_query_coverage (v1 definition, per candidate key)",
+  "median_query_local_work_share per operation (partial candidates)",
+  "projected keys per exact key, projected-key conflicts, ambiguous mappings",
+  "build-script run coverage, build-script key conflicts, OUT_DIR bytes fetched",
+  "context establishment components: build scripts, planning, key computation, verification",
+]

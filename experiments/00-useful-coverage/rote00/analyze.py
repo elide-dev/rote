@@ -213,23 +213,50 @@ def direct_dep_docs(graph):
     return [u for u in graph.units if is_dep_doc(u) and u.get("self_key") in private_externs]
 
 
+def refused(missing):
+    """An incomplete answer: some scope unit has no facts for the operation."""
+    return {"refused": "facts not produced", "units": sorted(missing)}
+
+
+def is_refused(ans):
+    return isinstance(ans, dict) and "refused" in ans
+
+
 def answer(op, query, scope_units, facts_of):
+    """Answer one query over `scope_units`; a refusal when facts are missing.
+
+    A unit whose references were never produced (`references` is None) makes a
+    references answer incomplete. It is refused, never answered as empty.
+    """
     if op == "declaration":
         key, name = query
-        return facts_of(key)["declarations"].get(name)
+        facts = facts_of(key)
+        if facts is None:
+            return refused([key])
+        return facts["declarations"].get(name)
     if op == "prefix":
         hits = []
+        missing = []
         for u in scope_units:
-            for e in facts_of(u["key"])["exports"].values():
+            facts = facts_of(u["key"])
+            if facts is None:
+                missing.append(u["crate"])
+                continue
+            for e in facts["exports"].values():
                 if e["path"].rsplit("::", 1)[-1].startswith(query):
                     hits.append((u["crate"], e["path"], e["kind"]))
-        return sorted(hits)
+        return refused(missing) if missing else sorted(hits)
     hits = []
+    missing = []
     for u in scope_units:
-        for o in facts_of(u["key"])["references"] or ():
+        facts = facts_of(u["key"])
+        if facts is None or facts.get("references") is None:
+            missing.append(u["crate"])
+            continue
+        for o in facts["references"]:
             if o["target"] == query:
                 hits.append((u["crate"], o["file"], o["line"], o["col"], o["len"]))
-    return sorted(hits)
+    return refused(missing) if missing else sorted(hits)
 
 
 def pct(values, q):
@@ -367,6 +394,7 @@ def analyze(corpus, evaluation):
         direct = direct_dep_docs(graph)
         op_cov = {}
         answer_mismatch = 0
+        refusals = Counter()
         partial_scope_fraction = {}
         for op in OPS:
             full = 0
@@ -385,11 +413,14 @@ def analyze(corpus, evaluation):
                 cov = [u for u in scope if u["key"] in covered_keys]
                 fractions.append(len(cov) / len(scope))
                 if len(cov) == len(scope):
-                    full += 1
-                    expected = answer(op, q, scope, lambda k: local_facts[k])
+                    expected = answer(op, q, scope, local_facts.get)
                     got = answer(op, q, scope, store_facts)
                     if expected != got:
                         answer_mismatch += 1
+                    if is_refused(got):
+                        refusals[op] += 1  # incomplete: not an answer without fallback
+                    else:
+                        full += 1
             n = len(queries[op])
             op_cov[op] = full / n if n else None
             partial_scope_fraction[op] = statistics.fmean(fractions) if fractions else None
@@ -404,6 +435,7 @@ def analyze(corpus, evaluation):
             "query_counts": {op: len(queries[op]) for op in OPS},
             "query_coverage": op_cov, "mean_scope_coverage": partial_scope_fraction,
             "answer_mismatches": answer_mismatch, "work": w,
+            "refused_answers": {op: refusals[op] for op in OPS},
             "fetched_facts_bytes": fetched,
             "baseline_cargo_wall_s": r["run"]["rustdoc"]["wall_s"],
             "env_dep_findings": len(r["summary"]["env_dep_findings"]),
@@ -558,3 +590,7 @@ def main():
     (out / "report.md").write_text(report.render(result, evaluation))
     print(f"analysis written to {out.relative_to(paths.HERE)}")
     print((out / "report.md").read_text())
+    # evaluation-v2 candidates, from the same extraction and store.
+    from . import v2
+    v2.run(corpus, result, out)
+    print((out / "v2-report.md").read_text())

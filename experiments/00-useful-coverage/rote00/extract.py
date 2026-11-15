@@ -18,6 +18,13 @@ from compression import zstd
 from . import fetch, manifest, paths, toolchain
 
 WRAPPER = paths.HERE / "rote00" / "wrapper.py"
+HOST = "aarch64-apple-darwin"
+
+
+def target_cfgs(tc, triples):
+    """`rustc --print cfg --target <triple>`: what a crate's cfgs can observe per target."""
+    return {t: subprocess.run([tc.rustc, "--print", "cfg", "--target", t], capture_output=True,
+                              text=True, check=True).stdout.splitlines() for t in triples}
 
 
 def _shims(tc):
@@ -33,10 +40,11 @@ def _shims(tc):
     return shims
 
 
-def _timed(cmd, cwd, env, log_path):
+def _timed(cmd, cwd, env, log_path, stderr_path=None):
     t0 = time.perf_counter()
-    with open(log_path, "wb") as log:
-        child = subprocess.Popen(cmd, cwd=cwd, env=env, stdout=log, stderr=subprocess.STDOUT)
+    with open(log_path, "wb") as log, open(stderr_path or os.devnull, "wb") as err:
+        child = subprocess.Popen(cmd, cwd=cwd, env=env, stdout=log,
+                                 stderr=err if stderr_path else subprocess.STDOUT)
         _, status, usage = os.wait4(child.pid, 0)
     return {
         "cmd": [str(c) for c in cmd],
@@ -91,10 +99,12 @@ def run_rustdoc(tc, shims, project, config, run_dir):
         "ROTE00_NORMALIZE": json.dumps(normalization(tc, project, target_dir, run_dir)),
     })
     src = paths.PROJECTS / project.id
-    graph = subprocess.run([tc.cargo, "-Zunstable-options", "doc", "--locked", "--offline",
-                            "--unit-graph", *config.cargo_args()],
-                           cwd=src, env=_base_env(tc), capture_output=True, text=True)
-    (run_dir / "unit-graph.json").write_text(graph.stdout)
+    # Cargo's unit graph: resolution and invocation planning without building.
+    # Timed because evaluation-v2 charges a client for planning its build.
+    graph_out = run_dir / "unit-graph.json"
+    planning = _timed([tc.cargo, "-Zunstable-options", "doc", "--locked", "--offline",
+                       "--unit-graph", *config.cargo_args()], src, _base_env(tc), graph_out,
+                      run_dir / "unit-graph.log")
     result = _timed([tc.cargo, "doc", "--locked", "--offline", "--timings",
                      *config.cargo_args()], src, env, run_dir / "cargo-doc.log")
     # Cargo runs build scripts itself (not through the wrapper); its timing
@@ -121,6 +131,7 @@ def run_rustdoc(tc, shims, project, config, run_dir):
                 shutil.rmtree(child) if child.is_dir() else child.unlink()
     shutil.rmtree(target_dir, ignore_errors=True)
     result["base_env"] = env
+    result["planning"] = planning
     return result
 
 
@@ -145,6 +156,8 @@ def main(only=None):
                   "paths": {"cargo_home": str(paths.CARGO_HOME),
                             "project": str(paths.PROJECTS / project.id),
                             "run": str(run_dir)}}
+        record["target_cfgs"] = target_cfgs(tc, sorted({config.target, HOST}))
         record["rustdoc"] = run_rustdoc(tc, shims, project, config, run_dir)
+        record["unit_graph"] = record["rustdoc"].pop("planning")
         print(f"extract {key}: exit {record['rustdoc']['exit']}", flush=True)
         (run_dir / "run.json").write_text(json.dumps(record, indent=1))

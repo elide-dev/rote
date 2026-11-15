@@ -1,0 +1,5 @@
+build/
+results/
+.venv/
+__pycache__/
+tools/node_modules/

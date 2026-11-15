@@ -1,0 +1,12 @@
+# Toolchain for the TypeScript/JavaScript ecosystem of experiment 00. See README.md.
+#
+#   mise trust && mise install      (from this directory; downloads nodejs.org)
+#
+# npm is the copy bundled with this Node release. The harness verifies both
+# versions at `make build` and refuses others.
+[tools]
+node = "24.22.1"
+uv = "0.13.7"
+
+[env]
+UV_PYTHON = "3.14"

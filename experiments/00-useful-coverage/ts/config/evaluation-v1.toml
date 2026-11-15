@@ -1,0 +1,103 @@
+# Experiment 00, TypeScript/JavaScript (npm) ecosystem, evaluation contract revision 1.
+#
+# DRAFT. Runs against this file are UNSCORED until it is frozen. Only the
+# experiment owner freezes it. Thresholds are copied verbatim from the Rust
+# contract (../config/evaluation-v1.toml, frozen 2026-11-14) so the ecosystems
+# compare; none was tuned to this corpus.
+
+revision = "evaluation-v1"
+status = "draft"
+corpus = "corpus-v1"
+ecosystem_of = "00-useful-coverage (Rust/Cargo evaluation-v1 thresholds)"
+
+[hypothesis]
+statement = """
+For real Node.js TypeScript and JavaScript projects with npm lockfiles, facts
+about registry dependencies, reused only under an exact type-checking context,
+avoid a material share of the local extraction work needed for
+declaration/documentation lookup, exported-name prefix lookup, and
+exact-context references, without any answer differing from local extraction
+of the same project configuration.
+"""
+negative_result = """
+If exact-context keys fragment so much that leave-one-project-out reuse misses
+most dependency units, or if establishing the context costs most of the
+baseline, record narrow/redesign/stop. Do not weaken context soundness to raise
+coverage; a sufficient projection is a separate, separately justified candidate.
+"""
+
+[ecosystem]
+name = "npm"
+registry = "registry.npmjs.org"
+# Artifact admission: a registry tarball (resolved under registry.npmjs.org)
+# whose bytes match the lockfile's SRI integrity (strongest listed hash).
+# Workspace links, git/file/other-registry sources, and bundled dependencies
+# (no integrity of their own) are refused. The consumer's own code is private:
+# never fetched or looked up.
+admission = "registry-integrity-match"
+
+[toolchain]
+node = "v24.22.1"
+npm = "11.19.1"           # bundled with node 24.22.1
+
+[toolchain.typescript]
+# Alias -> exact compiler version (tools/package.json, tools/package-lock.json).
+"5.9" = "5.9.3"
+"6.0" = "6.0.3"
+
+[context]
+# npm-context-v1 (rotets/keys.py): package identity (name, version, lockfile
+# integrity), compiler version, semantic compiler options, the keys of the
+# units its files resolve imports and type references to (recursively, cycles
+# by strongly connected component), and the program's global environment
+# (lib files plus the keys of every unit that declares globals, augments
+# modules or declares ambient modules). Unknown options split, never merge.
+definition = "npm-context-v1"
+
+[operations.declaration]
+# Given a declaration path (package file :: qualified name) in a dependency,
+# return its kind, normalized span, declaration text (signature), JSDoc, and
+# compiler-resolved links of the names in its signature.
+baseline = "TypeScript compiler API (pinned), one program over the dependency closure"
+
+[operations.prefix]
+# Given a prefix, return every name exported from the consumer's direct
+# dependencies' entry points (package.json exports/types/typesVersions, both
+# resolution modes where the configuration has two), and their declared
+# ambient modules and globals, whose final segment starts with it.
+baseline = "same program: checker.getExportsOfModule over every entry point"
+
+[operations.references]
+# Given a declaration in the closure, return every occurrence (file within its
+# package, line, column, length) of an identifier the checker resolves to it,
+# across the dependency closure's declaration files.
+# scip-typescript was evaluated and rejected as the baseline: it indexes only
+# the tsconfig's own files (dependency symbols appear only as
+# `npm <name> <version>` monikers), and skips files over 1 MB by default.
+baseline = "TypeScript checker getSymbolAtLocation over every identifier (pinned)"
+
+[queries]
+seed = 20261113
+declaration_per_run = 400
+prefix_per_run = 200
+references_per_run = 200
+prefix_min_len = 2
+prefix_max_len = 5
+
+[simulation]
+mode = "leave-one-project-out"
+repetitions = 5
+
+[budgets]
+# Copied verbatim from ../config/evaluation-v1.toml (frozen).
+min_unit_coverage = 0.50
+min_query_coverage_declaration = 0.50
+min_query_coverage_prefix = 0.25
+min_query_coverage_references = 0.25
+min_avoided_extraction_share = 0.40
+max_context_establishment_share = 0.50
+max_warm_query_p95_ms = 5.0
+max_cold_query_p95_ms = 250.0
+max_fetched_bytes_per_run_mib = 64.0
+max_failed_run_share = 0.25
+required_answer_mismatches = 0

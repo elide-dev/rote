@@ -1,0 +1,11 @@
+# Experiment 00, TypeScript/JavaScript (npm) ecosystem harness. Stdlib-only
+# (compression.zstd needs Python 3.14). rote00 (the Rust harness one directory
+# up) is imported read-only via PYTHONPATH.
+[project]
+name = "rote-experiment-00-ts"
+version = "0"
+requires-python = ">=3.14"
+dependencies = []
+
+[tool.uv]
+package = false

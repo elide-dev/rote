@@ -1,7 +1,11 @@
 # 00 — Useful coverage: implementation
 
-Implements [BRIEFING.md](BRIEFING.md) for one ecosystem: **Rust/Cargo** on
-crates.io. Everything this experiment reads or writes stays in this directory.
+Implements [BRIEFING.md](BRIEFING.md) for three ecosystems. This README covers
+**Rust/Cargo** on crates.io, the original one (v1 frozen and scored, v2 draft).
+**Java/Kotlin** on Maven Central is in [`jvm/`](jvm/README.md), and
+**TypeScript/JavaScript** on npm is in [`ts/`](ts/README.md). Both have draft
+contracts that start from the Rust v1 thresholds. `make` targets here run all
+three. Set `ECOSYSTEMS=` to run Rust alone. Everything this experiment reads or writes stays in this directory.
 That includes Cargo's own state: `CARGO_HOME` is `build/cargo-home`.
 
 ```sh

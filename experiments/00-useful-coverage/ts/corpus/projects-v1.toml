@@ -1,0 +1,185 @@
+# Experiment 00, TypeScript/JavaScript (npm) corpus, revision 1.
+#
+# Each project is a public GitHub repository at a pinned commit that commits an
+# npm `package-lock.json` (lockfile v2/v3, registry URLs and SRI integrity for
+# every package). `make build` downloads package.json, package-lock.json and,
+# where present, tsconfig.json from raw.githubusercontent.com at that commit and
+# refuses any byte that does not match the sha256 below. Only those manifests
+# are read: the projects' own source is the consumer's private code and is
+# never fetched, looked up or analyzed.
+#
+# Selection policy (recorded, not a popularity claim): Node.js packages and
+# apps maintained in public, with committed npm lockfiles, mixing
+#   * TypeScript-first apps and libraries (GitHub Actions, Probot, Octokit,
+#     ioredis, class-validator) whose closures overlap through @actions/*,
+#     @octokit/*, undici and @types/node, and
+#   * JavaScript packages (winston, node-red) whose consumers rely on shipped
+#     .d.ts files, DefinitelyTyped @types/* packages, or get no types at all.
+# pnpm and yarn lockfiles are out of scope for corpus-v1 (see README).
+#
+# Dependency roots (the consumer's direct dependencies, `roots` below): every
+# entry of dependencies, optionalDependencies and peerDependencies, plus the
+# devDependencies named @types/* (they enter the consumer's program through
+# automatic type inclusion or its imports). Other devDependencies (test
+# runners, linters, bundlers) are tooling, not part of the program's types.
+#
+# Configurations: `repo` transcribes the project's own tsconfig.json
+# compilerOptions (extends resolved by hand, noted) with the pinned compiler of
+# the same major as the project's locked `typescript`. Other configurations
+# change one thing that changes what a dependency's types mean: compiler
+# version, moduleResolution/module, or strictness. `typescript` names a pinned
+# compiler from tools/package.json. Options are passed to the compiler as
+# written; the context key drops only options documented as not affecting
+# declaration facts (rotets/keys.py).
+
+revision = "corpus-v1"
+roots = ["dependencies", "optionalDependencies", "peerDependencies", "devDependencies:@types/*"]
+
+[[project]]
+id = "checkout"
+repo = "actions/checkout"
+commit = "f548e57e544e1ff5a4c46bf1e1b8685f8e4a348a"
+package_json = "8b1127cee8fbd48ed687737f631f6e49a767a8e9484a87a7fb8fe913118d52c4"
+package_lock = "4f8c64aa3807a20365c0b9c1ef4c4639549146a1ebd9ebe379e8fde1dff7938e"
+tsconfig = "977acce4e3dd511c6a124b0b334b229669696eae14c1db5e4d37b0f5f6cd7c5e"
+locked_typescript = "5.9.3"
+config = [
+  { id = "repo", typescript = "5.9", options = { target = "ES2022", module = "NodeNext", moduleResolution = "NodeNext", strict = true, noImplicitAny = false, esModuleInterop = true } },
+  { id = "ts6", typescript = "6.0", options = { target = "ES2022", module = "NodeNext", moduleResolution = "NodeNext", strict = true, noImplicitAny = false, esModuleInterop = true } },
+  { id = "bundler", typescript = "5.9", options = { target = "ES2022", module = "ESNext", moduleResolution = "Bundler", strict = true, noImplicitAny = false, esModuleInterop = true } },
+]
+
+[[project]]
+id = "setup-node"
+repo = "actions/setup-node"
+commit = "436c65619b12c9e37ff20a4700145cc387898a7d"
+package_json = "28f0f1bba2b6c79b10dff566b2efb8cdb52a77e12501122f724a20ea4c891bb7"
+package_lock = "755f1938cda577c8060f67b9fa8e7a61465f99d1b812e710fa8501c8f5316759"
+tsconfig = "6c3d5d692a615aa82eb9ce41482adf80030cd542adfad64e1b3763736677f7a2"
+locked_typescript = "6.0.3"
+config = [
+  { id = "repo", typescript = "6.0", options = { target = "ES2022", module = "NodeNext", strict = true, noImplicitAny = false, esModuleInterop = true, resolveJsonModule = true } },
+  { id = "ts59", typescript = "5.9", options = { target = "ES2022", module = "NodeNext", strict = true, noImplicitAny = false, esModuleInterop = true, resolveJsonModule = true } },
+  { id = "bundler", typescript = "6.0", options = { target = "ES2022", module = "ESNext", moduleResolution = "Bundler", strict = true, noImplicitAny = false, esModuleInterop = true, resolveJsonModule = true } },
+]
+
+[[project]]
+id = "cache"
+repo = "actions/cache"
+commit = "3edfce9056124e459a23f683a21433670d47daca"
+package_json = "edd54fb314e824cce6d4f526105448d2824c3d37eba40723dffdde9f56b1027e"
+package_lock = "0e7403ab337f133a5e0dd357c764ceb088f9a68b5ef467efec6e107b2bc3f96d"
+tsconfig = "a4da1689659882f3b90405696108e20959bc800954ceab497428a35413e7ce6b"
+locked_typescript = "5.9.3"
+config = [
+  { id = "repo", typescript = "5.9", options = { target = "ES2022", module = "ESNext", moduleResolution = "Bundler", strict = true, noImplicitAny = false, esModuleInterop = true } },
+  { id = "ts6", typescript = "6.0", options = { target = "ES2022", module = "ESNext", moduleResolution = "Bundler", strict = true, noImplicitAny = false, esModuleInterop = true } },
+  { id = "nodenext", typescript = "5.9", options = { target = "ES2022", module = "NodeNext", moduleResolution = "NodeNext", strict = true, noImplicitAny = false, esModuleInterop = true } },
+]
+
+[[project]]
+id = "upload-artifact"
+repo = "actions/upload-artifact"
+commit = "cf430e030ddbb5b0abf93d22962f4752f3646cd9"
+package_json = "6006e753abafb2519b884767c8a67abff6c0c6636e6c83eae1081501fbcda56e"
+package_lock = "1d91c8ae4f454eb20c364e8c6498258c467daf11d48b703d007a7010b3c85415"
+tsconfig = "378cb3c05bb1b9691c3a00addcb5bfab864979020680b29d089aef32713064f3"
+locked_typescript = "5.9.3"
+config = [
+  { id = "repo", typescript = "5.9", options = { target = "ES2022", module = "NodeNext", moduleResolution = "NodeNext", strict = true, noImplicitAny = false, esModuleInterop = true } },
+  { id = "ts6", typescript = "6.0", options = { target = "ES2022", module = "NodeNext", moduleResolution = "NodeNext", strict = true, noImplicitAny = false, esModuleInterop = true } },
+  { id = "bundler", typescript = "5.9", options = { target = "ES2022", module = "ESNext", moduleResolution = "Bundler", strict = true, noImplicitAny = false, esModuleInterop = true } },
+]
+
+# tsconfig.json extends @octokit/tsconfig 4.0.0 (locked); its compilerOptions
+# are merged in by hand below (lib, module, moduleResolution, strict, target,
+# resolveJsonModule, verbatimModuleSyntax, exactOptionalPropertyTypes,
+# noUnused*), then the project's own overrides.
+[[project]]
+id = "probot"
+repo = "probot/probot"
+commit = "7682a9ae49fca9ae8b1f7df06f4a201815be1e69"
+package_json = "55fecb3f19dfb98b5d2316763de71af56c37e03ee0770c8a06027fe01a7654f0"
+package_lock = "8fbdd28c250a03ae9ff1ffaf404d7cd84bdd2977573d445c58144d07bb131a64"
+tsconfig = "421c971efcf8d4a57eb5eb2708c16866f00c9b9296c6c33665f14a00f34db3bf"
+locked_typescript = "6.0.3"
+config = [
+  { id = "repo", typescript = "6.0", options = { lib = ["es2023"], module = "node16", moduleResolution = "node16", strict = true, target = "es2022", resolveJsonModule = true, verbatimModuleSyntax = true, exactOptionalPropertyTypes = true, noUnusedLocals = true, noUnusedParameters = true, noImplicitReturns = true, noFallthroughCasesInSwitch = true, skipLibCheck = true, noImplicitAny = true, allowJs = true, strictNullChecks = true, erasableSyntaxOnly = true, types = ["node"] } },
+  { id = "ts59", typescript = "5.9", options = { lib = ["es2023"], module = "node16", moduleResolution = "node16", strict = true, target = "es2022", resolveJsonModule = true, verbatimModuleSyntax = true, exactOptionalPropertyTypes = true, noUnusedLocals = true, noUnusedParameters = true, noImplicitReturns = true, noFallthroughCasesInSwitch = true, skipLibCheck = true, noImplicitAny = true, allowJs = true, strictNullChecks = true, erasableSyntaxOnly = true, types = ["node"] } },
+  { id = "bundler", typescript = "6.0", options = { lib = ["es2023"], module = "ESNext", moduleResolution = "Bundler", strict = true, target = "es2022", resolveJsonModule = true, verbatimModuleSyntax = true, exactOptionalPropertyTypes = true, noImplicitAny = true, allowJs = true, strictNullChecks = true, types = ["node"] } },
+]
+
+# tsconfig.json extends @octokit/tsconfig 4.0.0 (locked), merged by hand.
+[[project]]
+id = "octokit"
+repo = "octokit/octokit.js"
+commit = "bc34deaf357486594c41f167c05921d16e6aabe9"
+package_json = "2c30c81e69a95f54c6e8e2bce07637d060811fbfa134b5a30df594d4cc593b17"
+package_lock = "e1e1554d959a70d959b8c3def3b2a47314a2e4df829b8f61c4cecb3b05179a3a"
+tsconfig = "ef12dcd476393fe201b9634931ce7465b73959c1a8cc2faf3a7e0a43ff095fe5"
+locked_typescript = "5.9.3"
+config = [
+  { id = "repo", typescript = "5.9", options = { lib = ["es2023"], module = "node16", moduleResolution = "node16", strict = true, target = "es2022", resolveJsonModule = true, verbatimModuleSyntax = true, exactOptionalPropertyTypes = true, noUnusedLocals = true, noUnusedParameters = true, esModuleInterop = true } },
+  { id = "ts6", typescript = "6.0", options = { lib = ["es2023"], module = "node16", moduleResolution = "node16", strict = true, target = "es2022", resolveJsonModule = true, verbatimModuleSyntax = true, exactOptionalPropertyTypes = true, noUnusedLocals = true, noUnusedParameters = true, esModuleInterop = true } },
+  { id = "bundler", typescript = "5.9", options = { lib = ["es2023"], module = "ESNext", moduleResolution = "Bundler", strict = true, target = "es2022", resolveJsonModule = true, verbatimModuleSyntax = true, exactOptionalPropertyTypes = true, esModuleInterop = true } },
+]
+
+[[project]]
+id = "ioredis"
+repo = "redis/ioredis"
+commit = "2f4f09d8a1e9a86b58b55790b344e893e3a81792"
+package_json = "70942f51bc60290f2c35fc6002a5cbd9030fb3e06b029f210228abf6d6fa7e2e"
+package_lock = "52b28032d9f92afbaff3d6deb11119ecb477a11809aa6eece86110cbebbc6182"
+tsconfig = "183ff55787a84987cfde77f16719c0db0e02f4fd6cf0144028edecc3d5c76f38"
+locked_typescript = "5.4.5"
+config = [
+  { id = "repo", typescript = "5.9", options = { target = "ES2021", declaration = true, lib = ["ES2021"], moduleResolution = "node", module = "commonjs" } },
+  { id = "ts6", typescript = "6.0", options = { target = "ES2021", declaration = true, lib = ["ES2021"], moduleResolution = "node", module = "commonjs", ignoreDeprecations = "6.0" } },
+  { id = "nodenext", typescript = "5.9", options = { target = "ES2021", declaration = true, lib = ["ES2021"], moduleResolution = "NodeNext", module = "NodeNext" } },
+]
+
+[[project]]
+id = "class-validator"
+repo = "typestack/class-validator"
+commit = "2e1a5c27dbd65b80e27fe96b49bd6e6641fa3603"
+package_json = "3550d159ba8aa6b22c4a7892855e7960f0829f24e048bdb00fb30c7dfca85a5e"
+package_lock = "90f2e49844770dfd5fbd9358385dd0cf723d047482a2bfe391abb75871de61d5"
+tsconfig = "61e9a755713aed03ea7ada8f1e85b13000bbe42159d30f84ef7e115734de39c8"
+locked_typescript = "5.4.5"
+config = [
+  { id = "repo", typescript = "5.9", options = { module = "commonjs", moduleResolution = "node", target = "es2018", lib = ["es2018"], strict = true, sourceMap = true, inlineSources = true, removeComments = false, esModuleInterop = true, experimentalDecorators = true, emitDecoratorMetadata = true, forceConsistentCasingInFileNames = true } },
+  { id = "ts6", typescript = "6.0", options = { module = "commonjs", moduleResolution = "node", target = "es2018", lib = ["es2018"], strict = true, sourceMap = true, inlineSources = true, removeComments = false, esModuleInterop = true, experimentalDecorators = true, emitDecoratorMetadata = true, forceConsistentCasingInFileNames = true, ignoreDeprecations = "6.0" } },
+  { id = "loose", typescript = "5.9", options = { module = "commonjs", moduleResolution = "node", target = "es2018", lib = ["es2018"], strict = false, esModuleInterop = true, experimentalDecorators = true } },
+]
+
+# A JavaScript package that ships its own index.d.ts; its tsconfig type-checks
+# those declarations.
+[[project]]
+id = "winston"
+repo = "winstonjs/winston"
+commit = "ff0b79de8562bb322c390fbc82fe71c11f373428"
+package_json = "c64d5fc36594931b25ef0a79e77fa1b1304b563189fb8031da377d507b1cf355"
+package_lock = "916fbc5f044cc713a78f57f7c59c90ab5404c90374190e7a8f7ffb875fc70cf0"
+tsconfig = "7b4ab1ed008fa05d423947a1d50d31a354758bc97459963a4bd6ea08b54ae600"
+locked_typescript = "none (no typescript in the lockfile)"
+config = [
+  { id = "repo", typescript = "5.9", options = { module = "commonjs", lib = ["es6"], target = "es6", noImplicitAny = true, noImplicitThis = true, strictNullChecks = true, baseUrl = "./", typeRoots = ["./node_modules/@types", "./node_modules"], types = ["node"], noEmit = true, forceConsistentCasingInFileNames = true } },
+  { id = "ts6", typescript = "6.0", options = { module = "commonjs", lib = ["es6"], target = "es6", noImplicitAny = true, noImplicitThis = true, strictNullChecks = true, baseUrl = "./", typeRoots = ["./node_modules/@types", "./node_modules"], types = ["node"], noEmit = true, forceConsistentCasingInFileNames = true, ignoreDeprecations = "6.0" } },
+  { id = "node16", typescript = "5.9", options = { module = "node16", moduleResolution = "node16", lib = ["es6"], target = "es6", noImplicitAny = true, noImplicitThis = true, strictNullChecks = true, types = ["node"] } },
+]
+
+# A JavaScript application with no tsconfig.json: none of its configurations
+# is its own. They stand for a JavaScript consumer whose editor or checker
+# builds a TypeScript program over its dependencies.
+[[project]]
+id = "node-red"
+repo = "node-red/node-red"
+commit = "e4f7fc516cd8da1b4b4d571169cf6937b500bb30"
+package_json = "864ca48c948877226b06b4535753a078bd99ce618d9979cd141f2388df0826c7"
+package_lock = "6977db0deaf9da44382dd973da871e7643d5a51caa40df66cf754315ae68dce1"
+locked_typescript = "none (no typescript in the lockfile)"
+config = [
+  { id = "js-nodenext", typescript = "5.9", options = { target = "ES2022", module = "NodeNext", moduleResolution = "NodeNext", strict = true, allowJs = true, checkJs = true } },
+  { id = "js-bundler", typescript = "5.9", options = { target = "ES2022", module = "ESNext", moduleResolution = "Bundler", strict = true, allowJs = true, checkJs = true } },
+  { id = "js-ts6", typescript = "6.0", options = { target = "ES2022", module = "NodeNext", moduleResolution = "NodeNext", strict = true, allowJs = true, checkJs = true } },
+]

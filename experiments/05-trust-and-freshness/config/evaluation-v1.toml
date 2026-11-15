@@ -1,0 +1,219 @@
+# Experiment 05 evaluation contract, revision 1.
+#
+# DRAFT. Every report produced against this file says UNSCORED. Candidates,
+# fault scenario and budgets were written before the first run, for the user to
+# revise and freeze. Changing a threshold after freezing needs a new revision
+# file (evaluation-v2.toml), not an edit here. A budget added after the first
+# run is marked "added after first run" in a comment next to it.
+
+revision = "evaluation-v1"
+status = "draft"
+
+[hypothesis]
+statement = """
+For the pilot catalog (experiment 00's real Rust closures), the complete public
+acceptance path -- anchor, witnessed checkpoint, logged discovery with embedded
+signed status, authenticated root bundle and binding records, persisted rollback
+state -- refuses every expired, withdrawn, wrong-key, rolled-back, forked or
+stale-beyond-grace input, and still meets cold/cached latency, availability and
+withdrawal-observation budgets under the declared outages, with status and
+checkpoint validity periods whose operator renewal cost, log growth, witness
+load and client refresh traffic stay within budget at the intended catalog size.
+"""
+negative_result = """
+Any decision mismatch (client vs oracle vs hand expectation) or any invariant
+violation in the simulation is a correctness failure: record "redesign" for
+the acceptance path. If no candidate meets both the withdrawal window and the
+availability/renewal budgets, record "narrow" (e.g. a longer withdrawal window,
+batched or aggregate freshness under its own profile per FRESH-7) or "redesign".
+Availability bought by weaker checks (lower witness threshold, no inclusion,
+longer grace than the accepted withdrawal window) is not an equivalent success
+and must be reported as a reduced-guarantee candidate, never as a pass of the
+public profile.
+"""
+
+[workload]
+# Pilot catalog: every registry rustdoc unit 00 extracted (root = exact context
+# key, purl = pkg:cargo/name@version, one discovery per purl); consumers are
+# 00's 21 project configurations. Read-only from 00's build/facts.
+source = "experiments/00-useful-coverage/build/facts"
+definition = "trust-workload-v1"
+
+[encoding]
+# Placeholders, recorded in every report. NOT DEC-1/DEC-2 decisions.
+envelope = "dsse-intoto-v1 (placeholder predicate URIs)"
+predicate = "placeholder-json-v0"
+record_hash = "sha256"
+signature = "ed25519 (cryptography, OpenSSL)"
+tree = "rfc9162-sha256"
+
+[fixtures]
+# `make check` and every `make run` replay the hand fixtures three ways.
+required_mismatches = 0
+
+[simulation]
+seed = 20261115
+horizon_days = 4
+start_hour_of_day = 8            # added after first run: t = 0 is 08:00 (was midnight, so
+                                 # nightly clients could not bootstrap for 6 h)
+use_sample_min = 15              # every client uses every closure root this often
+client_retry_min = 15            # retry interval after a failed refresh
+max_clock_uncertainty_s = 300
+withdrawals = 24
+withdrawal_reasons = ["erroneous-facts", "confidential-content", "removed-upstream",
+                      "hazardous-data", "publisher-request", "license"]
+
+[simulation.network]             # simulated, not measured
+latency_median_ms = 40.0
+latency_sigma = 0.6              # lognormal: p95 ~ 2.7x median
+bandwidth_mib_s = 10.0
+timeout_s = 5.0
+concurrency = 8
+
+# Client connectivity profiles, assigned round-robin to the 21 consumers.
+[simulation.profiles.connected]
+[simulation.profiles.nightly-offline]
+offline_daily = [22, 6]          # hours of day without network (still queried)
+[simulation.profiles.travel]
+offline_windows_h = [[24, 60]]   # one 36 h offline stretch
+
+# Fault and lifecycle scenario (hours from start).
+[[simulation.scenario]]
+kind = "rotate"
+at_h = 20
+retire_after_h = 30              # overlap >= one validity period of the longest candidate
+[[simulation.scenario]]
+kind = "outage"
+endpoint = "operator"
+at_h = 30
+hours = 4
+[[simulation.scenario]]
+kind = "restart"
+at_h = 40
+client_share = 0.5
+[[simulation.scenario]]
+kind = "lose_state"
+at_h = 45
+client = 3
+[[simulation.scenario]]
+kind = "outage"
+endpoint = "log"
+at_h = 50
+hours = 3
+[[simulation.scenario]]
+kind = "outage"
+endpoint = "witness-1"
+at_h = 60
+hours = 8
+[[simulation.scenario]]
+kind = "outage"
+endpoint = "witness-2"
+at_h = 62
+hours = 4
+[[simulation.scenario]]
+kind = "partition"
+at_h = 70
+hours = 10
+client_share = 0.25
+[[simulation.scenario]]
+kind = "compromise"
+at_h = 82
+
+# Candidate operating parameters. renew_fraction: operator re-issues status and
+# discovery when this share of validity has elapsed. refresh_fraction: clients
+# refresh every this share of validity. Checkpoint max age = checkpoint validity.
+[[candidates]]
+id = "v24h"
+status_validity_h = 24
+checkpoint_interval_min = 60
+checkpoint_validity_h = 4
+stale_grace_h = 24
+renew_fraction = 0.5
+refresh_fraction = 0.25
+witnesses = 3
+witness_threshold = 2
+inclusion_on_renewal = false
+
+[[candidates]]
+id = "v6h"
+status_validity_h = 6
+checkpoint_interval_min = 15
+checkpoint_validity_h = 2
+stale_grace_h = 6
+renew_fraction = 0.5
+refresh_fraction = 0.25
+witnesses = 3
+witness_threshold = 2
+inclusion_on_renewal = false
+
+[[candidates]]
+id = "v1h"
+status_validity_h = 1
+checkpoint_interval_min = 5
+checkpoint_validity_h = 0.5
+stale_grace_h = 1
+renew_fraction = 0.5
+refresh_fraction = 0.25
+witnesses = 3
+witness_threshold = 2
+inclusion_on_renewal = false
+
+[[candidates]]
+id = "v6h-3of3"
+status_validity_h = 6
+checkpoint_interval_min = 15
+checkpoint_validity_h = 2
+stale_grace_h = 6
+renew_fraction = 0.5
+refresh_fraction = 0.25
+witnesses = 3
+witness_threshold = 3
+inclusion_on_renewal = false
+
+[[candidates]]
+id = "v6h-incl-batched"
+status_validity_h = 6
+checkpoint_interval_min = 15
+checkpoint_validity_h = 2
+stale_grace_h = 6
+renew_fraction = 0.5
+refresh_fraction = 0.25
+witnesses = 3
+witness_threshold = 2
+inclusion_on_renewal = true      # stronger than LIFE-17 requires
+batch_refresh = true             # FRESH-7 batched retrieval of individual records
+
+[split_view]
+# Fork trials: witness policy x colluding witnesses x client retained state.
+policies = [[1, 3], [2, 3], [3, 5]]   # [threshold, witnesses]
+colluding = [0, 1, 2]
+
+[extrapolation]
+# Linear scaling of measured per-record costs; assumptions, not measurements.
+# roots_per_purl defaults to the pilot ratio.
+[[extrapolation.catalogs]]
+name = "top-1000-crates (latest version)"
+purls = 1000
+[[extrapolation.catalogs]]
+name = "top-1000-crates x 5 versions"
+purls = 5000
+[[extrapolation.catalogs]]
+name = "crates.io latest versions (assumed 150k purls, illustrative)"
+purls = 150000
+
+[budgets]
+# DRAFT. Pilot-catalog budgets apply per candidate on the simulated scenario;
+# "intended" budgets apply to the first extrapolation catalog.
+required_decision_mismatches = 0
+required_invariant_violations = 0
+max_cold_acceptance_p95_s = 10.0          # whole closure, simulated network + measured CPU
+max_cached_use_p95_us = 100.0             # measured
+max_refresh_cpu_p95_ms = 250.0            # measured, one client refresh of its closure
+min_fresh_share_connected = 0.99          # live roots, connected profile
+min_fresh_or_stale_share_all = 0.95       # live roots, all profiles; stale is labeled
+max_withdrawal_observe_p95_h_connected = 6.0  # connected profile
+max_withdrawal_stop_max_h = 24.0          # every affected client stops using the root
+max_compromise_recovery_max_h = 6.0       # time until each client is fresh again
+max_client_mib_per_day = 50.0
+max_operator_sign_core_hours_per_day_intended = 1.0
+max_log_leaves_per_day_intended = 5000000

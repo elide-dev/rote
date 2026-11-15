@@ -1,0 +1,10 @@
+# Experiment 05 harness. Signatures use the pinned `cryptography` package
+# (Ed25519, OpenSSL-backed); hashing uses hashlib. No primitive is hand-rolled.
+[project]
+name = "rote-experiment-05"
+version = "0"
+requires-python = ">=3.14"
+dependencies = ["cryptography==46.0.3"]
+
+[tool.uv]
+package = false

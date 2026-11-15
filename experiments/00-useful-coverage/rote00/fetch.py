@@ -54,15 +54,27 @@ def _unpack(archive, project):
     return dest
 
 
+# Ambient variables Cargo, rustup, build scripts and their C toolchains need.
+# Everything else in the caller's shell (tokens, cloud credentials, unrelated
+# config) is withheld. The wrapper records each invocation's full environment,
+# so that record must never hold secrets. Variables that change compilation
+# (CC, CFLAGS, MACOSX_DEPLOYMENT_TARGET, ...) pass through when set; keys see
+# them through the dep-info env audit and the per-invocation env diff.
+AMBIENT_ENV = {
+    "PATH", "HOME", "USER", "LOGNAME", "SHELL", "TMPDIR", "TERM", "LANG",
+    "RUSTUP_HOME", "SDKROOT", "DEVELOPER_DIR", "MACOSX_DEPLOYMENT_TARGET",
+    "CC", "CXX", "AR", "LD", "CFLAGS", "CXXFLAGS", "LDFLAGS", "CPPFLAGS",
+    "PKG_CONFIG", "PKG_CONFIG_PATH",
+    "HTTP_PROXY", "HTTPS_PROXY", "NO_PROXY", "http_proxy", "https_proxy", "no_proxy",
+    "SSL_CERT_FILE", "SSL_CERT_DIR",
+}
+AMBIENT_PREFIXES = ("LC_",)
+
+
 def cargo_env():
-    env = dict(os.environ)
+    env = {k: v for k, v in os.environ.items()
+           if k in AMBIENT_ENV or k.startswith(AMBIENT_PREFIXES)}
     env["CARGO_HOME"] = str(paths.CARGO_HOME)
-    env.pop("RUSTC_WRAPPER", None)
-    env.pop("RUSTC_WORKSPACE_WRAPPER", None)
-    env.pop("RUSTFLAGS", None)
-    env.pop("RUSTDOCFLAGS", None)
-    env.pop("CARGO_BUILD_TARGET", None)
-    env.pop("CARGO_TARGET_DIR", None)
     return env
 
 

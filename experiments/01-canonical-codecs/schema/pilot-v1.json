@@ -1,0 +1,102 @@
+{
+  "format": "rote01-schema/1",
+  "schema": "pilot-v1",
+  "note": "Pilot subset for experiment 01. Definitions use the bebop-fixtures/1 definition syntax. Names are lowerCamelCase (fields, members) and UpperCamelCase (types) so the same names are legal in Bebop and Cap'n Proto. `dictionaries` declares leaf-local dictionaries (ENC-11): the named set field is the dictionary and every listed column holds indexes into the set in its canonical wire order.",
+  "definitions": [
+    {"enum": "DeclKind", "base": "byte", "members": [
+      ["moduleKind", "1"], ["structKind", "2"], ["enumKind", "3"], ["traitKind", "4"],
+      ["functionKind", "5"], ["constantKind", "6"], ["staticKind", "7"], ["typeAliasKind", "8"],
+      ["macroKind", "9"], ["assocConstKind", "10"], ["assocTypeKind", "11"], ["structFieldKind", "12"],
+      ["unionKind", "13"], ["variantKind", "14"], ["traitAliasKind", "15"], ["primitiveKind", "16"],
+      ["procAttributeKind", "17"], ["procDeriveKind", "18"], ["externCrateKind", "19"], ["useKind", "20"]
+    ]},
+    {"struct": "Empty", "fields": []},
+    {"struct": "SourceRange", "fields": [
+      ["beginLine", "uint32"], ["beginCol", "uint32"], ["endLine", "uint32"], ["endCol", "uint32"]
+    ]},
+    {"struct": "Stamp", "fields": [["at", "timestamp"], ["sentinel", "uint32"]]},
+    {"struct": "Wide", "fields": [["lo", "int128"], ["hi", "uint128"]]},
+    {"message": "Header", "fields": [
+      [1, "format", "string"],
+      [2, "schemaId", "uuid"],
+      [3, "issued", "utc-instant"],
+      [4, "observed", "timestamp"],
+      [5, "ttl", "duration"],
+      [6, "producer", "string"],
+      [7, "contextKey", {"array": "byte"}],
+      [8, "capabilities", {"set": "string"}]
+    ]},
+    {"message": "Declaration", "fields": [
+      [1, "path", "string"],
+      [2, "kind", {"ref": "DeclKind"}],
+      [3, "docs", "string"],
+      [4, "attrs", {"array": "string"}],
+      [5, "deprecation", "string"],
+      [6, "links", {"map": ["string", "string"]}],
+      [7, "signature", "string"],
+      [8, "spanFile", "string"],
+      [9, "span", {"ref": "SourceRange"}]
+    ]},
+    {"message": "RefLeaf", "fields": [
+      [1, "dictionary", {"set": "string"}],
+      [2, "file", {"array": "uint32"}],
+      [3, "line", {"array": "uint32"}],
+      [4, "col", {"array": "uint32"}],
+      [5, "len", {"array": "uint32"}],
+      [6, "target", {"array": "uint32"}]
+    ]},
+    {"message": "Unit", "fields": [
+      [1, "header", {"ref": "Header"}],
+      [2, "declarations", {"array": {"ref": "Declaration"}}],
+      [3, "exports", {"map": ["string", "string"]}],
+      [4, "references", {"ref": "RefLeaf"}],
+      [5, "unresolved", {"set": "string"}]
+    ]},
+    {"message": "Named", "fields": [[1, "name", "string"]]},
+    {"message": "Coded", "fields": [[1, "code", "uint32"]]},
+    {"union": "Choice", "branches": [
+      [1, "named", {"ref": "Named"}],
+      [2, "coded", {"ref": "Coded"}],
+      [3, "stamp", {"ref": "Stamp"}]
+    ]},
+    {"message": "Probe", "fields": [
+      [1, "i8", "int8"],
+      [2, "u8", "byte"],
+      [3, "i16", "int16"],
+      [4, "u16", "uint16"],
+      [5, "i32", "int32"],
+      [6, "u32", "uint32"],
+      [7, "i64", "int64"],
+      [8, "u64", "uint64"],
+      [9, "f32", "float32"],
+      [10, "f64", "float64"],
+      [11, "h16", "float16"],
+      [12, "b16", "bfloat16"],
+      [13, "flag", "bool"],
+      [14, "id", "uuid"],
+      [15, "at", "timestamp"],
+      [16, "instant", "utc-instant"],
+      [17, "span", "duration"],
+      [18, "kind", {"ref": "DeclKind"}],
+      [19, "nested", {"array": {"set": "int32"}}],
+      [20, "tagged", {"map": ["uuid", {"set": "string"}]}],
+      [21, "choice", {"ref": "Choice"}],
+      [22, "stamps", {"array": {"ref": "Stamp"}}],
+      [23, "floats", {"array": "float64"}],
+      [24, "halfs", {"array": "float16"}],
+      [25, "times", {"array": "timestamp"}],
+      [26, "voids", {"array": {"ref": "Empty"}}],
+      [27, "voidSet", {"set": {"ref": "Empty"}}],
+      [28, "wide", {"ref": "Wide"}],
+      [29, "counts", {"map": ["int32", "int64"]}],
+      [30, "text", "string"],
+      [31, "blob", {"array": "byte"}],
+      [32, "uuids", {"set": "uuid"}],
+      [33, "spans", {"array": "duration"}]
+    ]}
+  ],
+  "dictionaries": [
+    {"message": "RefLeaf", "dictionary": "dictionary", "columns": ["file", "target"]}
+  ],
+  "roots": ["Unit", "Header", "Declaration", "RefLeaf", "Probe"]
+}

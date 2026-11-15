@@ -1,9 +1,10 @@
 # Rote experiments
 
-These experiments test the costly assumptions behind Rote 0.11. **Only
-`00-useful-coverage` is implemented, with a frozen evaluation contract. The
-other numbered directories contain only a briefing. No experiment has accepted
-results.** The shared runner's own tests use temporary fixtures.
+These experiments test the costly assumptions behind Rote 0.11. **Each
+implemented experiment's README and BRIEFING status line give its state.
+`00-useful-coverage` has a frozen contract and a scored result in `evidence/`.
+The others either have a draft contract and unscored runs, or a briefing only.
+No experiment has accepted results.** The shared runner's own tests use temporary fixtures.
 
 Start with `00-useful-coverage`, build the smallest core needed for
 `09-end-to-end-pilot`, and implement other comparisons when their capabilities

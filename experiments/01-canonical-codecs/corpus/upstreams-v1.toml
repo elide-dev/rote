@@ -1,0 +1,52 @@
+# Experiment 01 inputs, revision 1. Everything `make build` fetches is pinned here.
+
+[truffledata]
+# Strict Bebop implementation under test (codec merged in #100, 2026-11-12). Read-only use:
+# `build` exports these paths at this commit with `git archive` (or a fetch of this commit into
+# build/truffledata.git). Nothing is written to the source repository.
+repository = "https://github.com/elide-dev/truffledata.git"
+commit = "1f3845bd60b8c658bf833f300e09caad49923c21"   # main, release 0.13.1 (#105)
+paths = [
+  "core/src/main/java",
+  "bebop/src/main/java",
+  "bebop/fixtures",
+  "bebop/tests/FixtureFiles.java",
+]
+# Upstream Bebop wire revision the codec pins (BebopProfile.WIRE_REVISION).
+wire = "bebop-2026.0.0-alpha.6@f73e40a1b118aff6d29d91a00ed3fdb7b4fe5e8c"
+# The rules identifier this experiment passes to BebopProfile.rules011 (spec TYPE-1).
+rules = "rote-bebop-rules-0.11"
+
+# Java dependencies of //core and //bebop, the versions and SHA-256 sums pinned in the
+# truffledata commit's maven_install.json. The truffle-dsl-processor runs as an annotation
+# processor; jspecify supplies the nullness annotations.
+[maven]
+# Tried in order; a jar is accepted only with its pinned digest (as maven_install.json does).
+repositories = ["https://maven.elide.dev/gvm-elide/25.5.5-elide.28/", "https://repo.maven.apache.org/maven2/"]
+
+[maven.jars]
+"org.graalvm.truffle:truffle-api:25.5.5-elide.28" = "8d4a1366a2fa828bd1bc9dc7222b21d49e78961bb115417fd347cd29c0186442"
+"org.graalvm.truffle:truffle-dsl-processor:25.5.5-elide.28" = "64226384efde3e78645169125118489db4aaba0fa25812414510c1ea3c7c5438"
+"org.graalvm.polyglot:polyglot:25.5.5-elide.28" = "c47e0a861d8a045db7c4116d7bd62b8bc97fee5d1f0a4dbcdd02b3330094f4c4"
+"org.graalvm.sdk:collections:25.5.5-elide.28" = "a86ac0d32318395b4af7a4e445afd7af0111194c4a12fc40ae75fc56023c0164"
+"org.graalvm.sdk:jniutils:25.5.5-elide.28" = "db08bf185e676283728c44dab38c3fc4803824763e97590cadfb1ef098883175"
+"org.graalvm.sdk:nativeimage:25.5.5-elide.28" = "461477057c380d3551d004641708733722ed7e09535d75043c8122a6aa683cdd"
+"org.graalvm.sdk:word:25.5.5-elide.28" = "05261758e6a95c7e9820558fd2ac26c68c63caab844dab639140606cf4f78a4d"
+"org.jspecify:jspecify:1.0.1" = "070d75f261fe4c5b8202508366715f7f2d4660f88c8ef7e6d3575e48c9683b66"
+
+[capnp]
+# Cap'n Proto reference compiler (C++). Used by capnpc-rust code generation and, in `check`,
+# as an independent canonicalizer (`capnp convert text:canonical`). Not managed by mise: the
+# build fails unless `capnp --version` prints exactly this.
+compiler_version = "Cap'n Proto version 1.4.0"
+# Rust crates: exact versions in capnp-driver/Cargo.toml and Cargo.lock.
+rust_crate = "capnp 0.27.3"
+rust_codegen = "capnpc 0.27.0"
+
+[facts]
+# Real workload: canonical facts written by experiment 00's `make run`. Read-only. When absent,
+# `run` reports the workload as unmeasured instead of failing.
+path = "../00-useful-coverage/build/facts"
+# Deterministic sample: every facts file sorted by path, taking every `stride`-th, at most `max`.
+stride = 7
+max = 200

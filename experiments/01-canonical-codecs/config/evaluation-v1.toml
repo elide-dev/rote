@@ -1,0 +1,80 @@
+# Experiment 01 evaluation contract, revision 1.
+#
+# DRAFT. Reports from runs against this file say UNSCORED. The user freezes it (status =
+# "frozen") before a scored run; after that, any changed threshold, workload or comparator
+# needs a new revision file. The budgets below were proposed before any measurement.
+
+revision = "evaluation-v1"
+status = "draft"
+schema = "pilot-v1"
+upstreams = "upstreams-v1"
+
+[hypothesis]
+statement = """
+For the pilot schema subset (headers, declarations, references, dictionaries, column leaves),
+strict Bebop as implemented by truffledata gives equal canonical semantics to canonical Cap'n
+Proto with explicit Rote mappings, while matching or beating it on raw and compressed size and
+staying within the end-to-end budgets below for encoding, strict validation and complete
+queries. If it does, the project-owned codec earns its implementation cost: retain strict Bebop.
+"""
+negative_result = """
+If canonical Cap'n Proto with the Rote mappings meets the same semantics and beats strict Bebop
+beyond the margins below on compressed size, strict validation or complete query cost, record
+"change" (adopt canonical Cap'n Proto, or redesign the Bebop profile) and name the workloads.
+If equal semantics cannot be reached on one side (a mapping needs a rule the format cannot
+express), that side loses by default: a faster but semantically weaker codec never wins.
+If a required comparator or runtime is unmeasured, the encoding-freeze decision stays open.
+Compare like with like: a JVM implementation against a native one is reported separately and is
+not on its own grounds for "change".
+"""
+
+[comparison]
+bebop = "truffledata //bebop at the commit pinned in upstreams-v1, strict profile rules011('rote-bebop-rules-0.11'), JVM"
+capnp = "capnp-rust 0.27.3, canonicalize()/is_canonical() plus the Rote mapping and semantic walk in capnp-driver, native"
+# ENC-13: a validator accepts b only if strict decode gives v and encode(v) == b. For Cap'n
+# Proto this is decode + re-encode + compare until a single-pass validator is shown equal on
+# the mutation corpus. Its single-pass check (canonical form + semantic walk) is reported as a
+# lower bound, never scored as validation.
+capnp_validator = "enc13-reencode"
+bebop_validator = "validate"         # proven equal to decodeReference on the mutation corpus by `check`
+compression = ["zstd-3", "zstd-19"]  # same codec and level applied to both encodings' raw bytes
+
+[check]
+seed = 20261115
+random_values_per_root = 40
+mutations_per_value = 24
+facts_units = 3
+
+[workloads]
+seed = 20261115
+# Synthetic groups (rote01/workloads.py synthetic()): tiny-header, tiny-sparse-decl,
+# dense-decl, long-strings, large-leaf, float-column, nested, extremes. The real group is
+# experiment-00 facts units sampled as in upstreams-v1 [facts].
+synthetic = ["tiny-header", "tiny-sparse-decl", "dense-decl", "long-strings", "large-leaf",
+             "float-column", "nested", "extremes"]
+facts = true
+
+[timing]
+# Each case: warm-up repetitions (not recorded), then `repetitions` timed ones. Samples are
+# per operation and per case; reports give medians and p95 per case and sums of medians per
+# workload. One driver process per codec and workload, run sequentially on an otherwise idle
+# experiment (other machine load is recorded, not controlled).
+warmup = 30
+repetitions = 30
+large_case_bytes = 1048576   # cases above this size use the reduced counts below
+large_warmup = 5
+large_repetitions = 10
+
+[budgets]
+# PROPOSED, not frozen. Ratios are Bebop / Cap'n Proto per workload group (lower is better for
+# Bebop) on sums of per-case medians; all must hold on the facts workload and on every
+# synthetic group except where noted.
+required_semantic_disagreements = 0     # any check failure rejects the comparison run
+max_raw_size_ratio = 1.00               # Bebop must not be larger raw
+max_zstd3_size_ratio = 1.10             # nor more than 10% larger after the same compression
+max_encode_time_ratio = 2.0             # JVM vs native: generous until SVM is measured
+max_validate_time_ratio = 2.0           # Bebop validate vs Cap'n Proto ENC-13 validation
+max_complete_query_time_ratio = 2.0     # validate + direct access
+# Absolute pilot budgets for one facts unit (median unit of the sample), either codec:
+max_validate_ms_per_mib = 20.0
+max_complete_query_ms_p95 = 50.0

@@ -1,0 +1,127 @@
+# Experiment 07 evaluation contract, revision 1.
+#
+# DRAFT. Every report produced against this file says UNSCORED. The thresholds
+# below are proposals for the user to revise and freeze. Budgets marked
+# "(added after first run)" were added after the first unscored run had been
+# seen. Changing a threshold after freezing needs a new revision file
+# (evaluation-v2.toml), not an edit here.
+
+revision = "evaluation-v1"
+status = "draft"
+
+[hypothesis]
+statement = """
+Over experiment 00's real public Rust units, declaration-oriented lexical search
+(names and paths, with exact subject and source bindings) finds the intended
+declaration for identifier and path queries, and adding documentation text
+measurably improves natural-language discovery, at index, update and query
+costs within budget. Exact operations (exact name, references to a
+declaration) agree with an independent reference with no missing or extra
+result, every hit's binding equals the raw facts, and incremental maintenance
+converges with a clean rebuild after every admission and withdrawal.
+"""
+negative_result = """
+Any exact-operation mismatch, binding error, convergence mismatch or
+suppression leak rejects the index implementation, whatever its ranking
+quality. If a field or modality adds no measured useful gain on held-out (test)
+queries, or its gain does not repay its bytes and update cost, leave it out
+and prefer the smaller set. If identifier/path quality misses its targets,
+redesign the lexical profile before adding modalities.
+"""
+
+[corpus]
+# experiment 00's canonical facts, read-only; projected by `make build`.
+source = "experiments/00-useful-coverage/build/facts"
+selection = "every distinct public (registry) rustdoc unit with facts"
+
+[profile]
+# Projection profile lex-v1 (rote07/textnorm.py, rote07/project.py). Its identity
+# is the sha256 of these rules plus both source files (placeholder hash, DEC-2).
+id = "lex-v1"
+subjects = "public pathed declarations (00 `declarations`); methods and fields are not subjects"
+fields = ["name", "path", "docs", "sig"]
+tokenizer = "identifier components at _ / non-alnum / case boundaries, plus joined form; lowercase"
+stemming = "none"
+stopwords = "fixed English list, documentation text and queries only"
+docs_max_terms = 2000
+sig_max_terms = 200
+source_coordinates = "00 spans: package-relative file, [line, column] begin/end, 1-based lines"
+
+[ranking]
+# Per-field BM25 over payloads; `ident` is a constant boost for an exact,
+# case-sensitive match of the query's last `::` segment to the declared name.
+k1 = 1.2
+b = 0.75
+top_k = 100
+max_candidates = 100000   # queries scoring more payloads are reported, not cut
+
+# Configurations compared, smallest first. `compare_to` names the configuration
+# whose test-split MRR a field's gain is measured against. One configuration
+# must serve every query type: there is no query-type router.
+[configs.lex-ident]
+weights = { ident = 4.0, name = 3.0, path = 1.0 }
+
+[configs.lex-ident-docs]
+compare_to = "lex-ident"
+weights = { ident = 4.0, name = 3.0, path = 1.0, docs = 1.0 }
+
+[configs.lex-ident-docs-sig]
+compare_to = "lex-ident-docs"
+weights = { ident = 4.0, name = 3.0, path = 1.0, docs = 1.0, sig = 0.5 }
+
+# (added after first run) Weights chosen by a small grid over the DEV split
+# only, after the first run showed name matches swamping documentation matches
+# for natural-language queries (doc MRR 0.16). Test queries were not consulted.
+[configs.lex-ident-docs-tuned]
+compare_to = "lex-ident"
+weights = { ident = 20.0, name = 3.0, path = 2.0, docs = 3.0 }
+
+[queries]
+seed = 20261115
+types = ["name", "path", "words", "doc"]
+per_type_per_split = 150
+doc_min_words = 3
+doc_max_words = 8
+negative_exact_names = 100
+refs_referenced_subjects = 150   # subjects with at least one raw reference
+refs_random_subjects = 150       # uniform subjects; most have none (negative cases)
+
+[timing]
+repetitions = 3   # warm latency: every query under every configuration, this many times
+
+[maintenance]
+seed = 20261115
+admission_batches = 8
+withdraw_top = 2          # packages with the most units, then random ones
+withdraw_random = 2
+readmit = 1               # re-admit one withdrawn package (late restore)
+queries_per_step = 60     # ranked queries compared with the clean rebuild per step
+
+[budgets]
+# Correctness (any violation rejects the implementation):
+required_exact_mismatches = 0
+required_binding_errors = 0
+required_convergence_mismatches = 0
+required_suppression_leaks = 0
+required_stale_cursor_accepted = 0
+required_deterministic = true
+# Quality, test split, mean over queries, all met by ONE configuration:
+min_mrr_name = 0.80
+min_mrr_path = 0.80
+min_recall10_words = 0.70
+min_mrr_doc = 0.50
+min_field_gain_mrr = 0.05        # a field is kept only if it adds this much MRR on some query type
+# Costs:
+max_warm_query_p95_ms = 50.0
+max_index_bytes_per_entry = 400.0     # zstd(level 3) bytes of all components / entries
+max_update_cpu_p95_s = 2.0            # per maintenance change set (admit batch / withdrawal)
+max_withdraw_suppression_s = 1.0      # withdrawal applied and visible to the next query
+
+[decision]
+rule = """
+If every correctness budget holds: choose the first configuration (smallest
+first, as listed) that meets every quality and cost budget, provided each field
+it adds over its `compare_to` configuration gains at least min_field_gain_mrr
+on some query type. If none does, record narrow/redesign with the binding
+budgets. Modalities not implemented stay unmeasured and are not proposed.
+"""

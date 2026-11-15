@@ -1,0 +1,86 @@
+# Experiment 06 evaluation contract, revision 1.
+#
+# DRAFT. Every report produced against this file says UNSCORED. The thresholds
+# in [budgets] are proposals for the user to revise and freeze; each one says
+# whether it was written before or after the first run. Changing a threshold
+# after freezing needs a new revision file (evaluation-v2.toml), not an edit here.
+
+revision = "evaluation-v1"
+status = "draft"
+
+[hypothesis]
+statement = """
+For the complete column queries experiment 00 samples from real Rust facts
+(references by exact target over RefLeaf dictionaries and columns; export-name
+prefix over ExportLeaf dictionaries and columns), a SIMD scan over the canonical
+unaligned bytes, or an aligned materialization followed by SIMD batch execution,
+reduces complete query latency against the scalar direct scan on the same
+canonical leaves, with identical answers, without weaker validation, and within
+the allocation and peak-memory budgets. Cold totals include decompression,
+authentication, canonical validation and any conversion.
+"""
+negative_result = """
+If no optimized variant improves the targeted workload's total cost by at least
+`min_kept_improvement` at both p50 and p95, record "retain baseline": keep the
+scalar direct scan as the only advertised path and report the optimized kernels
+as measured losses or no-benefit cases. If materialization never breaks even
+within `max_materialization_break_even_queries` warm queries per leaf, record
+that it has no break-even on this workload. Any answer or validation
+disagreement blocks the affected variant (QUERY-7, QUERY-10, QUERY-11).
+"""
+
+[workload]
+# Real traces: experiment 00's own sampled queries (its frozen seed and sizes),
+# reproduced with 00's harness. `references` and `prefix` only; declaration
+# lookups are point reads, not scans.
+source = "experiments/00-useful-coverage/build/facts"
+schema = "schema/leaves-v1.json"
+operations = ["references", "prefix"]
+
+[leafings]
+# "unit": one leaf per unit and facet (large leaves, no object cap; units over
+# the 2^20 collection limit are refused and recorded). "cut32k": greedy
+# byte-bounded leaves of at most cut_max_bytes in row order (the upper bound of
+# experiment 02's byte-aware front-runner), each with its own dictionary.
+names = ["unit", "cut32k"]
+cut_max_bytes = 32768
+
+[store]
+# Leaf objects are held zstd-compressed in memory. Cold queries decompress.
+compression_level = 3
+
+[variants]
+# decode   : decode-then-project; full decode to owned rows, then filter (QUERY-11 reference)
+# scalar   : direct scalar scan over canonical bytes (the reference path, QUERY-9)
+# autovec  : portable fixed-chunk scan the compiler may vectorize, canonical bytes
+# neon     : hand-written NEON scan over canonical (unaligned) bytes
+# mat-neon : aligned, padded native buffers materialized from the leaf, NEON scan
+# Variants not compiled for the host are reported unmeasured with the reason.
+names = ["decode", "scalar", "autovec", "neon", "mat-neon"]
+reference = "scalar"
+
+[benchmark]
+# Timed queries per operation per 00 run (the first N of 00's sample, as 00's
+# own latency measurement used its first 50). Correctness covers every query.
+timed_queries_per_op_per_run = 25
+warmup = 1
+warm_repetitions = 5
+cold_repetitions = 2
+# Variant order rotates per query so drift does not favour one variant.
+rotate_variants = true
+
+[synthetic]
+# Single-leaf RefLeafs for kernel break-even. Labelled synthetic in reports.
+rows = [16, 64, 1024, 16384, 262144]
+selectivity = [0.0, 0.01, 0.5, 1.0]   # 0.0 means exactly one matching row
+repetitions = 15
+
+[budgets]
+# DRAFT proposals. Origin of each: "pre-run" = written before any run.
+required_answer_mismatches = 0            # pre-run: any mismatch blocks the variant
+required_validator_disagreements = 0      # pre-run: QUERY-10
+max_warm_query_p95_ms = 1.0               # pre-run: reference (scalar) path, both ops, cut32k
+max_cold_query_p95_ms = 20.0              # pre-run: reference path, both ops, cut32k
+max_query_peak_alloc_mib = 64.0           # pre-run: per query, any variant
+min_kept_improvement = 0.10               # pre-run: optimized total vs scalar, p50 and p95
+max_materialization_break_even_queries = 10.0  # pre-run: warm queries per leaf to repay conversion

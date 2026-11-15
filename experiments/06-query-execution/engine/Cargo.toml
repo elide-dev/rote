@@ -1,0 +1,23 @@
+[package]
+name = "rote06-engine"
+version = "0.0.0"
+edition = "2021"
+publish = false
+description = "Experiment 06: scalar, SIMD and aligned-materialized complete queries over canonical leaves"
+
+[dependencies]
+libc = "=0.2.177"
+serde_json = "=1.0.154"
+# `asm` selects the ARMv8 SHA2-instruction backend (runtime-detected via
+# cpufeatures); without it sha2 0.10 hashes in software on aarch64 (~560 MiB/s
+# here, which then dominated every cold query).
+sha2 = { version = "=0.10.9", features = ["asm"] }
+zstd = "=0.13.3"
+
+[profile.release]
+opt-level = 3
+lto = "thin"
+codegen-units = 1
+debug = false
+# Overflow checks stay on: offsets and counts are attacker-controlled.
+overflow-checks = true

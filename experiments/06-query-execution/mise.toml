@@ -1,0 +1,4 @@
+# Experiment 06 toolchain (in addition to the repository's uv/Python).
+# Same pin as experiment 01's Rust driver.
+[tools]
+rust = "1.99.1"

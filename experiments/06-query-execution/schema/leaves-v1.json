@@ -1,0 +1,31 @@
+{
+  "format": "rote06-schema/1",
+  "schema": "leaves-v1",
+  "note": "Column-wise leaf pages queried by experiment 06. RefLeaf is copied verbatim from experiment 01's schema/pilot-v1.json (pilot-v1). ExportLeaf is experiment-local: it follows the same conventions (one leaf-local dictionary set, row-aligned uint32 index columns, ENC-11/ENC-18) for the export names that 00's prefix queries scan. It is not part of pilot-v1 and has no codec evidence from 01. Definitions use the bebop-fixtures/1 definition syntax. Every field of a leaf is required by this experiment's leaf rule: an absent column is rejected, an empty leaf has every column present with count 0 (ENC-4). A missing leaf (00 recorded no references for the unit) is represented above the leaf, never as an empty leaf.",
+  "definitions": [
+    {"message": "RefLeaf", "fields": [
+      [1, "dictionary", {"set": "string"}],
+      [2, "file", {"array": "uint32"}],
+      [3, "line", {"array": "uint32"}],
+      [4, "col", {"array": "uint32"}],
+      [5, "len", {"array": "uint32"}],
+      [6, "target", {"array": "uint32"}]
+    ]},
+    {"message": "ExportLeaf", "fields": [
+      [1, "dictionary", {"set": "string"}],
+      [2, "name", {"array": "uint32"}],
+      [3, "path", {"array": "uint32"}],
+      [4, "kind", {"array": "uint32"}]
+    ]}
+  ],
+  "dictionaries": [
+    {"message": "RefLeaf", "dictionary": "dictionary", "columns": ["file", "target"]},
+    {"message": "ExportLeaf", "dictionary": "dictionary", "columns": ["name", "path", "kind"]}
+  ],
+  "row_order": {
+    "RefLeaf": "ascending (file, line, col, len, target) by string value then integer value",
+    "ExportLeaf": "ascending (path, kind) by string value; (path, kind) is unique"
+  },
+  "limits": {"max_collection_count": 1048576, "max_object_bytes": 67108864},
+  "roots": ["RefLeaf", "ExportLeaf"]
+}

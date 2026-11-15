@@ -1,0 +1,10 @@
+# Experiment 06 harness (trace preparation, fixtures, report). Stdlib-only
+# (compression.zstd needs Python 3.14). The query engine is Rust: engine/.
+[project]
+name = "rote-experiment-06"
+version = "0"
+requires-python = ">=3.14"
+dependencies = []
+
+[tool.uv]
+package = false

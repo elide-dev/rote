@@ -1,0 +1,97 @@
+# Experiment 00 evaluation contract, revision 1.
+#
+# Frozen 2026-11-14. Every `make run` against this file is a scored run.
+# The thresholds were proposed before any run. They were frozen unchanged after
+# four unscored development runs (2026-11-13) had already been seen, and all
+# four would have failed the coverage and avoided-work checks. Any changed
+# threshold or narrowed profile needs a new, separately justified revision file.
+
+revision = "evaluation-v1"
+status = "frozen"
+corpus = "corpus-v1"
+
+[hypothesis]
+statement = """
+For real Rust command-line projects, publicly produced facts reused only under
+an exact compilation context avoid a material share of the local extraction
+work needed for declaration/documentation lookup, exported-name prefix lookup,
+and exact-context references, without any answer differing from local
+extraction of the same project configuration.
+"""
+negative_result = """
+If exact-context keys fragment so much that leave-one-project-out reuse misses
+most dependency units, or if the client must still perform most of the
+baseline work to establish its context, record narrow/redesign/stop. Do not
+weaken context soundness to raise coverage; a sufficient projection is a
+separate, separately justified candidate.
+"""
+
+[ecosystem]
+name = "rust-cargo"
+registry = "crates.io"
+# Artifact admission for this experiment: a registry package whose Cargo.lock
+# checksum matched the downloaded .crate (Cargo verifies this under --locked).
+# Path, git and unverified sources are refused. Root (workspace) crates are the
+# consumer's private code: they are never looked up in the public store.
+admission = "registry-checksum-match"
+
+[toolchain]
+rustup = "nightly-2026-10-09"
+rustc_commit_hash = "a30aa9064df6a504b6a323c6884a2f4cfbfff666"
+
+[context]
+# A unit's exact context is the digest of everything the compiler invocation
+# observed: source package digest, crate name/type/edition, target triple,
+# every --cfg (features and build-script cfgs), normalized compiler-visible
+# environment, generated OUT_DIR content, toolchain identity, and the context
+# keys of each --extern dependency (recursively). Paths are normalized to
+# placeholders so equal inputs on different machines produce equal keys.
+definition = "invocation-closure-v1"
+
+[operations.declaration]
+# Given a public item path in a dependency, return its kind, normalized span,
+# signature-bearing item JSON (paths normalized) and documentation.
+baseline = "rustdoc --output-format json (pinned toolchain), dependency closure"
+
+[operations.prefix]
+# Given a prefix, return every public path (crate::module::name) in the
+# dependency closure whose final segment starts with it, with item kind.
+baseline = "same rustdoc JSON as declaration"
+
+[operations.references]
+# Given a symbol defined in the closure, return every occurrence (file within
+# its package, range, role) across the dependency closure's source.
+# rust-analyzer scip was the draft baseline. It was rejected before freezing
+# because it indexes workspace members only, never dependency source.
+baseline = "rustdoc --generate-link-to-definition (pinned toolchain), dependency closure"
+
+[queries]
+seed = 20261113
+declaration_per_run = 400
+prefix_per_run = 200
+references_per_run = 200
+# Prefixes are drawn from real public names: lengths uniformly in this range.
+prefix_min_len = 2
+prefix_max_len = 5
+
+[simulation]
+# Leave-one-project-out: the public store holds facts produced from every other
+# project in the corpus (all configurations); the evaluated project's own
+# configurations never contribute to its store.
+mode = "leave-one-project-out"
+repetitions = 5
+
+[budgets]
+# FROZEN with evaluation-v1. Acceptance requires every threshold to hold on the
+# corpus median and none to fail on more than the allowed share of runs.
+min_unit_coverage = 0.50              # share of dependency rustdoc units reusable
+min_query_coverage_declaration = 0.50 # queries fully answered without fallback
+min_query_coverage_prefix = 0.25
+min_query_coverage_references = 0.25
+min_avoided_extraction_share = 0.40   # of baseline extraction CPU time
+max_context_establishment_share = 0.50 # client work to compute keys / baseline
+max_warm_query_p95_ms = 5.0
+max_cold_query_p95_ms = 250.0
+max_fetched_bytes_per_run_mib = 64.0  # compressed facts transferred per run
+max_failed_run_share = 0.25
+required_answer_mismatches = 0        # any mismatch rejects the hypothesis

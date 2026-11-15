@@ -1,6 +1,7 @@
 # 00 — Useful coverage and reuse economics
 
-**Status: briefing only.** No implementation or results. Follow the shared
+**Status: implemented ([README](README.md)); evaluation contract `evaluation-v1`
+is frozen, so runs are scored.** No accepted results yet. Follow the shared
 [execution and evidence contract](../README.md).
 
 ## Question and decision

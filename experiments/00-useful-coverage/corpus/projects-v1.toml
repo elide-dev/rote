@@ -1,0 +1,93 @@
+# Experiment 00 corpus, revision 1.
+#
+# Root projects are published crates.io binary packages that ship their own
+# Cargo.lock, so each closure is the one the maintainers locked. Checksums are
+# the crates.io index `cksum` values and are verified before unpacking; every
+# dependency is then fetched by Cargo with `--locked`, which verifies its own
+# Cargo.lock checksum.
+#
+# Selection policy (recorded, not a popularity claim): widely used command-line
+# tools with overlapping but distinct dependency closures (regex, clap, serde,
+# ignore/walkdir, terminal, git, allocator stacks), all registry-only.
+# Configurations exercise targets and features that change the compiled program.
+# A configuration that cannot be built on the evaluation host is recorded as a
+# failed context, not dropped.
+
+revision = "corpus-v1"
+
+[[project]]
+name = "ripgrep"
+version = "15.2.0"
+checksum = "a30750b6d0743bfdd2656ebbaf4555aa278c43144b84bc389bcbfa399485ec71"
+config = [
+  { id = "host", target = "aarch64-apple-darwin" },
+  { id = "linux", target = "x86_64-unknown-linux-gnu" },
+  { id = "host-pcre2", target = "aarch64-apple-darwin", features = ["pcre2"] },
+]
+
+[[project]]
+name = "fd-find"
+version = "10.5.2"
+checksum = "f7e6acb754467c87dddb589ea068a0b07249da8b99231fec1c329419c9cfc72e"
+config = [
+  { id = "host", target = "aarch64-apple-darwin" },
+  { id = "linux", target = "x86_64-unknown-linux-gnu" },
+  { id = "host-base", target = "aarch64-apple-darwin", no_default_features = true, features = ["base"] },
+]
+
+[[project]]
+name = "bat"
+version = "0.26.1"
+checksum = "cf66d0164db6827afe1694b8d4939f36a5507b7186f8d3cc529c66baf03b0d09"
+config = [
+  { id = "host", target = "aarch64-apple-darwin" },
+  { id = "linux", target = "x86_64-unknown-linux-gnu" },
+  { id = "host-minimal", target = "aarch64-apple-darwin", no_default_features = true, features = ["minimal-application"] },
+]
+
+[[project]]
+name = "hyperfine"
+version = "2.0.0"
+checksum = "aca5e6f74c882defe4f5faa41fd8be7ff4fb9ebaaf050b62a517490f8632b3c4"
+config = [
+  { id = "host", target = "aarch64-apple-darwin" },
+  { id = "linux", target = "x86_64-unknown-linux-gnu" },
+]
+
+[[project]]
+name = "tokei"
+version = "15.0.0"
+checksum = "cee2d8d958bbbe166867f95c85eb95ce0c67cdf6377ef8cd3186ce843c3f752c"
+config = [
+  { id = "host", target = "aarch64-apple-darwin" },
+  { id = "linux", target = "x86_64-unknown-linux-gnu" },
+  { id = "host-all", target = "aarch64-apple-darwin", features = ["all"] },
+]
+
+[[project]]
+name = "just"
+version = "1.59.0"
+checksum = "7e46c1911c9c129f5b4f05edb3cd9aa75bba81e0198bbdbcf6181f7bcc21d74e"
+config = [
+  { id = "host", target = "aarch64-apple-darwin" },
+  { id = "linux", target = "x86_64-unknown-linux-gnu" },
+]
+
+[[project]]
+name = "eza"
+version = "0.23.5"
+checksum = "334199a8059861f81a2d3d888a45f44fa55f82dade2412e752144a404d7ae9af"
+config = [
+  { id = "host", target = "aarch64-apple-darwin" },
+  { id = "linux", target = "x86_64-unknown-linux-gnu" },
+  { id = "host-nogit", target = "aarch64-apple-darwin", no_default_features = true },
+]
+
+[[project]]
+name = "du-dust"
+version = "1.2.7"
+checksum = "f03ee50cf880da85dce8d1bc8e005c906498fb4754512998823f6ef9ae7d997c"
+config = [
+  { id = "host", target = "aarch64-apple-darwin" },
+  { id = "linux", target = "x86_64-unknown-linux-gnu" },
+]

@@ -1,9 +1,9 @@
 # Rote experiments
 
-These experiments test the costly assumptions behind Rote 0.11. **All numbered
-directories currently contain only a briefing. There are no experiment
-implementations, measurements, or acceptance results.** The shared runner is
-ready for future implementations; its own tests use temporary fixtures.
+These experiments test the costly assumptions behind Rote 0.11. **Only
+`00-useful-coverage` is implemented, with a frozen evaluation contract. The
+other numbered directories contain only a briefing. No experiment has accepted
+results.** The shared runner's own tests use temporary fixtures.
 
 Start with `00-useful-coverage`, build the smallest core needed for
 `09-end-to-end-pilot`, and implement other comparisons when their capabilities

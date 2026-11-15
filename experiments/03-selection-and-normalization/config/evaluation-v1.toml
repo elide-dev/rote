@@ -1,0 +1,146 @@
+# Experiment 03 evaluation contract, revision 1.
+#
+# DRAFT. Every report produced against this file says UNSCORED. The workloads,
+# session size and budgets below were written before any real-workload run, for
+# the user to revise and freeze. Changing a threshold after freezing needs a new
+# revision file (evaluation-v2.toml), not an edit here. A budget added after the
+# first run must be marked as such in a comment next to it.
+
+revision = "evaluation-v1"
+status = "draft"
+
+[hypothesis]
+statement = """
+Materializing a history-independent NormalizedIndexRoot over a consumer's
+selected closure repays its one-time cost (reading every admitted layer's
+closure-wide facets, merging, re-encoding) only for closure-wide queries
+(exported-name prefix, references by target) repeated on a stable selection
+within one session. For instance-addressed lookups (declaration hover) a lazy
+view bound to the SelectionRoot is as cheap per query, so normalization never
+pays back there. Both approaches answer every supported query identically, and
+the normalized root is identical across insertion and withdrawal orders and
+across selections of different layers carrying equal facts.
+"""
+negative_result = """
+If no predeclared workload reaches break-even within `session_queries`, or
+normalization misses its latency or withdrawal-recomputation budgets, record
+"retain baseline": the pilot keeps lazy SelectionRoot-bound views (SEL-8) and
+ships no normalizer. If only one workload pays back, record "narrow": name that
+consumer and scope (for example, a merged closure-wide name index) instead of
+global normalization. Any answer mismatch, or any root that differs across
+histories of the same facts, is a correctness failure of the normalizer, not a
+cost result; record "redesign" for it.
+"""
+
+[workload]
+# Real facts: experiment 00's canonical per-unit facts, read-only. `make build`
+# encodes one source layer per (producer configuration, unit) and records every
+# input digest in build/sources/manifest.json. A consumer is one 00 project
+# configuration; its scope is every public rustdoc unit in its closure. Private
+# (consumer) units are excluded: a public store never holds them.
+source = "experiments/00-useful-coverage/build/facts"
+definition = "layers-v1"
+include_private_units = false
+# A layer's producer is the 00 project configuration that extracted it. Units
+# with equal keys from several configurations become several layers whose
+# facts are byte-identical (00 checked key soundness): real, independently
+# produced overlapping layers.
+
+[encoding]
+# Placeholder identities, recorded in every profile identity. NOT codec or hash
+# decisions: 01 decides the codec, DEC-2 the hash. Byte figures are placeholder
+# bytes and must not be quoted as codec sizes.
+id = "placeholder-json-v0"
+hash = "sha256-placeholder"
+
+[layout]
+# One layout for sources and normalized indexes: 02's `indep-bytes-v0` leaf and
+# routing rules (02's best-performing candidate in its first unscored run), cut
+# code imported read-only from experiments/02-storage-layout/rote02/cut.py.
+id = "indep-bytes-v0-03"
+leaf = { rule = "byte-aware", bits = 5, min_bytes = 4096, max_bytes = 32768, max_records = 1024 }
+routing = { rule = "key-hash", bits = 4, min = 4, max = 64 }
+
+[selection]
+# Base view: the digest of the layer catalog the consumer selects from (the spec
+# leaves "base view" open: issue-base-view-identity).
+scope = "closure-v1"
+# Producer policies compared for convergence on equal facts. `all` is the
+# measured lazy/normalized comparison; `first` and `last` must reach its
+# normalized root with different SelectionRoots.
+policies = ["all", "first", "last"]
+trust = { producers = "*" }
+
+[queries]
+# Per consumer configuration, drawn with seed + configuration name. decl keys
+# are real declarations; absent keys are perturbed real keys (proven-empty
+# answers). Prefixes are prefixes of real final export segments. Targets are
+# real occurrence targets of the closure, uniformly over distinct targets.
+seed = 20261115
+decl_present = 60
+decl_absent = 20
+prefix = 60
+prefix_min_len = 1
+prefix_max_len = 4
+refs = 60
+
+[[workloads]]
+id = "instance-decl"
+op = "decl"
+expected_benefit = false
+
+[[workloads]]
+id = "closure-prefix"
+op = "prefix"
+expected_benefit = true
+
+[[workloads]]
+id = "closure-refs"
+op = "refs"
+expected_benefit = true
+
+[session]
+# A session is one stable selection (one editor session over one project
+# configuration). Normalization pays back for a workload when its cumulative
+# cost, normalization included, falls below lazy execution within this many
+# queries of that workload. Break-even is computed per configuration in CPU
+# seconds (session model: one client cache across the session) and in fetched
+# placeholder bytes (cold model: a fresh client per query).
+session_queries = 200
+
+[withdrawals]
+# Per configuration, withdraw one layer at a time from the `all` selection and
+# recompute incrementally; each result must equal a clean normalization.
+# duplicate: an instance with >= 2 producers (facts unchanged).
+# sole: an instance with exactly one producer (instance becomes missing).
+duplicate = 2
+sole = 2
+
+[history]
+# Replay histories on this many configurations (deterministic sample by
+# closure size, smallest and largest included): admit layers one at a time in
+# a seeded random order, interleaving duplicate admissions and withdrawals;
+# the final incremental root must equal the clean root.
+configurations = 4
+duplicate_withdrawals = 8
+
+[budgets]
+# PROPOSED, not frozen; written before the first real-workload run.
+# Break-even, median over configurations, for each workload with
+# expected_benefit = true (session CPU model). Normalization "pays back" for a
+# workload only when this holds; a workload with expected_benefit = false that
+# pays back anyway is reported, not hidden.
+max_break_even_queries = 200
+# Initial latency: clean normalization of one configuration's selection, p95
+# over configurations (Python reference implementation, single thread).
+max_normalize_p95_s = 10.0
+# Withdrawal-driven recomputation, incremental, p95 over all withdrawals.
+max_withdrawal_recompute_p95_s = 2.0
+# New normalized bytes (not already present in the source store) per byte of
+# the admitted source layers, median over configurations.
+max_extra_storage_ratio = 1.0
+# Correctness: any nonzero value rejects the normalizer.
+required_answer_mismatches = 0
+required_history_root_mismatches = 0
+required_convergence_root_mismatches = 0
+required_excluded_layer_reads = 0

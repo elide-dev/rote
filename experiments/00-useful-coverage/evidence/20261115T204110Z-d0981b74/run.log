@@ -1,0 +1,313 @@
+BUILD 00-useful-coverage
+uv run --locked --project . python -m rote00 toolchain
+warning: `VIRTUAL_ENV=~/workspace/PANOPTICON/.venv` does not match the project environment path `.venv` and will be ignored; use `--active` to target the active environment instead
+{
+ "toolchain": "nightly-2026-10-09",
+ "rustc": "rustc 1.101.0-nightly (a30aa9064 2026-10-08)\nbinary: rustc\ncommit-hash: a30aa9064df6a504b6a323c6884a2f4cfbfff666\ncommit-date: 2026-10-08\nhost: aarch64-apple-darwin\nrelease: 1.101.0-nightly\nLLVM version: 23.1.3",
+ "rust_analyzer": "rust-analyzer 1.101.0-nightly (a30aa9064 2026-10-08)"
+}
+uv run --locked --project . python -m rote00 fetch
+warning: `VIRTUAL_ENV=~/workspace/PANOPTICON/.venv` does not match the project environment path `.venv` and will be ignored; use `--active` to target the active environment instead
+fetch ripgrep-15.2.0: ripgrep-15.2.0.crate verified
+warning: `package.homepage` is redundant with `package.repository`
+  --> Cargo.toml:38:12
+   |
+38 | homepage = "https://github.com/BurntSushi/ripgrep"
+   |            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+...
+53 | repository = "https://github.com/BurntSushi/ripgrep"
+   |              ---------------------------------------
+   |
+   = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `ripgrep` (manifest) generated 1 warning
+fetch fd-find-10.5.2: fd-find-10.5.2.crate verified
+warning: `package.homepage` is redundant with `package.repository`
+  --> Cargo.toml:26:12
+   |
+26 | homepage = "https://github.com/sharkdp/fd"
+   |            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+...
+38 | repository = "https://github.com/sharkdp/fd"
+   |              -------------------------------
+   |
+   = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `fd-find` (manifest) generated 1 warning
+fetch bat-0.26.1: bat-0.26.1.crate verified
+warning: `package.homepage` is redundant with `package.repository`
+  --> Cargo.toml:29:12
+   |
+29 | homepage = "https://github.com/sharkdp/bat"
+   |            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+...
+33 | repository = "https://github.com/sharkdp/bat"
+   |              --------------------------------
+   |
+   = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `bat` (manifest) generated 1 warning
+fetch hyperfine-2.0.0: hyperfine-2.0.0.crate verified
+warning: `package.homepage` is redundant with `package.repository`
+  --> Cargo.toml:25:12
+   |
+25 | homepage = "https://github.com/sharkdp/hyperfine"
+   |            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+...
+29 | repository = "https://github.com/sharkdp/hyperfine"
+   |              --------------------------------------
+   |
+   = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `hyperfine` (manifest) generated 1 warning
+fetch tokei-15.0.0: tokei-15.0.0.crate verified
+fetch just-1.59.0: just-1.59.0.crate verified
+warning: `package.homepage` is redundant with `package.repository`
+  --> Cargo.toml:31:12
+   |
+31 | homepage = "https://github.com/casey/just"
+   |            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+...
+45 | repository = "https://github.com/casey/just"
+   |              -------------------------------
+   |
+   = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `just` (manifest) generated 1 warning
+fetch eza-0.23.5: eza-0.23.5.crate verified
+warning: `package.homepage` is redundant with `package.repository`
+  --> Cargo.toml:43:12
+   |
+43 | homepage = "https://github.com/eza-community/eza"
+   |            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+...
+47 | repository = "https://github.com/eza-community/eza"
+   |              --------------------------------------
+   |
+   = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `eza` (manifest) generated 1 warning
+fetch du-dust-1.2.7: du-dust-1.2.7.crate verified
+warning: `package.homepage` is redundant with `package.repository`
+  --> Cargo.toml:27:12
+   |
+27 | homepage = "https://github.com/bootandy/dust"
+   |            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+...
+38 | repository = "https://github.com/bootandy/dust"
+   |              ----------------------------------
+   |
+   = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `du-dust` (manifest) generated 1 warning
+CHECK 00-useful-coverage
+uv run --locked --project . python -m unittest discover -s tests -t . -v
+warning: `VIRTUAL_ENV=~/workspace/PANOPTICON/.venv` does not match the project environment path `.venv` and will be ignored; use `--active` to target the active environment instead
+test_operations (tests.test_analyze.AnswerTests.test_operations) ... ok
+test_baseline_excludes_private_units (tests.test_analyze.WorkTests.test_baseline_excludes_private_units) ... ok
+test_full_coverage_still_pays_context_establishment (tests.test_analyze.WorkTests.test_full_coverage_still_pays_context_establishment) ... ok
+test_reference_scope_is_dependents_of_defining_unit (tests.test_analyze.WorkTests.test_reference_scope_is_dependents_of_defining_unit) ... ok
+test_uncovered_unit_pays_its_rmeta_closure (tests.test_analyze.WorkTests.test_uncovered_unit_pays_its_rmeta_closure) ... ok
+test_declarations_are_public_local_pathed_items (tests.test_facts.DocTests.test_declarations_are_public_local_pathed_items) ... ok
+test_exports_follow_reexports_and_local_globs (tests.test_facts.DocTests.test_exports_follow_reexports_and_local_globs) ... ok
+test_ids_do_not_leak_into_signatures (tests.test_facts.DocTests.test_ids_do_not_leak_into_signatures) ... ok
+test_links_become_occurrences_with_columns_and_targets (tests.test_facts.ReferenceTests.test_links_become_occurrences_with_columns_and_targets) ... ok
+test_cargo_set_env_is_keyed_but_ambient_env_is_not (tests.test_keys.KeyTests.test_cargo_set_env_is_keyed_but_ambient_env_is_not) ... ok
+test_cfg_changes_key (tests.test_keys.KeyTests.test_cfg_changes_key) ... ok
+test_dependency_context_propagates_through_externs (tests.test_keys.KeyTests.test_dependency_context_propagates_through_externs) ... ok
+test_env_deps_from_dep_info_are_keyed_and_inherited_by_rustdoc (tests.test_keys.KeyTests.test_env_deps_from_dep_info_are_keyed_and_inherited_by_rustdoc) ... ok
+test_machine_paths_and_cargo_hashes_do_not_affect_key (tests.test_keys.KeyTests.test_machine_paths_and_cargo_hashes_do_not_affect_key) ... ok
+test_output_encoding_and_lint_levels_do_not_affect_key (tests.test_keys.KeyTests.test_output_encoding_and_lint_levels_do_not_affect_key) ... ok
+test_registry_package_identity (tests.test_keys.KeyTests.test_registry_package_identity) ... ok
+test_shell_and_os_bookkeeping_env_does_not_affect_key (tests.test_keys.KeyTests.test_shell_and_os_bookkeeping_env_does_not_affect_key) ... ok
+test_unknown_flags_are_kept (tests.test_keys.KeyTests.test_unknown_flags_are_kept) ... ok
+test_unknown_registry_source_is_refused (tests.test_keys.KeyTests.test_unknown_registry_source_is_refused) ... ok
+test_unproduced_extern_is_explicit (tests.test_keys.KeyTests.test_unproduced_extern_is_explicit) ... ok
+
+----------------------------------------------------------------------
+Ran 20 tests in 0.003s
+
+OK
+RUN 00-useful-coverage
+rm -rf build/runs build/facts
+uv run --locked --project . python -m rote00 extract
+warning: `VIRTUAL_ENV=~/workspace/PANOPTICON/.venv` does not match the project environment path `.venv` and will be ignored; use `--active` to target the active environment instead
+extract ripgrep-15.2.0/host: rustdoc
+extract ripgrep-15.2.0/host: exit 0
+extract ripgrep-15.2.0/linux: rustdoc
+extract ripgrep-15.2.0/linux: exit 0
+extract ripgrep-15.2.0/host-pcre2: rustdoc
+extract ripgrep-15.2.0/host-pcre2: exit 0
+extract fd-find-10.5.2/host: rustdoc
+extract fd-find-10.5.2/host: exit 0
+extract fd-find-10.5.2/linux: rustdoc
+extract fd-find-10.5.2/linux: exit 101
+extract fd-find-10.5.2/host-base: rustdoc
+extract fd-find-10.5.2/host-base: exit 0
+extract bat-0.26.1/host: rustdoc
+extract bat-0.26.1/host: exit 0
+extract bat-0.26.1/linux: rustdoc
+extract bat-0.26.1/linux: exit 101
+extract bat-0.26.1/host-minimal: rustdoc
+extract bat-0.26.1/host-minimal: exit 0
+extract hyperfine-2.0.0/host: rustdoc
+extract hyperfine-2.0.0/host: exit 0
+extract hyperfine-2.0.0/linux: rustdoc
+extract hyperfine-2.0.0/linux: exit 0
+extract tokei-15.0.0/host: rustdoc
+extract tokei-15.0.0/host: exit 0
+extract tokei-15.0.0/linux: rustdoc
+extract tokei-15.0.0/linux: exit 0
+extract tokei-15.0.0/host-all: rustdoc
+extract tokei-15.0.0/host-all: exit 0
+extract just-1.59.0/host: rustdoc
+extract just-1.59.0/host: exit 0
+extract just-1.59.0/linux: rustdoc
+extract just-1.59.0/linux: exit 0
+extract eza-0.23.5/host: rustdoc
+extract eza-0.23.5/host: exit 0
+extract eza-0.23.5/linux: rustdoc
+extract eza-0.23.5/linux: exit 101
+extract eza-0.23.5/host-nogit: rustdoc
+extract eza-0.23.5/host-nogit: exit 0
+extract du-dust-1.2.7/host: rustdoc
+extract du-dust-1.2.7/host: exit 0
+extract du-dust-1.2.7/linux: rustdoc
+extract du-dust-1.2.7/linux: exit 0
+uv run --locked --project . python -m rote00 facts
+warning: `VIRTUAL_ENV=~/workspace/PANOPTICON/.venv` does not match the project environment path `.venv` and will be ignored; use `--active` to target the active environment instead
+facts ripgrep-15.2.0/host: 34/34 documented units; 0 env-dep findings
+facts ripgrep-15.2.0/linux: 34/34 documented units; 0 env-dep findings
+facts ripgrep-15.2.0/host-pcre2: 37/37 documented units; 0 env-dep findings
+facts fd-find-10.5.2/host: 56/56 documented units; 0 env-dep findings
+facts fd-find-10.5.2/linux: 41/41 documented units; 0 env-dep findings
+facts fd-find-10.5.2/host-base: 55/55 documented units; 0 env-dep findings
+facts bat-0.26.1/host: 146/146 documented units; 0 env-dep findings
+facts bat-0.26.1/linux: 35/35 documented units; 0 env-dep findings
+facts bat-0.26.1/host-minimal: 100/100 documented units; 0 env-dep findings
+facts hyperfine-2.0.0/host: 54/54 documented units; 0 env-dep findings
+facts hyperfine-2.0.0/linux: 57/57 documented units; 0 env-dep findings
+facts tokei-15.0.0/host: 84/84 documented units; 0 env-dep findings
+facts tokei-15.0.0/linux: 84/84 documented units; 0 env-dep findings
+facts tokei-15.0.0/host-all: 91/91 documented units; 0 env-dep findings
+facts just-1.59.0/host: 92/92 documented units; 0 env-dep findings
+facts just-1.59.0/linux: 91/91 documented units; 0 env-dep findings
+facts eza-0.23.5/host: 91/91 documented units; 0 env-dep findings
+facts eza-0.23.5/linux: 50/50 documented units; 0 env-dep findings
+facts eza-0.23.5/host-nogit: 88/88 documented units; 0 env-dep findings
+facts du-dust-1.2.7/host: 66/66 documented units; 0 env-dep findings
+facts du-dust-1.2.7/linux: 57/57 documented units; 0 env-dep findings
+uv run --locked --project . python -m rote00 analyze
+warning: `VIRTUAL_ENV=~/workspace/PANOPTICON/.venv` does not match the project environment path `.venv` and will be ignored; use `--active` to target the active environment instead
+analysis written to results/20261115T204110Z-d0981b74
+# Experiment 00 — useful coverage report
+
+**Scored run** against `evaluation-v1` (frozen).
+
+- Commit `d0981b74e81f20046ba8ee2d41a0454a043c11ee`; config sha256 `cbdece6ffe311cc7`, corpus sha256 `2873d213e307af9a`
+- Host: Apple M5 Max, 18 CPUs, macOS-26.6.2-arm64-arm-64bit-Mach-O; Python 3.14.6
+- Toolchain: `nightly-2026-10-09` — rustc 1.101.0-nightly (a30aa9064 2026-10-08)
+- Runs: 18 measured, 3 failed of 21 project configurations; leave-one-project-out store
+
+## Verdict against the evaluation contract
+
+| Check | Value | Threshold | Result |
+| --- | --- | --- | --- |
+| `min_unit_coverage` | 0.290 | >= 0.5 | **fail** |
+| `min_query_coverage_declaration` | 0.141 | >= 0.5 | **fail** |
+| `min_query_coverage_prefix` | 0.000 | >= 0.25 | **fail** |
+| `min_query_coverage_references` | 0.013 | >= 0.25 | **fail** |
+| `min_avoided_extraction_share` | 0.172 | >= 0.4 | **fail** |
+| `max_context_establishment_share` | 0.481 | <= 0.5 | pass |
+| `max_warm_query_p95_ms` | 0.913 | <= 5.0 | pass |
+| `max_cold_query_p95_ms` | 77.854 | <= 250.0 | pass |
+| `max_fetched_bytes_per_run_mib` | 1.396 | <= 64.0 | pass |
+| `max_failed_run_share` | 0.143 | <= 0.25 | pass |
+| `required_answer_mismatches` | 0 | <= 0 | pass |
+
+## Correctness
+
+- Equal-key fact conflicts across the corpus: **0**
+- Reused-unit fact mismatches (store vs local extraction): **0**
+- Query answer mismatches among fully reused answers: **0** of 14400 sampled queries
+- Env vars read via `env!` but not keyed: **0**
+
+## Coverage and avoided work per configuration
+
+Unit coverage counts dependency documentation units whose exact key was produced by another project. Query coverage counts queries answered with no local fallback. Avoided work is CPU seconds against the local baseline after charging context establishment (build scripts and their build-dependencies).
+
+| Run | Dep units | Covered | Decl q | Prefix q | Refs q | Avoided (decl) | Avoided (refs) | Context est. | Baseline CPU s | Fetched KiB |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| ripgrep-15.2.0/host | 33 | 30% | 6% | 0% | 0% | 7% | 11% | 52% | 20.7 | 235 |
+| ripgrep-15.2.0/linux | 33 | 18% | 2% | 0% | 0% | 5% | 5% | 47% | 20.3 | 163 |
+| ripgrep-15.2.0/host-pcre2 | 36 | 28% | 5% | 0% | 1% | 7% | 10% | 56% | 24.1 | 235 |
+| fd-find-10.5.2/host | 55 | 60% | 76% | 0% | 1% | 26% | 33% | 37% | 33.5 | 1086 |
+| fd-find-10.5.2/linux | failed (exit 101) | | | | | | | | | |
+| fd-find-10.5.2/host-base | 54 | 61% | 77% | 0% | 0% | 28% | 36% | 28% | 29.3 | 1086 |
+| bat-0.26.1/host | 145 | 14% | 18% | 0% | 2% | 14% | 14% | 54% | 114.6 | 471 |
+| bat-0.26.1/linux | failed (exit 101) | | | | | | | | | |
+| bat-0.26.1/host-minimal | 99 | 20% | 6% | 0% | 0% | 10% | 11% | 63% | 81.6 | 359 |
+| hyperfine-2.0.0/host | 53 | 38% | 2% | 0% | 3% | 22% | 19% | 49% | 50.7 | 193 |
+| hyperfine-2.0.0/linux | 56 | 38% | 21% | 0% | 0% | 19% | 18% | 45% | 53.6 | 445 |
+| tokei-15.0.0/host | 83 | 18% | 4% | 0% | 0% | 14% | 13% | 57% | 75.6 | 203 |
+| tokei-15.0.0/linux | 83 | 6% | 0% | 0% | 0% | 7% | 6% | 59% | 82.3 | 28 |
+| tokei-15.0.0/host-all | 90 | 20% | 5% | 0% | 2% | 15% | 15% | 54% | 85.8 | 274 |
+| just-1.59.0/host | 91 | 42% | 28% | 0% | 6% | 20% | 21% | 37% | 71.6 | 903 |
+| just-1.59.0/linux | 90 | 41% | 32% | 0% | 7% | 20% | 20% | 29% | 67.2 | 1077 |
+| eza-0.23.5/host | 90 | 20% | 14% | 0% | 2% | 15% | 15% | 40% | 73.4 | 279 |
+| eza-0.23.5/linux | failed (exit 101) | | | | | | | | | |
+| eza-0.23.5/host-nogit | 87 | 21% | 14% | 0% | 2% | 20% | 19% | 32% | 63.2 | 279 |
+| du-dust-1.2.7/host | 65 | 63% | 69% | 0% | 9% | 25% | 31% | 48% | 62.2 | 1430 |
+| du-dust-1.2.7/linux | 56 | 57% | 38% | 0% | 4% | 22% | 24% | 49% | 56.8 | 946 |
+
+Medians: unit coverage 29%, mean prefix scope coverage 8%, mean references scope coverage 6%.
+
+## Context fragmentation
+
+- 433 dependency package/crate identities; 226 occur under more than one exact key (max 7).
+- 745 exact keys produced 744 distinct fact sets; 1 keys produced facts byte-identical to another key of the same package (the context distinction did not change these facts).
+- Redundant keys per fact part: declarations 190, exports 249, references 2, unresolved_exports 308. Note that references name exact dependency keys, so they split whenever any dependency's context differs.
+- Key inputs that differed between keys of the same package (pair counts):
+  - `externs,target`: 152
+  - `target`: 88
+  - `externs`: 67
+  - `cfgs,externs,target`: 38
+  - `cfgs,externs`: 28
+  - `cfgs`: 20
+  - `cfgs,target`: 15
+  - `cfgs,env_deps`: 8
+  - `cfgs,env_deps,target`: 8
+  - `env_deps,externs,target`: 8
+  - `cfgs,env_deps,externs`: 8
+  - `cfgs,env_deps,externs,target`: 8
+
+## Reference target exactness
+
+Occurrences across all distinct units, by how precisely their target is named.
+
+- exact local (src range): 836687 (35.7%)
+- exact item: 813123 (34.7%)
+- toolchain (exact for the pinned toolchain): 645959 (27.6%)
+- html_root_url link (version, not context): 46625 (2.0%)
+
+## Query latency (local fact store)
+
+Warm: facts already decoded in memory. Cold: decompress and parse each needed unit's facts from disk per query. No network transfer is modeled.
+
+| Operation | Warm p50 ms | Warm p95 ms | Cold p50 ms | Cold p95 ms | Cold max ms |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| declaration | 0.000 | 0.001 | 14.0 | 48.4 | 510.4 |
+| prefix | 0.089 | 0.913 | 43.4 | 77.9 | 625.1 |
+| references | 0.203 | 0.649 | 13.4 | 38.9 | 560.2 |
+
+## Limitations
+
+- Corpus is 8 published Rust CLI tools (corpus-v1) and their locked closures; it is not a sample of the ecosystem and contains no private or workspace-path dependencies.
+- The store is simulated leave-one-project-out from the same corpus; public production cost, signing, transfer over a network and refresh are not measured here.
+- Context keys are computed from invocations recorded during the baseline build. A real client must reproduce Cargo's invocation planning; that cost is approximated by charging build-script compilation and execution plus their build-dependencies.
+- Build-script execution time comes from Cargo's timing report (wall seconds) and is added to CPU totals.
+- The references baseline is rustdoc --generate-link-to-definition: compiler-resolved but incomplete (e.g. some method calls and items reached only through re-exports of transitive crates are not linked). Its cost includes HTML rendering.
+- rust-analyzer SCIP was evaluated as a references baseline and rejected: it indexes workspace members only, never dependency source.
+- Query sets are sampled from the evaluated run's own facts with a fixed seed; prefix queries are scoped to direct dependencies, references to units whose dependency closure contains the target's defining unit.
+
+run: 1 completed, 0 unimplemented/skipped.

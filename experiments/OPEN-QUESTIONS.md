@@ -1,0 +1,94 @@
+# Open questions from the experiment groundwork (2026-11-15)
+
+Collected from experiments 00–09 when each got its first implementation. Each
+experiment's README has the detail. Budgets in draft contracts are not listed:
+they can be changed freely until a contract is frozen.
+
+## Results so far
+
+| Exp | Contract | First verdict |
+| --- | --- | --- |
+| 00 useful coverage | **frozen, scored** | narrow/redesign. Correct, but 29% unit coverage and 16% avoided work. |
+| 01 codecs | draft | strict Bebop smaller (0.94×) and faster to validate than canonical Cap'n Proto |
+| 02 storage layout | draft | byte-aware cuts. Declaration-range alignment does not earn its cost. |
+| 03 selection | draft | retain baseline (lazy views, no normalizer) under the warm-CPU cost model |
+| 04 invalidation | draft | retain conservative unit-level. Store too small to tell strategies apart. |
+| 05 trust and freshness | draft | narrow/redesign: no candidate meets 0.99 freshness during log or witness outages |
+| 06 query execution | draft | SIMD helps warm, large leaves only. Cold queries are decompression and SHA-256. |
+| 07 search | draft | names and paths are strong. Doc-text queries reach MRR 0.47 against a 0.50 target. |
+| 08 evolution | draft | 0 wrong answers across 3 clients × 7 snapshots. Every expansion lacks a named consumer. |
+| 09 pilot | draft | narrow/redesign. Serving is correct and cheap, but coverage carries over from 00. |
+
+## Decisions that change the plan
+
+1. **00 evaluation-v2 narrowing.** Choose which to try first: partial answers
+   (reused scope plus local fallback), a declaration/export context projection
+   (declarations repeat across 190 redundant keys, exports across 249), or
+   producer-published build-script outputs. 09 can re-run any of them
+   unchanged.
+2. **01 runtime pairing.** Every timing ratio is truffledata on the JVM against
+   Cap'n Proto in native Rust. Should scoring require a same-runtime pair, or
+   SVM numbers?
+3. **01 Cap'n Proto validation.** Canonical Cap'n Proto accepts non-zero
+   padding, so validation is timed as a re-encode and compare. Score it that
+   way, or build a schema-aware single-pass validator first?
+4. **03 cost model.** Normalization pays back after about 2,200 queries for
+   warm-CPU reference queries, but after about 28 for a fresh client measured
+   in bytes. Which model decides?
+5. **04 store size.** At 800 units a clean rebuild costs 0.24 s, so the
+   strategies can't be separated. Should budgets target a larger store?
+6. **05 offline clients and checkpoints.** Do offline clients count toward
+   availability? Should a current checkpoint stay required for continued use
+   (LIFE-8)? It sets how long a client can stay offline. Withdrawal window:
+   24 h or 6 h? Witness policy: 2 of 3 or 3 of 3?
+7. **06 hashing boundary.** Should SHA-256 count per query or be cached at
+   admission? Which backend is the reference? Hardware SHA made cold queries
+   2.8× faster. Should decompression be inside the cold boundary?
+8. **07 embeddings.** Should a small pinned local embedding model be allowed,
+   downloaded in `build`? Should results collapse across versions? About 3.4
+   of the top 10 are the same item in another version.
+9. **08 consumers.** Name consumers for decl@2, the resolver bindings, the
+   rehash and the second toolchain. Without them the draft rule rejects each
+   expansion. Also: support windows and the mandatory client set (DEC-7).
+10. **09 tree encoding.** Declaration-tree objects still use placeholder JSON.
+    Define a Bebop schema for them before freezing the profile?
+
+## Spec gaps and ambiguities
+
+- **Dictionaries (ENC-11):** neither codec enforces dictionary rules. Unused
+  entries and out-of-range indexes pass both. Order depends on the codec.
+  (01)
+- **Object cap:** count-only cuts can't keep leaves under 256 KiB. Real
+  signatures reach 135 KiB. (02)
+- **Merging layers:** no rule for merging a complete layer with a partial
+  one, and none on whether a normalized root must list every in-scope
+  instance. (03)
+- **Withdrawal cascade:** should withdrawing a package also withdraw dependent
+  units? Today their references become unresolved and they stay served. (04)
+- **Completeness:** can a references answer be complete while some
+  references are unresolved? Related: when a unit's references were never
+  produced, both 00's `answer()` and 06's engine return an empty "complete"
+  answer. 09 refuses these. 00 and 06 should too. (04, 09)
+- **Discovery records:** one record lists several roots but embeds one status
+  and one bundle, and every status renewal forces a re-issue, which roughly
+  doubles renewal cost. (05)
+- **Key retirement:** after a key is retired, records with no log position
+  (embedded statuses, bundle admission/result records) can't be verified by
+  new clients. 05 added inclusion proofs for bundle records. (05)
+- **Client state loss:** a client that loses its state accepts a
+  pre-withdrawal record again and treats the withdrawn root as fresh. (05)
+- **Purge scope:** it can be read two ways. Both give the same result on 00's
+  data. (05)
+- **FRESH-2:** "compatible variant" doesn't say compatible for which client.
+  (08)
+- **Withdrawn status:** it's unclear whether withdrawn status records stay
+  listed. (08)
+- **Rehash (EVOLVE-6):** a rehash strands sha256 links inside linked layers,
+  so a client that drops sha256 loses declarations. (08)
+- **INTEROP-3:** cited by the 08 briefing, but absent from the current spec.
+  (08)
+
+## Upstream (truffledata, not modified)
+
+- The fixture loader silently merges repeated map keys.
+- The profile identity string has a stray trailing comma.

@@ -68,6 +68,13 @@ class KeyTests(unittest.TestCase):
         self.assertNotIn("PATH", c["1"].material["env"])
         self.assertEqual(c["1"].key, d["1"].key)
 
+    def test_shell_and_os_bookkeeping_env_does_not_affect_key(self):
+        plain = units_for([record("1", "rustc", "foo", "foo-1.0.0")], NORM)
+        noisy = units_for([record("1", "rustc", "foo", "foo-1.0.0",
+                                  env={"SHLVL": "2", "__CF_USER_TEXT_ENCODING": "0x1F5:0x0:0x0",
+                                       "_": "/bin/sh", "PWD": "/a/proj"})], NORM)
+        self.assertEqual(plain["1"].key, noisy["1"].key)
+
     def test_dependency_context_propagates_through_externs(self):
         def closure(dep_cfg):
             dep = record("d", "rustc", "bar", "bar-2.0.0", extra="-dd", cfgs=[dep_cfg])

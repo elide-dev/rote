@@ -42,6 +42,13 @@ IGNORED_ENV = {"CARGO_MAKEFLAGS", "MAKEFLAGS", "MFLAGS", "CARGO", "RUSTC", "RUST
                "CARGO_TERM_COLOR", "DYLD_FALLBACK_LIBRARY_PATH", "LD_LIBRARY_PATH",
                "CARGO_MANIFEST_PATH", "CARGO_SBOM_PATH"}
 IGNORED_ENV_PREFIXES = ("ROTE00_", "__CARGO", "RUSTUP_")
+# Process bookkeeping that the shell or OS adds between Cargo and the wrapper.
+# These are not inputs to compilation. __CF_USER_TEXT_ENCODING encodes the macOS
+# user id, so keying it would split identical contexts by machine user. A crate
+# that does read one of these through env!() still shows up in the dep-info
+# env-dep audit, which is keyed separately.
+IGNORED_ENV |= {"SHLVL", "_", "PWD", "OLDPWD", "__CF_USER_TEXT_ENCODING",
+                "__CFBundleIdentifier", "XPC_FLAGS", "XPC_SERVICE_NAME"}
 OUTPUT_SUFFIXES = (".rmeta", ".rlib", ".dylib", ".so", ".dll")
 REGISTRY_DIR = re.compile(r"^\$REGISTRY/[^/]+/(?P<pkg>[^/]+)$")
 

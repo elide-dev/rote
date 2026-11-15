@@ -1,0 +1,161 @@
+# Experiment 08 evaluation contract, revision 1.
+#
+# DRAFT. Every report produced against this file says UNSCORED. The budgets
+# below are proposals for the user to revise and freeze. Budgets marked
+# "(added after first run)" were added after the first unscored run had been
+# seen. Changing a threshold after freezing needs a new revision file
+# (evaluation-v2.toml), not an edit here.
+#
+# Companion files (versioned, digests recorded in every report):
+#   config/support-v1.toml  operator support and retirement policy (FRESH-2, EVOLVE-3)
+#   config/matrix-v1.toml   clients, snapshots, and the expected outcome of every cell
+
+revision = "evaluation-v1"
+status = "draft"
+
+[hypothesis]
+statement = """
+For 00's launch scope (Rust/Cargo, exact `invocation-closure-v1` contexts, the
+three launch operations), a small explicitly named support matrix can absorb a
+replacement declaration schema with a linked annotation, a resolver upgrade
+with a backfilled bindings layer, an algorithm migration, withdrawals,
+retirement and rollback, while every supported (client, deployment, operation)
+cell answers exactly what the producer's source facts say and every unsupported
+cell is refused with an explicit reason, never a silent wrong or empty-complete
+answer. The supported matrix costs little to operate (dual-publication storage,
+conversion and backfill CPU, test matrix size) compared with re-extraction,
+except where an axis is part of the exact context (the toolchain), where adding
+a supported value costs a full re-extraction.
+"""
+negative_result = """
+Any wrong answer or false completeness claim by a non-control client rejects the
+compatibility design for that axis (redesign). If the known-unsound controls are
+not caught, the comparison lacks power and the run is invalid, not a pass. If
+the supported matrix exceeds its size or cost budgets, narrow it: drop the
+expansion without a consumer or with the highest cost. Never keep a broken
+combination by relabeling it supported.
+"""
+
+[inputs]
+# Read-only. `make build` and `make run` fail with "run 00 first" if missing.
+facts = "experiments/00-useful-coverage/build/facts"
+corpus = "experiments/00-useful-coverage/corpus/projects-v1.toml"
+downloads = "experiments/00-useful-coverage/build/downloads"
+resolver_mapping = "experiments/04-incremental-invalidation/rote04/model.py (decl_urls)"
+
+[encoding]
+# Placeholders recorded in every report; none is a DEC decision.
+id = "placeholder-json-v0"
+hashes = ["sha256", "blake2b-256"]       # stand-ins for DEC-2 in the algorithm migration
+storage_estimate = "zstd level 3 per object (placeholder bytes)"
+key_scheme = "invocation-closure-v1"
+
+# Pinned toolchains. The first is 00's (the baseline every 00 fact was produced
+# with). The second is the previous release cycle's nightly, already installed
+# locally; `make build` verifies both and never installs anything.
+[[toolchains]]
+rustup = "nightly-2026-10-09"
+rustc_commit_hash = "a30aa9064df6a504b6a323c6884a2f4cfbfff666"
+role = "baseline"                         # rustc 1.101.0-nightly, rustdoc JSON format 61
+
+[[toolchains]]
+rustup = "nightly-2026-09-16"
+rustc_commit_hash = "215a8af4bb4c106cccf6d6535f84eaae91818265"
+role = "previous"                         # rustc 1.100.0-nightly, rustdoc JSON format 61
+
+[toolchain_subset]
+# Bounded subset of 00's corpus extracted under both toolchains with 00's own
+# wrapper, keys and facts code. Host configurations only (00's cross-compile
+# failures are not repeated). About 120 CPU-s of rustdoc/rustc per toolchain.
+configs = ["ripgrep-15.2.0/host", "fd-find-10.5.2/host", "du-dust-1.2.7/host"]
+jobs = 4                                  # cargo -j; the machine is shared
+nice = 10
+
+[matrix]
+seed = 20261115
+batch = 100                               # units per publication transition
+decoder_cache_objects = 256
+
+[queries]
+# Per snapshot, every client and control answers the same queries.
+declaration = 160        # 1/4 deprecated declarations, 1/10 absent keys
+prefix = 24
+references = 24
+refs_to_decl = 24
+prefix_min_len = 2
+prefix_max_len = 4
+
+[toolchain_queries]
+declaration = 300
+prefix = 12
+references = 12
+refs_to_decl = 0
+
+[sets]
+# Package sets of the evolution sequence (rote08/scenario.py), drawn with the seed.
+upgraded_first_share = 0.5      # H
+annotated_first_share = 0.5     # H1, share of H
+withdrawn_hazard = "most-units" # A: the package with the most units (worst scope damage)
+withdrawn_v2 = "random"         # B
+
+# Candidate matrices for the cost model (rote08/cost.py). `consumer` names who
+# needs the expansion; an empty consumer means none is identified, and LAUNCH-5
+# then rejects the expansion whatever it costs.
+[[candidates]]
+id = "M0"
+description = "launch: decl@1, exports@1, refs@1; sha256; invocation-closure-v1; baseline toolchain; C1"
+adds = []
+consumer = "00's launch operations"
+
+[[candidates]]
+id = "E1"
+description = "replacement declaration schema decl@2 + deprecation@1 annotation, dual-published with decl@1 for its window"
+adds = ["rust.decl@2", "rust.deprecation@1"]
+consumer = ""
+
+[[candidates]]
+id = "E2"
+description = "resolver resolve-decl-v2: bindings@2 layer backfilled over historical units; refs-to-decl operation"
+adds = ["rust.bindings@2"]
+consumer = ""
+
+[[candidates]]
+id = "E3"
+description = "hash algorithm migration sha256 -> blake2b-256 (placeholder for DEC-2)"
+adds = ["blake2b-256"]
+consumer = ""
+
+[[candidates]]
+id = "E4"
+description = "second supported toolchain (previous nightly) for clients not on the baseline"
+adds = ["nightly-2026-09-16"]
+consumer = "clients pinned to the previous nightly (assumed; to be confirmed)"
+
+[budgets]
+# Correctness (any violation rejects the design for that axis):
+required_wrong_answers = 0            # non-control clients, every cell
+required_false_complete = 0
+required_unexpected_refusals = 0      # a supported cell must answer
+required_wrong_reasons = 0            # a refusal must name the table's reasons
+required_index_mismatches = 0         # incremental discovery == clean rebuild, every transition
+required_policy_violations = 0        # refusals exactly as the policy predicts
+required_controls_detected = true     # naive and nearby-toolchain controls must be caught
+# Size of the supported matrix:
+max_supported_combinations = 4        # schema-set x algorithm x key scheme x toolchain
+max_active_variants_per_unit = 2      # at any snapshot
+max_validation_cells = 200            # (client, snapshot, category, op) cells to test
+# Operating cost (placeholder bytes; process CPU):
+max_dual_publication_storage_multiplier = 1.5   # served zst bytes, dual / launch
+max_migration_cpu_share = 0.10        # convert + layers + rehash CPU / 00 rustdoc CPU of the same units
+max_backfill_cpu_share = 0.10         # bindings backfill CPU / 00 rustdoc CPU
+max_toolchain_addition_cpu_share = 1.10   # extraction CPU under the added toolchain / baseline
+min_toolchain_fact_reuse_share = 0.0  # informational: identical fact parts across toolchains
+
+[decision]
+rule = """
+Retain M0. Accept an expansion only if it has a named consumer (LAUNCH-5), every
+correctness budget holds for the cells it adds, and the matrix including it
+stays within the size and cost budgets. Otherwise reject it (no consumer) or
+narrow (over budget), naming the binding budget. Report what each expansion
+would cost either way, so a consumer can be weighed against it later.
+"""

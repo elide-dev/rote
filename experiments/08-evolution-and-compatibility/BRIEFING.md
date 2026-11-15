@@ -1,6 +1,7 @@
 # 08 — Bounded schema, context, and capability evolution
 
-**Status: briefing only.** No implementation or results. Follow the shared
+**Status: implemented ([README](README.md)); evaluation contract `evaluation-v1`
+is a draft, so every run is UNSCORED.** No accepted results. Follow the shared
 [execution and evidence contract](../README.md).
 
 ## Question and decision

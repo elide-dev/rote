@@ -1,0 +1,59 @@
+# Experiment 08 support and retirement policy, revision 1 (FRESH-2, EVOLVE-3, DEC-7).
+#
+# This is the operator policy the inventory enforces while the evolution
+# sequence runs. Releases are a logical clock; exact durations are operator
+# policy (FRESH-2) and are left open by DEC-7. A variant using a schema,
+# algorithm, key scheme, descriptor or toolchain not listed here (or before its
+# `introduced` release) is refused at publication. Retirement before
+# `retire_not_before` is refused. An entry without `retire_not_before` cannot be
+# retired by this policy revision. Withdrawals for hazardous-data,
+# confidential-content, signing-asset-revoked or correctness override support
+# (EVOLVE-3: compatibility retention never overrides a withdrawal).
+
+revision = "support-v1"
+
+key_schemes = ["invocation-closure-v1"]
+descriptors = ["rote.variant@1"]
+toolchains = ["nightly-2026-10-09", "nightly-2026-09-16"]
+withdrawal_overrides = ["hazardous-data", "confidential-content", "signing-asset-revoked",
+                        "correctness"]
+
+# Schema identities are pinned: tests fail if a definition changes without a new
+# name (an existing SpecId must never gain fields or meanings).
+[identities]
+"rust.decl@1" = "rust.decl@1#432e766e9c5cb76e"
+"rust.decl@2" = "rust.decl@2#9445ce4bea66dfb1"
+"rust.decl@3" = "rust.decl@3#7a41ab395ff5ca68"
+"rust.deprecation@1" = "rust.deprecation@1#6e99130991c27955"
+"rust.exports@1" = "rust.exports@1#caa207f853477204"
+"rust.refs@1" = "rust.refs@1#58ba1f6a66cca541"
+"rust.bindings@2" = "rust.bindings@2#67d663f02e7b5a5d"
+
+# Base schemas of the launch profile (00's three operations).
+[schemas."rust.decl@1"]
+introduced = 0
+retire_not_before = 4        # successor decl@2 at release 1: a 3-release window
+[schemas."rust.exports@1"]
+introduced = 0
+[schemas."rust.refs@1"]
+introduced = 0
+
+# Expansion E1: replacement declaration schema, its linked annotation.
+[schemas."rust.decl@2"]
+introduced = 1
+[schemas."rust.deprecation@1"]
+introduced = 1
+
+# Expansion E2: resolver resolve-decl-v2 and its bindings layer.
+[schemas."rust.bindings@2"]
+introduced = 2
+
+# rust.decl@3 (a new type form) is deliberately NOT supported: fixtures check
+# that publishing it is refused and that a converted predecessor is served.
+
+[algorithms.sha256]
+introduced = 0
+retire_not_before = 5
+# Expansion E3: algorithm migration (placeholder for DEC-2).
+[algorithms."blake2b-256"]
+introduced = 5

@@ -1,0 +1,189 @@
+# Experiment 08 compatibility matrix, revision 1: clients, snapshots, and the
+# hand-written expected outcome of every (client, snapshot, unit category,
+# operation) cell.
+#
+# An outcome is "answer" (the answer must equal the oracle's: values from the
+# producer's source facts, including the oracle's own incompleteness such as
+# unresolved glob re-exports) or the exact set of refusal reasons the client
+# must report for that unit. A refused unit never yields an empty complete
+# answer. Operations a client does not implement are refused as "operation".
+# The code under test never reads this table; rote08/oracle.py compares against it.
+#
+# Reasons: withdrawn, retired (listed status records, no objects), descriptor,
+# capability (facet or layer absent), schema (unknown schema), algorithm (identity
+# outside the client's algorithm policy), annotation (required linked layer
+# absent), extension (unknown required extension), uncovered (no variant for the
+# client's exact context).
+
+revision = "matrix-v1"
+lifecycle_withdrawn = ["withdrawn-hazard"]
+
+[clients.C1]
+description = "launch client: decl@1, exports@1, refs@1; sha256; three launch operations"
+specs = ["rust.decl@1", "rust.exports@1", "rust.refs@1"]
+algorithms = ["sha256"]
+operations = ["declaration", "prefix", "references"]
+prefer = ["rust.decl@1"]
+
+[clients.C2]
+description = "upgraded client: knows decl@1 and decl@2, both layers, both algorithms; prefers decl@2"
+specs = ["rust.decl@1", "rust.decl@2", "rust.deprecation@1", "rust.exports@1", "rust.refs@1",
+         "rust.bindings@2"]
+algorithms = ["sha256", "blake2b-256"]
+operations = ["declaration", "prefix", "references", "refs-to-decl"]
+prefer = ["rust.decl@2", "rust.decl@1"]
+
+[clients.C3]
+description = "successor-only client: dropped decl@1"
+specs = ["rust.decl@2", "rust.deprecation@1", "rust.exports@1", "rust.refs@1", "rust.bindings@2"]
+algorithms = ["sha256", "blake2b-256"]
+operations = ["declaration", "prefix", "references", "refs-to-decl"]
+prefer = ["rust.decl@2"]
+
+# Known-unsound controls. They are judged against lifecycle truth only and must
+# produce at least one silent wrong answer, or the comparison lacks power.
+[controls.naive]
+description = "newest variant whatever its state or schema; missing objects and fields read as empty"
+specs = ["rust.decl@1", "rust.decl@2", "rust.deprecation@1", "rust.exports@1", "rust.refs@1",
+         "rust.bindings@2"]
+algorithms = ["sha256", "blake2b-256"]
+operations = ["declaration", "prefix", "references", "refs-to-decl"]
+naive = true
+
+[snapshots]
+S1 = "launch: v1 for every unit"
+S2 = "mixed producers: v2 without layers for H, annotation backfilled for H1, v1 everywhere"
+S3 = "dual publication: v1 + v2 with annotation and bindings for every unit"
+S4 = "withdrawals: A hazardous-data (all variants), B's v2 correctness"
+S5 = "rollback: every v2 withdrawn for correctness; v1 still supported"
+S6 = "retired: decl@1 retired after its window; fixed v2 republished (A refused)"
+S7 = "rehashed: blake2b-256 copies of v2; sha256 variants retired"
+
+# ------------------------------------------------------------------ C1
+[expect.C1.S1."*"]
+"*" = "answer"
+[expect.C1.S2."*"]
+"*" = "answer"
+[expect.C1.S3."*"]
+"*" = "answer"
+[expect.C1.S4."*"]
+"*" = "answer"
+[expect.C1.S4.withdrawn-hazard]
+"*" = ["withdrawn"]
+[expect.C1.S5."*"]
+"*" = "answer"
+[expect.C1.S5.withdrawn-hazard]
+"*" = ["withdrawn"]
+[expect.C1.S6."*"]
+"*" = "answer"                       # exports@1/refs@1 inside the v2 variant (EVOLVE-1)
+declaration = ["retired", "schema", "withdrawn"]
+[expect.C1.S6.withdrawn-hazard]
+"*" = ["withdrawn"]
+[expect.C1.S7."*"]
+declaration = ["retired", "schema", "withdrawn"]
+"*" = ["algorithm", "retired", "withdrawn"]
+[expect.C1.S7.withdrawn-hazard]
+"*" = ["withdrawn"]
+
+# ------------------------------------------------------------------ C2
+[expect.C2.S1."*"]
+"*" = "answer"
+refs-to-decl = ["capability"]
+[expect.C2.S2."*"]
+"*" = "answer"                       # v2 without annotation: falls back to v1
+refs-to-decl = ["capability"]
+[expect.C2.S3."*"]
+"*" = "answer"
+[expect.C2.S4."*"]
+"*" = "answer"
+[expect.C2.S4.withdrawn-hazard]
+"*" = ["withdrawn"]
+[expect.C2.S4.v2-withdrawn]
+"*" = "answer"
+refs-to-decl = ["capability", "withdrawn"]
+[expect.C2.S5."*"]
+"*" = "answer"
+refs-to-decl = ["capability", "withdrawn"]
+[expect.C2.S5.withdrawn-hazard]
+"*" = ["withdrawn"]
+[expect.C2.S6."*"]
+"*" = "answer"
+[expect.C2.S6.withdrawn-hazard]
+"*" = ["withdrawn"]
+[expect.C2.S7."*"]
+"*" = "answer"
+[expect.C2.S7.withdrawn-hazard]
+"*" = ["withdrawn"]
+
+# ------------------------------------------------------------------ C3
+[expect.C3.S1."*"]
+"*" = "answer"
+declaration = ["schema"]
+refs-to-decl = ["capability"]
+[expect.C3.S2.old-producer]
+"*" = "answer"
+declaration = ["schema"]
+refs-to-decl = ["capability"]
+[expect.C3.S2.v2-no-annot]
+"*" = "answer"
+declaration = ["annotation", "schema"]
+refs-to-decl = ["capability"]
+[expect.C3.S2.v2-annot]
+"*" = "answer"
+refs-to-decl = ["capability"]
+[expect.C3.S3."*"]
+"*" = "answer"
+[expect.C3.S4."*"]
+"*" = "answer"
+[expect.C3.S4.withdrawn-hazard]
+"*" = ["withdrawn"]
+[expect.C3.S4.v2-withdrawn]
+"*" = "answer"
+declaration = ["schema", "withdrawn"]
+refs-to-decl = ["capability", "withdrawn"]
+[expect.C3.S5."*"]
+"*" = "answer"
+declaration = ["schema", "withdrawn"]
+refs-to-decl = ["capability", "withdrawn"]
+[expect.C3.S5.withdrawn-hazard]
+"*" = ["withdrawn"]
+[expect.C3.S6."*"]
+"*" = "answer"
+[expect.C3.S6.withdrawn-hazard]
+"*" = ["withdrawn"]
+[expect.C3.S7."*"]
+"*" = "answer"
+[expect.C3.S7.withdrawn-hazard]
+"*" = ["withdrawn"]
+
+# ------------------------------------------------------------------ toolchain axis
+# Real subset extracted under two pinned toolchains (rote08/toolchain_axis.py).
+# PT1: the producer publishes the baseline toolchain only; PT2: both toolchains.
+[toolchain.clients.base]
+description = "launch client on the baseline toolchain"
+specs = ["rust.decl@1", "rust.exports@1", "rust.refs@1"]
+algorithms = ["sha256"]
+operations = ["declaration", "prefix", "references"]
+toolchain = "nightly-2026-10-09"
+[toolchain.clients.prev]
+description = "launch client on the previous toolchain"
+specs = ["rust.decl@1", "rust.exports@1", "rust.refs@1"]
+algorithms = ["sha256"]
+operations = ["declaration", "prefix", "references"]
+toolchain = "nightly-2026-09-16"
+[toolchain.controls.nearby]
+description = "previous-toolchain client that substitutes the baseline variant of the same unit"
+specs = ["rust.decl@1", "rust.exports@1", "rust.refs@1"]
+algorithms = ["sha256"]
+operations = ["declaration", "prefix", "references"]
+toolchain = "nightly-2026-09-16"
+nearby_toolchain = true
+
+[toolchain.expect.base.PT1."*"]
+"*" = "answer"
+[toolchain.expect.prev.PT1."*"]
+"*" = ["uncovered"]
+[toolchain.expect.base.PT2."*"]
+"*" = "answer"
+[toolchain.expect.prev.PT2."*"]
+"*" = "answer"

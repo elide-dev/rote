@@ -1,6 +1,8 @@
 # Experiment 11 — link binding. See README.md.
 #
-#   build  producer side only, from experiment 00's stored producer outputs:
+#   build  producer side only, from experiment 00's stored producer outputs (round 2:
+#          Rust feature-delta re-extraction with 00's cached crates, ~2 CPU-hours cold,
+#          resumable):
 #          intrinsic shards, condition classes, interface tables and witnesses
 #          (Rust, JVM, TypeScript), client configurations, JVM pairwise binding
 #          tables (javac + 00's RoteIndex, pinned JDK) and TypeScript global

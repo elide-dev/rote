@@ -199,6 +199,7 @@ def build_release(rel_json):
             "unresolved_specs": m.get("unresolved_specs") or [],
             "augment_sites": {k: sorted(v) for k, v in (m.get("augment_sites") or {}).items()},
             "augmentations": (m.get("globals") or {}).get("augmentations") or [],
+            "aug_decls": _aug_decls(facts, (m.get("globals") or {}).get("augmentations") or []),
             "global_names": len((m.get("globals") or {}).get("names") or ()),
             "umd": "UMD global (export as namespace)" in (m.get("ambient") or ()),
             "env": m.get("env") or []}
@@ -224,6 +225,24 @@ def build_release(rel_json):
         shard[part] = {k: [[v, sorted(p)] for v, p in vals] for k, vals in shard[part].items()}
     size = common.zsave(SHARDS / f"{safe(rid)}.json.zst", shard)
     return rid, size
+
+
+def _aug_decls(facts, augmentations):
+    """Augmentation edges a release publishes: {module: [[file, chain inside it]]}."""
+    out = {}
+    for spec, file_ in augmentations:
+        out.setdefault(spec, set()).add((file_, ""))  # the `declare module` block itself
+        prefix = json.dumps(spec) + "."
+        for key in (facts.get("declarations") or {}):
+            path = key.rpartition("|")[0]
+            file, _, chain = path.partition("::")
+            if chain.startswith(prefix):
+                out.setdefault(spec, set()).add((file, chain[len(prefix):]))
+    return {k: sorted(map(list, v)) for k, v in out.items()}
+
+
+def _bare(spec):
+    return spec[len("node:"):] if spec.startswith("node:") else spec
 
 
 def safe(rid):
@@ -380,12 +399,16 @@ class Binder:
         # release's published manifest: package or ambient module -> augmenters.
         self.names = {u["name"] for u in client["units"]}
         self.aug_pkg, self.aug_mod, self.aug_unknown = {}, {}, False
+        self.aug_index = {}  # (module, chain) -> augmenting declaration targets
+        self.pkg_aug_index = {}  # (package specifier, chain) -> augmenting declaration targets
+        self.entries = {u["name"]: u["entries"] for u in client["units"]}
         for u in client["units"]:
             if u["kind"] != "registry":
                 continue
             sh = self.shard(f"{u['name']}@{u['version']}")
             if sh is None:
                 continue  # listed in client["unpublished"]; see bind_unit
+            ident = f"{u['name']}@{u['version']}"
             augs = set()
             for p in sh["profiles"].values():
                 augs.update(a[0] for a in p["augmentations"])
@@ -395,6 +418,17 @@ class Binder:
                     self.aug_pkg.setdefault(_package_of(spec), set()).add(ident)
                 else:
                     self.aug_mod.setdefault(spec, set()).add(ident)
+            for p in sh["profiles"].values():
+                for spec, decls in (p.get("aug_decls") or {}).items():
+                    if _package_of(spec) in self.names:
+                        for file, chain in decls:
+                            if chain:
+                                self.pkg_aug_index.setdefault((spec, chain), set()).add(
+                                    f"{ident}|{file}::{json.dumps(spec)}.{chain}")
+                        continue
+                    for file, chain in decls:
+                        self.aug_index.setdefault((spec, chain), set()).add(
+                            f"{ident}|{file}::{json.dumps(spec)}" + (f".{chain}" if chain else ""))
 
     def shard(self, rid):
         if rid not in self.shards:
@@ -483,8 +517,11 @@ class Binder:
                    if self.aug_pkg.get(p, set()) != prod_pkg.get(p, set())}
         aug_mod = {m for m in set(self.aug_mod) | set(prod_mod)
                    if self.aug_mod.get(m, set()) != prod_mod.get(m, set())}
+        prod_augmenters = {i for ids in prod_mod.values() for i in ids}
         ctx = {"versions": versions, "slot_cause": slot_cause, "changed": changed,
-               "aug_pkg": aug_pkg, "aug_mod": aug_mod, "self": u["name"]}
+               "aug_pkg": aug_pkg, "aug_mod": {_bare(m) for m in aug_mod}, "self": u["name"],
+               "prod_augmenters": {split_release(i)[0] for i in prod_augmenters}
+               - {split_release(i)[0] for ids in self.aug_mod.values() for i in ids}}
         res["extra"]["unpublished_in_program"] = len(self.client["unpublished"])
         for part in ("declarations", "exports"):
             bound, unbound = {}, {}
@@ -532,7 +569,7 @@ class Binder:
                 continue
             got = Counter()
             for t in stored:
-                v, cause = self.render_target(t, ctx)
+                v, cause = self.render_target(t, dict(ctx, refs=True))
                 if v is None:
                     unbound[site] = cause
                 else:
@@ -579,9 +616,15 @@ class Binder:
             return None, "global merged with a non-global declaration"
         if t.startswith("other|unresolved"):
             return None, "unresolved by the producer"
-        out = []
+        out, pkg_extra = [], set()
         for c in t.split(" & "):
             owner, sep, rest = c.partition("|")
+            if ctx.get("refs") and owner.endswith("@*") and owner[:-2] in ctx["prod_augmenters"] \
+                    and "::" + '"' in rest:
+                continue  # the producer program's augmentation of a package
+            if ctx.get("refs") and owner.endswith("@*") and owner[:-2] in ctx["prod_augmenters"] \
+                    and self._module_chain(rest) is not None:
+                continue  # the producer program's augmentation, absent from this program
             if owner.endswith("@*"):
                 name = owner[:-2]
                 if name in ctx["slot_cause"]:
@@ -589,14 +632,73 @@ class Binder:
                 v = ctx["versions"].get(name)
                 if v is None:
                     return None, "slot not in the producer's bindings"
-                if self.augmented(f"{name}@{v}{sep}{rest}", ctx):
+                if ctx.get("refs") and name in ctx["aug_pkg"]:
+                    got = self._pkg_augment(name, rest)
+                    if got is None:
+                        return None, "augmented in the consumer's program"
+                    pkg_extra.update(got)
+                elif self.augmented(f"{name}@{v}{sep}{rest}", ctx):
                     return None, "augmented in the consumer's program"
                 if name in ctx["changed"] and not self.witness(name, v, rest):
                     return None, "dependency witness failed or unavailable"
                 out.append(f"{name}@{v}{sep}{rest}")
             else:
                 out.append(c)
-        return merge_order(" & ".join(out)), None
+        # Augmentation edges, applied at link time: every augmenting release in
+        # this program that declares the same chain inside the same module.
+        extra = set()
+        for c in (out if ctx.get("refs") else ()):
+            mc = self._module_chain(c.partition("|")[2])
+            if mc is None or _bare(mc[0]) not in ctx["aug_mod"]:
+                continue
+            other = mc[0][len("node:"):] if mc[0].startswith("node:") else "node:" + mc[0]
+            if self.aug_index.get((other, mc[1])):
+                # An augmentation of the other spelling ("http" vs "node:http") merges
+                # or not depending on the specifier the site imported through.
+                return None, "augmentation through another module specifier"
+            extra |= self.aug_index.get(mc, set())
+        extra |= pkg_extra
+        if not out:
+            return None, "only augmentations of the producer's program"
+        return merge_order(" & ".join(sorted(set(out) | extra))), None
+
+    def _pkg_augment(self, pkg, rest):
+        """Augmentation edges for one declaration of an augmented package, or None.
+
+        An augmentation of "pkg/sub" merges into the symbol that subpath exports.
+        Through the package's published entry resolution, the declaration must be
+        in that entry file; a declaration of an augmented chain elsewhere (a
+        re-export) cannot be placed and stays unbound.
+        """
+        if rest.startswith("src:"):
+            return None  # a source range (module symbol, type parameter, local): not placeable
+        file, _, chain = rest.partition("::")
+        out = set()
+        for (spec, achain), comps in self.pkg_aug_index.items():
+            if _package_of(spec) != pkg or achain != chain:
+                continue
+            sub = "." + spec[len(pkg):] if spec != pkg else "."
+            files = {e[2] for e in self.entries.get(pkg, ()) if e[0] == sub}
+            if files != {file}:
+                return None
+            out |= comps
+        return out
+
+    @staticmethod
+    def _module_chain(rest):
+        """(bare module, chain) of a declaration inside `declare module "m"`, else None."""
+        chain = rest.partition("::")[2]
+        if not chain.startswith('"'):
+            return None
+        try:
+            spec, end = json.JSONDecoder().raw_decode(chain)
+        except ValueError:
+            return None
+        if end == len(chain):
+            return spec, ""
+        if chain[end:end + 1] != ".":
+            return None
+        return spec, chain[end + 1:]
 
     @staticmethod
     def augmented(component, ctx):

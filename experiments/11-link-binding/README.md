@@ -13,7 +13,10 @@ make check   # unit tests against hand-computed expectations (no 00 inputs)
 make run     # client side: bind every 00 consumer configuration, then the replay
 ```
 
-Requirements: uv and Python 3.14 (stdlib only). `build` also runs two pinned
+Requirements: uv and Python 3.14 (stdlib only). Round 2 adds a Rust
+producer-side extraction to `build` that needs 00's pinned rustup toolchain
+(checked by `rote00.toolchain`). It takes about 2 CPU-hours cold, is resumable
+per (release, target), and `clean` discards it. `build` also runs two pinned
 toolchains through mise, without a config of their own: Corretto
 `25.0.4.8.1` (`javac`, as pinned by `00-useful-coverage/jvm/mise.toml`) for JVM
 pairwise tables, and Node `24.22.1` with 00's npm-installed TypeScript 5.9.3
@@ -379,6 +382,125 @@ extraction this experiment added:
   JVM on-demand import shadowing.
 - Query-level answers, TTR and cold paths (experiments 12–15). Risk 0
   (analyzer-consumable interfaces) is under `interface/`.
+
+## Round 2 (2026-11-16, UNSCORED; results/20261116T051508Z-7be99596)
+
+Every change is producer-side or a published table: the client still only
+loads shards and tables (audit: 0 violations, no processes).
+
+| Gate | Rust before → after | TypeScript before → after | JVM (unchanged) |
+| --- | ---: | ---: | ---: |
+| bound-but-different (0) | 0 → **0** | 0 → **0** | 0 |
+| declarations, units fully bound (≥ 0.99) | 0.452 → 0.537 | 0.427 → 0.427 | 0.996 |
+| exports, units fully bound (≥ 0.99) | 0.469 → 0.554 | 0.860 → 0.860 | 0.996 |
+| references bound (≥ 0.90 Rust, ≥ 0.95) | 0.427 → **0.622** | 0.842 → **0.893** | 0.956 |
+| declarations / exports, facts bound | 0.310 / 0.313 → 0.632 / 0.664 | unchanged | |
+| binder CPU per configuration, median (max) | 0.62 (1.0) → **1.61 (2.45) s** | 0.43 (0.79) → 0.45 (0.85) s | 0.10 (2.7) s |
+
+Neither Rust nor TypeScript reaches the gates. The Rust binder now exceeds the
+draft budget of 2 CPU-s per configuration in its largest configurations
+(shards with ~7,600 profiles are larger to load).
+
+### What changed
+
+**Rust 1 — feature classes ([`rote11/rust_produce.py`](rote11/rust_produce.py)).**
+- *Extraction.* For every inventory release with observable features (rust.vocabulary
+  ∩ declared features) and both targets, the producer documents R again under
+  `none` (no default features), `default+f` and `none+f` for each single
+  feature f.
+  - Inputs: 00's publish-time `all` lockfile (pruned by cargo; a kept version
+    outside it fails the profile) and 00's wrappers and `extract_run_dir`,
+    imported read-only, so the facts have 00's exact form.
+  - `CARGO_HOME` is ours, with symlinks to 00's index, crate cache and
+    unpacked sources (no crate was unpacked). The target directory is shared
+    per (release, target).
+  - Result: 6,012 profiles produced, 1,118 failed (838 `cargo doc` failures,
+    mostly target-specific crates; 280 releases without an `all` lockfile in
+    00's plan). 474 features were left out: releases with more than 40
+    observable features (`objc2-foundation`, 182), or feature names that
+    differ only in case.
+  - Cost: **7,215 CPU-s of cargo** (2.0 CPU-hours; about 22 min wall on 5
+    workers × `-j 2`). Shard build 635 CPU-s. Shards 25.9 → 35.8 MiB.
+- *Binding.*
+  - An exact class match now also finds `none` and single-feature profiles:
+    1,068 → 1,249 units.
+  - Otherwise **delta composition**: base (`default`, else `none`) plus one
+    delta per extra feature. Per fact, the base value is kept unless deltas
+    change it; one distinct changed value is taken; several are an
+    interaction and stay unbound.
+  - The producer verifies the composition per (release, target, base) by
+    composing every delta and comparing every asserted fact with `all`. 38
+    units were refused because that check failed, and 14 because no `all`
+    profile exists.
+  - 15 units bind by composition. Feature monotonicity is no longer assumed.
+  - Remaining class failures: 40 units whose features are not a superset of
+    either base, 57 with build-script outputs or env reads that differ
+    (features change OUT_DIR contents), 10 releases not produced.
+- *Not done:* storing each item once with a cfg(feature) predicate read from
+  source. Composition stores each distinct value once per profile set
+  instead. Feature interactions beyond what `all` exposes are not seen; the
+  replay found none.
+
+**Rust 2 — type-dependent references.** No receiver-type extraction was built
+(no rustc driver, no rust-analyzer run). This is still the largest gap after
+conditions. In its place, a sound narrowing:
+- Each profile now publishes the slots its facts name (`mentions`,
+  `mentions_iface`).
+- A changed crate can only add a method or field candidate (orphan rule) if
+  it is reachable from what R names, through the public interfaces of the
+  crates R names, transitively.
+- Unreachable effective changes no longer unbind type-dependent edges.
+- Type-dependent losses: 184k → 159k references. That figure is on far more
+  bound units, so the share fell further. Witness size is still unmeasured.
+
+**Rust 3 — cheap fixes.**
+- *Primitive pages: 68k → 10.7k.* `std` is witnessed in the consumer's crate
+  graph from the bound dependencies' published `std_loaded` flags.
+- *Shared-span sites* (a new soundness rule).
+  - Delta extraction exposed rustdoc's graph-order choice between a
+    macro-generated item and its nested member pages
+    (`SigmaskHow/variant.SIG_UNBLOCK.html`): 14 bound-but-different in an
+    intermediate run.
+  - Items whose span another item shares (raw rustdoc JSON), and items seen
+    with nested pages, now make their sites class `a`.
+  - That moves those sites to unbound when the closure differs (110k, up from
+    36k).
+- *Macro-invoking files (67k):* unchanged.
+
+**TypeScript 4 — augmentation edges at link time.**
+- Each augmenting release publishes `aug_decls`: the chains it declares inside
+  `declare module "m"`.
+- For references only, the binder:
+  - adds the consumer program's augmenting declarations to merged targets;
+  - drops the producer program's augmenters that this program lacks;
+  - for package specifiers, places the edge through the package's published
+    entry file. A matching chain in another file, a `src:` range, and an
+    `"http"`-vs-`"node:http"` cross-spelling stay unbound.
+- Declarations and exports keep the old rule: augmentation changes export
+  kinds and links, and binding them gave bound-but-different.
+- Result: augmentation loss 55k → 4.0k references. TS references
+  0.842 → 0.893.
+- *Peer dependencies (80k references, 18 units):* not done. It needs 00's TS
+  producer re-run with the peer installed, and 00's `rotets` producer writes
+  into 00's build tree. Merge-table misses (12.6k) are unchanged.
+
+**5 — Rust and TypeScript pairwise binding tables: not built.**
+- Rust now needs 1,084 tables (release, profile, effective changed crate),
+  waiting on 251k references and 38k declarations and exports.
+- TypeScript needs at most 189 tables (6.9k facts).
+- Both need extraction with one dependency swapped, which this round did not
+  do. The JVM tables (36 built) are unchanged.
+
+### Remaining Rust losses, largest first
+
+- 436k references: composition not verified;
+- 424k: features not a superset of a base;
+- 216k: other inputs differ;
+- 159k: type-dependent;
+- 110k: alias or shared span;
+- 67k: macro-invoking files;
+- 60k: no `all` profile;
+- 23k: release not produced.
 
 ## Published tables (for reuse, e.g. by `interface/`)
 

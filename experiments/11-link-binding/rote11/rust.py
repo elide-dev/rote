@@ -373,7 +373,8 @@ def iface_part(fact):
 def _raw_json(rid, pid):
     name, _ = split_release(rid)
     files = glob.glob(str(ROOT / "producer" / "runs" / rid / pid / "rustdoc-json" / "*" /
-                          "*.json.zst"))
+                          "*.json.zst")) or \
+        glob.glob(str(DELTA_FACTS / rid / pid / "rustdoc-json" / "*.json.zst"))
     crate = name.replace("-", "_")
     mine = [f for f in files if os.path.basename(f) == f"{crate}.json.zst"] or files
     return common.zload(mine[0]) if len(mine) == 1 else None
@@ -419,6 +420,25 @@ def _vfree(value, doc):
     if isinstance(value, list):
         return [_vfree(v, doc) for v in value]
     return value
+
+
+def shared_span_items(doc):
+    """Item paths (`crate/a/Name`) whose span another item shares (macro-generated families)."""
+    by_span = {}
+    for item in doc["index"].values():
+        sp = item.get("span")
+        if item.get("crate_id") == 0 and sp:
+            by_span.setdefault((sp["filename"], tuple(sp["begin"]), tuple(sp["end"])),
+                               []).append(item["id"])
+    out = set()
+    for ids in by_span.values():
+        if len(ids) < 2:
+            continue
+        for i in ids:
+            e = doc["paths"].get(str(i))
+            if e is not None and e["crate_id"] == 0:
+                out.add("/".join(e["path"]))
+    return out
 
 
 def raw_tables(doc, crate_slot):
@@ -504,9 +524,25 @@ def producer_releases():
     return sorted(plan["releases"]), [p[0] for p in plan["profiles"]]
 
 
+DELTA_FACTS = OUT / "produce" / "facts"
+TARGETS = ("aarch64-apple-darwin", "x86_64-unknown-linux-gnu")
+
+
+def parse_pid(pid):
+    """(base, feature or None, target) of a profile id like `default+serde-<target>`."""
+    for t in TARGETS:
+        if pid.endswith("-" + t):
+            base, _, feat = pid[:-len(t) - 1].partition("+")
+            return base, feat or None, t
+    return pid, None, None
+
+
 def _profile_inputs(rid, pid):
     upath = ROOT / "producer" / "facts" / rid / pid / "units.json"
     rpath = ROOT / "producer" / "runs" / rid / pid / "run.json"
+    if not upath.is_file():
+        upath = DELTA_FACTS / rid / pid / "units.json"
+        rpath = DELTA_FACTS / rid / pid / "run.json"
     if not (upath.is_file() and rpath.is_file()):
         return None
     run = json.loads(rpath.read_text())
@@ -530,6 +566,9 @@ def build_release(rid, pids):
              "profiles": {}, "declarations": {}, "exports": {}, "unresolved_exports": {},
              "references": {}, "macro_files": {}}
     src_dir = None
+    shared_items = set()
+    if (DELTA_FACTS / rid).is_dir():
+        pids = list(pids) + sorted(os.listdir(DELTA_FACTS / rid))
     for pid in pids:
         got = _profile_inputs(rid, pid)
         if got is None:
@@ -548,6 +587,7 @@ def build_release(rid, pids):
         if doc is not None:
             impl_digest, hash_slots, roots = raw_tables(doc, crate_slot)
             std_loaded = any(c.get("name") == "std" for c in doc["external_crates"].values())
+            shared_items.update(f"{slot_of(name, version)}|{p}" for p in shared_span_items(doc))
         else:
             impl_digest, hash_slots, roots, std_loaded = None, ["?"], {}, None
         items = {k: common.digest(iface_part(v))
@@ -555,7 +595,9 @@ def build_release(rid, pids):
         iface = sorted(f"{k}={d}" for k, d in items.items())
         exp = sorted(f"{k}={slotify(common.canonical(v))}"
                      for k, v in (facts.get("exports") or {}).items())
+        base, feat, tgt = parse_pid(pid)
         shard["profiles"][pid] = {
+            "base": base, "feature": feat, "target": tgt,
             "class": cls, "class_record": cls_rec, "toolchain": rustc, "closure": slots,
             "impl_hash_slots": hash_slots, "std_loaded": std_loaded,
             "iface_items": items,
@@ -600,8 +642,24 @@ def build_release(rid, pids):
         for site, targets in by_site.items():
             _merge(shard["references"], site, sorted(targets), pid)
     shard["macro_files"] = {k: sorted(v) for k, v in shard["macro_files"].items()}
+    shared_span(shard, shared_items)
     for part in common.PARTS:
         shard[part] = {k: [[v, sorted(p)] for v, p in vals] for k, vals in shard[part].items()}
+    shard["additive"] = additivity(shard)
+    # Slots each profile's facts name: all parts, and the public interface only.
+    for pid, prof in shard["profiles"].items():
+        allm, ifm = set(), set()
+        for part in common.PARTS:
+            for vals in shard[part].values():
+                for v, ps in vals:
+                    if pid in ps:
+                        text = v if isinstance(v, str) else common.canonical(v)
+                        found = {f"{m[1]}@~{m[2]}" for m in SLOT.finditer(text)}
+                        allm |= found
+                        if part in ("declarations", "exports"):
+                            ifm |= found
+        prof["mentions"] = sorted(allm)
+        prof["mentions_iface"] = sorted(ifm)
     shard["normalized"] = dict(counter)
     if not shard["profiles"]:
         return rid, None, counter
@@ -665,6 +723,10 @@ def build_clients():
 
 def build(workers, log=print):
     require()
+    from . import rust_produce
+    # Round 2: producer-side feature-delta extraction (resumable per release and
+    # target; about 2 CPU-hours cold, see README).
+    produced = rust_produce.produce(max(1, workers), jobs=2, log=log)
     rids, pids = producer_releases()
     vocab_table = {}
     stats, counter = {}, Counter()
@@ -695,7 +757,8 @@ def build(workers, log=print):
         vocab_table[rid] = {"vocabulary": vocabulary(n, v), "html_root": html_root(n, v)}
     common.zsave(TABLES / "releases.json.zst", vocab_table)
     clients = build_clients()
-    return {"shards": len(stats), "shard_bytes": sum(s["bytes"] for s in stats.values()),
+    return {**produced, "shards": len(stats),
+            "shard_bytes": sum(s["bytes"] for s in stats.values()),
             "profiles": sum(s["profiles"] for s in stats.values()),
             "normalized": dict(counter), "release_table_entries": len(vocab_table),
             "clients": len(clients)}
@@ -706,6 +769,96 @@ def _nice():
         os.nice(5)
     except OSError:
         pass
+
+
+NESTED = re.compile(r"\|(?:[^|]*/)?([^/|#]+)/(?:variant|assoc_const|method|structfield|"
+                    r"associatedtype|associatedconstant|tymethod)\.[^/|#]+\.html")
+
+
+def _item_dir(target):
+    """`crate/a/Item` for a target naming Item's own page or a member page nested under it."""
+    owner, _, page = target.partition("|")
+    page = page.partition("#")[0]
+    segs = page.split("/")
+    if len(segs) >= 2 and not segs[-2].endswith(".html") and "." in segs[-1] \
+            and NESTED.search("|" + page):
+        return owner + "|" + "/".join(segs[:-1])
+    kind, _, name = segs[-1][:-len(".html")].partition(".") if segs[-1].endswith(".html") \
+        else ("", "", "")
+    return owner + "|" + "/".join(segs[:-1] + [name]) if name else None
+
+
+def shared_span(shard, shared_items=()):
+    """Mark graph-order-dependent sites as class 'a', from producer evidence.
+
+    rustdoc renders members of some macro-generated items (libc_enum!, bitflags!)
+    as nested pages (`Item/variant.X.html`) whose spans coincide with the item's;
+    which of them a site links to follows crate-graph order. Every site whose
+    target is such an item or one of its nested members, in any profile, is
+    graph-order dependent.
+    """
+    nested = set(shared_items)
+    for vals in shard["references"].values():
+        for v, _ in vals:
+            for t in v:
+                if NESTED.search(t[1:]):
+                    d = _item_dir(t[1:])
+                    if d:
+                        nested.add(slotify(d))
+    if not nested:
+        return
+    for site, vals in shard["references"].items():
+        hit = any(_item_dir(t[1:]) in nested for v, _ in vals for t in v)
+        if hit:
+            shard["references"][site] = [(sorted("a" + t[1:] for t in v), ps)
+                                         for v, ps in vals]
+
+
+def compose(vals, base, deltas):
+    """A fact under base + several single-feature deltas: (value, None), (None, None) for
+    absent, or (None, cause). Pairwise non-interaction is assumed per fact: at most one
+    distinct changed value across the deltas is accepted."""
+    def at(pid):
+        return next((v for v, ps in vals if pid in ps), None)
+    vb = at(base)
+    changed = {}
+    for d in deltas:
+        vd = at(d)
+        if vd != vb:
+            changed[common.canonical(vd)] = vd
+    if not changed:
+        return vb, None
+    if len(changed) == 1:
+        return next(iter(changed.values())), None
+    return None, "feature interaction (several deltas change this fact)"
+
+
+def additivity(shard):
+    """Producer-side check, per (base, target): composing every single-feature delta
+    reproduces the `all` profile wherever the composition asserts a fact."""
+    out = {}
+    profs = shard["profiles"]
+    for t in TARGETS:
+        allp = f"all-{t}"
+        for base in ("default", "none"):
+            bp = f"{base}-{t}"
+            deltas = [p for p, v in profs.items() if v.get("base") == base
+                      and v.get("feature") and v.get("target") == t]
+            if bp not in profs:
+                continue
+            rec = {"deltas": len(deltas), "violations": 0, "checked": allp in profs}
+            if allp in profs:
+                for part in common.PARTS:
+                    for key, vals in shard[part].items():
+                        v, cause = compose(vals, bp, deltas)
+                        if cause or v is None:
+                            continue
+                        va = next((x for x, ps in vals if allp in ps), None)
+                        if va != v:
+                            rec["violations"] += 1
+            rec["verified"] = rec["checked"] and rec["violations"] == 0
+            out[bp] = rec
+    return out
 
 
 # ------------------------------------------------------------------ client: binder
@@ -803,18 +956,19 @@ class Binder:
         rec = class_key(row["material"], self.vocab(*split_release(row["release_identity"])),
                         self.rustc)[1]
         target = rec["target"]
+        got = self._compose_choice(shard, rec, cslots)
+        if not isinstance(got, str):
+            return got
+        delta_cause = got
         lo, hi = shard["profiles"].get(f"default-{target}"), shard["profiles"].get(f"all-{target}")
         if lo is None or hi is None:
-            return "condition class not produced (no default/all profile pair for the target)"
+            return delta_cause
         same = all(lo["class_record"][k] == rec[k] == hi["class_record"][k]
                    for k in rec if k != "features")
         f, flo, fhi = set(rec["features"]), set(lo["class_record"]["features"]), \
             set(hi["class_record"]["features"])
-        if not same or not (flo <= f <= fhi):
-            return "condition class not produced (features outside the default..all range)" \
-                if same else "condition class not produced (other condition inputs differ)"
-        if not shard.get("monotone"):
-            return "condition class not produced (non-monotone feature predicates)"
+        if not same or not (flo <= f <= fhi) or not shard.get("monotone"):
+            return delta_cause
         # Optional dependencies enabled only under `all` and not by the consumer
         # cannot affect facts equal under both profiles (monotone presence).
         only_hi = {s for s in hi["closure"] if s not in lo["closure"] and s not in cslots}
@@ -823,6 +977,57 @@ class Binder:
         if missing_lo:
             return "condition class not produced (consumer lacks a dependency of `default`)"
         return ("sandwich", [f"default-{target}", f"all-{target}"], f"all-{target}", ch, eff)
+
+    def _compose_choice(self, shard, rec, cslots):
+        """mode 'delta': the base profile (default, else none) plus one single-feature
+        delta per consumer feature not in the base, on a release whose composition the
+        producer verified against `all`."""
+        target, feats = rec["target"], set(rec["features"])
+        causes = []
+        for base in ("default", "none"):
+            bp = f"{base}-{target}"
+            b = shard["profiles"].get(bp)
+            if b is None:
+                causes.append(f"no {base} profile")
+                continue
+            bf = set(b["class_record"]["features"])
+            if not bf <= feats:
+                causes.append(f"features not a superset of {base}")
+                continue
+            add = shard.get("additive", {}).get(bp) or {}
+            if not add.get("verified"):
+                causes.append("composition not verified against all" if add.get("checked")
+                              else "no all profile to verify the composition")
+                continue
+            used, union = [bp], set(bf)
+            ok = True
+            for f in sorted(feats - bf):
+                dp = f"{base}+{f[len(FEATURE):-1]}-{target}"
+                d = shard["profiles"].get(dp)
+                if d is None:
+                    ok = False
+                    causes.append("feature delta not produced")
+                    break
+                used.append(dp)
+                union |= set(d["class_record"]["features"])
+            if not ok:
+                continue
+            if union != feats:
+                causes.append("feature set not composable from single-feature deltas")
+                continue
+            if any(shard["profiles"][p]["class_record"][k] != rec[k] for p in used
+                   for k in rec if k != "features"):
+                causes.append("other condition inputs differ")
+                continue
+            ch, eff = set(), set()
+            for p in used:
+                c, e = self._changes(cslots, shard["profiles"][p]["closure"],
+                                     ignore={s for s in shard["profiles"][p]["closure"]
+                                             if s not in cslots and p != bp})
+                ch |= set(c)
+                eff |= set(e)
+            return ("delta", used, bp, sorted(ch), sorted(eff))
+        return "condition class not produced (" + (causes[0] if causes else "none") + ")"
 
     def _bind_unit(self, row):
         rid = row["release_identity"]
@@ -850,9 +1055,12 @@ class Binder:
         versions = {s: split_release(e[0])[1] for s, e in cslots.items() if e}
         versions[slot_of(name, version)] = version
         res["changed"], res["changed_effective"] = changed, effective
-        version_changed = {s for s in pslots if pslots.get(s) and cslots.get(s)
-                           and pslots[s][0] != cslots[s][0]} | \
-                          {s for s in pslots if not cslots.get(s)}
+        version_changed = set()
+        for p in pids:
+            ps_ = shard["profiles"][p]["closure"]
+            version_changed |= {s for s in ps_ if ps_.get(s) and cslots.get(s)
+                                and ps_[s][0] != cslots[s][0]}
+        version_changed |= {s for s in pslots if not cslots.get(s)}
         hash_slots = set()
         for p in pids:
             hash_slots.update(shard["profiles"][p]["impl_hash_slots"])
@@ -864,9 +1072,15 @@ class Binder:
                 roots[s] = (self.releases.get(e[0]) or {}).get("html_root")
         roots[slot_of(name, version)] = (self.releases.get(rid) or {}).get("html_root")
         eff = set(effective)
+        reach = self._reach(shard, pids, cslots)
+        eff_rel = eff if reach is None else eff & reach
+        res["extra"]["effective_unreachable"] = sorted(eff - eff_rel)
         ctx = {"versions": versions, "roots": roots, "eff": eff, "changed": bool(changed),
-               "macro_eff": set(), "std_shadow": False,
-               "primitive_ok": self._primitive_ok(changed, cslots, pslots)}
+               "macro_eff": set(), "std_shadow": False, "eff_rel": eff_rel,
+               "primitive_ok": self._primitive_ok(
+                   changed, cslots, pslots,
+                   prof.get("std_loaded") if len({shard["profiles"][p].get("std_loaded")
+                                                   for p in pids}) == 1 else None)}
         for s in eff:
             ctx["macro_eff"].update(shard["macro_files"].get(s, ()))
             e = cslots.get(s) or pslots.get(s)
@@ -877,11 +1091,13 @@ class Binder:
             item_cause = "dependency interface changed (" + \
                 ("proc-macro " if any((cslots.get(s) or pslots.get(s) or [0, 0, False])[2]
                                       for s in eff) else "") + "not equivalent)"
-        sandwich = mode == "sandwich"
+        sandwich = mode in ("sandwich", "delta")
         pidset = set(pids)
 
         def pick(vals):
             """The stored value for this binding, or (None, cause)."""
+            if mode == "delta":
+                return compose(vals, pids[0], pids[1:])
             hit = [v for v, ps in vals if pidset & set(ps)]
             if not hit:
                 return None, None
@@ -971,22 +1187,62 @@ class Binder:
         res["parts"]["references"] = {"bound": bound, "unbound": unbound, "complete": complete}
         return res
 
-    def _primitive_ok(self, changed, cslots, pslots):
-        """Whether std is in the crate graph equally on both sides, for every changed crate."""
-        for s in changed:
-            c, p = cslots.get(s), pslots.get(s)
-            if c is None or p is None or c[1] is None or p[1] is None:
-                return False
-            done, pid, _ = self._dep_status(c[0], c[1])
-            csh, psh = self.shard(c[0]), self.shard(p[0])
-            if not done or pid is None or csh is None or psh is None:
-                return False
-            cf = csh["profiles"][pid].get("std_loaded")
-            pf = next((v.get("std_loaded") for v in psh["profiles"].values()
-                       if v["class"] == p[1]), None)
-            if cf is None or pf is None or cf != pf:
-                return False
-        return True
+    def _reach(self, shard, pids, cslots):
+        """Slots whose items can reach R's expressions: what R's facts name, then what the
+        bound public interfaces of those name, transitively. None when a crate on the
+        way is not bound (its interface is unknown).
+
+        By the orphan rule a crate's impls involve its own types or traits, so a
+        crate outside this set cannot add a method candidate R resolves against."""
+        frontier = set()
+        for p in pids:
+            frontier |= set(shard["profiles"][p].get("mentions") or ())
+        seen = set()
+        while frontier:
+            s = frontier.pop()
+            if s in seen:
+                continue
+            seen.add(s)
+            e = cslots.get(s)
+            if e is None:
+                if s in cslots:
+                    return None
+                continue  # not a dependency in this closure (R itself, or absent)
+            if e[1] is None:
+                return None
+            done, pid, _ = self._dep_status(e[0], e[1])
+            sh = self.shard(e[0]) if pid else None
+            if sh is None:
+                return None
+            frontier |= set(sh["profiles"][pid].get("mentions_iface") or ()) - seen
+        return seen
+
+    def _primitive_ok(self, changed, cslots, pslots, prod_std=None):
+        """Whether std is in the consumer's crate graph exactly when it was in the producer's.
+
+        Primitive pages link to std when std is loaded anywhere in the graph. A
+        crate's published `std_loaded` covers its own graph. Consumer side: any
+        bound closure crate with std loaded puts std in the graph; if the
+        producer's graph had no std, the release itself does not load it, so the
+        consumer's graph has none when every closure crate is bound without std.
+        """
+        if not changed:
+            return True
+        if prod_std is None:
+            return False
+        flags = []
+        for s, e in cslots.items():
+            if e is None or e[1] is None:
+                flags.append(None)
+                continue
+            done, pid, _ = self._dep_status(e[0], e[1])
+            sh = self.shard(e[0]) if pid else None
+            flags.append(sh["profiles"][pid].get("std_loaded") if sh else None)
+        if any(f is True for f in flags):
+            return prod_std is True
+        if prod_std is False and all(f is False for f in flags):
+            return True
+        return False
 
     def _equivalent(self, c, p):
         """A changed dependency whose interface, as this release sees it, is unchanged.
@@ -1032,7 +1288,7 @@ class Binder:
             return None, "primitive page location (std in graph) not witnessed"
         if not eff:
             return value, None
-        if ec == "t":
+        if ec == "t" and ctx["eff_rel"]:
             return None, "type-dependent edge, dependency interface changed"
         if file in ctx["macro_eff"]:
             return None, "site in a file invoking a changed dependency's macro"

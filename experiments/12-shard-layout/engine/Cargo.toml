@@ -1,0 +1,29 @@
+[package]
+name = "rote12-engine"
+version = "0.0.0"
+edition = "2021"
+publish = false
+description = "Experiment 12: paged and whole-release cold query paths over 00's producer-backfill store"
+
+[features]
+# Build-time SHA-256 backend switch: the default build uses the ARMv8 SHA2
+# instructions (sha2 `asm`, runtime-detected); `soft-sha` forces sha2's portable
+# software implementation. Features unify per build, hence two target dirs.
+soft-sha = ["sha2/force-soft"]
+
+[dependencies]
+blake3 = "=1.8.7"
+libc = "=0.2.177"
+serde = "=1.0.229"
+# unbounded_depth: rustdoc signatures (typenum) nest deeper than the default
+# limit of 128; the engine runs on a thread with a large stack instead.
+serde_json = { version = "=1.0.154", features = ["unbounded_depth"] }
+sha2 = { version = "=0.10.9", features = ["asm"] }
+zstd = "=0.13.3"
+
+[profile.release]
+opt-level = 3
+lto = "thin"
+codegen-units = 1
+debug = false
+overflow-checks = true

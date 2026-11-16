@@ -1,0 +1,11 @@
+# Experiment 12 harness (workload capture, store builder, checks, report).
+# Stdlib-only (compression.zstd needs Python 3.14). The timed query path is
+# Rust: engine/.
+[project]
+name = "rote-experiment-12"
+version = "0"
+requires-python = ">=3.14"
+dependencies = []
+
+[tool.uv]
+package = false

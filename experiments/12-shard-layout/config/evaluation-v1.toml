@@ -1,0 +1,96 @@
+# Experiment 12 evaluation contract, revision 1.
+#
+# DRAFT. Every report produced against this file says UNSCORED. Thresholds are
+# proposals for the experiment owner to revise and freeze. Each says whether it
+# was written before or after the first run. Changing a threshold after
+# freezing needs a new revision file (evaluation-v2.toml), not an edit here.
+
+revision = "evaluation-v1"
+status = "draft"
+
+[hypothesis]
+statement = """
+Re-cutting each producer-backfill object of experiment 00 into item-addressed
+pages of at most about 64 KiB (a per-release directory, an exported-name index,
+references partitioned by dependency then target-hash prefix), each compressed
+on its own with a shared per-ecosystem dictionary and verified by a Merkle path
+to the release root, answers 00's sampled declaration, prefix and references
+queries identically to 00 with cold p95 <= 50 ms without a cached manifest and
+<= 20 ms with one, per ecosystem and operation, where whole-release objects
+(00's layout, same store, same queries) do not.
+"""
+negative_result = """
+If a gate misses, record which ecosystem/operation misses it, by how much, and
+which phase (read, hash, decompress, lookup) or fan-out (scope size) causes it,
+and recommend narrow (e.g. only with a merged closure prefix index from 13),
+redesign, or stop. Any answer that differs from 00's expected answer, any
+tampered page or proof that verifies, or two builds of the same input with
+different roots fails the layout regardless of speed.
+"""
+
+[workload]
+# 00's own sampled queries (seed 20261113, 400 declaration / 200 prefix / 200
+# references per configuration), reproduced with each harness (rote00, rotejvm,
+# rotets) and bound to 00's producer-backfill store objects (rote12/capture.py).
+ecosystems = ["rust", "jvm", "ts"]
+operations = ["declaration", "prefix", "references"]
+# Correctness: every captured query. Timing: the first `timed_per_op_per_run`
+# queries per operation per configuration (00 timed 50, 06 timed 25).
+timed_per_op_per_run = 25
+warm_repetitions = 5
+
+[layout]
+format = "rote12-paged-v1"
+# Upper bound on an encoded (uncompressed) page; an entry larger than this gets
+# a page of its own and is counted.
+page_bytes = 65536
+# 00 compressed whole objects at zstd 19; pages use the same level so sizes are
+# comparable.
+zstd_level = 19
+
+[dictionary]
+# Trained per ecosystem on the raw pages of a held-out set of packages (all
+# versions of a package go to the same side); the rest are never seen.
+holdout_modulus = 8
+dict_bytes = 65536
+sample_bytes = 8388608
+
+[build]
+workers = 4
+
+[hashes]
+# sha256-hw: sha2 0.10 with the `asm` feature (ARMv8 SHA2 instructions, runtime
+# detected). sha256-soft: the same crate built with `force-soft`. blake3: the
+# blake3 crate (portable + NEON), same pages and tree shape.
+backends = ["sha256-hw", "sha256-soft", "blake3"]
+primary = "sha256-hw"
+
+[network_model]
+# Not measured: a modeled transfer added in the report only (bytes and round
+# trips per query are measured). Gates are on the local cold path.
+profiles = [
+  { name = "lan", rtt_ms = 1.0, mbit_s = 1000.0 },
+  { name = "broadband", rtt_ms = 20.0, mbit_s = 100.0 },
+]
+
+[gates]
+# Written before the first run, from PLAN-consumer-impact.md section 4/5.
+# Per ecosystem and operation, primary hash backend, dictionary variant,
+# all captured classes together.
+max_cold_p95_ms_no_manifest = 50.0
+max_cold_p95_ms_cached_manifest = 20.0
+# Bytes per query must be reported for both layouts (no threshold in the plan
+# for this experiment). Answer mismatches, accepted tampering and
+# nondeterministic roots must all be zero.
+max_answer_mismatches = 0
+max_accepted_tampering = 0
+max_nondeterministic_roots = 0
+
+[budgets]
+# Added before the first run; proposals, not plan gates.
+# Store overhead of the paged layout (directory + manifests + Merkle nodes +
+# dictionary) relative to the whole-release objects, dictionary variant.
+max_store_size_ratio = 1.25
+# Pages per declaration lookup, cold without a manifest (manifest + directory +
+# leaf), per scope unit.
+max_declaration_pages_per_unit = 3

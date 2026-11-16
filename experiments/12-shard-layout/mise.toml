@@ -1,0 +1,4 @@
+# Experiment 12 toolchain (in addition to the repository's uv/Python).
+# Same pin as experiments 01 and 06.
+[tools]
+rust = "1.99.1"

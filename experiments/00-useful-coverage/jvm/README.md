@@ -30,7 +30,8 @@ directory up, read-only, through `PYTHONPATH=..`.
 
 **Network.** `build` contacts only Maven Central: `repo.maven.apache.org`
 (Gradle `mavenCentral()` and Maven's default repository) and `repo1.maven.org`
-(the two tool libraries). Maven downloads `maven-dependency-plugin` 3.9.0 and
+(the two tool libraries, and `kotlin-compiler-embeddable` 2.4.21 with the seven
+runtime jars its POM names, all sha256-pinned in `config/evaluation-v1.toml`). Maven downloads `maven-dependency-plugin` 3.9.0 and
 its dependencies from the same host. `mise install` downloads the toolchain, with
 URLs recorded in `jvm/mise.lock`: Corretto from `corretto.aws`, Gradle from
 `github.com/gradle/gradle-distributions`, and Maven from `archive.apache.org`. `run` is offline: Gradle runs with
@@ -46,7 +47,7 @@ grows to about 1.1 GB, of which 0.84 GB is per-run raw tool output in `build/run
 | --- | --- | --- |
 | Declaration + docs | every dependency jar's class files (JDK `java.lang.classfile`; Kotlin classes through kotlin-metadata-jvm 2.4.21), joined to doc comments and spans from a javadoc doclet run over its sources jar | facts for the same unit key, produced by another project |
 | Exported-name prefix | the same class-file extraction: public API, restricted to `module-info` exports when present, Kotlin `internal` excluded | same |
-| References | `javac` over the sources jar's Java files with the `RoteIndex` plugin: every compiler-resolved occurrence and the class file its target was loaded from | same |
+| References | `javac` over the sources jar's Java files with the `RoteIndex` plugin, and `kotlinc` 2.4.21 (K2) over its Kotlin files with the `RoteKotlinIndex` plugin: every compiler-resolved occurrence and the class file its target was loaded from | same |
 
 The store is simulated leave-one-project-out, exactly as in 00.
 
@@ -62,6 +63,9 @@ pinned JDK tool's own output into JSON, and adds no analysis of its own:
   attributed trees after flow analysis. It names each target the way
   declarations are named and gets the defining class file from
   `Elements.getFileObjectOf`.
+- [`RoteKotlinIndex`](tools/kotlin/src/rote/kindex/RoteKotlinIndex.kt): a K2
+  compiler plugin (a FIR file checker, so it sees fully resolved trees) run by
+  the pinned `kotlin-compiler-embeddable` 2.4.21. See "Kotlin references".
 
 ## Corpus ([`corpus/projects-v1.toml`](corpus/projects-v1.toml))
 
@@ -113,9 +117,11 @@ nothing the consumer does can change them. The extraction invocations observe:
 
 Unknown inputs only ever split keys. The classpath is kept whole even though a
 declaration-only fact set may not need it; the candidate below tests that
-separately. Kotlin-only units are indexed by no tool, so their keys contain no
-classpath. That is exact for what was extracted, but it also means their reuse
-is not comparable with the Java units' reuse (see "Unmeasured").
+separately. Since the Kotlin run, units with Kotlin sources and class files are
+indexed by kotlinc, so their keys contain the release and classpath exactly as
+Java-sourced units do (`extract.indexed`). Kotlin Multiplatform root jars (klib
+metadata, no class files) are not JVM units: they are not indexed and their
+keys contain no classpath.
 
 **Candidate projection (unscored, not adopted).** Key only on the artifact's own
 bytes, sources, multi-release selection and tools. FLOW-1 already separates
@@ -356,6 +362,107 @@ the same coverage and soundness figures. Medians over the 24 configurations
     many versions publish a jar and sources jar is unmeasured, as is how
     representative these popular libraries are.
 
+## Kotlin references (2026-11-16, UNSCORED)
+
+**Tool.** [`RoteKotlinIndex`](tools/kotlin/src/rote/kindex/RoteKotlinIndex.kt) is a
+K2 compiler plugin: a FIR file checker, so it runs after full body resolution,
+in every source-set fragment's session. `make build` downloads the pinned
+`kotlin-compiler-embeddable` 2.4.21 and the runtime jars its POM names
+(sha256-pinned in `config/evaluation-v1.toml`) and compiles the plugin with that
+compiler (plain `java -cp … K2JVMCompiler`; no Gradle). `extract.kotlinc_cmd`
+is the one command line shared by the consumer baseline, the producer and
+11/interface: `-Xjdk-release=<release>`, `-no-stdlib` (kotlin-stdlib comes from
+the closure), PSI front end, classpath = the unit's own jar then its closure,
+the unit's Java files as resolution input. kotlinc stops after analysis (the
+plugin exits before lowering; with errors kotlinc stops by itself), like
+javac's `-XDshould-stop=FLOW`.
+
+**Naming** matches ClassFacts so targets bind to declarations:
+`kotlin:<class>|kotlin_class`, `kotlin:<class or package>#f(<receiver>;<params>)|kotlin_function`,
+`…#<init>(…)|kotlin_constructor`, `…#<receiver>;p|kotlin_property`,
+`…#E|kotlin_enum_entry`, `kotlin:<name>|kotlin_typealias`, with types rendered
+as kotlin-metadata-jvm renders them (type aliases expanded, `suspend` function
+types as `FunctionN+1<…, Continuation<R>, Any?>`). Java targets are named as
+javac + RoteIndex names them (binary name, erased parameters; synthetic
+properties name their getter or setter). Fake overrides name the declaring
+class. Kotlin built-ins (`kotlin.String`, `kotlin.collections.List`) come from
+the compiler's built-ins and are `toolchain|builtin:…`, like `ct.sym` for Java.
+The defining jar is the first classpath jar holding the target's (outermost or
+facade) class file, which is how kotlinc and the JVM pick it.
+
+**ClassFacts additions** (they change Kotlin declaration facts): enum entries;
+synthesized members (data-class `copy`/`componentN`, enum
+`values`/`valueOf`/`entries`); the Kotlin package of `@JvmPackageName` facades
+(kotlin-stdlib's `kotlin.use` was named `kotlin.jdk7.use`); and `jvm_names`, the
+JVM binary names of every JVM-visible Kotlin class and member, each mapped to
+the Kotlin declaration it implements (what Java code names; used by 11's
+interface tables).
+
+**KDoc.** The plugin also records KDoc and spans of the source declarations it
+compiles, keyed like ClassFacts; `facts.unit_facts` joins them as it joins the
+doclet's Javadoc.
+
+**Kotlin Multiplatform.** A KMP `-jvm` sources jar holds the source sets of the
+JVM compilation as top-level directories (`commonMain/`, `jvmMain/`,
+`concurrentMain/`…) but not their dependency graph. They are compiled as K2
+fragments with `jvmMain` refining every other set and every other set refining
+`commonMain` (`extract.kotlin_fragments`). KMP *root* jars (Maven's pick for a
+KMP coordinate) hold klib metadata and no class files: they are
+`kotlin-metadata-root` units, not JVM compilation units, and keep
+`references: null`.
+
+**Correctness.**
+- `tests/test_kotlin.py` (`make check`): a KMP-shaped fixture library
+  (expect/actual) and a Kotlin + Java consumer, with hand-written expected
+  targets at hand-counted positions (classes, enum entries, constructors,
+  extension functions and properties, type aliases, `suspend` parameters, JDK
+  constructors, synthetic-property writes, same-unit Java, locals); every
+  library target names a ClassFacts declaration; `jvm_names` and KDoc checked.
+- Independent cross-check, every configuration (`v2-report.md`): each target
+  naming another dependency unit is looked up in that unit's ClassFacts
+  declarations and `jvm_names` (a different tool reading class files and
+  metadata). Development run `results/20261116T192607Z-93a41fff`: Kotlin-level
+  targets 73,537 declared, 52 not (internal declarations and type-alias
+  constructors); Java-sourced units 163,686 declared, 1,323 not (1,287 class
+  literals, a javac pseudo-member).
+- Consumer baseline and producer use one command line; equal keys gave equal
+  references (below).
+
+**Results** (development run `results/20261116T192607Z-93a41fff`, dirty tree,
+tool before the local-class fix in `2d6e4a2`; the final run's `build/` facts and
+producer store are complete, but its analysis was interrupted by a reboot and
+will be rerun on the Maven/Elide corpus):
+
+| Unit × configuration pairs | Java | Kotlin | mixed (stdlib, reflect, moshi) | KMP root |
+| --- | ---: | ---: | ---: | ---: |
+| pairs | 177 | 58 | 21 | 11 |
+| with references (before: Kotlin 0) | 177 | **58** | 21 | 0 (not JVM units) |
+| local references | 3,658,679 | 572,965 | 1,684,123 | – |
+| references applied under an exact key (units) | 153 | 27 | 16 | – |
+| applied and equal to local extraction | 153 | 27 | 16 | – |
+
+- **Sound where claimed:** 0 applied-part differences in every language.
+- **Kotlin exact-key reuse is low** (27 of 58 pairs): Gradle consumers resolve
+  other kotlin-stdlib / kotlinx versions than a release's own POM closure, so
+  the classpath part of the key differs. 11's binder recovers them (Kotlin
+  references 0.995 bound, 0 different; see 11's README).
+- Unit coverage (median) falls from 1.00 to 0.77 because Kotlin units now have
+  a references facet that must match; query coverage medians stay 1.00; references
+  query coverage is now below 1 for moshi-kotlin (10–52%) and ktor-client-okhttp
+  under Gradle (55–63%), as it already was for jib-core and swagger-parser. Cold prefix p95 rises to
+  1,951 ms because whole per-release objects now carry kotlin-stdlib's 1.5 M
+  references (03/12's paging addresses this; this harness does not).
+- **Producer cost (final run):** 2,535 CPU s for 110 releases (686 before),
+  714 s wall on 4 workers. kotlinc ran on 180 variants of 36 releases,
+  1,696 CPU s (median 7.5 per variant); 126 variants reported errors.
+- **kotlinc errors** come from inputs a release does not publish: its compiler
+  flags (`-opt-in`, language features, `-Xexplicit-api`), compile-only
+  dependencies, and for kotlin-stdlib its special compilation mode. Opt-in
+  errors do not change resolution; references at genuinely failing sites are
+  `unresolved|` (consumer and producer alike).
+- KDoc: 58,379 (Kotlin) and 149,215 (mixed) source declarations with spans,
+  joined to Kotlin declarations.
+
 ## Findings recorded while building the harness
 
 These are part of the result. Each one changed the harness instead of being
@@ -408,16 +515,13 @@ hidden:
 
 ## Unmeasured
 
-- **Kotlin references.** No compiler-resolved Kotlin indexer runs over
-  dependency sources. Kotlin Multiplatform sources jars mix `commonMain` and
-  `jvmMain` source sets with `expect`/`actual` declarations, and need the
-  library's own source-set layout to compile. Kotlin-only units therefore have
-  `references: null`. They are left out of reference query scopes instead of
-  answering "empty and complete" (the open question that 04 and 09 raised for
-  00's `answer()`).
-- **KDoc.** Kotlin declarations carry no documentation. Dokka was rejected as
-  the baseline: it needs each library's own source-set configuration and emits
-  HTML or javadoc, with no stable machine-readable form.
+- **Kotlin, partly.** References of KMP root jars (klib metadata, no class
+  files): they are not JVM units; indexing their common code needs a metadata
+  compilation against other roots' klibs. A release's real compiler flags and
+  source-set graph are not published (reconstructed or absent). Kotlin compiler
+  plugins (kotlinx.serialization, Compose) are not run, so declarations they
+  generate are unresolved. Javadoc `{@link}` and KDoc `[links]` are not
+  extracted.
 - **scip-java / SemanticDB.** Not run. Like rust-analyzer's SCIP, its build
   integration indexes the build's own compilation units. Pointing its javac
   plugin at a sources jar is exactly what `RoteIndex` does, but SemanticDB
@@ -440,6 +544,7 @@ corpus/locks/<p>/<c>/        committed lock state per configuration
 corpus/producer/             backfill inventory (110 releases) and producer closure lock
 gradle/resolve.gradle        consumer build template (Groovy DSL)
 tools/src/rote/jvm/          ClassFacts, RoteDoclet, RoteIndex (Java, built by `make build`)
+tools/kotlin/src/rote/kindex/ RoteKotlinIndex (K2 compiler plugin, built by the pinned kotlinc)
 rotejvm/                     harness (stdlib-only Python; imports rote00 read-only)
 tests/                       `make check`: keys, targets, resolvers, accounting, tool fixture,
                              producer keys, applicability, soundness comparison

@@ -37,7 +37,7 @@ from pathlib import Path
 
 from . import common
 
-PIN = "7be9959667e5f1797b41576ea8e2ae408984c54e"
+PIN = "e066240368ea4e3d47f9a7614caf4b5bb818f0bf"
 PIN_PATHS = ("experiments/11-link-binding/rote11", "experiments/11-link-binding/config",
              "experiments/11-link-binding/pyproject.toml")
 PATCH = ("EXPERIMENTS = HERE.parent\n",
@@ -400,6 +400,7 @@ class JvmLink:
             for x in ps:
                 children.setdefault(x, []).append(cls)
         related_cache = {}
+        kpkg = m.jvm_kotlin.package_members(order, b.iface)
 
         def related(cls):
             if cls not in related_cache:
@@ -457,7 +458,8 @@ class JvmLink:
                 if not ok:
                     b._blame = blame
                 return ok
-            return {"changed": changed, "same": same, "family_ok": family_ok, "by_ga": by_ga}
+            return {"changed": changed, "same": same, "family_ok": family_ok, "by_ga": by_ga,
+                    **m.jvm_kotlin.ctx_extras(b, kpkg, changed, prod_by_ga, n)}
 
         return {"u": u, "n": n, "table": table, "unknown": unknown,
                 "base": make_ctx(var["classpath"]), "make_ctx": make_ctx, "ctx_cache": {}}
@@ -488,7 +490,8 @@ class JvmLink:
     def bind_full_site(self, ukey, site, targets):
         """(Counter of bound values, cause or None) for a site's whole stored list."""
         st = self.state[ukey]
-        got, cause, blames = self._bind_targets(st, targets, st["base"])
+        kt = self.m.jvm_kotlin.site_ctx
+        got, cause, blames = self._bind_targets(st, targets, kt(site, st["base"]))
         if cause and len(blames) == 1 and None not in blames:
             d_sha = next(iter(blames))
             tab = self._table((st["u"]["sha"], int(st["n"]), d_sha))
@@ -497,7 +500,7 @@ class JvmLink:
                 if ck not in st["ctx_cache"]:
                     st["ctx_cache"][ck] = st["make_ctx"](tab["classpath"])
                 got2, cause2, _ = self._bind_targets(st, tab["delta"].get(site, targets),
-                                                     st["ctx_cache"][ck])
+                                                     kt(site, st["ctx_cache"][ck]))
                 if cause2 is None and got2:
                     return got2, None
         return got, cause

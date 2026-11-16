@@ -122,3 +122,40 @@ Next steps, in order:
    intrinsic identity and a binding context (FLOW-3/4), and add
    per-release, per-condition interface artifacts. Kotlin interface tables
    need JVM binary names.
+
+## Kotlin on the JVM (2026-11-16)
+
+From the Kotlin round of 00 (JVM), 11 and 11/interface (unscored):
+
+- **Kotlin references are producible and bind soundly.** kotlinc (K2) with a
+  FIR checker plugin indexes Kotlin dependency sources, named like ClassFacts
+  names declarations. 11 binds Kotlin references at 0.995 with 0 different;
+  Kotlin consumers indexing own code over ABI stubs bind 11,489 of 11,491 with
+  0 wrong and 0 dependency files opened. 15's Kotlin run is pending the
+  Maven/Elide corpus.
+- **A release does not publish how it was compiled.** KMP `-jvm` sources jars
+  lack the source-set graph (reconstructed from directory names); no release
+  publishes its compiler flags (opt-ins, language features, explicit API) or
+  compiler plugins. kotlinc reports errors in 126 of 180 producer variants.
+  Should a producer record publish the compiler arguments, as Rust facts record
+  features and cfgs?
+- **KMP root coordinates are not JVM units.** Maven resolves a KMP coordinate to
+  a klib-metadata jar with no class files (Gradle follows module metadata to the
+  `-jvm` artifact). Such units have no JVM references and their consumers have
+  no JVM compilation. Should Rote key KMP releases by target variant, and does
+  the Maven/Elide resolver pick the `-jvm` variant?
+- **Kotlin needs a wider witness than Java.** Extension functions from imported
+  packages, implicit receivers and Java synthetic properties make any
+  same-named declaration in a changed jar relevant. The conservative name
+  witness alone left 12% of Kotlin references unbound when consumers resolved
+  other kotlin-stdlib versions; kotlinc pairwise tables (about 6 CPU-s each)
+  recovered all but 814. Per-file import sets in the shard would narrow it.
+- **Kotlin built-ins are toolchain facts.** `kotlin.String`, `List` members
+  come from the compiler's built-ins, so their targets are `toolchain|builtin:`
+  and depend on the Kotlin compiler version, not on kotlin-stdlib's.
+- **Interface artifacts for Kotlin must keep `*.kotlin_builtins`** (and
+  `*.kotlin_module`): without them kotlinc treats every built-in type as
+  inaccessible, though references still resolve.
+- **Interface tables carry two names for one Kotlin item**: the Kotlin-level
+  key and the JVM binary names Java code uses (`jvm_names`). Class literals are
+  items of their class. Should the spec name both forms?

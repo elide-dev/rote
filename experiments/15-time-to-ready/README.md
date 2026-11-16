@@ -367,6 +367,30 @@ differs from ground truth:
   re-measured.
 - More than 2 repetitions, and an idle machine.
 
+## Kotlin consumers (code added 2026-11-16; not yet run)
+
+The JVM corpus now includes the four Kotlin consumers' default configurations
+(config `[corpus] jvm`). Their kits carry the own Kotlin and Java files, and the
+own-code ground truth is 11/interface's kotlinc truth
+([`kits.py`](rote15/kits.py) `jvm_kotlin_kit`). The Rote client indexes own code
+with the pinned kotlinc and 00's `RoteKotlinIndex` over the verified stub jars,
+sandboxed and audited like javac ([`client.py`](rote15/client.py)
+`own_jvm_kotlin`); 11/interface's Kotlin fixture tree is an additional denied
+root. Reports aggregate them as `jvm-kotlin`, apart from the Java consumers.
+**Baseline: unmeasured** — JDT LS has no Kotlin front end and cannot open `.kt`
+files; a Kotlin language server (JetBrains `kotlin-lsp`, fwcd's
+kotlin-language-server) is not pinned. Both 11 pins moved to `e066240368ea`
+(11's Kotlin binder and 11/interface's Kotlin consumers).
+
+**Not run.** A rebuild of 12, 13 and 14 against the rerun 00 store was
+interrupted by a machine reboot, and the corpus is moving from Gradle to
+Maven/Elide resolution (no new Gradle runs), so 15's JVM run (Java and Kotlin)
+is pending that migration. 11/interface's own measurement of the same Kotlin
+own-code route (9 configurations): 11,489 of 11,491 dependency references
+bound, 0 wrong, 0 dependency files opened; client CPU median 3.45 s
+(okhttp 11.2 s, a 164-file KMP module) against 6.37 s for kotlinc on the real
+jars plus the jar-indexing proxy.
+
 ## Layout
 
 ```

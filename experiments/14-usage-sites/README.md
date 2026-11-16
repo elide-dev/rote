@@ -26,7 +26,7 @@ afterwards `build check run` takes about 5.
 
 Inputs, all read-only:
 
-- **11 at commit `7be9959667e5`** (`rote14/l11.py` `PIN`): `rote11/`, its config
+- **11 at commit `e066240368ea`** (`rote14/l11.py` `PIN`; `7be9959667e5` before the Kotlin round): `rote11/`, its config
   and pyproject are extracted with `git archive` into `build/l11/`. One line is
   patched (`EXPERIMENTS = HERE.parents[2]`) so the snapshot resolves 00's
   inputs; the stamp records the pin and the `rote11` tree hash. 11's working

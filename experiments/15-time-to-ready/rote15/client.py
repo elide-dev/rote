@@ -127,6 +127,8 @@ def leaf(path):
 # ------------------------------------------------------------------ own-code index (11/interface clients)
 
 def own_jvm(i, kit, work, clone, rec):
+    if kit.get("language") == "kotlin":
+        return own_jvm_kotlin(i, kit, work, clone, rec)
     ij = i["jvm"]
     tc = ij.toolchain()
     manifest = json.loads(ij.MANIFEST.read_text())
@@ -140,6 +142,30 @@ def own_jvm(i, kit, work, clone, rec):
                        "interface_text_parsed_cpu_s": 0.0}
     cmap = {os.path.realpath(x): j["release"] for x, j in zip(cp, kit["jars"])}
     occ, _ = ij.targets(work / "own-out" / "index.json", cmap)
+    by_t = {}
+    for (f, line, col, ln), ts in occ.items():
+        for t in ts:
+            fr = os.path.relpath(f, clone) if os.path.isabs(f) else f
+            by_t.setdefault("\x1f".join(t), Counter())[f"{fr}:{line}:{col}:{ln}"] += 1
+    return nbytes, by_t
+
+
+def own_jvm_kotlin(i, kit, work, clone, rec):
+    """A Kotlin consumer's own code: kotlinc + RoteKotlinIndex over the verified stub jars (11/interface)."""
+    ij, ik = i["jvm"], i["jvm_kotlin"]
+    tc = ij.toolchain()
+    manifest = json.loads(ij.MANIFEST.read_text())
+    cache = work / "cache"
+    cp, nbytes, fetch_cost = ij.fetch({"jars": kit["jars"]}, manifest, cache)
+    kt = [str(clone / f) for f in kit["kotlin_files"]]
+    java = [str(clone / f) for f in kit["java_files"]]
+    r = ik.run_kotlinc(tc, cp, clone, kt, java, work / "own-out", kit["jvm"], audit=True,
+                       log=work / "own.open.log")
+    rec["own_tool"] = {"cpu_s": r["cpu_s"], "wall_s": r["wall_s"], "errors": r["errors"],
+                       "artifact_bytes": nbytes, "artifacts": len(cp), "fetch_verify_cpu_s": fetch_cost["cpu_s"],
+                       "interface_text_parsed_cpu_s": 0.0, "tool": "kotlinc"}
+    cmap = {os.path.realpath(x): j["release"] for x, j in zip(cp, kit["jars"])}
+    occ, _ = ij.targets(work / "own-out" / "kindex.json", cmap)
     by_t = {}
     for (f, line, col, ln), ts in occ.items():
         for t in ts:

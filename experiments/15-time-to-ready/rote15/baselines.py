@@ -795,7 +795,19 @@ def jdt_session(cfg, run, qs, own, mode, work, log=print):
 SESSION = {"ts": ts_session, "rust": ra_session, "jvm": jdt_session}
 
 
+def kotlin_consumer(eco, run):
+    if eco != "jvm":
+        return False
+    kit = kits.kit_dir("jvm", run) / "kit.json"
+    return kit.is_file() and json.loads(kit.read_text()).get("language") == "kotlin"
+
+
 def run_config(cfg, eco, run, qs, own, log=print):
+    if kotlin_consumer(eco, run):
+        # JDT LS has no Kotlin front end: it cannot open the consumer's own .kt files, and sees
+        # Kotlin libraries at the JVM level only. A Kotlin language server baseline is unmeasured.
+        log(f"  baseline {eco} {run}: unmeasured (Kotlin consumer; JDT LS cannot analyse Kotlin sources)")
+        return None
     out = []
     for rep in range(cfg["run"]["repetitions"]):
         for mode in ("cold", "warm"):

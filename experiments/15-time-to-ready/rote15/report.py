@@ -188,7 +188,9 @@ def summarize_config(cfg, rec):
         if got:
             rec["inventory"] = {**rec["inventory"], "lock_inventory_bytes": rec["inventory"]["bytes"], **got}
     ops = {q["id"]: q["op"] for q in rec["queries"] + rec["own"]}
-    res = {"eco": rec["eco"], "run": rec["run"], "queries": len(ops),
+    kotlin = rec["eco"] == "jvm" and (rec.get("own_info") or {}).get("language") == "kotlin"
+    res = {"eco": rec["eco"], "group": "jvm-kotlin" if kotlin else rec["eco"], "run": rec["run"],
+           "queries": len(ops),
            "by_op": dict(Counter(ops.values())), "skipped": rec.get("skipped"), "inventory":
            {k: v for k, v in rec["inventory"].items() if k != "jars"}}
     if rec.get("rote"):
@@ -215,7 +217,8 @@ def frac(a, b):
 def aggregate(cfg, rows):
     eco_rows = {}
     for r in rows:
-        eco_rows.setdefault(r["eco"], []).append(r)
+        # Kotlin JVM consumers are aggregated apart from the Java ones (group "jvm-kotlin").
+        eco_rows.setdefault(r.get("group", r["eco"]), []).append(r)
     head = cfg["network_model"]["headline_profile"]
     g = cfg["gates"]
     agg = {}
@@ -317,7 +320,7 @@ def aggregate(cfg, rows):
                                                   "min": min((x for x in ratios_first if x is not None),
                                                              default=None)}
             a["baseline"] = b
-        a["gates"] = gates(cfg, eco, a, rs)
+        a["gates"] = gates(cfg, eco.split("-")[0], a, rs)
         agg[eco] = a
     return agg
 
@@ -416,7 +419,7 @@ def markdown(cfg, env, agg, rows):
             an = b["answered"]
             c, w = b["cold"], b.get("warm") or {}
             ttrc = c["ttr_both_s"] or {}
-            L.append(f"| {eco} | {BASELINE_NAME[eco]} (on Q_both) | {_f(b['answered_all'])} / "
+            L.append(f"| {eco} | {BASELINE_NAME[eco.split('-')[0]]} (on Q_both) | {_f(b['answered_all'])} / "
                      + " / ".join(_f(an[o]) for o in OPS) + " | "
                      + " / ".join(_f(ttrc.get(n)) for n in profs)
                      + f" | {_f((w.get('ttr_both_s') or {}).get(head))} | {_f(c['cpu_s'])} | – | – | {_mib(c['bytes'])} |")
@@ -438,8 +441,8 @@ def markdown(cfg, env, agg, rows):
                  f"{_f(b['ratio_first_dependency_answer']['median'], 1)}× |")
     L += ["", "00's full local extraction of the same closures, for reference (not a time to ready; "
           "dependency CPU s, median over configurations): "
-          + "; ".join(f"{eco} {_f(common.median([(r['inventory'].get('reference_00') or {}).get('dependency_cpu_s') for r in rows if r['eco'] == eco]), 1)} "
-                      f"({(next((r['inventory'].get('reference_00') or {} for r in rows if r['eco'] == eco), {}).get('what') or '')})"
+          + "; ".join(f"{eco} {_f(common.median([(r['inventory'].get('reference_00') or {}).get('dependency_cpu_s') for r in rows if r.get('group', r['eco']) == eco]), 1)} "
+                      f"({(next((r['inventory'].get('reference_00') or {} for r in rows if r.get('group', r['eco']) == eco), {}).get('what') or '')})"
                       for eco in agg) + "."]
     L += ["", "## Gates (plan, written before the first run)", "", "| Ecosystem | Gate | Value | Pass |",
           "| --- | --- | ---: | --- |"]
@@ -450,7 +453,7 @@ def markdown(cfg, env, agg, rows):
           "| Ecosystem | startup | establish | manifest | link | own | queries | bytes: tables / manifest / link / own artifacts / pages | round trips |",
           "| --- | ---: | ---: | ---: | ---: | ---: | ---: | --- | ---: |"]
     for eco in agg:
-        tr = [r["rote"][1] for r in rows if r["eco"] == eco and r.get("rote")]
+        tr = [r["rote"][1] for r in rows if r.get("group", r["eco"]) == eco and r.get("rote")]
         if not tr:
             continue
         sw = {s: common.median([x["stage_wall_s"].get(s, 0) for x in tr]) for s in

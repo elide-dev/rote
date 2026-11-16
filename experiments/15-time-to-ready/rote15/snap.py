@@ -22,12 +22,12 @@ from pathlib import Path
 
 from . import common
 
-IFACE_PIN = "b65a8604cf14f40135ade6fd0dbc29d507bb4ced"  # HEAD when 15 was written; interface/ unchanged since cd0d1e1
+IFACE_PIN = "e066240368ea4e3d47f9a7614caf4b5bb818f0bf"  # Kotlin consumers (was b65a8604cf14 for the first run)
 IFACE_PATH = "experiments/11-link-binding/interface"
 IFACE_PATCH = ("EXP11 = HERE.parent\nEXPERIMENTS = EXP11.parent\n",
                "EXPERIMENTS = HERE.parents[2]  # rote15 snapshot: build/l11i -> experiments\n"
                "EXP11 = EXPERIMENTS / \"11-link-binding\"\n")
-L11_PIN = "7be9959667e5f1797b41576ea8e2ae408984c54e"
+L11_PIN = "e066240368ea4e3d47f9a7614caf4b5bb818f0bf"
 
 
 def _git(*args):
@@ -108,5 +108,5 @@ def iface_modules():
     import importlib
     common.import_path(common.L11I)
     return {m: importlib.import_module(f"rote11i.{m}")
-            for m in ("harness", "paths", "jvm", "ts", "ts_sources", "ts_producer", "rust",
+            for m in ("harness", "paths", "jvm", "jvm_kotlin", "ts", "ts_sources", "ts_producer", "rust",
                       "rust_plan", "rust_scip", "rust_truth")}

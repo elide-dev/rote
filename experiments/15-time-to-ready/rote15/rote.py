@@ -36,6 +36,7 @@ def deny_roots():
             common.EXP13 / "build" / "truth", common.EXP14 / "build" / "truth",
             common.QUERYSETS, kits.OWNTRUTH, common.BUILD / "baselines",
             i / "jvm" / "truth", i / "jvm" / "producer-run", i / "jvm" / "consumer", i / "jvm" / "fixture",
+            i / "jvm" / "kfixture",
             i / "ts" / "consumer-downloads", i / "ts" / "work", i / "rust" / "client"]
 
 

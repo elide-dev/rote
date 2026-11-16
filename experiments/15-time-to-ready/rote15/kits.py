@@ -46,6 +46,8 @@ def jvm_kit(m, run, k):
     project, config = run.split("/")
     tc = ij.toolchain()
     projects = ij.inputs()
+    if not any(x["id"] == project for x in projects):
+        return jvm_kotlin_kit(m, run, k)
     p = next(x for x in projects if x["id"] == project)
     cfg = ij.load_config(p, config)
     root_dir, files = ij.unpack_consumer(cfg["root"])
@@ -74,6 +76,44 @@ def jvm_kit(m, run, k):
            for i, (t, c) in enumerate(_top(by_t, k))]
     return own, {"truth_javac_cpu_s": tr["cpu_s"], "truth_javac_wall_s": tr["wall_s"],
                  "own_files": len(files), "dependency_targets": len(by_t)}
+
+
+def jvm_kotlin_kit(m, run, k):
+    """A Kotlin consumer: own sources (Kotlin and Java) and 11/interface's kotlinc truth."""
+    ij, ik = m["jvm"], m["jvm_kotlin"]
+    project, config = run.split("/")
+    tc = ij.toolchain()
+    _, kotlin = ij.corpus()
+    p = next(x for x in kotlin if x["id"] == project)
+    cfg = ik.load_config(p, config)
+    if cfg["own"] is None or cfg["own_class_entries"] == 0:
+        raise SystemExit(f"{run}: the own unit is not a JVM compilation unit")
+    root_dir, kt, java = ik.unpack_own(cfg["own"]["sources"])
+    kd = kit_dir("jvm", run)
+    if kd.exists():
+        shutil.rmtree(kd)
+    clone = kd / "clone"
+    shutil.copytree(root_dir, clone)
+    common.save_json(kd / "kit.json", {
+        "eco": "jvm", "language": "kotlin", "run": run, "jvm": cfg["jvm"],
+        "jars": [{"release": j["release"], "sha256": j["sha256"]} for j in cfg["jars"]],
+        "kotlin_files": [os.path.relpath(f, root_dir) for f in kt],
+        "java_files": [os.path.relpath(f, root_dir) for f in java]})
+    # Own-code truth: kotlinc + RoteKotlinIndex over the real closure jars (11/interface's truth).
+    tdir = OWNTRUTH / "jvm" / run.replace("/", "__") / "kotlinc"
+    tr = ik.run_kotlinc(tc, [j["file"] for j in cfg["jars"]], root_dir, kt, java, tdir, cfg["jvm"])
+    jar_release = {os.path.realpath(j["file"]): j["release"] for j in cfg["jars"]}
+    occ, _ = ij.targets(tdir / "kindex.json", jar_release)
+    releases = {j["release"] for j in cfg["jars"]}
+    by_t = {}
+    for (f, line, col, ln), ts in occ.items():
+        for t in ts:
+            if t[0] in releases:
+                by_t.setdefault(tuple(t), Counter())[f"{f}:{line}:{col}:{ln}"] += 1
+    own = [{"id": f"o{i}", "op": "own", "target": list(t), "truth": dict(c)}
+           for i, (t, c) in enumerate(_top(by_t, k))]
+    return own, {"language": "kotlin", "truth_kotlinc_cpu_s": tr["cpu_s"], "truth_kotlinc_wall_s": tr["wall_s"],
+                 "own_files": len(kt) + len(java), "dependency_targets": len(by_t)}
 
 
 # ------------------------------------------------------------------ TypeScript

@@ -10,8 +10,11 @@ Facts use rote00/facts.py's canonical format and canonical bytes:
   unresolved_exports  [] (JVM exports are read from class files, never
                        unresolved; Kotlin metadata the reader rejects is counted
                        per unit instead);
-  references          [{file, line, col, len, target}] or None when the unit
-                       has no Java sources to index.
+  references          [{file, line, col, len, target}] from javac + RoteIndex
+                       (Java files) and kotlinc + RoteKotlinIndex (Kotlin
+                       files), or None when the unit has no sources to index
+                       (no sources jar, or a Kotlin Multiplatform root jar with
+                       no class files).
 Reference targets name the defining unit's key exactly like 00:
 `<key>|<symbol>`, `<key>|src:<file>#<line>:<col>` (locals), `toolchain|...`
 (JDK platform classes for the keyed --release), plus the additive
@@ -25,16 +28,18 @@ from compression import zstd
 
 from rote00 import facts as rote_facts
 
-from . import manifest, paths
+from . import extract as extractmod, manifest, paths
 
 canonical_bytes = rote_facts.canonical_bytes
 digest = rote_facts.digest
 FACTS = paths.FACTS
 # Extraction option set: changing any javac/javadoc/ClassFacts flag in extract.py
 # must change this string so keys split.
-EXTRACTION_PROFILE = "jvm-extract-v1: classfacts(mr=release) doclet(--ignore-source-errors) " \
-                     "javac(-proc:none,-implicit:none,should-stop=FLOW) cp=self+closure(sorted) " \
-                     "encoding=UTF-8|ISO-8859-1-on-unmappable"
+EXTRACTION_PROFILE = "jvm-extract-v2: classfacts(mr=release,kotlin-synthesized,enum-entries,jvm-names) " \
+                     "doclet(--ignore-source-errors) " \
+                     "javac(-proc:none,-implicit:none,should-stop=FLOW) " \
+                     "kotlinc(K2,psi,-Xjdk-release,-Xmulti-platform,fragments=dir-layout,stop-before-lowering) " \
+                     "cp=self+closure(sorted) encoding=UTF-8|ISO-8859-1-on-unmappable"
 
 
 def toolchain_identity(run, evaluation):
@@ -61,7 +66,7 @@ def compute_keys(run, evaluation):
     for uid, u in units.items():
         if u["kind"] == "private":
             continue
-        indexed = u.get("java_files", 0) > 0
+        indexed = extractmod.indexed(u)
         release = run["jvm"] if indexed else None
         base[uid] = base_material(u, release, toolchain)
     keys, materials = {}, {}
@@ -70,8 +75,8 @@ def compute_keys(run, evaluation):
             keys[uid] = f"private:{run['project']}/{run['config']}/{uid}"
             continue
         m = dict(base[uid])
-        if u.get("java_files", 0) > 0:
-            # javadoc/javac observed a classpath: this jar, then the closure in
+        if extractmod.indexed(u):
+            # javadoc/javac/kotlinc observed a classpath: this jar, then the closure in
             # sorted order. Each entry is that jar's base identity (its bytes and
             # MR selection); its own classpath never reaches this extraction.
             m["classpath"] = [digest(base[d]) if d in base else f"private:{units[d]['component']}"
@@ -125,7 +130,10 @@ def unit_facts(unit_dir, u, key, jar_keys):
     if cf is None:
         return None, {"error": "ClassFacts produced no output"}
     doclet = _load(unit_dir / "doclet.json")
-    docs = (doclet or {}).get("elements", {})
+    docs = dict((doclet or {}).get("elements", {}))
+    kindex_docs = (_load(unit_dir / "kindex.json") or {}).get("docs") or {}
+    for k, d in kindex_docs.items():   # KDoc and spans of Kotlin declarations (RoteKotlinIndex)
+        docs.setdefault(k, d)
     decl = {}
     joined = 0
     for k, d in cf["declarations"].items():
@@ -139,27 +147,38 @@ def unit_facts(unit_dir, u, key, jar_keys):
                    "attrs": d["attrs"], "signature": d["signature"], "links": {},
                    "origin": d["origin"]}
     index = _load(unit_dir / "index.json")
+    kindex = _load(unit_dir / "kindex.json")
     refs = None
-    if index is not None:
-        refs = [{"file": o[0], "line": o[1], "col": o[2], "len": o[3],
-                 "target": target_of(o, index["origins"], key, jar_keys)} for o in index["occurrences"]]
+    for ix in (index, kindex):
+        if ix is None:
+            continue
+        refs = refs or []
+        refs += [{"file": o[0], "line": o[1], "col": o[2], "len": o[3],
+                  "target": target_of(o, ix["origins"], key, jar_keys)} for o in ix["occurrences"]]
+    if refs is not None:
         refs.sort(key=lambda r: (r["file"], r["line"], r["col"], r["len"], r["target"]))
     facts = {"declarations": decl, "exports": cf["exports"], "unresolved_exports": [],
-             "references": refs}
+             "references": refs, "jvm_names": cf.get("jvm_names") or {}}
     counts = {"declarations": len(decl), "exports": len(cf["exports"]), "unresolved_exports": 0,
               "references": len(refs) if refs is not None else 0,
               "documented": sum(1 for d in decl.values() if d["docs"]),
-              "doclet_elements": len(docs), "doclet_joined": joined,
+              "doclet_elements": len(docs), "doclet_joined": joined, "kdoc_elements": len(kindex_docs),
               "doclet_source_only": len(docs) - joined,
               "kotlin_classes": cf["kotlin_classes"], "classes": cf["classes"],
               "kotlin_metadata_errors": len(cf["kotlin_metadata_errors"]),
               "module_exports": None if cf["module"] is None else len(cf["module"]["exports"]),
               "unresolved_references": sum(1 for r in refs or () if r["target"].startswith("unresolved|")),
-              "classes_indexed": index["classes_analyzed"] if index else 0}
+              "classes_indexed": index["classes_analyzed"] if index else 0,
+              "kotlin_files_indexed": kindex["files_analyzed"] if kindex else 0,
+              "kotlin_references": len(kindex["occurrences"]) if kindex else 0,
+              "kotlin_index_failures": len(kindex["failures"]) if kindex else 0}
     return facts, counts
 
 
 def language(u):
+    """Source language of a unit's sources jar ("kotlin-metadata-root": KMP root jar, no class files)."""
+    if u.get("kotlin_files") and not extractmod.kotlin_indexable(u) and not u.get("java_files"):
+        return "kotlin-metadata-root"
     if u.get("java_files") and u.get("kotlin_files"):
         return "mixed"
     if u.get("kotlin_files"):
@@ -216,7 +235,10 @@ def extract_run(project, config, evaluation):
                     "doclet_errors": inv["doclet"]["errors"] if "doclet" in inv else None,
                     "refs_exit": inv["index"]["exit"] if "index" in inv else None,
                     "refs_errors": inv["index"]["errors"] if "index" in inv else None,
-                    "refs_cpu_s": cpu("index"),
+                    "refs_cpu_s": cpu("index") + cpu("kindex"),
+                    "java_refs_cpu_s": cpu("index"), "kotlin_refs_cpu_s": cpu("kindex"),
+                    "kotlin_refs_exit": inv["kindex"]["exit"] if "kindex" in inv else None,
+                    "kotlin_refs_errors": inv["kindex"]["errors"] if "kindex" in inv else None,
                     "refs_wall_s": inv["index"]["wall_s"] if "index" in inv else None,
                     "refs_maxrss_bytes": inv["index"]["maxrss_bytes"] if "index" in inv else None,
                     "java_files": u.get("java_files", 0), "kotlin_files": u.get("kotlin_files", 0),

@@ -184,7 +184,16 @@ public final class ClassFacts {
                 javaDeclarations(p, exported);
             }
         }
+        Map<String, Object> jvmNames = new TreeMap<>();
+        Map<String, Boolean> jvmVisible = new HashMap<>();
+        for (Parsed p : parsed.values()) {
+            if (p.kotlin == null || !isJvmVisible(p, parsed, jvmVisible, 0)) continue;
+            String pkg = packageOf(p.internal);
+            if (exportedPackages != null && !exportedPackages.contains(pkg)) continue;
+            jvmNames(p, jvmNames);
+        }
         result.put("declarations", declarations);
+        result.put("jvm_names", jvmNames);
         result.put("exports", exports);
         result.put("kotlin_metadata_errors", kotlinErrors);
         return result;
@@ -221,6 +230,61 @@ public final class ClassFacts {
     }
 
     // ------------------------------------------------------------ JVM level
+
+    /** JVM-flag visibility (what javac sees), independent of Kotlin metadata. */
+    private boolean isJvmVisible(Parsed p, Map<String, Parsed> all, Map<String, Boolean> memo, int depth) {
+        Boolean known = memo.get(p.internal);
+        if (known != null) return known;
+        boolean vis = !p.anonymous && depth <= 64
+                && (p.flags & (ACC_PUBLIC | ACC_PROTECTED)) != 0 && (p.flags & ACC_SYNTHETIC) == 0;
+        if (vis && p.nested && p.outer != null) {
+            Parsed o = all.get(p.outer);
+            vis = o != null && isJvmVisible(o, all, memo, depth + 1);
+        }
+        memo.put(p.internal, vis);
+        return vis;
+    }
+
+    /**
+     * JVM binary names of a Kotlin class's JVM-visible class and members, keyed
+     * exactly as javaDeclarations keys Java classes (what javac + RoteIndex name
+     * when Java code references the class), each mapped to the Kotlin
+     * declaration it implements (or null: e.g. a facade, a $default bridge, a
+     * companion field). Kept apart from `declarations`, which name Kotlin
+     * classes at the Kotlin level.
+     */
+    private void jvmNames(Parsed p, Map<String, Object> out) {
+        ClassModel cm = p.model;
+        String type = binaryName(p.internal);
+        String kind = typeKind(p.flags);
+        Map<String, String> sigs = kotlinBySignature.getOrDefault(p.internal, Map.of());
+        Map<String, Object> c = new TreeMap<>();
+        c.put("kotlin", sigs.get("class"));
+        c.put("superclass", cm.superclass().map(x -> binaryName(x.asInternalName())).orElse(null));
+        List<String> ifaces = new ArrayList<>();
+        cm.interfaces().forEach(i -> ifaces.add(binaryName(i.asInternalName())));
+        c.put("interfaces", ifaces);
+        out.put(type + "|" + kind, c);
+        for (MethodModel m : cm.methods()) {
+            int f = m.flags().flagsMask();
+            if ((f & (ACC_PUBLIC | ACC_PROTECTED)) == 0 || (f & (ACC_SYNTHETIC | ACC_BRIDGE)) != 0) continue;
+            String name = m.methodName().stringValue();
+            if (name.equals("<clinit>")) continue;
+            String mkind = name.equals("<init>") ? "constructor" : "method";
+            Map<String, Object> e = new TreeMap<>();
+            e.put("kotlin", sigs.get("m:" + name + m.methodType().stringValue()));
+            out.putIfAbsent(type + "#" + name + "(" + params(m.methodTypeSymbol()) + ")|" + mkind, e);
+        }
+        for (FieldModel fm : cm.fields()) {
+            int f = fm.flags().flagsMask();
+            if ((f & (ACC_PUBLIC | ACC_PROTECTED)) == 0 || (f & ACC_SYNTHETIC) != 0) continue;
+            String name = fm.fieldName().stringValue();
+            String fkind = (f & ACC_ENUM) != 0 ? "enum_constant" : "field";
+            Map<String, Object> e = new TreeMap<>();
+            e.put("kotlin", sigs.get("f:" + name));
+            out.putIfAbsent(type + "#" + name + "|" + fkind, e);
+        }
+    }
 
     private static String binaryName(String internal) {
         return internal.replace('/', '.');
@@ -343,7 +407,7 @@ public final class ClassFacts {
         }
     }
 
-    private void put(String path, String kind, Map<String, Object> signature, List<String> attrs,
+    private String put(String path, String kind, Map<String, Object> signature, List<String> attrs,
                      boolean deprecated, String origin) {
         String key = path + "|" + kind;
         int n = 2;
@@ -356,6 +420,7 @@ public final class ClassFacts {
         fact.put("deprecated", deprecated);
         fact.put("origin", origin);
         declarations.put(key, fact);
+        return key;
     }
 
     private void export(String path, String kind, String target) {
@@ -398,6 +463,7 @@ public final class ClassFacts {
         }
         Map<String, Object> info = new TreeMap<>();
         info.put("metadata_version", mv == null ? null : mv);
+        info.put("package", pn == null || pn.isEmpty() ? null : pn.replace('/', '.'));
         try {
             Metadata md = JvmMetadataUtil.Metadata(k, mv, d1, d2, xs, pn, xi);
             KotlinClassMetadata kcm = KotlinClassMetadata.readStrict(md);
@@ -513,19 +579,35 @@ public final class ClassFacts {
         return sb.toString();
     }
 
+    private static boolean declaredOrSynthesized(kotlin.metadata.MemberKind k) {
+        // SYNTHESIZED: data-class copy/componentN, enum values/valueOf/entries: callable API.
+        return k == kotlin.metadata.MemberKind.DECLARATION || k == kotlin.metadata.MemberKind.SYNTHESIZED;
+    }
+
+    /** JVM class (internal name) -> "m:name+descriptor" / "f:name" -> Kotlin declaration key. */
+    private final Map<String, Map<String, String>> kotlinBySignature = new HashMap<>();
+
+    private void bySignature(String jvmOwner, String sig, String key) {
+        if (jvmOwner == null) return;
+        kotlinBySignature.computeIfAbsent(jvmOwner, k -> new HashMap<>()).putIfAbsent(sig, key);
+    }
+
     private void kotlinMembers(String owner, String exportOwner, boolean exported, List<KmFunction> fns,
-                               List<KmProperty> props, List<KmTypeAlias> aliases, List<KmTypeParameter> scope) {
+                               List<KmProperty> props, List<KmTypeAlias> aliases, List<KmTypeParameter> scope,
+                               String jvmOwner) {
         for (KmFunction f : fns) {
             if (!kVisible(kotlin.metadata.Attributes.getVisibility(f))) continue;
-            if (kotlin.metadata.Attributes.getKind(f) != kotlin.metadata.MemberKind.DECLARATION) continue;
+            if (!declaredOrSynthesized(kotlin.metadata.Attributes.getKind(f))) continue;
             Map<String, Object> sig = functionSig(f, scope);
             String path = "kotlin:" + owner + "#" + f.getName() + "(" + paramKey(sig) + ")";
-            put(path, "kotlin_function", sig, List.of(), false, "kotlin-metadata");
+            String fkey = put(path, "kotlin_function", sig, List.of(), false, "kotlin-metadata");
+            JvmMethodSignature fjs = JvmExtensionsKt.getSignature(f);
+            if (fjs != null) bySignature(jvmOwner, "m:" + fjs.getName() + fjs.getDescriptor(), fkey);
             if (exported) export(join(exportOwner, f.getName()), "kotlin_function", path + "|kotlin_function");
         }
         for (KmProperty p : props) {
             if (!kVisible(kotlin.metadata.Attributes.getVisibility(p))) continue;
-            if (kotlin.metadata.Attributes.getKind(p) != kotlin.metadata.MemberKind.DECLARATION) continue;
+            if (!declaredOrSynthesized(kotlin.metadata.Attributes.getKind(p))) continue;
             List<KmTypeParameter> ps = new ArrayList<>(scope);
             ps.addAll(p.getTypeParameters());
             Map<String, Object> sig = new TreeMap<>();
@@ -538,7 +620,12 @@ public final class ClassFacts {
             sig.put("jvm_getter", g == null ? null : g.getName() + g.getDescriptor());
             String recv = sig.get("receiver") == null ? "" : sig.get("receiver") + ";";
             String path = "kotlin:" + owner + "#" + recv + p.getName();
-            put(path, "kotlin_property", sig, List.of(), false, "kotlin-metadata");
+            String pkey = put(path, "kotlin_property", sig, List.of(), false, "kotlin-metadata");
+            if (g != null) bySignature(jvmOwner, "m:" + g.getName() + g.getDescriptor(), pkey);
+            JvmMethodSignature st = JvmExtensionsKt.getSetterSignature(p);
+            if (st != null) bySignature(jvmOwner, "m:" + st.getName() + st.getDescriptor(), pkey);
+            var fs = JvmExtensionsKt.getFieldSignature(p);
+            if (fs != null) bySignature(jvmOwner, "f:" + fs.getName(), pkey);
             if (exported) export(join(exportOwner, p.getName()), "kotlin_property", path + "|kotlin_property");
         }
         for (KmTypeAlias a : aliases) {
@@ -570,7 +657,8 @@ public final class ClassFacts {
             sig.put("jvm_name", binaryName(p.internal));
             sig.put("metadata_version", p.kotlin.get("metadata_version"));
             List<String> anns = annotations(p.model);
-            put("kotlin:" + name, "kotlin_class", sig, anns, deprecated(p.model, anns), "kotlin-metadata");
+            String classKey = put("kotlin:" + name, "kotlin_class", sig, anns, deprecated(p.model, anns), "kotlin-metadata");
+            bySignature(p.internal, "class", classKey);
             String exportOwner = kExportPath(c.getName());
             if (exported) export(exportOwner, "kotlin_class", "kotlin:" + name + "|kotlin_class");
             for (KmConstructor k : c.getConstructors()) {
@@ -590,15 +678,44 @@ public final class ClassFacts {
                 ks.put("visibility", kotlin.metadata.Attributes.getVisibility(k).name());
                 JvmMethodSignature js = JvmExtensionsKt.getSignature(k);
                 ks.put("jvm", js == null ? null : js.getName() + js.getDescriptor());
-                put("kotlin:" + name + "#<init>(" + key + ")", "kotlin_constructor", ks, List.of(), false, "kotlin-metadata");
+                String ckey = put("kotlin:" + name + "#<init>(" + key + ")", "kotlin_constructor", ks, List.of(), false,
+                        "kotlin-metadata");
+                if (js != null) bySignature(p.internal, "m:" + js.getName() + js.getDescriptor(), ckey);
+            }
+            if (kotlin.metadata.Attributes.getKind(c) == kotlin.metadata.ClassKind.ENUM_CLASS) {
+                // values(), valueOf() and entries are synthesized by the language for every
+                // enum class and are not serialized in its metadata.
+                Map<String, Object> vs = new TreeMap<>();
+                vs.put("synthesized", true);
+                String vkey = put("kotlin:" + name + "#values()", "kotlin_function", vs, List.of(), false,
+                        "kotlin-metadata");
+                bySignature(p.internal, "m:values()[L" + p.internal + ";", vkey);
+                String okey = put("kotlin:" + name + "#valueOf(kotlin.String)", "kotlin_function", vs, List.of(), false,
+                        "kotlin-metadata");
+                bySignature(p.internal, "m:valueOf(Ljava/lang/String;)L" + p.internal + ";", okey);
+                if (kotlin.metadata.Attributes.getHasEnumEntries(c)) {
+                    String ekey = put("kotlin:" + name + "#entries", "kotlin_property", vs, List.of(), false,
+                            "kotlin-metadata");
+                    bySignature(p.internal, "m:getEntries()Lkotlin/enums/EnumEntries;", ekey);
+                }
+            }
+            for (var en : c.getKmEnumEntries()) {
+                String ekey = put("kotlin:" + name + "#" + en.getName(), "kotlin_enum_entry", new TreeMap<>(),
+                        List.of(), false, "kotlin-metadata");
+                bySignature(p.internal, "f:" + en.getName(), ekey);
+                if (exported) export(exportOwner + "::" + en.getName(), "kotlin_enum_entry", ekey);
             }
             kotlinMembers(name, exportOwner, exported, c.getFunctions(), c.getProperties(), c.getTypeAliases(),
-                    c.getTypeParameters());
+                    c.getTypeParameters(), p.internal);
         } else if (km instanceof KmPackage pkg) {
-            String pkgName = packageOf(p.internal);
+            // The Kotlin package (@JvmPackageName moves the facade to another JVM package).
+            String pkgName = p.kotlin.get("package") != null ? (String) p.kotlin.get("package") : packageOf(p.internal);
             String owner = pkgName;
+            // Top-level members are reached from Java through the file facade, or
+            // through the multi-file facade for a part.
+            String facade = kind.equals("multifile-part") ? (String) p.kotlin.get("facade") : p.internal;
             kotlinMembers(owner, pkgName.isEmpty() ? "" : pkgName, exported, pkg.getFunctions(), pkg.getProperties(),
-                    pkg.getTypeAliases(), List.of());
+                    pkg.getTypeAliases(), List.of(), facade);
         } else if (kind.equals("unreadable")) {
             // Counted in kotlin_metadata_errors; the class is not described.
         }

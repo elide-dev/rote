@@ -7,10 +7,12 @@ For each configuration:
      project's private components), run the pinned local baseline:
        declaration/prefix  ClassFacts over the jar, plus the javadoc doclet over
                            the sources jar's Java files;
-       references          javac + RoteIndex over the same Java files.
-     javadoc and javac see the unit's own jar followed by its transitive
-     closure (as resolved in this configuration) on the classpath, and
-     `--release <jvm>`.
+       references          javac + RoteIndex over the same Java files, and
+                           kotlinc (K2) + RoteKotlinIndex over the Kotlin files
+                           (with the Java files as sources it resolves against).
+     javadoc, javac and kotlinc see the unit's own jar followed by its
+     transitive closure (as resolved in this configuration) on the classpath,
+     and `--release <jvm>` (`-Xjdk-release` for kotlinc).
 Each process's rusage is recorded. Nothing here reads the network.
 """
 
@@ -71,9 +73,51 @@ def java_files(src_root):
     return sorted(out)
 
 
-def kotlin_file_count(src_root):
-    return sum(1 for _, _, files in os.walk(src_root) for f in files if f.endswith(".kt"))
+def kotlin_files(src_root):
+    out = []
+    for dirpath, dirnames, filenames in os.walk(src_root):
+        rel = os.path.relpath(dirpath, src_root)
+        if rel.split(os.sep)[0] == "META-INF":
+            dirnames[:] = []
+            continue
+        dirnames.sort()
+        out.extend(os.path.join(dirpath, f) for f in sorted(filenames) if f.endswith(".kt"))
+    return sorted(out)
 
+
+def kotlin_file_count(src_root):
+    return len(kotlin_files(src_root))
+
+
+def kotlin_fragments(src_root, files):
+    """Kotlin Multiplatform source-set layout of a sources jar, or None for a plain one.
+
+    Gradle's KMP publication puts each source set that takes part in the
+    target's compilation in a top-level directory (`commonMain/`, `jvmMain/`,
+    intermediate sets such as `concurrentMain/`). The published jar does not
+    record the source-set graph, so it is reconstructed from the directory
+    names alone (a deterministic function of the sources bytes): `jvmMain`
+    (else the only `*Main` set named after the JVM) refines every other set,
+    and every other set refines `commonMain`. A tree is KMP when a top-level
+    directory holding Kotlin files is named `*Main` or `common*`.
+    """
+    tops = sorted({os.path.relpath(f, src_root).split(os.sep)[0] for f in files
+                   if os.sep in os.path.relpath(f, src_root)})
+    if not any(t.endswith("Main") or t.startswith("common") for t in tops):
+        return None
+    leaf = "jvmMain" if "jvmMain" in tops else None
+    root = "commonMain" if "commonMain" in tops else None
+    refines = []
+    for t in tops:
+        if t == leaf:
+            refines += [(t, o) for o in tops if o != t]
+        elif root and t != root:
+            refines.append((t, root))
+    return {"fragments": tops, "refines": refines}
+
+
+def kotlin_jvm_target(release):
+    return "1.8" if release == 8 else str(release)
 
 def jar_layout(path):
     """Multi-release flag and versioned-entry directories of a jar."""
@@ -225,6 +269,74 @@ def run_source_tools(tc, evaluation, out, cp_jars, release, src, files, norm, en
     return inv
 
 
+def kotlinc_cmd(tc, evaluation, out, cp_jars, release, src, kt, java, extra=()):
+    """kotlinc (K2) with the RoteKotlinIndex plugin over Kotlin files (Java files as resolution input).
+
+    Shared by the consumer baseline, the producer and 11/interface's Kotlin
+    consumers. Analysis only: the plugin exits before lowering when there are
+    no errors, and kotlinc stops after analysis when there are.
+    """
+    ev = evaluation["baseline"]
+    (out / "kt-files.txt").write_text("\n".join(kt + java) + "\n")
+    (out / "kt-cp.txt").write_text("\n".join(cp_jars) + "\n")
+    flags = ["-Xplugin=" + str(tools.KINDEX), "-Xuse-fir-lt=false", "-no-stdlib", "-no-reflect",
+             "-jdk-home", tc.java_home, "-Xjdk-release=" + kotlin_jvm_target(release),
+             "-jvm-target", kotlin_jvm_target(release), "-nowarn", "-Xallow-kotlin-package",
+             "-Xskip-prerelease-check", "-Xsuppress-version-warnings", "-Xexpect-actual-classes",
+             "-Xmulti-platform", "-cp", ":".join(cp_jars), "-d", str(out / "kclasses"), *extra]
+    frag = kotlin_fragments(src, kt)
+    if frag:
+        by = {f: [] for f in frag["fragments"]}
+        loose = []
+        for f in kt:
+            top = os.path.relpath(f, src).split(os.sep)[0]
+            (by[top] if top in by else loose).append(f)
+        flags.append("-Xfragments=" + ",".join(frag["fragments"]))
+        flags += ["-Xfragment-sources=" + ",".join(f"{t}:{f}" for t in frag["fragments"] for f in by[t])]
+        if frag["refines"]:
+            flags.append("-Xfragment-refines=" + ",".join(f"{a}:{b}" for a, b in frag["refines"]))
+    props = [f"-Drote.kindex.out={out / 'kindex.json'}", f"-Drote.kindex.root={src}",
+             f"-Drote.kindex.cp={out / 'kt-cp.txt'}"]
+    (out / "kt-args.txt").write_text("\n".join(_argquote(a) for a in flags) + "\n")
+    return [tc.java, *ev["jvm_flags"], *ev["kotlin_jvm_flags"], *props, "-cp",
+            ":".join(tools.kotlinc_classpath()), tools.KOTLINC_MAIN, f"@{out / 'kt-args.txt'}",
+            f"@{out / 'kt-files.txt'}"]
+
+
+def _argquote(a):
+    return '"' + a.replace("\\", "\\\\").replace('"', '\\"') + '"' if any(c in a for c in ' "\'\\') else a
+
+
+KOTLIN_ERROR = re.compile(r"^(?:e: |.*: error: |error: )", re.M)
+
+
+def run_kotlin_index(tc, evaluation, out, cp_jars, release, src, kt, java, norm, env):
+    output = out / "kindex.json"
+    output.unlink(missing_ok=True)
+    cmd = kotlinc_cmd(tc, evaluation, out, cp_jars, release, src, kt, java)
+    r = toolenv.measure(cmd, env)
+    text = norm(r.stderr + r.stdout)
+    shutil.rmtree(out / "kclasses", ignore_errors=True)
+    return {**r.record(), "argv": [norm(x) for x in cmd],
+            "args": norm((out / "kt-args.txt").read_text())[:20000], "encoding": "UTF-8", "retry_cpu_s": 0.0,
+            "errors": len(KOTLIN_ERROR.findall(text)), "output": output.is_file(),
+            "stderr_tail": text[-2000:]}
+
+def kotlin_indexable(u):
+    """Kotlin sources are indexed for units whose jar holds class files.
+
+    A Kotlin Multiplatform root jar (Maven's pick for a KMP coordinate) holds
+    only the common source sets' klib metadata; it is not a JVM compilation
+    unit, and its references stay unmeasured (`references: null`).
+    """
+    return u.get("class_entries", 0) > 0
+
+
+def indexed(u):
+    """Whether a unit's references were extracted (and its key observes release and classpath)."""
+    return u.get("java_files", 0) > 0 or (u.get("kotlin_files", 0) > 0 and kotlin_indexable(u))
+
+
 def run_unit(tc, evaluation, config, run_dir, norm, u, units):
     out = run_dir / "units" / safe_id(u["id"])
     out.mkdir(parents=True, exist_ok=True)
@@ -239,11 +351,14 @@ def run_unit(tc, evaluation, config, run_dir, norm, u, units):
     if u["sources"]:
         src = unpack_sources(u["sources"])
         files = java_files(src)
+        kt = kotlin_files(src)
         u["java_files"] = len(files)
-        u["kotlin_files"] = kotlin_file_count(src)
+        u["kotlin_files"] = len(kt)
+        cp = [jar] + [units[d]["artifact"]["file"] for d in u["closure"]]
         if files:
-            cp = [jar] + [units[d]["artifact"]["file"] for d in u["closure"]]
             inv.update(run_source_tools(tc, evaluation, out, cp, config.jvm, src, files, norm, env))
+        if kt and kotlin_indexable(u):
+            inv["kindex"] = run_kotlin_index(tc, evaluation, out, cp, config.jvm, src, kt, files, norm, env)
     u["invocations"] = inv
     return u
 

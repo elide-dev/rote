@@ -153,6 +153,9 @@ def analyze(corpus, evaluation, ev2, v1_result):
     qcfg = evaluation["queries"]
     v1_rows = {row["run"]: row for row in v1_result["runs"]}
     part_checks = {p: Counter() for p in ("declarations", "exports", "unresolved_exports", "references")}
+    by_language = defaultdict(Counter)   # dependency source language -> unit/reference counts
+    target_check = defaultdict(Counter)  # referencing unit's language -> cross-unit target verdicts
+    target_missing = defaultdict(Counter)
     failures = []
     ref_reasons, ref_units = Counter(), Counter()
     cp_diffs = Counter()
@@ -257,7 +260,20 @@ def analyze(corpus, evaluation, ev2, v1_result):
                         cp_diffs["refs differ when " + kind] += 0 if same else 1
                 elif has_refs:
                     ref_units["no producer variant at the consumer's release"] += 1
+            lang = row.get("language") or "unknown"
+            bl = by_language[lang]
+            bl["unit_pairs"] += 1
+            bl["unit_pairs_with_references"] += has_refs
+            bl["references_null"] += bool(row.get("facts")) and not has_refs
+            bl["declarations_applied"] += iface is not None
+            if has_refs:
+                bl["references_local"] += len(local[row["key"]]["references"])
+                if exact is not None:
+                    bl["references_applied_units"] += 1
+                    bl["references_applied"] += len(local[row["key"]]["references"])
+                    bl["references_applied_equal_units"] += exact["part_digests"]["references"] == ldig
             unit_rows.append(info)
+        check_targets(deps, local, target_check, target_missing)
         # Verification: SHA-256 over every fetched object, measured.
         t0 = time.process_time()
         fetched = 0
@@ -359,7 +375,11 @@ def analyze(corpus, evaluation, ev2, v1_result):
         })
         lat_inputs.append((queries, graph, direct, served, local, applicable, r))
     latency = measure_latency(lat_inputs, ev2)
-    return {"status": "ok", "runs": per_run, "soundness": {
+    return {"status": "ok", "runs": per_run,
+            "by_language": {k: dict(v) for k, v in sorted(by_language.items())},
+            "reference_targets": {k: {**dict(v), "missing_top": dict(target_missing[k].most_common(12))}
+                                  for k, v in sorted(target_check.items())},
+            "soundness": {
                 "parts": {p: dict(c) for p, c in part_checks.items()}, "failures": failures,
                 "declaration_difference_fields": dict(decl_diff_fields)},
             "applicability": dict(status_counts),
@@ -367,6 +387,37 @@ def analyze(corpus, evaluation, ev2, v1_result):
                                                "classpath": dict(cp_diffs)},
             "latency": latency, "producer": producer_summary(prod),
             "ecosystem": ecosystem(prod)}
+
+
+def check_targets(deps, local, verdicts, missing):
+    """Independent cross-check of reference naming: does each target that names another
+    dependency unit name a declaration (or a JVM name of a Kotlin class) of that unit?
+
+    The two sides are produced by different tools: javac / kotlinc plugins name
+    targets from compiler symbols; ClassFacts names declarations from class files
+    and Kotlin metadata. A target that names no declaration is either non-API
+    (internal, private, package-private, synthetic) or a naming disagreement."""
+    names = {}
+    for u in deps:
+        f = local.get(u["key"])
+        if f is not None:
+            names[u["key"]] = set(f["declarations"]) | set(f.get("jvm_names") or ())
+    for u in deps:
+        f = local.get(u["key"])
+        if f is None or f["references"] is None:
+            continue
+        lang = u.get("language") or "unknown"
+        for r in f["references"]:
+            head, _, rest = r["target"].partition("|")
+            if head == u["key"] or head not in names or rest.startswith("src:"):
+                continue
+            kotlin = rest.startswith("kotlin:")
+            tag = "kotlin_target" if kotlin else "jvm_target"
+            ok = rest in names[head]
+            verdicts[lang][f"{tag}:{'declared' if ok else 'not_declared'}"] += 1
+            if not ok:
+                sym, _, kind = rest.rpartition("|")
+                missing[lang][kind + (" (class literal)" if sym.endswith("#class") else "")] += 1
 
 
 class Served:
@@ -459,6 +510,9 @@ def producer_summary(prod):
                                             "total": sum(size)},
             "input_bytes": sum((r.get("jar_bytes") or 0) + (r.get("sources_bytes") or 0) for r in ok),
             "javac_errors": sum(1 for v in variants if (v.get("refs_errors") or 0) > 0),
+            "kotlinc_errors": sum(1 for v in variants if (v.get("kotlin_refs_errors") or 0) > 0),
+            "kotlin_indexed_variants": sum(1 for v in variants if v.get("kotlin_refs_exit") is not None),
+            "kotlin_refs_cpu_s": sum(v.get("kotlin_refs_cpu_s") or 0 for v in variants),
             "facts_errors": sum(1 for v in variants if v.get("facts") is None and not v.get("iface"))}
 
 

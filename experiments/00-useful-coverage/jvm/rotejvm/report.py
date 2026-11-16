@@ -193,11 +193,13 @@ def render(result, evaluation):
 LIMITATIONS = [
     "Corpus is 8 published Maven Central artifacts (corpus-v1) used as consumers, with closures resolved "
     "from published metadata and then locked; not a sample of the ecosystem, no private repositories.",
-    "Kotlin references are UNMEASURED: no Kotlin sources are indexed (no pinned compiler-resolved Kotlin "
-    "indexer was run over dependency sources). Kotlin-only units carry declarations and exports but "
-    "`references: null`, are outside reference query scopes, and their keys contain no classpath.",
-    "KDoc is UNMEASURED: Kotlin declarations come from kotlin-metadata-jvm and carry no documentation. "
-    "Javadoc `{@link}` targets are not extracted (`links` is empty).",
+    "Kotlin sources are indexed by kotlinc 2.4.21 (K2) with the RoteKotlinIndex plugin; Kotlin Multiplatform "
+    "source-set graphs are reconstructed from the sources jar's directory layout (the jar does not publish "
+    "them), and a release's own compiler flags (opt-ins, language features) are not published, so kotlinc "
+    "reports errors in many units; references at error sites may be unresolved. KMP root jars (klib metadata, "
+    "no class files) are not JVM units and keep `references: null`.",
+    "KDoc comes from RoteKotlinIndex (source declarations it keys like ClassFacts). "
+    "Javadoc `{@link}` and KDoc `[link]` targets are not extracted (`links` is empty).",
     "Doclet spans carry begin positions only; javadoc keeps no end positions.",
     "Context establishment is a cold, daemon-less Gradle or Maven process per configuration (JVM start, "
     "build-script compilation, resolution from a warm local cache). A long-lived IDE daemon would pay "

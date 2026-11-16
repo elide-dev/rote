@@ -165,6 +165,29 @@ def render(v2, v1_result, ev2, env):
     for k, v in sorted(ra["classpath"].items()):
         add(f"- {k}: {v}")
     add("")
+    add("## By dependency source language (Java vs Kotlin)")
+    add("")
+    add("Unit × configuration pairs by the dependency's sources-jar language. `kotlin-metadata-root` is a "
+        "Kotlin Multiplatform root jar (klib metadata, no class files): not a JVM compilation unit.")
+    add("")
+    add("| Language | Pairs | With references | references null | Decl applied | Refs applied (units) | "
+        "Refs applied equal (units) | Local references | Applied references |")
+    add("| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |")
+    for lang, c in (v2.get("by_language") or {}).items():
+        add(f"| {lang} | {c.get('unit_pairs', 0)} | {c.get('unit_pairs_with_references', 0)} | "
+            f"{c.get('references_null', 0)} | {c.get('declarations_applied', 0)} | "
+            f"{c.get('references_applied_units', 0)} | {c.get('references_applied_equal_units', 0)} | "
+            f"{c.get('references_local', 0)} | {c.get('references_applied', 0)} |")
+    add("")
+    add("Reference targets that name another dependency unit, checked against that unit's ClassFacts "
+        "declarations (Kotlin level) and JVM names (an independent tool): `declared` names a declaration; "
+        "`not_declared` is non-API (internal, private, synthetic) or a naming disagreement.")
+    add("")
+    for lang, c in (v2.get("reference_targets") or {}).items():
+        parts = ", ".join(f"{k} {v}" for k, v in c.items() if k != "missing_top")
+        add(f"- {lang}: {parts}; not declared by kind: " +
+            ", ".join(f"{k} {v}" for k, v in (c.get("missing_top") or {}).items()))
+    add("")
     add("## Per configuration")
     add("")
     add("| Run | Units | Unit cov. | Decl/exp facet | Refs facet | Decl q | Prefix q | Refs q | Prefix q partial | "
@@ -203,7 +226,7 @@ def render(v2, v1_result, ev2, env):
     add("")
     add(f"- Releases: {p['releases']} in the inventory; status " + ", ".join(
         f"{k} {v}" for k, v in p["status"].items()) + f". Variants {p['variants']} "
-        f"({p['indexed_variants']} with Java sources indexed).")
+        f"({p['indexed_variants']} with sources indexed: Java by javac, Kotlin by kotlinc).")
     add(f"- Resolution: {p['resolution_cpu_s']:.1f} CPU s ({p['resolution_wall_s']:.1f} s wall) for the whole "
         f"reactor, {p['resolution_cpu_s_per_release']:.2f} CPU s per release.")
     add(f"- Extraction: {p['extraction_cpu_s']:.0f} CPU s in total ({p['extraction_wall_s']:.0f} s wall, "
@@ -214,7 +237,9 @@ def render(v2, v1_result, ev2, env):
         f"{_human_bytes(p['facts_zst_bytes_per_release']['mean'])}, median "
         f"{_human_bytes(p['facts_zst_bytes_per_release']['median'])}. Input jars and sources jars: "
         f"{_human_bytes(p['input_bytes'])}.")
-    add(f"- Variants where javac reported errors: {p['javac_errors']}.")
+    add(f"- Variants where javac reported errors: {p['javac_errors']}; where kotlinc reported errors: "
+        f"{p.get('kotlinc_errors')} of {p.get('kotlin_indexed_variants')} Kotlin-indexed "
+        f"({_human_cpu(p.get('kotlin_refs_cpu_s') or 0)} of kotlinc).")
     add("")
     add("## Ecosystem-scale estimate")
     add("")
@@ -260,7 +285,8 @@ LIMITATIONS = [
     "cost is extrapolated, not measured, for other releases.",
     "The producer classpath excludes a release's optional and provided dependencies, as a consumer's does; "
     "what the release was actually compiled against is not published and is unmeasured.",
-    "Kotlin references and KDoc remain unmeasured (as v1): Kotlin-only units have no references facet.",
+    "Kotlin references are compiled with kotlinc against source-set graphs reconstructed from the sources "
+    "jar layout, without the release's own compiler flags; KMP root jars keep `references: null`.",
     "Producer signing, publication, discovery and network transfer are not measured; fetched bytes are the "
     "compressed objects a client would download.",
     "Context establishment is v1's cold, daemon-less Gradle/Maven resolution; warm resolution is unmeasured.",

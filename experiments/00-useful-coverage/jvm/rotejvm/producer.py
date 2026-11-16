@@ -18,8 +18,10 @@ coordinates and sha256) the producer:
          releases (8, 11, 17, 21, 25, restricted to releases at or above the
          jar's own class-file level);
        - for releases with Java sources: the doclet and javac+RoteIndex once per
-         profile release, classpath = the release's jar followed by its own
-         resolved closure in the same order rule the consumer uses.
+         profile release; for releases with Kotlin sources and class files:
+         kotlinc+RoteKotlinIndex once per profile release; classpath = the
+         release's jar followed by its own resolved closure in the same order
+         rule the consumer uses.
      The variant list is fixed by the profile and the artifact, never by a
      consumer.
 
@@ -368,13 +370,13 @@ def content_keys(units, jvm, toolchain):
     for uid, u in units.items():
         if u["kind"] == "private":
             continue
-        base[uid] = content_base(u, jvm if u.get("java_files", 0) > 0 else None, tdig)
+        base[uid] = content_base(u, jvm if extract.indexed(u) else None, tdig)
     keys = {}
     for uid, u in units.items():
         if u["kind"] == "private":
             continue
         m = dict(base[uid])
-        if u.get("java_files", 0) > 0:
+        if extract.indexed(u):
             m["classpath"] = [factsmod.digest(base[d]) if d in base else f"private:{units[d]['component']}"
                               for d in u["closure"]]
         else:
@@ -467,7 +469,7 @@ def produce_release(tc, tool_ident, evaluation, ev2, entry, res, lock):
             out = run_dir / f"classfacts-mr{sel}"
             out.mkdir()
             cf_runs[sel] = (out, extract.run_classfacts(tc, evaluation, out, jar, r, x["multi_release"], norm, env))
-    indexed = x["java_files"] > 0
+    indexed = extract.indexed(x)
     variant_releases = rels if indexed else sorted({extract.mr_selection(x["multi_release"], x["mr_versions"], r):
                                                      r for r in rels}.values())
     out_dir = PFACTS / extract.safe_id(rid)
@@ -488,23 +490,30 @@ def produce_release(tc, tool_ident, evaluation, ev2, entry, res, lock):
             with UNPACK:
                 src = extract.unpack_sources(x["sources"])
             files = extract.java_files(src)
+            kt = extract.kotlin_files(src)
             cp = [jar] + [units[d]["artifact"]["file"] for d in x["closure"]]
-            inv = extract.run_source_tools(tc, evaluation, vdir, cp, r, src, files, norm, env)
+            if files:
+                inv = extract.run_source_tools(tc, evaluation, vdir, cp, r, src, files, norm, env)
+            if kt and extract.kotlin_indexable(x):
+                inv["kindex"] = extract.run_kotlin_index(tc, evaluation, vdir, cp, r, src, kt, files, norm, env)
         f, counts = factsmod.unit_facts(vdir, x, f"rel:{x['artifact']['sha256']}", rel_of)
         v = {"key": key, "release": r if indexed else None, "profile_release": r, "mr_selected": sel,
              "classfacts_cpu_s": cf_runs[sel][1]["user_s"] + cf_runs[sel][1]["sys_s"],
-             "doclet_cpu_s": (inv["doclet"]["user_s"] + inv["doclet"]["sys_s"]) if inv else 0.0,
-             "refs_cpu_s": (inv["index"]["user_s"] + inv["index"]["sys_s"]) if inv else 0.0,
+             "doclet_cpu_s": (inv["doclet"]["user_s"] + inv["doclet"]["sys_s"]) if "doclet" in inv else 0.0,
+             "refs_cpu_s": sum(inv[n]["user_s"] + inv[n]["sys_s"] for n in ("index", "kindex") if n in inv),
+             "kotlin_refs_cpu_s": (inv["kindex"]["user_s"] + inv["kindex"]["sys_s"]) if "kindex" in inv else 0.0,
              "retry_cpu_s": sum(i.get("retry_cpu_s", 0.0) for i in inv.values()),
-             "doclet_exit": inv["doclet"]["exit"] if inv else None,
-             "refs_exit": inv["index"]["exit"] if inv else None,
-             "refs_errors": inv["index"]["errors"] if inv else None,
+             "doclet_exit": inv["doclet"]["exit"] if "doclet" in inv else None,
+             "refs_exit": inv["index"]["exit"] if "index" in inv else None,
+             "refs_errors": inv["index"]["errors"] if "index" in inv else None,
+             "kotlin_refs_exit": inv["kindex"]["exit"] if "kindex" in inv else None,
+             "kotlin_refs_errors": inv["kindex"]["errors"] if "kindex" in inv else None,
              "classpath": [units[d]["component"] for d in x["closure"]] if indexed else None}
         if f is None:
             v["facts"] = None
             v["facts_error"] = counts["error"]
         else:
-            iface = {k: f[k] for k in ("declarations", "exports", "unresolved_exports")}
+            iface = {k: f[k] for k in ("declarations", "exports", "unresolved_exports", "jvm_names")}
             ib = factsmod.canonical_bytes(iface)
             (out_dir / f"{key}.iface.json.zst").write_bytes(zstd.compress(ib, level=19))
             v["iface"] = f"{key}.iface.json.zst"
@@ -517,6 +526,7 @@ def produce_release(tc, tool_ident, evaluation, ev2, entry, res, lock):
                 v["refs_bytes"] = len(rb)
                 v["refs_zst_bytes"] = (out_dir / v["refs"]).stat().st_size
             v["part_digests"] = {k: factsmod.digest(val) for k, val in f.items()}
+            v["language"] = factsmod.language(x)
             v["counts"] = counts
         rec["variants"].append(v)
     # ClassFacts runs shared by variants are charged once.

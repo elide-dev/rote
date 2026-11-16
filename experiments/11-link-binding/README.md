@@ -737,6 +737,58 @@ Producer cost of the Rust build: 5,257 CPU-s, 26 min wall, with round 2's
 cargo work cached. Cold, it adds about 4,200 CPU-s (slices plus tables) to
 round 2's 7,850.
 
+## Kotlin round (2026-11-16, UNSCORED; results/20261116T202246Z-ac6d84a9, JVM only)
+
+00's JVM producer now indexes Kotlin sources with kotlinc (K2) and the
+`RoteKotlinIndex` plugin, so Kotlin-only dependency units carry references
+(before: `references: null`). The binder changes are in
+[`rote11/jvm_kotlin.py`](rote11/jvm_kotlin.py), hooked into `jvm.py` at four
+points:
+
+- **Interface tables** add Kotlin classifiers (`kotlin_class`,
+  `kotlin_typealias`, with supertypes from the Kotlin signature) and the **JVM
+  binary names of Kotlin classes** (00's new `jvm_names`: what javac names when
+  Java code uses a Kotlin class, each mapped to the Kotlin declaration it
+  implements).
+- **Package-level Kotlin members** (`kotlin:<package>#f(...)`) bind to the
+  first jar in classpath order that declares that exact member: a package can
+  span jars, a class cannot.
+- **Class literals** (`X#class`, javac's pseudo-field) bind with their class.
+- **Kotlin name witness.** Kotlin resolution also sees extensions from
+  imported packages, implicit receivers and Java synthetic properties, none of
+  which the receiver-hierarchy family witness covers. For a site in a `.kt`
+  file, no jar the consumer has and the producer lacked may declare any class
+  or callable with the target's simple name (or its `get`/`set`/`is` spelling)
+  unless the producer's version of that artifact declared the same ones.
+- **Pairwise tables** re-run kotlinc with 00's plugin and pinned compiler for
+  releases with Kotlin sources (before, javac only; Kotlin-only releases
+  failed).
+
+| Dependency language | Units | Refs fully bound (units) | Local references | Bound equal | **Bound but different** | Fact coverage | Main unbound cause |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | --- |
+| Java | 177 | 163 / 177 | 3,658,679 | 3,494,218 | **0** | 0.955 | Guava android sources jar (164,150) |
+| Kotlin | 58 | 39 / 58 | 572,965 | 570,088 | **0** | **0.995** | unresolved on producer classpath (2,059); Kotlin name witness (814) |
+| mixed (kotlin-stdlib, kotlin-reflect, moshi) | 21 | 15 / 21 | 1,684,378 | 1,680,903 | **0** | 0.998 | unresolved on producer classpath (3,421) |
+| Kotlin Multiplatform root jars | 11 | – | 0 (not JVM units) | – | – | – | – |
+
+All JVM gates pass: 0 bound-but-different, 0 violated completeness claims, 0
+audit violations, declarations/exports unit coverage 0.996, references 0.971
+(5,745,209 of 5,916,022). Declarations of Kotlin units: 33,694 of 33,694 bound.
+
+- **The witness was the Kotlin limit until pairwise tables.** Without Kotlin
+  pairwise tables (development run `20261116T194253Z`), the name witness left
+  68,044 Kotlin references unbound (0.878): Gradle consumers resolve other
+  kotlin-stdlib and kotlinx versions than the producer's POM closure, and the
+  witness refuses any name whose declaration set changed. With kotlinc pairwise
+  tables (56 built, 48 consulted, 85,192 of 86,103 demanded sites bound) it is
+  814. No pairwise table produced a different binding.
+- **Cost.** 56 pairwise tables (Java and Kotlin) took 325 CPU-s on the
+  producer side, about 6 CPU-s per Kotlin table (kotlinc start and analysis);
+  the JVM shard build is 406 CPU-s in total. Binder CPU per configuration:
+  median 0.84 s, max 3.3 s (jib-core; over the 2 CPU-s budget, as before).
+- 58 consumer units had a producer variant with another classpath; none differ
+  after binding (1,170,502 of 1,176,846 references bound).
+
 ## Published tables (for reuse, e.g. by `interface/`)
 
 | File | Content |
@@ -759,6 +811,8 @@ config/evaluation-v1.toml  draft contract: plan gate, budgets
 rote11/common.py           locations, canonical digests, storage, client audit, comparison
 rote11/rust.py jvm.py ts.py shards, condition classes, interface tables, witnesses, binder,
                            replay adapters (JVM: pairwise tables via javac + RoteIndex)
+rote11/jvm_kotlin.py       Kotlin: classifiers and JVM names in tables, package members, name
+                           witness, kotlinc pairwise tables, results by language
 rote11/ts_globals.cjs      TypeScript global merge table builder (registry side)
 rote11/rust_graph.py       round 3: Rust interface graphs, module resolution, use scan, slices
 rote11/rust_slices.py      round 3: dependency-closure documenting runs, slices (registry side)

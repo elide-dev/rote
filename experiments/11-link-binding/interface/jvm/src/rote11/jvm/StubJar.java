@@ -33,7 +33,10 @@ import java.util.zip.ZipOutputStream;
  * (access flags, names, descriptors, Signature, ConstantValue, Exceptions,
  * annotations including @kotlin.Metadata, InnerClasses, NestHost/Members,
  * PermittedSubclasses, Record, MethodParameters, module-info). Kept non-class
- * entries: META-INF/MANIFEST.MF (Multi-Release), *.kotlin_module. Everything
+ * entries: META-INF/MANIFEST.MF (Multi-Release), *.kotlin_module, and
+ * *.kotlin_builtins (kotlin-stdlib's serialized built-in declarations, which
+ * kotlinc reads from the classpath; without them it reports every built-in
+ * type as inaccessible). Everything
  * else (resources, code) is dropped. Output is deterministic: sorted entries,
  * fixed timestamps, stored with a fixed compression level.
  *
@@ -99,7 +102,8 @@ public final class StubJar {
                         entries.put(n, data);
                         failed++;
                     }
-                } else if (n.equals("META-INF/MANIFEST.MF") || n.endsWith(".kotlin_module")) {
+                } else if (n.equals("META-INF/MANIFEST.MF") || n.endsWith(".kotlin_module")
+                        || n.endsWith(".kotlin_builtins")) {
                     entries.put(n, data);
                 } else {
                     dropped++;

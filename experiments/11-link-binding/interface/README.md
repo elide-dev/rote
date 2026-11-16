@@ -71,7 +71,7 @@ What each target does:
 | Rust | **stub crate** per release and profile, from the producer's rustdoc JSON: definition-path module tree, public signatures, impls, `macro_rules!` text, proc-macro declarations, `loop {}` bodies; plus an item → rustdoc URL table | `rust-analyzer scip` over a `rust-project.json` built from Cargo's unit graph, deps = verified stubs | **yes**: rust-analyzer parses stub text |
 
 Alternatives not taken:
-- **JVM:** compiling against the real jars is already allowed (they are interfaces). Stubs are cheaper to fetch and prove that bodies are not needed. Kotlin consumers would need a pinned `kotlinc` (unmeasured).
+- **JVM:** compiling against the real jars is already allowed (they are interfaces). Stubs are cheaper to fetch and prove that bodies are not needed. Kotlin consumers use the same stubs with a pinned `kotlinc` (see "Kotlin consumers").
 - **TS:** a reached-only bundle, pruned to files reachable from the entry points, was measured and is unsafe: 186 references unbound, from deep imports in class-validator. The non-parsing form (a bound symbol table per release plus a global merge table per (TS version, lib, ambient packages)) needs a modified checker. It is proposed, not measured.
 - **Rust (a), producer-published rmeta:** analysed. It needs the same rustc commit, the exact compile inputs of the crate and of its whole extern closure, and the same Cargo `-C metadata`. Proc-macro crates are host code. **0 of 18** configurations could compile their root crate from producer rmeta; the median match is 37% of direct externs and 58% of the closure. (b) is the prototype.
 
@@ -85,7 +85,7 @@ Alternatives not taken:
 | equal to truth, no producer-table item | 1,749 | 0 | 0 |
 | unbound | 0 | 0 | 105 |
 | **wrong** | **0** | **0** | **0** (37 more if multi-namespace imports must name one target) |
-| bound fraction (proposed gate) | 0.942 (≥ 0.95: **fail**) | 1.000 (pass) | 0.987 (≥ 0.90: pass) |
+| bound fraction (proposed gate) | 0.942 (≥ 0.95: **fail**; 0.9998 in the Kotlin run below) | 1.000 (pass) | 0.987 (≥ 0.90: pass) |
 | client CPU / wall s (median) | 1.58 / 1.04 | 1.39 / 0.69 | 3.67 / 1.66 |
 | ... of which interface text parsed | 0 (class files) | 0.68 | 2.62 (stubs + std; std alone ~1.4) |
 | baseline CPU s (median; dependency part) | 3.52 (2.34) | 1.41 (0.62) | 47.3 (46.4) |
@@ -125,7 +125,6 @@ Annotation processors (JVM): both sides run with `-proc:none`, as 00 does. No pr
   - For TS, CPU is a wash (the checker re-parses interface text). The gain is bytes and never touching registry artifacts. That matches the plan's warning that the TS CPU claim is weak.
   - Proc-macro expansion is Rust's open coverage hole.
 - **Unmeasured:**
-  - Kotlin consumers (kotlinc);
   - JS consumers (winston, node-red);
   - Rust references needing proc-macro expansion;
   - rust-analyzer over the real dependency sources, which would separate stub losses from rust-analyzer-vs-rustc disagreement;
@@ -133,6 +132,56 @@ Annotation processors (JVM): both sides run with `-proc:none`, as 00 does. No pr
   - the non-parsing TS form;
   - build-script-generated own code (tokei, 15 references);
   - repeated timings: every number is a single run on a shared machine.
+
+## Kotlin consumers and JVM items (run `results/20261116T202813Z-ac6d84a9`, JVM only, unscored)
+
+**Route** ([`rote11i/jvm_kotlin.py`](rote11i/jvm_kotlin.py)). The Kotlin
+consumers (okhttp, moshi-kotlin, ktor-client-okhttp, clikt) index their own
+code with 00's pinned `kotlinc` 2.4.21 (K2) and its `RoteKotlinIndex` plugin
+over the same producer stub jars, sandboxed and audited exactly like javac.
+The compiler jars and plugin are copied from 00's build at `build` time,
+verified against 00's sha256 pins, and are the client's analyzer toolchain.
+Ground truth is the same command over the real closure jars. The own unit is
+the private component that has a jar and sources jar (the `-jvm` component of
+a Kotlin Multiplatform root under Gradle); its KMP source sets are compiled as
+fragments reconstructed from the sources jar layout, as in 00. kotlinc stops
+after analysis, so stripped method bodies (inline functions included) are
+never read. Stubs now keep `*.kotlin_builtins` (kotlin-stdlib's serialized
+built-ins, which kotlinc reads from the classpath): without them kotlinc
+reported every built-in type as inaccessible (13,365 errors on okhttp's stub
+side against 272 in truth), although every reference still matched.
+
+| | Java consumers (4 × 3) | Kotlin consumers (4 × 3) |
+| --- | ---: | ---: |
+| configurations indexed | 12 | 9 (3 Maven KMP roots are not JVM units) |
+| dependency references (truth) | 30,132 | 11,491 |
+| bound (in producer table) | 30,126 | 11,489 |
+| equal, no table item | 6 | 2 |
+| unbound / **wrong** | 0 / **0** | 0 / **0** |
+| bound fraction (gate ≥ 0.95) | **0.9998** (was 0.942) | **0.9998** |
+| own declarations equal / truth | 16,152 / 16,152 | 6,638 / 6,638 (Kotlin keys, spans, KDoc) |
+| client CPU s, median | 2.00 | 3.45 (okhttp 11.2) |
+| baseline CPU s, median (own compile + ClassFacts proxy) | 3.55 | 6.37 |
+| compiler errors truth / client | identical | identical (okhttp 272 / 272, others 0 / 0) |
+| **dependency files opened / probed** | **0 / 0** | **0 / 0** |
+
+- **JVM items.** 00's producer shards now publish the JVM binary names of
+  Kotlin classes (`jvm_names`), and a class literal `X#class` is an item of its
+  class. The 1,437 Java→okhttp 4.12.0 references and 306 class literals that
+  bound without an item are now items; 6 references remain to classes that are
+  not public or not exported.
+- **Kotlin consumers bind as well as Java ones.** By target kind: 4,622
+  `kotlin_function`, 4,509 `kotlin_class`, 1,127 `kotlin_property` (2 to
+  internal declarations, no item), 483 constructors, 404 enum entries, 181
+  type aliases, and 165 Java members of Java libraries.
+- **Maven KMP roots** (okhttp, ktor-client-okhttp and clikt under Maven): Maven
+  resolves the KMP root coordinate to a klib-metadata jar with no class files,
+  and its closure to other root jars. No JVM compilation exists to index, on
+  either side; reported, not indexed.
+- **Unmeasured:** entries read per jar (kotlinc maps whole jars; javac's
+  `-verbose` has no kotlinc counterpart), a Kotlin IDE baseline, and Kotlin
+  consumers whose builds run compiler plugins (kotlinx.serialization,
+  Compose): their generated declarations would need the plugin on the client.
 
 ## Layout
 
@@ -143,6 +192,7 @@ audit/openlog.c             DYLD open/stat interposer (dependency-file audit)
 rote11i/harness.py          allowlisted env, measured runs, sandbox profile, open-log classifier
 rote11i/report.py           results/<utc>-<commit>/{summary.json,report.md,<eco>.json}
 rote11i/jvm.py   jvm/src/rote11/jvm/{StubJar,OwnDecls}.java
+rote11i/jvm_kotlin.py  Kotlin consumers: kotlinc over the same stubs (00's pinned compiler and plugin)
 rote11i/ts*.py   ts/indexer.cjs (truth, client and producer modes), ts/fixtures/
 rote11i/rust*.py (plan, stubs, scip decoder, truth parser, rmeta analysis), rust/fixture/
 tests/                      unit tests (hand-computed expectations)

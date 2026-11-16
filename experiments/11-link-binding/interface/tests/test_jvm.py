@@ -51,9 +51,10 @@ class Compare(unittest.TestCase):
                   (6,): [(R, "a.B", "class")]}
         table = {"a.B|class", "a.B#m()|method", "a.B#n()|method"}
         c = jvm.compare(truth, client, {R}, {R: table})
+        # The class literal a.B#class is an item of its class a.B.
         self.assertEqual((c["truth_dep"], c["bound"], c["unbound"], c["wrong"], c["bound_no_item"]),
-                         (4, 1, 1, 1, 1))
-        self.assertEqual(c["no_item_causes"], {"class literal (RoteIndex pseudo-member)": 1})
+                         (4, 2, 1, 1, 0))
+        self.assertEqual(c["no_item_causes"], {})
         self.assertEqual((c["truth_other"], c["other_equal"], c["client_extra_positions"]), (1, 1, 1))
 
     def test_kotlin_shard_cause(self):

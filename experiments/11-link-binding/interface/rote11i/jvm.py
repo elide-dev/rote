@@ -182,12 +182,15 @@ def produce(tc, releases):
 
 
 def interface_table(shard):
-    """Union of declaration keys over 00's producer-backfill shards for one release."""
+    """Union of declaration keys over 00's producer-backfill shards for one release,
+    plus the JVM binary names of its Kotlin classes (`jvm_names`)."""
     d = J00_BUILD / "producer" / "facts" / shard
     keys = set()
     files = sorted(d.glob("*.iface.json.zst")) if d.is_dir() else []
     for f in files:
-        keys.update(json.loads(zstd.decompress(f.read_bytes()))["declarations"])
+        iface = json.loads(zstd.decompress(f.read_bytes()))
+        keys.update(iface["declarations"])
+        keys.update(iface.get("jvm_names") or ())
     return keys if files else None
 
 
@@ -230,6 +233,11 @@ def build():
                     raise SystemExit(f"refused artifact in closure: {j['release']}")
                 releases[j["release"]] = j
                 shards[j["release"]] = j["shard"]
+    from . import jvm_kotlin
+    kreleases, kshards = jvm_kotlin.releases()   # Kotlin consumers' closures
+    releases.update(kreleases)
+    shards.update(kshards)
+    jvm_kotlin.build_tools()
     if PUBLISHED.exists():
         shutil.rmtree(PUBLISHED)
     PUBLISHED.mkdir(parents=True)
@@ -355,17 +363,30 @@ _OWNERS = {}
 def no_item_cause(release, sym, kind, table):
     """Why a reference that equals ground truth names no item of the producer shard."""
     if kind == "field" and sym.endswith("#class"):
-        return "class literal (RoteIndex pseudo-member)"
+        return "class literal whose class is not in the table"
     if table is None:
         return "no producer shard"
     owners = _OWNERS.get(release)
     if owners is None:
         owners = _OWNERS[release] = {k.split("|", 1)[0] for k in table if "#" not in k.split("|", 1)[0]}
+    if sym.startswith("kotlin:"):
+        return "Kotlin target not declared (internal, private or synthetic)"
     if any(k.startswith("kotlin:") for k in table) and sym.split("#", 1)[0] not in owners:
-        return "Kotlin release: shard has Kotlin-level names only"
+        return "Kotlin release: JVM name not in the shard's jvm_names"
     if sym.split("#", 1)[0] not in owners:
         return "owner class not in shard (non-public or not exported)"
     return "member not in shard (e.g. inherited from a non-public class)"
+
+
+def item_of(sym, kind, table):
+    """A target's interface-table item. A class literal (`X#class`, javac's pseudo-field)
+    is an item of its class."""
+    if f"{sym}|{kind}" in table:
+        return True
+    if kind == "field" and sym.endswith("#class"):
+        cls = sym[:-len("#class")]
+        return any(f"{cls}|{k}" in table for k in ("class", "interface", "enum", "annotation", "record"))
+    return False
 
 
 def compare(truth, client, releases, tables):
@@ -390,7 +411,7 @@ def compare(truth, client, releases, tables):
             if t in clist:
                 clist.remove(t)
                 table = tables.get(t[0])
-                cls = "bound" if table is not None and f"{t[1]}|{t[2]}" in table else "bound_no_item"
+                cls = "bound" if table is not None and item_of(t[1], t[2], table) else "bound_no_item"
                 if cls == "bound_no_item":
                     cause = no_item_cause(t[0], t[1], t[2], table)
                     c["no_item_causes"][cause] = c["no_item_causes"].get(cause, 0) + 1
@@ -536,8 +557,11 @@ def run(out_dir):
             rows.append(run_config(tc, manifest, tables, p, c, out_dir))
     _, kotlin = corpus()
     summary = summarize(rows, manifest)
-    return {"summary": summary, "rows": rows, "toolchain": tc["version"],
-            "kotlin_unmeasured": [k["id"] for k in kotlin], "markdown": markdown(summary, rows, manifest, kotlin)}
+    from . import jvm_kotlin
+    k = jvm_kotlin.run(tc, manifest, tables)
+    summary["kotlin"] = k["summary"]
+    return {"summary": summary, "rows": rows, "kotlin_rows": k["rows"], "toolchain": tc["version"],
+            "markdown": markdown(summary, rows, manifest, kotlin) + "\n" + k["markdown"]}
 
 
 def summarize(rows, manifest):
@@ -647,10 +671,9 @@ def markdown(s, rows, manifest, kotlin):
           "(paid by both sides without a lockfile), are reported in the rows, not charged.",
           f"- Fidelity is exact against ground truth: every dependency reference the client made equals the "
           f"truth target (bound + no item = {s['references']['bound'] + nb} of {s['references']['truth_dep']}). "
-          "The shortfall against the 0.95 bound gate is the *interface table*, not the stub: 00's shard for a "
-          "Kotlin-only release (okhttp 4.12.0 under retrofit) names Kotlin-level declarations only, so Java "
-          "references to its JVM classes have no item to bind to; class literals (`X.class`) are a RoteIndex "
-          "pseudo-member. An interface table for the link step needs JVM binary names for Kotlin releases too.",
+          "Items: 00's shards now carry the JVM binary names of Kotlin classes (`jvm_names`), so Java "
+          "references into a Kotlin-only release (okhttp 4.12.0 under retrofit) find an item, and a class "
+          "literal (`X.class`, a RoteIndex pseudo-member) is an item of its class.",
           f"- javac errors (identical on both sides, so not a stub effect): {errs}. They come from the consumer's "
           "compile-only inputs that the runtime closure 00 resolved does not contain (e.g. `android.os` and "
           "`javax.annotation` for retrofit), from `--add-exports` of JDK internals (google-java-format), and "
@@ -662,9 +685,8 @@ def markdown(s, rows, manifest, kotlin):
           f"00, so names a processor would generate are unresolved on both sides ({unres} distinct unresolved names "
           f"over all configurations, {ap} of them processor-shaped, e.g. `AutoValue_*`). A consumer whose build "
           "runs dependency processors needs their outputs published or treated as unsupported.",
-          f"- Kotlin consumers ({', '.join(k['id'] for k in kotlin)}): unmeasured; no pinned kotlinc/Analysis API. "
-          "The stubs keep `@kotlin.Metadata` and `*.kotlin_module`, which is what kotlinc reads from a jar; inline "
-          "function bodies (needed by kotlinc codegen, not by analysis) are stripped.", ""]
+          f"- Kotlin consumers ({', '.join(k['id'] for k in kotlin)}): see the next section (pinned kotlinc over "
+          "the same stubs). The rows above are the Java consumers only.", ""]
     return "\n".join(L)
 
 
@@ -770,6 +792,8 @@ def check():
     a = harness.classify_openlog(FIXTURE / "open-bad.log", [FIXTURE / "real"])
     assert a["dependency_opened"] + a["dependency_probed"] > 0, a
     assert "error:" in r["stderr"], "javac did not fail without the dependency"
+    from . import jvm_kotlin
+    jvm_kotlin.check(tc)
     print(f"jvm check: stub/real fixture equal ({refs['truth_dep']} dependency references, "
           f"{len(decls(FIXTURE / 'out-real' / 'decls.tsv'))} declarations); denied jar caught "
           f"({a['dependency_opened']} opens, {a['dependency_probed']} probes)", flush=True)

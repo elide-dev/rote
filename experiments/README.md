@@ -3,7 +3,7 @@
 These experiments test the costly assumptions behind Rote 0.11. **Each
 implemented experiment's README and BRIEFING status line give its state.
 `00-useful-coverage` has a frozen contract and a scored result in `evidence/`.
-Experiments 01–09 have draft contracts and unscored runs. No experiment has
+Experiments 01–15 have draft contracts and unscored runs. No experiment has
 accepted results.** Decisions and spec gaps raised so far are collected in
 [OPEN-QUESTIONS.md](OPEN-QUESTIONS.md). The shared runner's own tests use
 temporary fixtures.
@@ -63,6 +63,16 @@ benchmarks or treat skipped experiments as measurements.
 | [07-search-projections](07-search-projections/BRIEFING.md) | Which search modalities deliver useful results at acceptable maintenance cost? |
 | [08-evolution-and-compatibility](08-evolution-and-compatibility/BRIEFING.md) | How small can the supported version/context/capability matrix remain? |
 | [09-end-to-end-pilot](09-end-to-end-pilot/BRIEFING.md) | Does the complete bounded product earn a proceed decision? |
+| [10-context-factoring](10-context-factoring/BRIEFING.md) | How much of each release's facts is invariant across contexts, and why does the rest vary? |
+| [11-link-binding](11-link-binding/BRIEFING.md) | Can producer facts bind soundly to any consumer resolution, and can consumers index only their own code? |
+| [12-shard-layout](12-shard-layout/BRIEFING.md) | Do item-addressed, independently verified pages fix the cold query path? |
+| [13-closure-vector](13-closure-vector/BRIEFING.md) | Can a lockfile map to a mostly pre-assembled closure manifest with near-zero client setup? |
+| [14-usage-sites](14-usage-sites/BRIEFING.md) | Can closure-wide usage sites be answered from producer shards alone? |
+| [15-time-to-ready](15-time-to-ready/BRIEFING.md) | How much faster is a consumer ready than with rust-analyzer, JDT LS or tsserver? |
+
+Experiments 10–15 implement [PLAN-consumer-impact.md](PLAN-consumer-impact.md):
+consumers index only their own code, and every dependency fact comes from
+producer metadata.
 
 ## Contract for a future implementation
 

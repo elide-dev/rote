@@ -92,3 +92,33 @@ they can be changed freely until a contract is frozen.
 
 - The fixture loader silently merges repeated map keys.
 - The profile identity string has a stray trailing comma.
+
+## Status after experiments 10–15 (2026-11-16)
+
+Headline (15, unscored): the Rote client opened 0 dependency files in every
+run. Cold time to ready vs baseline:
+
+- **JVM:** 2.2 s against JDT LS's 10.8 s, with every query answered (JDT LS
+  answered 0.56).
+- **Rust:** 2.9 s against rust-analyzer's 7.2 s, but 0.47 of queries
+  answered (rust-analyzer 0.89).
+- **TS:** 1.4 s against tsserver's 1.9 s, with 0.80 answered (tsserver 0.92).
+
+Next steps, in order:
+
+1. **Rerun 15 on the current binder.** 15 pinned 11 at `7be9959`, before
+   rounds 2 and 3. Rebuild 14's usage shards against the current binder,
+   then rerun 15. TS references now bind at 0.995 and Rust at 0.65.
+2. **Fix false completeness.** One references query in each of Rust and TS
+   was claimed complete with one occurrence missing. Publish per-target edge
+   counts per release so the client can detect a missing edge.
+3. **Restate the cold-latency gate.** It should be one round trip plus a local
+   budget. A 20 ms gate cannot be met at 20 ms RTT (12, 13, 15).
+4. **Rust condition coverage.** Store items once with `cfg(feature)`
+   predicates read from source, rather than per-feature profiles. About 1.1M
+   Rust references are unbound because their feature or build-script class
+   was never produced.
+5. **Spec changes.** The plan's §6 lists them: split fact identity into an
+   intrinsic identity and a binding context (FLOW-3/4), and add
+   per-release, per-condition interface artifacts. Kotlin interface tables
+   need JVM binary names.

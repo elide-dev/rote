@@ -6,7 +6,8 @@
 # the rustup toolchain nightly-2026-10-09 with rust-src and rust-analyzer (00's
 # pin); the harness verifies every version at `make build` and refuses others.
 [tools]
-java = "corretto-25.0.4.8.1"
+java = "corretto-25.0.4.8.1"   # java (StubJar, PagedJavac); javac runs through Elide
+"github:elide-dev/elide" = "1.6.3+20261111"   # `elide javac` (00/jvm's and the root's pin)
 node = "24.22.1"
 uv = "0.13.7"
 

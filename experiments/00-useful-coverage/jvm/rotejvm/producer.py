@@ -60,7 +60,7 @@ PFACTS = PRODUCER / "facts"
 CENTRAL_DIR = PRODUCER / "central"
 LOCK_DIR = paths.CORPUS / "producer"
 # The inventory and producer lock are revision-selected (paths.producer_inventory() and
-# paths.producer_lock(): inventory-v1.json + maven-lock.json for corpus v1, *-v2.json for v2).
+# paths.producer_lock(): inventory-<rev>.json and maven-lock-<rev>.json).
 CENTRAL = "https://repo1.maven.org/maven2/"
 UNPACK = threading.Lock()  # sources jars shared between concurrent releases unpack once
 SEARCH = "https://search.maven.org/solrsearch/select?q=*:*&rows=0&wt=json&core="
@@ -165,41 +165,44 @@ def module_name(i):
     return f"p{i:03d}"
 
 
-def write_reactor(inventory):
-    if REACTOR.exists():
-        shutil.rmtree(REACTOR)
-    REACTOR.mkdir(parents=True)
+def write_reactor(inventory, root=None):
+    REACTOR_ = root or REACTOR
+    if REACTOR_.exists():
+        shutil.rmtree(REACTOR_)
+    REACTOR_.mkdir(parents=True)
     names = []
     for i, r in enumerate(inventory["releases"]):
         g, a, v, cl = coordinates_of(r["central_path"])
-        d = REACTOR / module_name(i)
+        d = REACTOR_ / module_name(i)
         d.mkdir()
         d.joinpath("pom.xml").write_text(MODULE_POM.format(
             aid=module_name(i), group=g, module=a, version=v, out=d, plugin=resolve.MAVEN_DEPENDENCY_PLUGIN,
             classifier=f"<classifier>{cl}</classifier>" if cl else ""))
         names.append(f"    <module>{module_name(i)}</module>")
-    REACTOR.joinpath("pom.xml").write_text(AGGREGATOR.format(modules="\n".join(names)))
-    REACTOR.joinpath("settings.xml").write_text("<settings/>\n")
+    REACTOR_.joinpath("pom.xml").write_text(AGGREGATOR.format(modules="\n".join(names)))
+    REACTOR_.joinpath("settings.xml").write_text("<settings/>\n")
 
 
-def run_reactor(tc, offline):
-    for tree in REACTOR.glob("p*/tree*.json"):
+def run_reactor(tc, offline, root=None):
+    REACTOR_ = root or REACTOR
+    for tree in REACTOR_.glob("p*/tree*.json"):
         tree.unlink()
-    settings = REACTOR / "settings.xml"
-    cmd = [tc.mvn, "-B", "-C", "-ntp", "-fae", "-f", str(REACTOR / "pom.xml"), "-s", str(settings),
+    settings = REACTOR_ / "settings.xml"
+    cmd = [tc.mvn, "-B", "-C", "-ntp", "-fae", "-f", str(REACTOR_ / "pom.xml"), "-s", str(settings),
            "-gs", str(settings), f"-Dmaven.repo.local={paths.M2}", "validate"]
     if offline:
         cmd.insert(1, "-o")
-    result = toolenv.measure(cmd, toolenv.tool_env(tc), cwd=REACTOR)
-    (PRODUCER / "resolver.log").write_text(result.stdout + "\n--- stderr ---\n" + result.stderr)
+    result = toolenv.measure(cmd, toolenv.tool_env(tc), cwd=REACTOR_)
+    (REACTOR_.parent / "resolver.log").write_text(result.stdout + "\n--- stderr ---\n" + result.stderr)
     return result
 
 
-def module_resolutions(inventory):
+def module_resolutions(inventory, root=None):
     """release id -> normalized resolution (components with sha256), or None when it failed."""
+    REACTOR_ = root or REACTOR
     out = {}
     for i, r in enumerate(inventory["releases"]):
-        d = REACTOR / module_name(i)
+        d = REACTOR_ / module_name(i)
         if not (d / "tree.json").is_file() or not (d / "tree-verbose.json").is_file():
             out[r["release"]] = None
             continue

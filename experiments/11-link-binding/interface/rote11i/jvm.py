@@ -68,6 +68,7 @@ J00 = paths.EXP00_JVM
 J00_BUILD = J00 / "build"
 J00_TOOLS_SRC = J00 / "tools" / "src" / "rote" / "jvm"
 JAVA_VERSION = "Corretto-25.0.4.8.1"
+ELIDE_VERSION = "1.6.3+20261111"
 SRC = paths.HERE / "jvm" / "src"
 RES = paths.HERE / "jvm" / "resources"
 LOADING = re.compile(r"^\[loading (.+?)\]$", re.M)
@@ -82,7 +83,19 @@ def toolchain():
     out = subprocess.run([java, "-version"], capture_output=True, text=True, env=env)
     if JAVA_VERSION not in out.stderr:
         raise SystemExit(f"need {JAVA_VERSION} (mise exec in interface/); got:\n{out.stderr}")
-    return {"java": java, "javac": javac, "version": out.stderr.strip().splitlines()[1]}
+    elide = os.path.realpath(harness.which("elide", env))
+    ev = subprocess.run([elide, "--version"], capture_output=True, text=True, env=env).stdout.strip()
+    if not ev.startswith(ELIDE_VERSION):
+        raise SystemExit(f"need Elide {ELIDE_VERSION} (mise exec in interface/); got {ev}")
+    return {"java": java, "javac": javac, "elide": elide, "elide_version": ev,
+            "version": out.stderr.strip().splitlines()[1]}
+
+
+def account_caches():
+    """The account's Maven and Elide caches, which Elide reads whatever HOME says: always denied."""
+    import pwd
+    home = pwd.getpwuid(os.getuid()).pw_dir
+    return [os.path.join(home, ".m2"), os.path.join(home, ".elide")]
 
 
 def jvm_flags():
@@ -404,8 +417,9 @@ def build():
 # ------------------------------------------------------------------ javac runs
 
 def javac_cmd(tc, cp, files_list, out, root, release, encoding):
-    jf = [f"-J{f}" for f in jvm_flags()]
-    return [tc["javac"], *jf, f"-Xplugin:RoteIndex out={out / 'index.json'} root={root}",
+    """`elide javac` (Elide 1.6.3's embedded JDK 25 compiler, in-process: no -J flags). It loads
+    RoteIndex and OwnDecls from the processor path like the JDK's javac."""
+    return [tc["elide"], "javac", "--", f"-Xplugin:RoteIndex out={out / 'index.json'} root={root}",
             f"-Xplugin:OwnDecls out={out / 'decls.tsv'} root={root}",
             "-processorpath", str(TOOLS), "-proc:none", "-implicit:none",
             "--release", str(release), "-encoding", encoding, "-nowarn", "-Xmaxerrs", "100000",
@@ -422,6 +436,7 @@ def run_javac(tc, cp, files, out, root, release, **kw):
     fl.write_text("\n".join(files) + "\n")
     retry = 0.0
     r = None
+    kw["deny"] = [*kw.get("deny", ()), *account_caches()]
     for enc in ("UTF-8", "ISO-8859-1"):
         r = harness.measured(javac_cmd(tc, cp, fl, out, root, release, enc), cwd=out, **kw)
         if "unmappable character" not in r["stderr"] + r["stdout"]:

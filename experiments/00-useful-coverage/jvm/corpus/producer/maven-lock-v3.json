@@ -205,6 +205,20 @@
     "classmate-1.7.3.jar": "75fbda45456f123fb6e2028a6189442d8d0730b357adce4c0a6d7e789f70669b"
    }
   },
+  "com.github.ajalt.clikt:clikt-core-jvm:5.1.0": {
+   "com.github.ajalt.clikt:clikt-core-jvm:5.1.0": {
+    "clikt-core-jvm-5.1.0-sources.jar": "1878a411994314b0838aad8a23ba4271535892e0ad5db3a86d68b10bfc94ff7a",
+    "clikt-core-jvm-5.1.0.jar": "7f78049fa8159bac05ce09ddef4313248d4cad0014a744214c1150d14e3661e7"
+   },
+   "org.jetbrains.kotlin:kotlin-stdlib:2.3.0": {
+    "kotlin-stdlib-2.3.0-sources.jar": "326423198a2ad721c9c075e20db7537ad655f21bfe342a5241d874987e434531",
+    "kotlin-stdlib-2.3.0.jar": "887587c91713250ad52fe14ad9166d042c33835049890e9437f355ffc5a195b1"
+   },
+   "org.jetbrains:annotations:13.0": {
+    "annotations-13.0-sources.jar": "42a5e144b8e81d50d6913d1007b695e62e614705268d8cf9f13dbdc478c2c68e",
+    "annotations-13.0.jar": "ace2a10dc8e2d5fd34925ecac03e4988b2c0f851650c94b8cef49ba1bd111478"
+   }
+  },
   "com.github.ajalt.clikt:clikt-core:5.1.0": {
    "com.github.ajalt.clikt:clikt-core:5.1.0": {
     "clikt-core-5.1.0-sources.jar": "108132c1b49e126a846abe7a944d90e1d3bf91c38bf654397b512c67b0ffb366",
@@ -213,6 +227,20 @@
    "org.jetbrains.kotlin:kotlin-stdlib:2.3.0": {
     "kotlin-stdlib-2.3.0-sources.jar": "326423198a2ad721c9c075e20db7537ad655f21bfe342a5241d874987e434531",
     "kotlin-stdlib-2.3.0.jar": "887587c91713250ad52fe14ad9166d042c33835049890e9437f355ffc5a195b1"
+   },
+   "org.jetbrains:annotations:13.0": {
+    "annotations-13.0-sources.jar": "42a5e144b8e81d50d6913d1007b695e62e614705268d8cf9f13dbdc478c2c68e",
+    "annotations-13.0.jar": "ace2a10dc8e2d5fd34925ecac03e4988b2c0f851650c94b8cef49ba1bd111478"
+   }
+  },
+  "com.github.ajalt.colormath:colormath-jvm:3.6.0": {
+   "com.github.ajalt.colormath:colormath-jvm:3.6.0": {
+    "colormath-jvm-3.6.0-sources.jar": "cd4baaaa928f21ec45b0cbf78f7071a94be9830bf0e3ed8f320e851f47b32864",
+    "colormath-jvm-3.6.0.jar": "59f741adfe62053066782d8b1a45afd06685a4bc64b33277e54876b993ed885c"
+   },
+   "org.jetbrains.kotlin:kotlin-stdlib:2.0.0": {
+    "kotlin-stdlib-2.0.0-sources.jar": "256f2c1caf3df558d6c41b79fb83add98edcc08436b821a80b5f17d806c664a1",
+    "kotlin-stdlib-2.0.0.jar": "240938c4aab8e73e888703e3e7d3f87383ffe5bd536d6d5e3c100d4cd0379fcf"
    },
    "org.jetbrains:annotations:13.0": {
     "annotations-13.0-sources.jar": "42a5e144b8e81d50d6913d1007b695e62e614705268d8cf9f13dbdc478c2c68e",
@@ -233,6 +261,24 @@
     "annotations-13.0.jar": "ace2a10dc8e2d5fd34925ecac03e4988b2c0f851650c94b8cef49ba1bd111478"
    }
   },
+  "com.github.ajalt.mordant:mordant-core-jvm:3.0.2": {
+   "com.github.ajalt.colormath:colormath-jvm:3.6.0": {
+    "colormath-jvm-3.6.0-sources.jar": "cd4baaaa928f21ec45b0cbf78f7071a94be9830bf0e3ed8f320e851f47b32864",
+    "colormath-jvm-3.6.0.jar": "59f741adfe62053066782d8b1a45afd06685a4bc64b33277e54876b993ed885c"
+   },
+   "com.github.ajalt.mordant:mordant-core-jvm:3.0.2": {
+    "mordant-core-jvm-3.0.2-sources.jar": "c71b0c271e475972ed804f7abe0d22d62bc40e36fec8fdd49e2d15646c5b9c8b",
+    "mordant-core-jvm-3.0.2.jar": "651c3bd74ff4e98db4d58e3dcf4b14e8099ee0d220e672f571f8cfeee4493905"
+   },
+   "org.jetbrains.kotlin:kotlin-stdlib:2.0.10": {
+    "kotlin-stdlib-2.0.10-sources.jar": "4a734829e75db948dbb2c41276b2d91f6f053db41fc215f83096cc8e10ee161f",
+    "kotlin-stdlib-2.0.10.jar": "60f1cefbf1c101676abc9f413f569dad464929d7dc63d5e70e15ae26986e08ac"
+   },
+   "org.jetbrains:annotations:13.0": {
+    "annotations-13.0-sources.jar": "42a5e144b8e81d50d6913d1007b695e62e614705268d8cf9f13dbdc478c2c68e",
+    "annotations-13.0.jar": "ace2a10dc8e2d5fd34925ecac03e4988b2c0f851650c94b8cef49ba1bd111478"
+   }
+  },
   "com.github.ajalt.mordant:mordant-core:3.0.2": {
    "com.github.ajalt.colormath:colormath:3.6.0": {
     "colormath-3.6.0-sources.jar": "cd4baaaa928f21ec45b0cbf78f7071a94be9830bf0e3ed8f320e851f47b32864",
@@ -241,6 +287,114 @@
    "com.github.ajalt.mordant:mordant-core:3.0.2": {
     "mordant-core-3.0.2-sources.jar": "b3b48f118098f98faef47ab6a395aa974090d8383cfaffaafaa0fe2773f1d4cd",
     "mordant-core-3.0.2.jar": "472a955acc054592eeb74ea562615a689c674e63d26d12e8be8da7a85e1bb37c"
+   },
+   "org.jetbrains.kotlin:kotlin-stdlib:2.0.10": {
+    "kotlin-stdlib-2.0.10-sources.jar": "4a734829e75db948dbb2c41276b2d91f6f053db41fc215f83096cc8e10ee161f",
+    "kotlin-stdlib-2.0.10.jar": "60f1cefbf1c101676abc9f413f569dad464929d7dc63d5e70e15ae26986e08ac"
+   },
+   "org.jetbrains:annotations:13.0": {
+    "annotations-13.0-sources.jar": "42a5e144b8e81d50d6913d1007b695e62e614705268d8cf9f13dbdc478c2c68e",
+    "annotations-13.0.jar": "ace2a10dc8e2d5fd34925ecac03e4988b2c0f851650c94b8cef49ba1bd111478"
+   }
+  },
+  "com.github.ajalt.mordant:mordant-jvm-ffm-jvm:3.0.2": {
+   "com.github.ajalt.colormath:colormath-jvm:3.6.0": {
+    "colormath-jvm-3.6.0-sources.jar": "cd4baaaa928f21ec45b0cbf78f7071a94be9830bf0e3ed8f320e851f47b32864",
+    "colormath-jvm-3.6.0.jar": "59f741adfe62053066782d8b1a45afd06685a4bc64b33277e54876b993ed885c"
+   },
+   "com.github.ajalt.mordant:mordant-core-jvm:3.0.2": {
+    "mordant-core-jvm-3.0.2-sources.jar": "c71b0c271e475972ed804f7abe0d22d62bc40e36fec8fdd49e2d15646c5b9c8b",
+    "mordant-core-jvm-3.0.2.jar": "651c3bd74ff4e98db4d58e3dcf4b14e8099ee0d220e672f571f8cfeee4493905"
+   },
+   "com.github.ajalt.mordant:mordant-jvm-ffm-jvm:3.0.2": {
+    "mordant-jvm-ffm-jvm-3.0.2-sources.jar": "ca9e3fe4bab734db2b35ead8bb73e4ee8982a0f250acccbc678f78e1ef6218b3",
+    "mordant-jvm-ffm-jvm-3.0.2.jar": "10224784125c9f1782c1d4f1d38f3d54236fcc55c030a2ad00cbe4306e162ba4"
+   },
+   "org.jetbrains.kotlin:kotlin-stdlib:2.0.10": {
+    "kotlin-stdlib-2.0.10-sources.jar": "4a734829e75db948dbb2c41276b2d91f6f053db41fc215f83096cc8e10ee161f",
+    "kotlin-stdlib-2.0.10.jar": "60f1cefbf1c101676abc9f413f569dad464929d7dc63d5e70e15ae26986e08ac"
+   },
+   "org.jetbrains:annotations:13.0": {
+    "annotations-13.0-sources.jar": "42a5e144b8e81d50d6913d1007b695e62e614705268d8cf9f13dbdc478c2c68e",
+    "annotations-13.0.jar": "ace2a10dc8e2d5fd34925ecac03e4988b2c0f851650c94b8cef49ba1bd111478"
+   }
+  },
+  "com.github.ajalt.mordant:mordant-jvm-graal-ffi-jvm:3.0.2": {
+   "com.github.ajalt.colormath:colormath-jvm:3.6.0": {
+    "colormath-jvm-3.6.0-sources.jar": "cd4baaaa928f21ec45b0cbf78f7071a94be9830bf0e3ed8f320e851f47b32864",
+    "colormath-jvm-3.6.0.jar": "59f741adfe62053066782d8b1a45afd06685a4bc64b33277e54876b993ed885c"
+   },
+   "com.github.ajalt.mordant:mordant-core-jvm:3.0.2": {
+    "mordant-core-jvm-3.0.2-sources.jar": "c71b0c271e475972ed804f7abe0d22d62bc40e36fec8fdd49e2d15646c5b9c8b",
+    "mordant-core-jvm-3.0.2.jar": "651c3bd74ff4e98db4d58e3dcf4b14e8099ee0d220e672f571f8cfeee4493905"
+   },
+   "com.github.ajalt.mordant:mordant-jvm-graal-ffi-jvm:3.0.2": {
+    "mordant-jvm-graal-ffi-jvm-3.0.2-sources.jar": "c65f7ad2867ef98621617b5d1c148312c74d2cf34db39dcabc885978accfadf1",
+    "mordant-jvm-graal-ffi-jvm-3.0.2.jar": "6dd4bebc164aeacddacc8f98e8f871e00fd21ce7bc2eb0d18230ea83bddfc86a"
+   },
+   "org.jetbrains.kotlin:kotlin-stdlib:2.0.10": {
+    "kotlin-stdlib-2.0.10-sources.jar": "4a734829e75db948dbb2c41276b2d91f6f053db41fc215f83096cc8e10ee161f",
+    "kotlin-stdlib-2.0.10.jar": "60f1cefbf1c101676abc9f413f569dad464929d7dc63d5e70e15ae26986e08ac"
+   },
+   "org.jetbrains:annotations:13.0": {
+    "annotations-13.0-sources.jar": "42a5e144b8e81d50d6913d1007b695e62e614705268d8cf9f13dbdc478c2c68e",
+    "annotations-13.0.jar": "ace2a10dc8e2d5fd34925ecac03e4988b2c0f851650c94b8cef49ba1bd111478"
+   }
+  },
+  "com.github.ajalt.mordant:mordant-jvm-jna-jvm:3.0.2": {
+   "com.github.ajalt.colormath:colormath-jvm:3.6.0": {
+    "colormath-jvm-3.6.0-sources.jar": "cd4baaaa928f21ec45b0cbf78f7071a94be9830bf0e3ed8f320e851f47b32864",
+    "colormath-jvm-3.6.0.jar": "59f741adfe62053066782d8b1a45afd06685a4bc64b33277e54876b993ed885c"
+   },
+   "com.github.ajalt.mordant:mordant-core-jvm:3.0.2": {
+    "mordant-core-jvm-3.0.2-sources.jar": "c71b0c271e475972ed804f7abe0d22d62bc40e36fec8fdd49e2d15646c5b9c8b",
+    "mordant-core-jvm-3.0.2.jar": "651c3bd74ff4e98db4d58e3dcf4b14e8099ee0d220e672f571f8cfeee4493905"
+   },
+   "com.github.ajalt.mordant:mordant-jvm-jna-jvm:3.0.2": {
+    "mordant-jvm-jna-jvm-3.0.2-sources.jar": "ba4d912f4636a55b19aeb9754188161ecada44e904f47597697efcb1f3aa5c14",
+    "mordant-jvm-jna-jvm-3.0.2.jar": "41063442c8891b2774536a9b87a5062a7fd20e6f1949974c6da72f49472d6f4d"
+   },
+   "net.java.dev.jna:jna:5.14.0": {
+    "jna-5.14.0-sources.jar": "ebd774c761215676cda059fd68240628ef99f4aafa6d355ae00d184855aef134",
+    "jna-5.14.0.jar": "34ed1e1f27fa896bca50dbc4e99cf3732967cec387a7a0d5e3486c09673fe8c6"
+   },
+   "org.jetbrains.kotlin:kotlin-stdlib:2.0.10": {
+    "kotlin-stdlib-2.0.10-sources.jar": "4a734829e75db948dbb2c41276b2d91f6f053db41fc215f83096cc8e10ee161f",
+    "kotlin-stdlib-2.0.10.jar": "60f1cefbf1c101676abc9f413f569dad464929d7dc63d5e70e15ae26986e08ac"
+   },
+   "org.jetbrains:annotations:13.0": {
+    "annotations-13.0-sources.jar": "42a5e144b8e81d50d6913d1007b695e62e614705268d8cf9f13dbdc478c2c68e",
+    "annotations-13.0.jar": "ace2a10dc8e2d5fd34925ecac03e4988b2c0f851650c94b8cef49ba1bd111478"
+   }
+  },
+  "com.github.ajalt.mordant:mordant-jvm:3.0.2": {
+   "com.github.ajalt.colormath:colormath-jvm:3.6.0": {
+    "colormath-jvm-3.6.0-sources.jar": "cd4baaaa928f21ec45b0cbf78f7071a94be9830bf0e3ed8f320e851f47b32864",
+    "colormath-jvm-3.6.0.jar": "59f741adfe62053066782d8b1a45afd06685a4bc64b33277e54876b993ed885c"
+   },
+   "com.github.ajalt.mordant:mordant-core-jvm:3.0.2": {
+    "mordant-core-jvm-3.0.2-sources.jar": "c71b0c271e475972ed804f7abe0d22d62bc40e36fec8fdd49e2d15646c5b9c8b",
+    "mordant-core-jvm-3.0.2.jar": "651c3bd74ff4e98db4d58e3dcf4b14e8099ee0d220e672f571f8cfeee4493905"
+   },
+   "com.github.ajalt.mordant:mordant-jvm-ffm-jvm:3.0.2": {
+    "mordant-jvm-ffm-jvm-3.0.2-sources.jar": "ca9e3fe4bab734db2b35ead8bb73e4ee8982a0f250acccbc678f78e1ef6218b3",
+    "mordant-jvm-ffm-jvm-3.0.2.jar": "10224784125c9f1782c1d4f1d38f3d54236fcc55c030a2ad00cbe4306e162ba4"
+   },
+   "com.github.ajalt.mordant:mordant-jvm-graal-ffi-jvm:3.0.2": {
+    "mordant-jvm-graal-ffi-jvm-3.0.2-sources.jar": "c65f7ad2867ef98621617b5d1c148312c74d2cf34db39dcabc885978accfadf1",
+    "mordant-jvm-graal-ffi-jvm-3.0.2.jar": "6dd4bebc164aeacddacc8f98e8f871e00fd21ce7bc2eb0d18230ea83bddfc86a"
+   },
+   "com.github.ajalt.mordant:mordant-jvm-jna-jvm:3.0.2": {
+    "mordant-jvm-jna-jvm-3.0.2-sources.jar": "ba4d912f4636a55b19aeb9754188161ecada44e904f47597697efcb1f3aa5c14",
+    "mordant-jvm-jna-jvm-3.0.2.jar": "41063442c8891b2774536a9b87a5062a7fd20e6f1949974c6da72f49472d6f4d"
+   },
+   "com.github.ajalt.mordant:mordant-jvm:3.0.2": {
+    "mordant-jvm-3.0.2-sources.jar": "3aa71b91497d7a6e10947949ee91039186c181fda3cc5418e49ccd5cbee98b62",
+    "mordant-jvm-3.0.2.jar": "9ed3b976fcccc78da746d49866fa8ebb8f10530a93c544ea0420259a607dd95e"
+   },
+   "net.java.dev.jna:jna:5.14.0": {
+    "jna-5.14.0-sources.jar": "ebd774c761215676cda059fd68240628ef99f4aafa6d355ae00d184855aef134",
+    "jna-5.14.0.jar": "34ed1e1f27fa896bca50dbc4e99cf3732967cec387a7a0d5e3486c09673fe8c6"
    },
    "org.jetbrains.kotlin:kotlin-stdlib:2.0.10": {
     "kotlin-stdlib-2.0.10-sources.jar": "4a734829e75db948dbb2c41276b2d91f6f053db41fc215f83096cc8e10ee161f",
@@ -751,6 +905,24 @@
     "annotations-13.0.jar": "ace2a10dc8e2d5fd34925ecac03e4988b2c0f851650c94b8cef49ba1bd111478"
    }
   },
+  "com.squareup.okhttp3:okhttp-jvm:5.5.1": {
+   "com.squareup.okhttp3:okhttp-jvm:5.5.1": {
+    "okhttp-jvm-5.5.1-sources.jar": "74c09259e1312b5bec280b62cfc7956927c02e157c89fd56ce3c4c5406f9179b",
+    "okhttp-jvm-5.5.1.jar": "4039527bd1f2e40b66e20b0e52c689cf56074b938ea02678141495f5160f1047"
+   },
+   "com.squareup.okio:okio-jvm:3.18.1": {
+    "okio-jvm-3.18.1-sources.jar": "967a2e30e8504e48c2de60acfc96d091d2fd44671def26875896a37a1624a0f4",
+    "okio-jvm-3.18.1.jar": "b97b640557a650d15411f2be29aef558c4e422a83653cb18ba494311dbed18be"
+   },
+   "org.jetbrains.kotlin:kotlin-stdlib:2.1.21": {
+    "kotlin-stdlib-2.1.21-sources.jar": "c05e6ead31a9bc17a6fbd5029c4824307992a012546aafb3800f27d1c7ee42be",
+    "kotlin-stdlib-2.1.21.jar": "263bdc679e1f62012db7b091796279b6d71cf36f4797a98ff1ace05835f201c8"
+   },
+   "org.jetbrains:annotations:13.0": {
+    "annotations-13.0-sources.jar": "42a5e144b8e81d50d6913d1007b695e62e614705268d8cf9f13dbdc478c2c68e",
+    "annotations-13.0.jar": "ace2a10dc8e2d5fd34925ecac03e4988b2c0f851650c94b8cef49ba1bd111478"
+   }
+  },
   "com.squareup.okhttp3:okhttp:4.12.0": {
    "com.squareup.okhttp3:okhttp:4.12.0": {
     "okhttp-4.12.0-sources.jar": "d91a769a4140e542cddbac4e67fcf279299614e8bfd53bd23b85e60c2861341c",
@@ -789,6 +961,20 @@
    "com.squareup.okio:okio-jvm:3.18.1": {
     "okio-jvm-3.18.1-sources.jar": "967a2e30e8504e48c2de60acfc96d091d2fd44671def26875896a37a1624a0f4",
     "okio-jvm-3.18.1.jar": "b97b640557a650d15411f2be29aef558c4e422a83653cb18ba494311dbed18be"
+   },
+   "org.jetbrains.kotlin:kotlin-stdlib:2.1.21": {
+    "kotlin-stdlib-2.1.21-sources.jar": "c05e6ead31a9bc17a6fbd5029c4824307992a012546aafb3800f27d1c7ee42be",
+    "kotlin-stdlib-2.1.21.jar": "263bdc679e1f62012db7b091796279b6d71cf36f4797a98ff1ace05835f201c8"
+   },
+   "org.jetbrains:annotations:13.0": {
+    "annotations-13.0-sources.jar": "42a5e144b8e81d50d6913d1007b695e62e614705268d8cf9f13dbdc478c2c68e",
+    "annotations-13.0.jar": "ace2a10dc8e2d5fd34925ecac03e4988b2c0f851650c94b8cef49ba1bd111478"
+   }
+  },
+  "com.squareup.okio:okio-jvm:3.18.2": {
+   "com.squareup.okio:okio-jvm:3.18.2": {
+    "okio-jvm-3.18.2-sources.jar": "967a2e30e8504e48c2de60acfc96d091d2fd44671def26875896a37a1624a0f4",
+    "okio-jvm-3.18.2.jar": "681fed549d1d2c63710f42c9eab433d642c71af778babd67035c50f8c425aaff"
    },
    "org.jetbrains.kotlin:kotlin-stdlib:2.1.21": {
     "kotlin-stdlib-2.1.21-sources.jar": "c05e6ead31a9bc17a6fbd5029c4824307992a012546aafb3800f27d1c7ee42be",
@@ -1100,6 +1286,520 @@
    "org.jspecify:jspecify:1.0.0": {
     "jspecify-1.0.0-sources.jar": "adf0898191d55937fb3192ba971826f4f294292c4a960740f3c27310e7b70296",
     "jspecify-1.0.0.jar": "1fad6e6be7557781e4d33729d49ae1cdc8fdda6fe477bb0cc68ce351eafdfbab"
+   }
+  },
+  "io.ktor:ktor-client-core-jvm:3.6.1": {
+   "io.ktor:ktor-client-core-jvm:3.6.1": {
+    "ktor-client-core-jvm-3.6.1-sources.jar": "3b93880823f30d533ff48b6dfaee134f4db3839d9c2c7ced01c1aacba426acf0",
+    "ktor-client-core-jvm-3.6.1.jar": "3a288b4d75a52d3b2460765067c2fc035bcd18ffcaa0a2296f4b9983cd2f041f"
+   },
+   "io.ktor:ktor-events-jvm:3.6.1": {
+    "ktor-events-jvm-3.6.1-sources.jar": "8a554c4345b158c71b845e459891118b6bc099a2a3c918771528dfb7c9dc2648",
+    "ktor-events-jvm-3.6.1.jar": "9759d0e39dcb8682479c5303625180b90b9cff94d70a5caf78081ba33f78d154"
+   },
+   "io.ktor:ktor-http-cio-jvm:3.6.1": {
+    "ktor-http-cio-jvm-3.6.1-sources.jar": "105a2a37cfe121d5acba6baaac9c9234d0bcd858b2e8a0fcd567176b912280bb",
+    "ktor-http-cio-jvm-3.6.1.jar": "cef2c4f69393eea3937bf3deeca4622a048951b76f38f699ea1d706ef5f5d3b7"
+   },
+   "io.ktor:ktor-http-jvm:3.6.1": {
+    "ktor-http-jvm-3.6.1-sources.jar": "1203e7a1cc77cd6808b9eb4f77f286f7a902496a13829843d596fe9f12c58abc",
+    "ktor-http-jvm-3.6.1.jar": "77bcd2f92be9c226c2434bcda04c95edc5d407fc3d1b3774a6401b8d95b7f671"
+   },
+   "io.ktor:ktor-io-jvm:3.6.1": {
+    "ktor-io-jvm-3.6.1-sources.jar": "11d78590620e512fbafcc09a6f155982348d20b5e92f538b6a86d13156029e40",
+    "ktor-io-jvm-3.6.1.jar": "94934d96b37c38f17dd7dfaaf9c50cd9c0255bea5ae60fd4cd2476838bd525d8"
+   },
+   "io.ktor:ktor-network-jvm:3.6.1": {
+    "ktor-network-jvm-3.6.1-sources.jar": "bd254bf8905fec4f4cda71e6d9f45b45a981e199eaff4abecb509526e12abf85",
+    "ktor-network-jvm-3.6.1.jar": "3d1c8dba07e2d8939015fdb8436e2d28f3c7465e578ab938f9ff67cba5a4f535"
+   },
+   "io.ktor:ktor-serialization-jvm:3.6.1": {
+    "ktor-serialization-jvm-3.6.1-sources.jar": "59c8654bff6c1dd039ce1cb57b5b33d01ffe1af6603fac19b3fb74a8dad3d058",
+    "ktor-serialization-jvm-3.6.1.jar": "c453ea5c53456c10b0cca4c86477190885042cfd92c68596bd36e34832da4e57"
+   },
+   "io.ktor:ktor-sse-jvm:3.6.1": {
+    "ktor-sse-jvm-3.6.1-sources.jar": "18244ff2fe2bf8217f00328aa76164ef03932d37e19b221f2c30ad877d5bd13e",
+    "ktor-sse-jvm-3.6.1.jar": "365f54d957081de3a7c4d17937a9ece27ad8cc3140ae35a5e8159ea019508445"
+   },
+   "io.ktor:ktor-utils-jvm:3.6.1": {
+    "ktor-utils-jvm-3.6.1-sources.jar": "8148a93a9992f1b362d85751f79409897e0ef5e0aa79c0e79cd997b4d64ab3d4",
+    "ktor-utils-jvm-3.6.1.jar": "0df228f4d134facd49218a5a309fb20a16ff53759dbcdf52714b7129572beafc"
+   },
+   "io.ktor:ktor-websocket-serialization-jvm:3.6.1": {
+    "ktor-websocket-serialization-jvm-3.6.1-sources.jar": "028ea4fb0b1bf9e3bfadc977ee7e1fa71faffe93f4df70edb2e040394249f538",
+    "ktor-websocket-serialization-jvm-3.6.1.jar": "d8dd32ed720cd6f940ef5df74a9f081a42c6c537e6b0a3762bc79f68730d868e"
+   },
+   "io.ktor:ktor-websockets-jvm:3.6.1": {
+    "ktor-websockets-jvm-3.6.1-sources.jar": "43d9daeb4986b09606bdbada32f0332b1e8f2e2d26c3c57cf427fce9f262f1c3",
+    "ktor-websockets-jvm-3.6.1.jar": "58a3b887d3f220bfcf1e6405386409dbc8eccc5072ff9bb1e75c70cf6388fb2d"
+   },
+   "org.jetbrains.kotlin:kotlin-stdlib:2.3.21": {
+    "kotlin-stdlib-2.3.21-sources.jar": "8693386ae174f7e4a91eb82c5c632d169d236704da24f78b9c8c84d87af2fd64",
+    "kotlin-stdlib-2.3.21.jar": "6f64eac736db9434dd6925b4a518b9d1d17177652320c37916cf9ba3ce7d7d7a"
+   },
+   "org.jetbrains.kotlinx:kotlinx-coroutines-core-jvm:1.11.0": {
+    "kotlinx-coroutines-core-jvm-1.11.0-sources.jar": "3e0847c0b463965404d5b6fe5d6868000a220b050180dec68501801e9439976a",
+    "kotlinx-coroutines-core-jvm-1.11.0.jar": "d1d75aa01dffbb4d1c520e67e4c4e7f5f6174718e7cb4632412503f2f0e604fa"
+   },
+   "org.jetbrains.kotlinx:kotlinx-coroutines-slf4j:1.11.0": {
+    "kotlinx-coroutines-slf4j-1.11.0-sources.jar": "f83b5f1a9a7aa25b733804a753339e48748edaf9deb76ddc2b2e46543947e485",
+    "kotlinx-coroutines-slf4j-1.11.0.jar": "1043471e7d5f99680df3a056cf766276e0fe339e48030dea503fc1c94c33743e"
+   },
+   "org.jetbrains.kotlinx:kotlinx-io-bytestring-jvm:0.9.1": {
+    "kotlinx-io-bytestring-jvm-0.9.1-sources.jar": "483e02a686fbbba255eabfdf6b35e1d6408c8504c5f75e40f3d5e0a5d998a50c",
+    "kotlinx-io-bytestring-jvm-0.9.1.jar": "8589de0b7c476bfdd02a24641685f609ade72f5e595cf2909c168acdba7e6ba4"
+   },
+   "org.jetbrains.kotlinx:kotlinx-io-core-jvm:0.9.1": {
+    "kotlinx-io-core-jvm-0.9.1-sources.jar": "7d312485ba44ece3b874003829239fdd25c91ce8837b2956b741920dab24dbc7",
+    "kotlinx-io-core-jvm-0.9.1.jar": "765d8851d8ca694706931331b92386844800867e041b720f1f193dbda874d370"
+   },
+   "org.jetbrains.kotlinx:kotlinx-serialization-core-jvm:1.11.0": {
+    "kotlinx-serialization-core-jvm-1.11.0-sources.jar": "9c9b7d4aabc03e671b5297ca5d50931f7c961f3d7e36a67ce945921b08a7be40",
+    "kotlinx-serialization-core-jvm-1.11.0.jar": "f4a801c647d4351327cd9e1ac4113e2be9ea37a64ab0abae269c25a52e28f35d"
+   },
+   "org.jetbrains:annotations:23.0.0": {
+    "annotations-23.0.0-sources.jar": "ff2309b42f7584520497bb48bc609aca04c9886cf48708f14be83f00423ec144",
+    "annotations-23.0.0.jar": "7b0f19724082cbfcbc66e5abea2b9bc92cf08a1ea11e191933ed43801eb3cd05"
+   },
+   "org.slf4j:slf4j-api:2.0.19": {
+    "slf4j-api-2.0.19-sources.jar": "5653861a44b3865dd6a2d42c0a7c953568c06c4e36a9b172328d0341e9aaab41",
+    "slf4j-api-2.0.19.jar": "e91ff6d720609e7a194ffe758c3ed5c84e798617ae07b0a0f6a4fe229741b4bb"
+   }
+  },
+  "io.ktor:ktor-events-jvm:3.6.1": {
+   "io.ktor:ktor-events-jvm:3.6.1": {
+    "ktor-events-jvm-3.6.1-sources.jar": "8a554c4345b158c71b845e459891118b6bc099a2a3c918771528dfb7c9dc2648",
+    "ktor-events-jvm-3.6.1.jar": "9759d0e39dcb8682479c5303625180b90b9cff94d70a5caf78081ba33f78d154"
+   },
+   "io.ktor:ktor-io-jvm:3.6.1": {
+    "ktor-io-jvm-3.6.1-sources.jar": "11d78590620e512fbafcc09a6f155982348d20b5e92f538b6a86d13156029e40",
+    "ktor-io-jvm-3.6.1.jar": "94934d96b37c38f17dd7dfaaf9c50cd9c0255bea5ae60fd4cd2476838bd525d8"
+   },
+   "io.ktor:ktor-utils-jvm:3.6.1": {
+    "ktor-utils-jvm-3.6.1-sources.jar": "8148a93a9992f1b362d85751f79409897e0ef5e0aa79c0e79cd997b4d64ab3d4",
+    "ktor-utils-jvm-3.6.1.jar": "0df228f4d134facd49218a5a309fb20a16ff53759dbcdf52714b7129572beafc"
+   },
+   "org.jetbrains.kotlin:kotlin-stdlib:2.3.21": {
+    "kotlin-stdlib-2.3.21-sources.jar": "8693386ae174f7e4a91eb82c5c632d169d236704da24f78b9c8c84d87af2fd64",
+    "kotlin-stdlib-2.3.21.jar": "6f64eac736db9434dd6925b4a518b9d1d17177652320c37916cf9ba3ce7d7d7a"
+   },
+   "org.jetbrains.kotlinx:kotlinx-coroutines-core-jvm:1.11.0": {
+    "kotlinx-coroutines-core-jvm-1.11.0-sources.jar": "3e0847c0b463965404d5b6fe5d6868000a220b050180dec68501801e9439976a",
+    "kotlinx-coroutines-core-jvm-1.11.0.jar": "d1d75aa01dffbb4d1c520e67e4c4e7f5f6174718e7cb4632412503f2f0e604fa"
+   },
+   "org.jetbrains.kotlinx:kotlinx-io-bytestring-jvm:0.9.1": {
+    "kotlinx-io-bytestring-jvm-0.9.1-sources.jar": "483e02a686fbbba255eabfdf6b35e1d6408c8504c5f75e40f3d5e0a5d998a50c",
+    "kotlinx-io-bytestring-jvm-0.9.1.jar": "8589de0b7c476bfdd02a24641685f609ade72f5e595cf2909c168acdba7e6ba4"
+   },
+   "org.jetbrains.kotlinx:kotlinx-io-core-jvm:0.9.1": {
+    "kotlinx-io-core-jvm-0.9.1-sources.jar": "7d312485ba44ece3b874003829239fdd25c91ce8837b2956b741920dab24dbc7",
+    "kotlinx-io-core-jvm-0.9.1.jar": "765d8851d8ca694706931331b92386844800867e041b720f1f193dbda874d370"
+   },
+   "org.jetbrains.kotlinx:kotlinx-serialization-core-jvm:1.11.0": {
+    "kotlinx-serialization-core-jvm-1.11.0-sources.jar": "9c9b7d4aabc03e671b5297ca5d50931f7c961f3d7e36a67ce945921b08a7be40",
+    "kotlinx-serialization-core-jvm-1.11.0.jar": "f4a801c647d4351327cd9e1ac4113e2be9ea37a64ab0abae269c25a52e28f35d"
+   },
+   "org.jetbrains:annotations:23.0.0": {
+    "annotations-23.0.0-sources.jar": "ff2309b42f7584520497bb48bc609aca04c9886cf48708f14be83f00423ec144",
+    "annotations-23.0.0.jar": "7b0f19724082cbfcbc66e5abea2b9bc92cf08a1ea11e191933ed43801eb3cd05"
+   },
+   "org.slf4j:slf4j-api:2.0.19": {
+    "slf4j-api-2.0.19-sources.jar": "5653861a44b3865dd6a2d42c0a7c953568c06c4e36a9b172328d0341e9aaab41",
+    "slf4j-api-2.0.19.jar": "e91ff6d720609e7a194ffe758c3ed5c84e798617ae07b0a0f6a4fe229741b4bb"
+   }
+  },
+  "io.ktor:ktor-http-cio-jvm:3.6.1": {
+   "io.ktor:ktor-http-cio-jvm:3.6.1": {
+    "ktor-http-cio-jvm-3.6.1-sources.jar": "105a2a37cfe121d5acba6baaac9c9234d0bcd858b2e8a0fcd567176b912280bb",
+    "ktor-http-cio-jvm-3.6.1.jar": "cef2c4f69393eea3937bf3deeca4622a048951b76f38f699ea1d706ef5f5d3b7"
+   },
+   "io.ktor:ktor-http-jvm:3.6.1": {
+    "ktor-http-jvm-3.6.1-sources.jar": "1203e7a1cc77cd6808b9eb4f77f286f7a902496a13829843d596fe9f12c58abc",
+    "ktor-http-jvm-3.6.1.jar": "77bcd2f92be9c226c2434bcda04c95edc5d407fc3d1b3774a6401b8d95b7f671"
+   },
+   "io.ktor:ktor-io-jvm:3.6.1": {
+    "ktor-io-jvm-3.6.1-sources.jar": "11d78590620e512fbafcc09a6f155982348d20b5e92f538b6a86d13156029e40",
+    "ktor-io-jvm-3.6.1.jar": "94934d96b37c38f17dd7dfaaf9c50cd9c0255bea5ae60fd4cd2476838bd525d8"
+   },
+   "io.ktor:ktor-network-jvm:3.6.1": {
+    "ktor-network-jvm-3.6.1-sources.jar": "bd254bf8905fec4f4cda71e6d9f45b45a981e199eaff4abecb509526e12abf85",
+    "ktor-network-jvm-3.6.1.jar": "3d1c8dba07e2d8939015fdb8436e2d28f3c7465e578ab938f9ff67cba5a4f535"
+   },
+   "io.ktor:ktor-utils-jvm:3.6.1": {
+    "ktor-utils-jvm-3.6.1-sources.jar": "8148a93a9992f1b362d85751f79409897e0ef5e0aa79c0e79cd997b4d64ab3d4",
+    "ktor-utils-jvm-3.6.1.jar": "0df228f4d134facd49218a5a309fb20a16ff53759dbcdf52714b7129572beafc"
+   },
+   "org.jetbrains.kotlin:kotlin-stdlib:2.3.21": {
+    "kotlin-stdlib-2.3.21-sources.jar": "8693386ae174f7e4a91eb82c5c632d169d236704da24f78b9c8c84d87af2fd64",
+    "kotlin-stdlib-2.3.21.jar": "6f64eac736db9434dd6925b4a518b9d1d17177652320c37916cf9ba3ce7d7d7a"
+   },
+   "org.jetbrains.kotlinx:kotlinx-coroutines-core-jvm:1.11.0": {
+    "kotlinx-coroutines-core-jvm-1.11.0-sources.jar": "3e0847c0b463965404d5b6fe5d6868000a220b050180dec68501801e9439976a",
+    "kotlinx-coroutines-core-jvm-1.11.0.jar": "d1d75aa01dffbb4d1c520e67e4c4e7f5f6174718e7cb4632412503f2f0e604fa"
+   },
+   "org.jetbrains.kotlinx:kotlinx-io-bytestring-jvm:0.9.1": {
+    "kotlinx-io-bytestring-jvm-0.9.1-sources.jar": "483e02a686fbbba255eabfdf6b35e1d6408c8504c5f75e40f3d5e0a5d998a50c",
+    "kotlinx-io-bytestring-jvm-0.9.1.jar": "8589de0b7c476bfdd02a24641685f609ade72f5e595cf2909c168acdba7e6ba4"
+   },
+   "org.jetbrains.kotlinx:kotlinx-io-core-jvm:0.9.1": {
+    "kotlinx-io-core-jvm-0.9.1-sources.jar": "7d312485ba44ece3b874003829239fdd25c91ce8837b2956b741920dab24dbc7",
+    "kotlinx-io-core-jvm-0.9.1.jar": "765d8851d8ca694706931331b92386844800867e041b720f1f193dbda874d370"
+   },
+   "org.jetbrains.kotlinx:kotlinx-serialization-core-jvm:1.11.0": {
+    "kotlinx-serialization-core-jvm-1.11.0-sources.jar": "9c9b7d4aabc03e671b5297ca5d50931f7c961f3d7e36a67ce945921b08a7be40",
+    "kotlinx-serialization-core-jvm-1.11.0.jar": "f4a801c647d4351327cd9e1ac4113e2be9ea37a64ab0abae269c25a52e28f35d"
+   },
+   "org.jetbrains:annotations:23.0.0": {
+    "annotations-23.0.0-sources.jar": "ff2309b42f7584520497bb48bc609aca04c9886cf48708f14be83f00423ec144",
+    "annotations-23.0.0.jar": "7b0f19724082cbfcbc66e5abea2b9bc92cf08a1ea11e191933ed43801eb3cd05"
+   },
+   "org.slf4j:slf4j-api:2.0.19": {
+    "slf4j-api-2.0.19-sources.jar": "5653861a44b3865dd6a2d42c0a7c953568c06c4e36a9b172328d0341e9aaab41",
+    "slf4j-api-2.0.19.jar": "e91ff6d720609e7a194ffe758c3ed5c84e798617ae07b0a0f6a4fe229741b4bb"
+   }
+  },
+  "io.ktor:ktor-http-jvm:3.6.1": {
+   "io.ktor:ktor-http-jvm:3.6.1": {
+    "ktor-http-jvm-3.6.1-sources.jar": "1203e7a1cc77cd6808b9eb4f77f286f7a902496a13829843d596fe9f12c58abc",
+    "ktor-http-jvm-3.6.1.jar": "77bcd2f92be9c226c2434bcda04c95edc5d407fc3d1b3774a6401b8d95b7f671"
+   },
+   "io.ktor:ktor-io-jvm:3.6.1": {
+    "ktor-io-jvm-3.6.1-sources.jar": "11d78590620e512fbafcc09a6f155982348d20b5e92f538b6a86d13156029e40",
+    "ktor-io-jvm-3.6.1.jar": "94934d96b37c38f17dd7dfaaf9c50cd9c0255bea5ae60fd4cd2476838bd525d8"
+   },
+   "io.ktor:ktor-utils-jvm:3.6.1": {
+    "ktor-utils-jvm-3.6.1-sources.jar": "8148a93a9992f1b362d85751f79409897e0ef5e0aa79c0e79cd997b4d64ab3d4",
+    "ktor-utils-jvm-3.6.1.jar": "0df228f4d134facd49218a5a309fb20a16ff53759dbcdf52714b7129572beafc"
+   },
+   "org.jetbrains.kotlin:kotlin-stdlib:2.3.21": {
+    "kotlin-stdlib-2.3.21-sources.jar": "8693386ae174f7e4a91eb82c5c632d169d236704da24f78b9c8c84d87af2fd64",
+    "kotlin-stdlib-2.3.21.jar": "6f64eac736db9434dd6925b4a518b9d1d17177652320c37916cf9ba3ce7d7d7a"
+   },
+   "org.jetbrains.kotlinx:kotlinx-coroutines-core-jvm:1.11.0": {
+    "kotlinx-coroutines-core-jvm-1.11.0-sources.jar": "3e0847c0b463965404d5b6fe5d6868000a220b050180dec68501801e9439976a",
+    "kotlinx-coroutines-core-jvm-1.11.0.jar": "d1d75aa01dffbb4d1c520e67e4c4e7f5f6174718e7cb4632412503f2f0e604fa"
+   },
+   "org.jetbrains.kotlinx:kotlinx-io-bytestring-jvm:0.9.1": {
+    "kotlinx-io-bytestring-jvm-0.9.1-sources.jar": "483e02a686fbbba255eabfdf6b35e1d6408c8504c5f75e40f3d5e0a5d998a50c",
+    "kotlinx-io-bytestring-jvm-0.9.1.jar": "8589de0b7c476bfdd02a24641685f609ade72f5e595cf2909c168acdba7e6ba4"
+   },
+   "org.jetbrains.kotlinx:kotlinx-io-core-jvm:0.9.1": {
+    "kotlinx-io-core-jvm-0.9.1-sources.jar": "7d312485ba44ece3b874003829239fdd25c91ce8837b2956b741920dab24dbc7",
+    "kotlinx-io-core-jvm-0.9.1.jar": "765d8851d8ca694706931331b92386844800867e041b720f1f193dbda874d370"
+   },
+   "org.jetbrains.kotlinx:kotlinx-serialization-core-jvm:1.11.0": {
+    "kotlinx-serialization-core-jvm-1.11.0-sources.jar": "9c9b7d4aabc03e671b5297ca5d50931f7c961f3d7e36a67ce945921b08a7be40",
+    "kotlinx-serialization-core-jvm-1.11.0.jar": "f4a801c647d4351327cd9e1ac4113e2be9ea37a64ab0abae269c25a52e28f35d"
+   },
+   "org.jetbrains:annotations:23.0.0": {
+    "annotations-23.0.0-sources.jar": "ff2309b42f7584520497bb48bc609aca04c9886cf48708f14be83f00423ec144",
+    "annotations-23.0.0.jar": "7b0f19724082cbfcbc66e5abea2b9bc92cf08a1ea11e191933ed43801eb3cd05"
+   },
+   "org.slf4j:slf4j-api:2.0.19": {
+    "slf4j-api-2.0.19-sources.jar": "5653861a44b3865dd6a2d42c0a7c953568c06c4e36a9b172328d0341e9aaab41",
+    "slf4j-api-2.0.19.jar": "e91ff6d720609e7a194ffe758c3ed5c84e798617ae07b0a0f6a4fe229741b4bb"
+   }
+  },
+  "io.ktor:ktor-io-jvm:3.6.1": {
+   "io.ktor:ktor-io-jvm:3.6.1": {
+    "ktor-io-jvm-3.6.1-sources.jar": "11d78590620e512fbafcc09a6f155982348d20b5e92f538b6a86d13156029e40",
+    "ktor-io-jvm-3.6.1.jar": "94934d96b37c38f17dd7dfaaf9c50cd9c0255bea5ae60fd4cd2476838bd525d8"
+   },
+   "org.jetbrains.kotlin:kotlin-stdlib:2.3.21": {
+    "kotlin-stdlib-2.3.21-sources.jar": "8693386ae174f7e4a91eb82c5c632d169d236704da24f78b9c8c84d87af2fd64",
+    "kotlin-stdlib-2.3.21.jar": "6f64eac736db9434dd6925b4a518b9d1d17177652320c37916cf9ba3ce7d7d7a"
+   },
+   "org.jetbrains.kotlinx:kotlinx-coroutines-core-jvm:1.11.0": {
+    "kotlinx-coroutines-core-jvm-1.11.0-sources.jar": "3e0847c0b463965404d5b6fe5d6868000a220b050180dec68501801e9439976a",
+    "kotlinx-coroutines-core-jvm-1.11.0.jar": "d1d75aa01dffbb4d1c520e67e4c4e7f5f6174718e7cb4632412503f2f0e604fa"
+   },
+   "org.jetbrains.kotlinx:kotlinx-io-bytestring-jvm:0.9.1": {
+    "kotlinx-io-bytestring-jvm-0.9.1-sources.jar": "483e02a686fbbba255eabfdf6b35e1d6408c8504c5f75e40f3d5e0a5d998a50c",
+    "kotlinx-io-bytestring-jvm-0.9.1.jar": "8589de0b7c476bfdd02a24641685f609ade72f5e595cf2909c168acdba7e6ba4"
+   },
+   "org.jetbrains.kotlinx:kotlinx-io-core-jvm:0.9.1": {
+    "kotlinx-io-core-jvm-0.9.1-sources.jar": "7d312485ba44ece3b874003829239fdd25c91ce8837b2956b741920dab24dbc7",
+    "kotlinx-io-core-jvm-0.9.1.jar": "765d8851d8ca694706931331b92386844800867e041b720f1f193dbda874d370"
+   },
+   "org.jetbrains:annotations:23.0.0": {
+    "annotations-23.0.0-sources.jar": "ff2309b42f7584520497bb48bc609aca04c9886cf48708f14be83f00423ec144",
+    "annotations-23.0.0.jar": "7b0f19724082cbfcbc66e5abea2b9bc92cf08a1ea11e191933ed43801eb3cd05"
+   },
+   "org.slf4j:slf4j-api:2.0.19": {
+    "slf4j-api-2.0.19-sources.jar": "5653861a44b3865dd6a2d42c0a7c953568c06c4e36a9b172328d0341e9aaab41",
+    "slf4j-api-2.0.19.jar": "e91ff6d720609e7a194ffe758c3ed5c84e798617ae07b0a0f6a4fe229741b4bb"
+   }
+  },
+  "io.ktor:ktor-network-jvm:3.6.1": {
+   "io.ktor:ktor-io-jvm:3.6.1": {
+    "ktor-io-jvm-3.6.1-sources.jar": "11d78590620e512fbafcc09a6f155982348d20b5e92f538b6a86d13156029e40",
+    "ktor-io-jvm-3.6.1.jar": "94934d96b37c38f17dd7dfaaf9c50cd9c0255bea5ae60fd4cd2476838bd525d8"
+   },
+   "io.ktor:ktor-network-jvm:3.6.1": {
+    "ktor-network-jvm-3.6.1-sources.jar": "bd254bf8905fec4f4cda71e6d9f45b45a981e199eaff4abecb509526e12abf85",
+    "ktor-network-jvm-3.6.1.jar": "3d1c8dba07e2d8939015fdb8436e2d28f3c7465e578ab938f9ff67cba5a4f535"
+   },
+   "io.ktor:ktor-utils-jvm:3.6.1": {
+    "ktor-utils-jvm-3.6.1-sources.jar": "8148a93a9992f1b362d85751f79409897e0ef5e0aa79c0e79cd997b4d64ab3d4",
+    "ktor-utils-jvm-3.6.1.jar": "0df228f4d134facd49218a5a309fb20a16ff53759dbcdf52714b7129572beafc"
+   },
+   "org.jetbrains.kotlin:kotlin-stdlib:2.3.21": {
+    "kotlin-stdlib-2.3.21-sources.jar": "8693386ae174f7e4a91eb82c5c632d169d236704da24f78b9c8c84d87af2fd64",
+    "kotlin-stdlib-2.3.21.jar": "6f64eac736db9434dd6925b4a518b9d1d17177652320c37916cf9ba3ce7d7d7a"
+   },
+   "org.jetbrains.kotlinx:kotlinx-coroutines-core-jvm:1.11.0": {
+    "kotlinx-coroutines-core-jvm-1.11.0-sources.jar": "3e0847c0b463965404d5b6fe5d6868000a220b050180dec68501801e9439976a",
+    "kotlinx-coroutines-core-jvm-1.11.0.jar": "d1d75aa01dffbb4d1c520e67e4c4e7f5f6174718e7cb4632412503f2f0e604fa"
+   },
+   "org.jetbrains.kotlinx:kotlinx-io-bytestring-jvm:0.9.1": {
+    "kotlinx-io-bytestring-jvm-0.9.1-sources.jar": "483e02a686fbbba255eabfdf6b35e1d6408c8504c5f75e40f3d5e0a5d998a50c",
+    "kotlinx-io-bytestring-jvm-0.9.1.jar": "8589de0b7c476bfdd02a24641685f609ade72f5e595cf2909c168acdba7e6ba4"
+   },
+   "org.jetbrains.kotlinx:kotlinx-io-core-jvm:0.9.1": {
+    "kotlinx-io-core-jvm-0.9.1-sources.jar": "7d312485ba44ece3b874003829239fdd25c91ce8837b2956b741920dab24dbc7",
+    "kotlinx-io-core-jvm-0.9.1.jar": "765d8851d8ca694706931331b92386844800867e041b720f1f193dbda874d370"
+   },
+   "org.jetbrains.kotlinx:kotlinx-serialization-core-jvm:1.11.0": {
+    "kotlinx-serialization-core-jvm-1.11.0-sources.jar": "9c9b7d4aabc03e671b5297ca5d50931f7c961f3d7e36a67ce945921b08a7be40",
+    "kotlinx-serialization-core-jvm-1.11.0.jar": "f4a801c647d4351327cd9e1ac4113e2be9ea37a64ab0abae269c25a52e28f35d"
+   },
+   "org.jetbrains:annotations:23.0.0": {
+    "annotations-23.0.0-sources.jar": "ff2309b42f7584520497bb48bc609aca04c9886cf48708f14be83f00423ec144",
+    "annotations-23.0.0.jar": "7b0f19724082cbfcbc66e5abea2b9bc92cf08a1ea11e191933ed43801eb3cd05"
+   },
+   "org.slf4j:slf4j-api:2.0.19": {
+    "slf4j-api-2.0.19-sources.jar": "5653861a44b3865dd6a2d42c0a7c953568c06c4e36a9b172328d0341e9aaab41",
+    "slf4j-api-2.0.19.jar": "e91ff6d720609e7a194ffe758c3ed5c84e798617ae07b0a0f6a4fe229741b4bb"
+   }
+  },
+  "io.ktor:ktor-serialization-jvm:3.6.1": {
+   "io.ktor:ktor-http-jvm:3.6.1": {
+    "ktor-http-jvm-3.6.1-sources.jar": "1203e7a1cc77cd6808b9eb4f77f286f7a902496a13829843d596fe9f12c58abc",
+    "ktor-http-jvm-3.6.1.jar": "77bcd2f92be9c226c2434bcda04c95edc5d407fc3d1b3774a6401b8d95b7f671"
+   },
+   "io.ktor:ktor-io-jvm:3.6.1": {
+    "ktor-io-jvm-3.6.1-sources.jar": "11d78590620e512fbafcc09a6f155982348d20b5e92f538b6a86d13156029e40",
+    "ktor-io-jvm-3.6.1.jar": "94934d96b37c38f17dd7dfaaf9c50cd9c0255bea5ae60fd4cd2476838bd525d8"
+   },
+   "io.ktor:ktor-serialization-jvm:3.6.1": {
+    "ktor-serialization-jvm-3.6.1-sources.jar": "59c8654bff6c1dd039ce1cb57b5b33d01ffe1af6603fac19b3fb74a8dad3d058",
+    "ktor-serialization-jvm-3.6.1.jar": "c453ea5c53456c10b0cca4c86477190885042cfd92c68596bd36e34832da4e57"
+   },
+   "io.ktor:ktor-utils-jvm:3.6.1": {
+    "ktor-utils-jvm-3.6.1-sources.jar": "8148a93a9992f1b362d85751f79409897e0ef5e0aa79c0e79cd997b4d64ab3d4",
+    "ktor-utils-jvm-3.6.1.jar": "0df228f4d134facd49218a5a309fb20a16ff53759dbcdf52714b7129572beafc"
+   },
+   "io.ktor:ktor-websockets-jvm:3.6.1": {
+    "ktor-websockets-jvm-3.6.1-sources.jar": "43d9daeb4986b09606bdbada32f0332b1e8f2e2d26c3c57cf427fce9f262f1c3",
+    "ktor-websockets-jvm-3.6.1.jar": "58a3b887d3f220bfcf1e6405386409dbc8eccc5072ff9bb1e75c70cf6388fb2d"
+   },
+   "org.jetbrains.kotlin:kotlin-stdlib:2.3.21": {
+    "kotlin-stdlib-2.3.21-sources.jar": "8693386ae174f7e4a91eb82c5c632d169d236704da24f78b9c8c84d87af2fd64",
+    "kotlin-stdlib-2.3.21.jar": "6f64eac736db9434dd6925b4a518b9d1d17177652320c37916cf9ba3ce7d7d7a"
+   },
+   "org.jetbrains.kotlinx:kotlinx-coroutines-core-jvm:1.11.0": {
+    "kotlinx-coroutines-core-jvm-1.11.0-sources.jar": "3e0847c0b463965404d5b6fe5d6868000a220b050180dec68501801e9439976a",
+    "kotlinx-coroutines-core-jvm-1.11.0.jar": "d1d75aa01dffbb4d1c520e67e4c4e7f5f6174718e7cb4632412503f2f0e604fa"
+   },
+   "org.jetbrains.kotlinx:kotlinx-io-bytestring-jvm:0.9.1": {
+    "kotlinx-io-bytestring-jvm-0.9.1-sources.jar": "483e02a686fbbba255eabfdf6b35e1d6408c8504c5f75e40f3d5e0a5d998a50c",
+    "kotlinx-io-bytestring-jvm-0.9.1.jar": "8589de0b7c476bfdd02a24641685f609ade72f5e595cf2909c168acdba7e6ba4"
+   },
+   "org.jetbrains.kotlinx:kotlinx-io-core-jvm:0.9.1": {
+    "kotlinx-io-core-jvm-0.9.1-sources.jar": "7d312485ba44ece3b874003829239fdd25c91ce8837b2956b741920dab24dbc7",
+    "kotlinx-io-core-jvm-0.9.1.jar": "765d8851d8ca694706931331b92386844800867e041b720f1f193dbda874d370"
+   },
+   "org.jetbrains.kotlinx:kotlinx-serialization-core-jvm:1.11.0": {
+    "kotlinx-serialization-core-jvm-1.11.0-sources.jar": "9c9b7d4aabc03e671b5297ca5d50931f7c961f3d7e36a67ce945921b08a7be40",
+    "kotlinx-serialization-core-jvm-1.11.0.jar": "f4a801c647d4351327cd9e1ac4113e2be9ea37a64ab0abae269c25a52e28f35d"
+   },
+   "org.jetbrains:annotations:23.0.0": {
+    "annotations-23.0.0-sources.jar": "ff2309b42f7584520497bb48bc609aca04c9886cf48708f14be83f00423ec144",
+    "annotations-23.0.0.jar": "7b0f19724082cbfcbc66e5abea2b9bc92cf08a1ea11e191933ed43801eb3cd05"
+   },
+   "org.slf4j:slf4j-api:2.0.19": {
+    "slf4j-api-2.0.19-sources.jar": "5653861a44b3865dd6a2d42c0a7c953568c06c4e36a9b172328d0341e9aaab41",
+    "slf4j-api-2.0.19.jar": "e91ff6d720609e7a194ffe758c3ed5c84e798617ae07b0a0f6a4fe229741b4bb"
+   }
+  },
+  "io.ktor:ktor-sse-jvm:3.6.1": {
+   "io.ktor:ktor-io-jvm:3.6.1": {
+    "ktor-io-jvm-3.6.1-sources.jar": "11d78590620e512fbafcc09a6f155982348d20b5e92f538b6a86d13156029e40",
+    "ktor-io-jvm-3.6.1.jar": "94934d96b37c38f17dd7dfaaf9c50cd9c0255bea5ae60fd4cd2476838bd525d8"
+   },
+   "io.ktor:ktor-sse-jvm:3.6.1": {
+    "ktor-sse-jvm-3.6.1-sources.jar": "18244ff2fe2bf8217f00328aa76164ef03932d37e19b221f2c30ad877d5bd13e",
+    "ktor-sse-jvm-3.6.1.jar": "365f54d957081de3a7c4d17937a9ece27ad8cc3140ae35a5e8159ea019508445"
+   },
+   "io.ktor:ktor-utils-jvm:3.6.1": {
+    "ktor-utils-jvm-3.6.1-sources.jar": "8148a93a9992f1b362d85751f79409897e0ef5e0aa79c0e79cd997b4d64ab3d4",
+    "ktor-utils-jvm-3.6.1.jar": "0df228f4d134facd49218a5a309fb20a16ff53759dbcdf52714b7129572beafc"
+   },
+   "org.jetbrains.kotlin:kotlin-stdlib:2.3.21": {
+    "kotlin-stdlib-2.3.21-sources.jar": "8693386ae174f7e4a91eb82c5c632d169d236704da24f78b9c8c84d87af2fd64",
+    "kotlin-stdlib-2.3.21.jar": "6f64eac736db9434dd6925b4a518b9d1d17177652320c37916cf9ba3ce7d7d7a"
+   },
+   "org.jetbrains.kotlinx:kotlinx-coroutines-core-jvm:1.11.0": {
+    "kotlinx-coroutines-core-jvm-1.11.0-sources.jar": "3e0847c0b463965404d5b6fe5d6868000a220b050180dec68501801e9439976a",
+    "kotlinx-coroutines-core-jvm-1.11.0.jar": "d1d75aa01dffbb4d1c520e67e4c4e7f5f6174718e7cb4632412503f2f0e604fa"
+   },
+   "org.jetbrains.kotlinx:kotlinx-io-bytestring-jvm:0.9.1": {
+    "kotlinx-io-bytestring-jvm-0.9.1-sources.jar": "483e02a686fbbba255eabfdf6b35e1d6408c8504c5f75e40f3d5e0a5d998a50c",
+    "kotlinx-io-bytestring-jvm-0.9.1.jar": "8589de0b7c476bfdd02a24641685f609ade72f5e595cf2909c168acdba7e6ba4"
+   },
+   "org.jetbrains.kotlinx:kotlinx-io-core-jvm:0.9.1": {
+    "kotlinx-io-core-jvm-0.9.1-sources.jar": "7d312485ba44ece3b874003829239fdd25c91ce8837b2956b741920dab24dbc7",
+    "kotlinx-io-core-jvm-0.9.1.jar": "765d8851d8ca694706931331b92386844800867e041b720f1f193dbda874d370"
+   },
+   "org.jetbrains.kotlinx:kotlinx-serialization-core-jvm:1.11.0": {
+    "kotlinx-serialization-core-jvm-1.11.0-sources.jar": "9c9b7d4aabc03e671b5297ca5d50931f7c961f3d7e36a67ce945921b08a7be40",
+    "kotlinx-serialization-core-jvm-1.11.0.jar": "f4a801c647d4351327cd9e1ac4113e2be9ea37a64ab0abae269c25a52e28f35d"
+   },
+   "org.jetbrains:annotations:23.0.0": {
+    "annotations-23.0.0-sources.jar": "ff2309b42f7584520497bb48bc609aca04c9886cf48708f14be83f00423ec144",
+    "annotations-23.0.0.jar": "7b0f19724082cbfcbc66e5abea2b9bc92cf08a1ea11e191933ed43801eb3cd05"
+   },
+   "org.slf4j:slf4j-api:2.0.19": {
+    "slf4j-api-2.0.19-sources.jar": "5653861a44b3865dd6a2d42c0a7c953568c06c4e36a9b172328d0341e9aaab41",
+    "slf4j-api-2.0.19.jar": "e91ff6d720609e7a194ffe758c3ed5c84e798617ae07b0a0f6a4fe229741b4bb"
+   }
+  },
+  "io.ktor:ktor-utils-jvm:3.6.1": {
+   "io.ktor:ktor-io-jvm:3.6.1": {
+    "ktor-io-jvm-3.6.1-sources.jar": "11d78590620e512fbafcc09a6f155982348d20b5e92f538b6a86d13156029e40",
+    "ktor-io-jvm-3.6.1.jar": "94934d96b37c38f17dd7dfaaf9c50cd9c0255bea5ae60fd4cd2476838bd525d8"
+   },
+   "io.ktor:ktor-utils-jvm:3.6.1": {
+    "ktor-utils-jvm-3.6.1-sources.jar": "8148a93a9992f1b362d85751f79409897e0ef5e0aa79c0e79cd997b4d64ab3d4",
+    "ktor-utils-jvm-3.6.1.jar": "0df228f4d134facd49218a5a309fb20a16ff53759dbcdf52714b7129572beafc"
+   },
+   "org.jetbrains.kotlin:kotlin-stdlib:2.3.21": {
+    "kotlin-stdlib-2.3.21-sources.jar": "8693386ae174f7e4a91eb82c5c632d169d236704da24f78b9c8c84d87af2fd64",
+    "kotlin-stdlib-2.3.21.jar": "6f64eac736db9434dd6925b4a518b9d1d17177652320c37916cf9ba3ce7d7d7a"
+   },
+   "org.jetbrains.kotlinx:kotlinx-coroutines-core-jvm:1.11.0": {
+    "kotlinx-coroutines-core-jvm-1.11.0-sources.jar": "3e0847c0b463965404d5b6fe5d6868000a220b050180dec68501801e9439976a",
+    "kotlinx-coroutines-core-jvm-1.11.0.jar": "d1d75aa01dffbb4d1c520e67e4c4e7f5f6174718e7cb4632412503f2f0e604fa"
+   },
+   "org.jetbrains.kotlinx:kotlinx-io-bytestring-jvm:0.9.1": {
+    "kotlinx-io-bytestring-jvm-0.9.1-sources.jar": "483e02a686fbbba255eabfdf6b35e1d6408c8504c5f75e40f3d5e0a5d998a50c",
+    "kotlinx-io-bytestring-jvm-0.9.1.jar": "8589de0b7c476bfdd02a24641685f609ade72f5e595cf2909c168acdba7e6ba4"
+   },
+   "org.jetbrains.kotlinx:kotlinx-io-core-jvm:0.9.1": {
+    "kotlinx-io-core-jvm-0.9.1-sources.jar": "7d312485ba44ece3b874003829239fdd25c91ce8837b2956b741920dab24dbc7",
+    "kotlinx-io-core-jvm-0.9.1.jar": "765d8851d8ca694706931331b92386844800867e041b720f1f193dbda874d370"
+   },
+   "org.jetbrains.kotlinx:kotlinx-serialization-core-jvm:1.11.0": {
+    "kotlinx-serialization-core-jvm-1.11.0-sources.jar": "9c9b7d4aabc03e671b5297ca5d50931f7c961f3d7e36a67ce945921b08a7be40",
+    "kotlinx-serialization-core-jvm-1.11.0.jar": "f4a801c647d4351327cd9e1ac4113e2be9ea37a64ab0abae269c25a52e28f35d"
+   },
+   "org.jetbrains:annotations:23.0.0": {
+    "annotations-23.0.0-sources.jar": "ff2309b42f7584520497bb48bc609aca04c9886cf48708f14be83f00423ec144",
+    "annotations-23.0.0.jar": "7b0f19724082cbfcbc66e5abea2b9bc92cf08a1ea11e191933ed43801eb3cd05"
+   },
+   "org.slf4j:slf4j-api:2.0.19": {
+    "slf4j-api-2.0.19-sources.jar": "5653861a44b3865dd6a2d42c0a7c953568c06c4e36a9b172328d0341e9aaab41",
+    "slf4j-api-2.0.19.jar": "e91ff6d720609e7a194ffe758c3ed5c84e798617ae07b0a0f6a4fe229741b4bb"
+   }
+  },
+  "io.ktor:ktor-websocket-serialization-jvm:3.6.1": {
+   "io.ktor:ktor-http-jvm:3.6.1": {
+    "ktor-http-jvm-3.6.1-sources.jar": "1203e7a1cc77cd6808b9eb4f77f286f7a902496a13829843d596fe9f12c58abc",
+    "ktor-http-jvm-3.6.1.jar": "77bcd2f92be9c226c2434bcda04c95edc5d407fc3d1b3774a6401b8d95b7f671"
+   },
+   "io.ktor:ktor-io-jvm:3.6.1": {
+    "ktor-io-jvm-3.6.1-sources.jar": "11d78590620e512fbafcc09a6f155982348d20b5e92f538b6a86d13156029e40",
+    "ktor-io-jvm-3.6.1.jar": "94934d96b37c38f17dd7dfaaf9c50cd9c0255bea5ae60fd4cd2476838bd525d8"
+   },
+   "io.ktor:ktor-serialization-jvm:3.6.1": {
+    "ktor-serialization-jvm-3.6.1-sources.jar": "59c8654bff6c1dd039ce1cb57b5b33d01ffe1af6603fac19b3fb74a8dad3d058",
+    "ktor-serialization-jvm-3.6.1.jar": "c453ea5c53456c10b0cca4c86477190885042cfd92c68596bd36e34832da4e57"
+   },
+   "io.ktor:ktor-utils-jvm:3.6.1": {
+    "ktor-utils-jvm-3.6.1-sources.jar": "8148a93a9992f1b362d85751f79409897e0ef5e0aa79c0e79cd997b4d64ab3d4",
+    "ktor-utils-jvm-3.6.1.jar": "0df228f4d134facd49218a5a309fb20a16ff53759dbcdf52714b7129572beafc"
+   },
+   "io.ktor:ktor-websocket-serialization-jvm:3.6.1": {
+    "ktor-websocket-serialization-jvm-3.6.1-sources.jar": "028ea4fb0b1bf9e3bfadc977ee7e1fa71faffe93f4df70edb2e040394249f538",
+    "ktor-websocket-serialization-jvm-3.6.1.jar": "d8dd32ed720cd6f940ef5df74a9f081a42c6c537e6b0a3762bc79f68730d868e"
+   },
+   "io.ktor:ktor-websockets-jvm:3.6.1": {
+    "ktor-websockets-jvm-3.6.1-sources.jar": "43d9daeb4986b09606bdbada32f0332b1e8f2e2d26c3c57cf427fce9f262f1c3",
+    "ktor-websockets-jvm-3.6.1.jar": "58a3b887d3f220bfcf1e6405386409dbc8eccc5072ff9bb1e75c70cf6388fb2d"
+   },
+   "org.jetbrains.kotlin:kotlin-stdlib:2.3.21": {
+    "kotlin-stdlib-2.3.21-sources.jar": "8693386ae174f7e4a91eb82c5c632d169d236704da24f78b9c8c84d87af2fd64",
+    "kotlin-stdlib-2.3.21.jar": "6f64eac736db9434dd6925b4a518b9d1d17177652320c37916cf9ba3ce7d7d7a"
+   },
+   "org.jetbrains.kotlinx:kotlinx-coroutines-core-jvm:1.11.0": {
+    "kotlinx-coroutines-core-jvm-1.11.0-sources.jar": "3e0847c0b463965404d5b6fe5d6868000a220b050180dec68501801e9439976a",
+    "kotlinx-coroutines-core-jvm-1.11.0.jar": "d1d75aa01dffbb4d1c520e67e4c4e7f5f6174718e7cb4632412503f2f0e604fa"
+   },
+   "org.jetbrains.kotlinx:kotlinx-io-bytestring-jvm:0.9.1": {
+    "kotlinx-io-bytestring-jvm-0.9.1-sources.jar": "483e02a686fbbba255eabfdf6b35e1d6408c8504c5f75e40f3d5e0a5d998a50c",
+    "kotlinx-io-bytestring-jvm-0.9.1.jar": "8589de0b7c476bfdd02a24641685f609ade72f5e595cf2909c168acdba7e6ba4"
+   },
+   "org.jetbrains.kotlinx:kotlinx-io-core-jvm:0.9.1": {
+    "kotlinx-io-core-jvm-0.9.1-sources.jar": "7d312485ba44ece3b874003829239fdd25c91ce8837b2956b741920dab24dbc7",
+    "kotlinx-io-core-jvm-0.9.1.jar": "765d8851d8ca694706931331b92386844800867e041b720f1f193dbda874d370"
+   },
+   "org.jetbrains.kotlinx:kotlinx-serialization-core-jvm:1.11.0": {
+    "kotlinx-serialization-core-jvm-1.11.0-sources.jar": "9c9b7d4aabc03e671b5297ca5d50931f7c961f3d7e36a67ce945921b08a7be40",
+    "kotlinx-serialization-core-jvm-1.11.0.jar": "f4a801c647d4351327cd9e1ac4113e2be9ea37a64ab0abae269c25a52e28f35d"
+   },
+   "org.jetbrains:annotations:23.0.0": {
+    "annotations-23.0.0-sources.jar": "ff2309b42f7584520497bb48bc609aca04c9886cf48708f14be83f00423ec144",
+    "annotations-23.0.0.jar": "7b0f19724082cbfcbc66e5abea2b9bc92cf08a1ea11e191933ed43801eb3cd05"
+   },
+   "org.slf4j:slf4j-api:2.0.19": {
+    "slf4j-api-2.0.19-sources.jar": "5653861a44b3865dd6a2d42c0a7c953568c06c4e36a9b172328d0341e9aaab41",
+    "slf4j-api-2.0.19.jar": "e91ff6d720609e7a194ffe758c3ed5c84e798617ae07b0a0f6a4fe229741b4bb"
+   }
+  },
+  "io.ktor:ktor-websockets-jvm:3.6.1": {
+   "io.ktor:ktor-http-jvm:3.6.1": {
+    "ktor-http-jvm-3.6.1-sources.jar": "1203e7a1cc77cd6808b9eb4f77f286f7a902496a13829843d596fe9f12c58abc",
+    "ktor-http-jvm-3.6.1.jar": "77bcd2f92be9c226c2434bcda04c95edc5d407fc3d1b3774a6401b8d95b7f671"
+   },
+   "io.ktor:ktor-io-jvm:3.6.1": {
+    "ktor-io-jvm-3.6.1-sources.jar": "11d78590620e512fbafcc09a6f155982348d20b5e92f538b6a86d13156029e40",
+    "ktor-io-jvm-3.6.1.jar": "94934d96b37c38f17dd7dfaaf9c50cd9c0255bea5ae60fd4cd2476838bd525d8"
+   },
+   "io.ktor:ktor-utils-jvm:3.6.1": {
+    "ktor-utils-jvm-3.6.1-sources.jar": "8148a93a9992f1b362d85751f79409897e0ef5e0aa79c0e79cd997b4d64ab3d4",
+    "ktor-utils-jvm-3.6.1.jar": "0df228f4d134facd49218a5a309fb20a16ff53759dbcdf52714b7129572beafc"
+   },
+   "io.ktor:ktor-websockets-jvm:3.6.1": {
+    "ktor-websockets-jvm-3.6.1-sources.jar": "43d9daeb4986b09606bdbada32f0332b1e8f2e2d26c3c57cf427fce9f262f1c3",
+    "ktor-websockets-jvm-3.6.1.jar": "58a3b887d3f220bfcf1e6405386409dbc8eccc5072ff9bb1e75c70cf6388fb2d"
+   },
+   "org.jetbrains.kotlin:kotlin-stdlib:2.3.21": {
+    "kotlin-stdlib-2.3.21-sources.jar": "8693386ae174f7e4a91eb82c5c632d169d236704da24f78b9c8c84d87af2fd64",
+    "kotlin-stdlib-2.3.21.jar": "6f64eac736db9434dd6925b4a518b9d1d17177652320c37916cf9ba3ce7d7d7a"
+   },
+   "org.jetbrains.kotlinx:kotlinx-coroutines-core-jvm:1.11.0": {
+    "kotlinx-coroutines-core-jvm-1.11.0-sources.jar": "3e0847c0b463965404d5b6fe5d6868000a220b050180dec68501801e9439976a",
+    "kotlinx-coroutines-core-jvm-1.11.0.jar": "d1d75aa01dffbb4d1c520e67e4c4e7f5f6174718e7cb4632412503f2f0e604fa"
+   },
+   "org.jetbrains.kotlinx:kotlinx-io-bytestring-jvm:0.9.1": {
+    "kotlinx-io-bytestring-jvm-0.9.1-sources.jar": "483e02a686fbbba255eabfdf6b35e1d6408c8504c5f75e40f3d5e0a5d998a50c",
+    "kotlinx-io-bytestring-jvm-0.9.1.jar": "8589de0b7c476bfdd02a24641685f609ade72f5e595cf2909c168acdba7e6ba4"
+   },
+   "org.jetbrains.kotlinx:kotlinx-io-core-jvm:0.9.1": {
+    "kotlinx-io-core-jvm-0.9.1-sources.jar": "7d312485ba44ece3b874003829239fdd25c91ce8837b2956b741920dab24dbc7",
+    "kotlinx-io-core-jvm-0.9.1.jar": "765d8851d8ca694706931331b92386844800867e041b720f1f193dbda874d370"
+   },
+   "org.jetbrains.kotlinx:kotlinx-serialization-core-jvm:1.11.0": {
+    "kotlinx-serialization-core-jvm-1.11.0-sources.jar": "9c9b7d4aabc03e671b5297ca5d50931f7c961f3d7e36a67ce945921b08a7be40",
+    "kotlinx-serialization-core-jvm-1.11.0.jar": "f4a801c647d4351327cd9e1ac4113e2be9ea37a64ab0abae269c25a52e28f35d"
+   },
+   "org.jetbrains:annotations:23.0.0": {
+    "annotations-23.0.0-sources.jar": "ff2309b42f7584520497bb48bc609aca04c9886cf48708f14be83f00423ec144",
+    "annotations-23.0.0.jar": "7b0f19724082cbfcbc66e5abea2b9bc92cf08a1ea11e191933ed43801eb3cd05"
+   },
+   "org.slf4j:slf4j-api:2.0.19": {
+    "slf4j-api-2.0.19-sources.jar": "5653861a44b3865dd6a2d42c0a7c953568c06c4e36a9b172328d0341e9aaab41",
+    "slf4j-api-2.0.19.jar": "e91ff6d720609e7a194ffe758c3ed5c84e798617ae07b0a0f6a4fe229741b4bb"
    }
   },
   "io.micrometer:micrometer-commons:1.16.6": {
@@ -2015,6 +2715,12 @@
     "byte-buddy-1.18.14.jar": "b7f2b2f111c6ddc09d3d9718ca5895dde16217bb4e5f2d2a6eb571f274909a82"
    }
   },
+  "net.java.dev.jna:jna:5.14.0": {
+   "net.java.dev.jna:jna:5.14.0": {
+    "jna-5.14.0-sources.jar": "ebd774c761215676cda059fd68240628ef99f4aafa6d355ae00d184855aef134",
+    "jna-5.14.0.jar": "34ed1e1f27fa896bca50dbc4e99cf3732967cec387a7a0d5e3486c09673fe8c6"
+   }
+  },
   "org.antlr:antlr4-runtime:4.13.2": {
    "org.antlr:antlr4-runtime:4.13.2": {
     "antlr4-runtime-4.13.2-sources.jar": "4100b1df2f38152d8502e89195b94654d9aa22f5b6c47aca7b6a7f3194b5fbb0",
@@ -2417,6 +3123,74 @@
     "annotations-23.0.0.jar": "7b0f19724082cbfcbc66e5abea2b9bc92cf08a1ea11e191933ed43801eb3cd05"
    }
   },
+  "org.jetbrains.kotlinx:kotlinx-coroutines-slf4j:1.11.0": {
+   "org.jetbrains.kotlin:kotlin-stdlib:2.2.20": {
+    "kotlin-stdlib-2.2.20-sources.jar": "27b9b8672ef33ae9c345b3e57d39b705560e7eca9ca2bf6485f323f612276c26",
+    "kotlin-stdlib-2.2.20.jar": "8836ccffd3585fadda9901244b20d42901d2f3cd581058d8434e2ffabcf3a3e7"
+   },
+   "org.jetbrains.kotlinx:kotlinx-coroutines-core-jvm:1.11.0": {
+    "kotlinx-coroutines-core-jvm-1.11.0-sources.jar": "3e0847c0b463965404d5b6fe5d6868000a220b050180dec68501801e9439976a",
+    "kotlinx-coroutines-core-jvm-1.11.0.jar": "d1d75aa01dffbb4d1c520e67e4c4e7f5f6174718e7cb4632412503f2f0e604fa"
+   },
+   "org.jetbrains.kotlinx:kotlinx-coroutines-slf4j:1.11.0": {
+    "kotlinx-coroutines-slf4j-1.11.0-sources.jar": "f83b5f1a9a7aa25b733804a753339e48748edaf9deb76ddc2b2e46543947e485",
+    "kotlinx-coroutines-slf4j-1.11.0.jar": "1043471e7d5f99680df3a056cf766276e0fe339e48030dea503fc1c94c33743e"
+   },
+   "org.jetbrains:annotations:23.0.0": {
+    "annotations-23.0.0-sources.jar": "ff2309b42f7584520497bb48bc609aca04c9886cf48708f14be83f00423ec144",
+    "annotations-23.0.0.jar": "7b0f19724082cbfcbc66e5abea2b9bc92cf08a1ea11e191933ed43801eb3cd05"
+   },
+   "org.slf4j:slf4j-api:1.7.32": {
+    "slf4j-api-1.7.32-sources.jar": "b8b7c9f7715a1d7d85707ea62b3cec4f8f2f1e508d2584603a0b649f6576bd94",
+    "slf4j-api-1.7.32.jar": "3624f8474c1af46d75f98bc097d7864a323c81b3808aa43689a6e1c601c027be"
+   }
+  },
+  "org.jetbrains.kotlinx:kotlinx-io-bytestring-jvm:0.9.1": {
+   "org.jetbrains.kotlin:kotlin-stdlib:2.3.0": {
+    "kotlin-stdlib-2.3.0-sources.jar": "326423198a2ad721c9c075e20db7537ad655f21bfe342a5241d874987e434531",
+    "kotlin-stdlib-2.3.0.jar": "887587c91713250ad52fe14ad9166d042c33835049890e9437f355ffc5a195b1"
+   },
+   "org.jetbrains.kotlinx:kotlinx-io-bytestring-jvm:0.9.1": {
+    "kotlinx-io-bytestring-jvm-0.9.1-sources.jar": "483e02a686fbbba255eabfdf6b35e1d6408c8504c5f75e40f3d5e0a5d998a50c",
+    "kotlinx-io-bytestring-jvm-0.9.1.jar": "8589de0b7c476bfdd02a24641685f609ade72f5e595cf2909c168acdba7e6ba4"
+   },
+   "org.jetbrains:annotations:13.0": {
+    "annotations-13.0-sources.jar": "42a5e144b8e81d50d6913d1007b695e62e614705268d8cf9f13dbdc478c2c68e",
+    "annotations-13.0.jar": "ace2a10dc8e2d5fd34925ecac03e4988b2c0f851650c94b8cef49ba1bd111478"
+   }
+  },
+  "org.jetbrains.kotlinx:kotlinx-io-core-jvm:0.9.1": {
+   "org.jetbrains.kotlin:kotlin-stdlib:2.3.0": {
+    "kotlin-stdlib-2.3.0-sources.jar": "326423198a2ad721c9c075e20db7537ad655f21bfe342a5241d874987e434531",
+    "kotlin-stdlib-2.3.0.jar": "887587c91713250ad52fe14ad9166d042c33835049890e9437f355ffc5a195b1"
+   },
+   "org.jetbrains.kotlinx:kotlinx-io-bytestring-jvm:0.9.1": {
+    "kotlinx-io-bytestring-jvm-0.9.1-sources.jar": "483e02a686fbbba255eabfdf6b35e1d6408c8504c5f75e40f3d5e0a5d998a50c",
+    "kotlinx-io-bytestring-jvm-0.9.1.jar": "8589de0b7c476bfdd02a24641685f609ade72f5e595cf2909c168acdba7e6ba4"
+   },
+   "org.jetbrains.kotlinx:kotlinx-io-core-jvm:0.9.1": {
+    "kotlinx-io-core-jvm-0.9.1-sources.jar": "7d312485ba44ece3b874003829239fdd25c91ce8837b2956b741920dab24dbc7",
+    "kotlinx-io-core-jvm-0.9.1.jar": "765d8851d8ca694706931331b92386844800867e041b720f1f193dbda874d370"
+   },
+   "org.jetbrains:annotations:13.0": {
+    "annotations-13.0-sources.jar": "42a5e144b8e81d50d6913d1007b695e62e614705268d8cf9f13dbdc478c2c68e",
+    "annotations-13.0.jar": "ace2a10dc8e2d5fd34925ecac03e4988b2c0f851650c94b8cef49ba1bd111478"
+   }
+  },
+  "org.jetbrains.kotlinx:kotlinx-serialization-core-jvm:1.11.0": {
+   "org.jetbrains.kotlin:kotlin-stdlib:2.3.20": {
+    "kotlin-stdlib-2.3.20-sources.jar": "5c9707bb04725260c2c03d88a218dd4ea87749aefcc4663e71afa9559430f661",
+    "kotlin-stdlib-2.3.20.jar": "0ae12504a5040ebaf37703908483420d1a5624dd1d93f357665f8c77c848a01e"
+   },
+   "org.jetbrains.kotlinx:kotlinx-serialization-core-jvm:1.11.0": {
+    "kotlinx-serialization-core-jvm-1.11.0-sources.jar": "9c9b7d4aabc03e671b5297ca5d50931f7c961f3d7e36a67ce945921b08a7be40",
+    "kotlinx-serialization-core-jvm-1.11.0.jar": "f4a801c647d4351327cd9e1ac4113e2be9ea37a64ab0abae269c25a52e28f35d"
+   },
+   "org.jetbrains:annotations:13.0": {
+    "annotations-13.0-sources.jar": "42a5e144b8e81d50d6913d1007b695e62e614705268d8cf9f13dbdc478c2c68e",
+    "annotations-13.0.jar": "ace2a10dc8e2d5fd34925ecac03e4988b2c0f851650c94b8cef49ba1bd111478"
+   }
+  },
   "org.jetbrains:annotations:13.0": {
    "org.jetbrains:annotations:13.0": {
     "annotations-13.0-sources.jar": "42a5e144b8e81d50d6913d1007b695e62e614705268d8cf9f13dbdc478c2c68e",
@@ -2473,6 +3247,12 @@
    "org.slf4j:slf4j-api:2.0.18": {
     "slf4j-api-2.0.18-sources.jar": "192e007cf7f2be41d40574e44521fc0b7ce55e01f13dbe0fa8707c8ae3329075",
     "slf4j-api-2.0.18.jar": "44508fd1576500688c790b190acdd16fec4f8c79a3e0b900afd70503cf055f55"
+   }
+  },
+  "org.slf4j:slf4j-api:2.0.19": {
+   "org.slf4j:slf4j-api:2.0.19": {
+    "slf4j-api-2.0.19-sources.jar": "5653861a44b3865dd6a2d42c0a7c953568c06c4e36a9b172328d0341e9aaab41",
+    "slf4j-api-2.0.19.jar": "e91ff6d720609e7a194ffe758c3ed5c84e798617ae07b0a0f6a4fe229741b4bb"
    }
   },
   "org.springdoc:springdoc-openapi-starter-common:3.1.1": {

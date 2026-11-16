@@ -4,7 +4,7 @@ import json
 import sys
 
 STAGES = ("toolchain", "revision", "tools", "lock", "fetch", "extract", "facts", "analyze",
-          "producer-lock", "producer-fetch", "producer")
+          "producer-lock", "producer-fetch", "producer", "linkage-lock", "linkage-fetch")
 
 
 def main():
@@ -37,6 +37,12 @@ def main():
     elif stage == "producer-lock":
         from . import producer
         producer.lock_main()
+    elif stage == "linkage-lock":
+        from . import linkage
+        linkage.lock_main()
+    elif stage == "linkage-fetch":
+        from . import linkage
+        linkage.fetch_main()
     elif stage == "producer-fetch":
         from . import producer
         producer.fetch_main()

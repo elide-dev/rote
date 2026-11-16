@@ -24,6 +24,7 @@ declare a member of that name unless the producer's version of the same
 artifact declared exactly the same ones (no new override or overload).
 """
 
+import functools
 import glob
 import json
 import os
@@ -613,6 +614,32 @@ def tool_env(java_home):
     return env
 
 
+ELIDE_PIN = "github:elide-dev/elide@1.6.3+20261111"  # the repository's and 00/jvm's pin
+
+
+@functools.lru_cache(maxsize=None)
+def _elide_javac():
+    return tuple(_elide_javac_cmd())
+
+
+def elide_javac():
+    return list(_elide_javac())
+
+
+def _elide_javac_cmd():
+    """`elide javac --` under sandbox-exec with the account's ~/.m2 and ~/.elide unreadable
+    (Elide reads them whatever HOME says; see 00/jvm's toolenv.elide_cmd)."""
+    import pwd
+    import subprocess
+    home = subprocess.run(["mise", "where", ELIDE_PIN], capture_output=True, text=True,
+                          check=True).stdout.strip()
+    acct = pwd.getpwuid(os.getuid()).pw_dir
+    rules = "(version 1)(allow default)" + "".join(
+        f'(deny file-read* (subpath "{os.path.realpath(os.path.join(acct, d))}"))'
+        f'(deny file-write* (subpath "{os.path.realpath(os.path.join(acct, d))}"))' for d in (".m2", ".elide"))
+    return ["/usr/bin/sandbox-exec", "-p", rules, os.path.join(home, "bin", "elide"), "javac", "--"]
+
+
 def java_home():
     """The pinned JDK (same release as 00's JVM harness), located through mise."""
     import subprocess
@@ -725,17 +752,17 @@ def build_pairwise_table(r_sha, n, d_sha, home, files_by_sha, by_sha):
     tools_dir = ROOT / "tools" / "classes"
 
     def cmd(enc):
-        return [os.path.join(home, "bin", "javac"), *[f"-J{f}" for f in JVM_FLAGS],
-                f"-Xplugin:RoteIndex out={out / 'index.json'} root={src}",
+        # 00's producer indexes with `elide javac` (in-process: no -J flags); so do the tables.
+        return [*elide_javac(), f"-Xplugin:RoteIndex out={out / 'index.json'} root={src}",
                 "-processorpath", str(tools_dir), "-proc:none", "-implicit:none",
                 "--release", str(n), "-encoding", enc, "-nowarn", "-Xmaxerrs", "100000",
                 "-XDshould-stop.ifError=FLOW", "-XDshould-stop.ifNoError=FLOW",
                 "-cp", ":".join([r_jar, *cp]), "-d", str(out / "classes"), f"@{out / 'files.txt'}"]
     t0 = time.time()
     r0 = os.times()
-    p = subprocess.run(cmd("UTF-8"), env=env, capture_output=True, text=True)
+    p = subprocess.run(cmd("UTF-8"), env=env, capture_output=True, text=True, cwd=out)
     if "unmappable character" in p.stdout + p.stderr:
-        p = subprocess.run(cmd("ISO-8859-1"), env=env, capture_output=True, text=True)
+        p = subprocess.run(cmd("ISO-8859-1"), env=env, capture_output=True, text=True, cwd=out)
     r1 = os.times()
     cpu = (r1.children_user - r0.children_user) + (r1.children_system - r0.children_system)
     index_path = out / "index.json"

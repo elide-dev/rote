@@ -177,6 +177,27 @@ class Jvm(unittest.TestCase):
         by_module = {c.rsplit(":", 1)[0]: c for c in comps}
         self.assertEqual(jvm.closure_of("g:a:1", table, by_module, comps), (["g:b:2", "g:c:3"], 0))
 
+    def test_linkage_follows_code_free_roots(self):
+        # g:kmp:1 is a code-free Kotlin Multiplatform root; the producer's linkage fact leads to
+        # g:kmp-jvm:1, whose closure needs g:std (the lock already has g:std at 3: kept).
+        def rec(rid, sha, direct=(), **kw):
+            return {"release": rid, "jar_sha256": sha, "sources_sha256": None, "direct_modules": list(direct),
+                    "multi_release": False, "mr_versions": [], **kw}
+        table = {"g:kmp:1": rec("g:kmp:1", "k", linkage_target="g:kmp-jvm:1",
+                                linkage_closure=["g:kmp-jvm:1", "g:std:2"]),
+                 "g:kmp-jvm:1": rec("g:kmp-jvm:1", "j", ["g:std"]),
+                 "g:std:2": rec("g:std:2", "s2"), "g:std:3": rec("g:std:3", "s3"),
+                 "g:app:1": rec("g:app:1", "a", ["g:kmp"])}
+        lock = json.dumps({"components": {"g:app:1": {"app-1.jar": "a"}, "g:kmp:1": {"kmp-1.jar": "k"},
+                                          "g:std:3": {"std-3.jar": "s3"}}})
+        cfg = jvm.establish({"files": {"maven-lock.json": lock},
+                             "request": {"jvm": 21, "private": ["g:app"]}}, table)
+        got = {u["coords"]: u for u in cfg["units"]}
+        self.assertEqual(sorted(got), ["g:app:1", "g:kmp-jvm:1", "g:kmp:1", "g:std:3"])
+        self.assertEqual(cfg["counts"]["linkage_added"], 1)
+        self.assertEqual(got["g:kmp-jvm:1"]["closure"], ["g:std:3"])
+        self.assertEqual(got["g:app:1"]["closure"], ["g:kmp-jvm:1", "g:kmp:1", "g:std:3"])
+
 
 class FakeLock:
     @staticmethod

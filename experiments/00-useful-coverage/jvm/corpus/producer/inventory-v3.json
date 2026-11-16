@@ -220,6 +220,18 @@
    "release": "com.fasterxml:classmate:1.7.3"
   },
   {
+   "central_path": "com/github/ajalt/clikt/clikt-core-jvm/5.1.0/clikt-core-jvm-5.1.0.jar",
+   "consumer_sources_sha256": [
+    "1878a411994314b0838aad8a23ba4271535892e0ad5db3a86d68b10bfc94ff7a"
+   ],
+   "consumer_units": [
+    "clikt-5.1.0/elide-jvm21/com.github.ajalt.clikt:clikt-core-jvm:5.1.0::clikt-core-jvm-5.1.0.jar",
+    "clikt-5.1.0/maven-jvm21/com.github.ajalt.clikt:clikt-core-jvm:5.1.0::clikt-core-jvm-5.1.0.jar"
+   ],
+   "jar_sha256": "7f78049fa8159bac05ce09ddef4313248d4cad0014a744214c1150d14e3661e7",
+   "release": "com.github.ajalt.clikt:clikt-core-jvm:5.1.0"
+  },
+  {
    "central_path": "com/github/ajalt/clikt/clikt-core/5.1.0/clikt-core-5.1.0.jar",
    "consumer_sources_sha256": [
     "108132c1b49e126a846abe7a944d90e1d3bf91c38bf654397b512c67b0ffb366"
@@ -230,6 +242,18 @@
    ],
    "jar_sha256": "2eff59eb6f9ff5acd635246d66737d2586995b932a9eaad7e70b271122e37c04",
    "release": "com.github.ajalt.clikt:clikt-core:5.1.0"
+  },
+  {
+   "central_path": "com/github/ajalt/colormath/colormath-jvm/3.6.0/colormath-jvm-3.6.0.jar",
+   "consumer_sources_sha256": [
+    "cd4baaaa928f21ec45b0cbf78f7071a94be9830bf0e3ed8f320e851f47b32864"
+   ],
+   "consumer_units": [
+    "clikt-5.1.0/elide-jvm21/com.github.ajalt.colormath:colormath-jvm:3.6.0::colormath-jvm-3.6.0.jar",
+    "clikt-5.1.0/maven-jvm21/com.github.ajalt.colormath:colormath-jvm:3.6.0::colormath-jvm-3.6.0.jar"
+   ],
+   "jar_sha256": "59f741adfe62053066782d8b1a45afd06685a4bc64b33277e54876b993ed885c",
+   "release": "com.github.ajalt.colormath:colormath-jvm:3.6.0"
   },
   {
    "central_path": "com/github/ajalt/colormath/colormath/3.6.0/colormath-3.6.0.jar",
@@ -244,6 +268,18 @@
    "release": "com.github.ajalt.colormath:colormath:3.6.0"
   },
   {
+   "central_path": "com/github/ajalt/mordant/mordant-core-jvm/3.0.2/mordant-core-jvm-3.0.2.jar",
+   "consumer_sources_sha256": [
+    "c71b0c271e475972ed804f7abe0d22d62bc40e36fec8fdd49e2d15646c5b9c8b"
+   ],
+   "consumer_units": [
+    "clikt-5.1.0/elide-jvm21/com.github.ajalt.mordant:mordant-core-jvm:3.0.2::mordant-core-jvm-3.0.2.jar",
+    "clikt-5.1.0/maven-jvm21/com.github.ajalt.mordant:mordant-core-jvm:3.0.2::mordant-core-jvm-3.0.2.jar"
+   ],
+   "jar_sha256": "651c3bd74ff4e98db4d58e3dcf4b14e8099ee0d220e672f571f8cfeee4493905",
+   "release": "com.github.ajalt.mordant:mordant-core-jvm:3.0.2"
+  },
+  {
    "central_path": "com/github/ajalt/mordant/mordant-core/3.0.2/mordant-core-3.0.2.jar",
    "consumer_sources_sha256": [
     "b3b48f118098f98faef47ab6a395aa974090d8383cfaffaafaa0fe2773f1d4cd"
@@ -254,6 +290,54 @@
    ],
    "jar_sha256": "472a955acc054592eeb74ea562615a689c674e63d26d12e8be8da7a85e1bb37c",
    "release": "com.github.ajalt.mordant:mordant-core:3.0.2"
+  },
+  {
+   "central_path": "com/github/ajalt/mordant/mordant-jvm-ffm-jvm/3.0.2/mordant-jvm-ffm-jvm-3.0.2.jar",
+   "consumer_sources_sha256": [
+    "ca9e3fe4bab734db2b35ead8bb73e4ee8982a0f250acccbc678f78e1ef6218b3"
+   ],
+   "consumer_units": [
+    "clikt-5.1.0/elide-jvm21/com.github.ajalt.mordant:mordant-jvm-ffm-jvm:3.0.2::mordant-jvm-ffm-jvm-3.0.2.jar",
+    "clikt-5.1.0/maven-jvm21/com.github.ajalt.mordant:mordant-jvm-ffm-jvm:3.0.2::mordant-jvm-ffm-jvm-3.0.2.jar"
+   ],
+   "jar_sha256": "10224784125c9f1782c1d4f1d38f3d54236fcc55c030a2ad00cbe4306e162ba4",
+   "release": "com.github.ajalt.mordant:mordant-jvm-ffm-jvm:3.0.2"
+  },
+  {
+   "central_path": "com/github/ajalt/mordant/mordant-jvm-graal-ffi-jvm/3.0.2/mordant-jvm-graal-ffi-jvm-3.0.2.jar",
+   "consumer_sources_sha256": [
+    "c65f7ad2867ef98621617b5d1c148312c74d2cf34db39dcabc885978accfadf1"
+   ],
+   "consumer_units": [
+    "clikt-5.1.0/elide-jvm21/com.github.ajalt.mordant:mordant-jvm-graal-ffi-jvm:3.0.2::mordant-jvm-graal-ffi-jvm-3.0.2.jar",
+    "clikt-5.1.0/maven-jvm21/com.github.ajalt.mordant:mordant-jvm-graal-ffi-jvm:3.0.2::mordant-jvm-graal-ffi-jvm-3.0.2.jar"
+   ],
+   "jar_sha256": "6dd4bebc164aeacddacc8f98e8f871e00fd21ce7bc2eb0d18230ea83bddfc86a",
+   "release": "com.github.ajalt.mordant:mordant-jvm-graal-ffi-jvm:3.0.2"
+  },
+  {
+   "central_path": "com/github/ajalt/mordant/mordant-jvm-jna-jvm/3.0.2/mordant-jvm-jna-jvm-3.0.2.jar",
+   "consumer_sources_sha256": [
+    "ba4d912f4636a55b19aeb9754188161ecada44e904f47597697efcb1f3aa5c14"
+   ],
+   "consumer_units": [
+    "clikt-5.1.0/elide-jvm21/com.github.ajalt.mordant:mordant-jvm-jna-jvm:3.0.2::mordant-jvm-jna-jvm-3.0.2.jar",
+    "clikt-5.1.0/maven-jvm21/com.github.ajalt.mordant:mordant-jvm-jna-jvm:3.0.2::mordant-jvm-jna-jvm-3.0.2.jar"
+   ],
+   "jar_sha256": "41063442c8891b2774536a9b87a5062a7fd20e6f1949974c6da72f49472d6f4d",
+   "release": "com.github.ajalt.mordant:mordant-jvm-jna-jvm:3.0.2"
+  },
+  {
+   "central_path": "com/github/ajalt/mordant/mordant-jvm/3.0.2/mordant-jvm-3.0.2.jar",
+   "consumer_sources_sha256": [
+    "3aa71b91497d7a6e10947949ee91039186c181fda3cc5418e49ccd5cbee98b62"
+   ],
+   "consumer_units": [
+    "clikt-5.1.0/elide-jvm21/com.github.ajalt.mordant:mordant-jvm:3.0.2::mordant-jvm-3.0.2.jar",
+    "clikt-5.1.0/maven-jvm21/com.github.ajalt.mordant:mordant-jvm:3.0.2::mordant-jvm-3.0.2.jar"
+   ],
+   "jar_sha256": "9ed3b976fcccc78da746d49866fa8ebb8f10530a93c544ea0420259a607dd95e",
+   "release": "com.github.ajalt.mordant:mordant-jvm:3.0.2"
   },
   {
    "central_path": "com/github/ajalt/mordant/mordant/3.0.2/mordant-3.0.2.jar",
@@ -560,6 +644,19 @@
    "release": "com.squareup.moshi:moshi:1.15.2"
   },
   {
+   "central_path": "com/squareup/okhttp3/okhttp-jvm/5.5.1/okhttp-jvm-5.5.1.jar",
+   "consumer_sources_sha256": [
+    "74c09259e1312b5bec280b62cfc7956927c02e157c89fd56ce3c4c5406f9179b"
+   ],
+   "consumer_units": [
+    "ktor-client-okhttp-3.6.1/elide-jvm21/com.squareup.okhttp3:okhttp-jvm:5.5.1::okhttp-jvm-5.5.1.jar",
+    "ktor-client-okhttp-3.6.1/elide-jvm11/com.squareup.okhttp3:okhttp-jvm:5.5.1::okhttp-jvm-5.5.1.jar",
+    "ktor-client-okhttp-3.6.1/maven-jvm21/com.squareup.okhttp3:okhttp-jvm:5.5.1::okhttp-jvm-5.5.1.jar"
+   ],
+   "jar_sha256": "4039527bd1f2e40b66e20b0e52c689cf56074b938ea02678141495f5160f1047",
+   "release": "com.squareup.okhttp3:okhttp-jvm:5.5.1"
+  },
+  {
    "central_path": "com/squareup/okhttp3/okhttp/4.12.0/okhttp-4.12.0.jar",
    "consumer_sources_sha256": [
     "d91a769a4140e542cddbac4e67fcf279299614e8bfd53bd23b85e60c2861341c"
@@ -583,6 +680,19 @@
    ],
    "jar_sha256": "b97b640557a650d15411f2be29aef558c4e422a83653cb18ba494311dbed18be",
    "release": "com.squareup.okio:okio-jvm:3.18.1"
+  },
+  {
+   "central_path": "com/squareup/okio/okio-jvm/3.18.2/okio-jvm-3.18.2.jar",
+   "consumer_sources_sha256": [
+    "967a2e30e8504e48c2de60acfc96d091d2fd44671def26875896a37a1624a0f4"
+   ],
+   "consumer_units": [
+    "ktor-client-okhttp-3.6.1/elide-jvm21/com.squareup.okio:okio-jvm:3.18.2::okio-jvm-3.18.2.jar",
+    "ktor-client-okhttp-3.6.1/elide-jvm11/com.squareup.okio:okio-jvm:3.18.2::okio-jvm-3.18.2.jar",
+    "ktor-client-okhttp-3.6.1/maven-jvm21/com.squareup.okio:okio-jvm:3.18.2::okio-jvm-3.18.2.jar"
+   ],
+   "jar_sha256": "681fed549d1d2c63710f42c9eab433d642c71af778babd67035c50f8c425aaff",
+   "release": "com.squareup.okio:okio-jvm:3.18.2"
   },
   {
    "central_path": "com/squareup/okio/okio-jvm/3.6.0/okio-jvm-3.6.0.jar",
@@ -793,6 +903,149 @@
    ],
    "jar_sha256": "11c67cb8d0510e9e6e6c17494050df85035074b2d2ab296aa41fa1e80b61cb8d",
    "release": "io.grpc:grpc-util:1.85.1"
+  },
+  {
+   "central_path": "io/ktor/ktor-client-core-jvm/3.6.1/ktor-client-core-jvm-3.6.1.jar",
+   "consumer_sources_sha256": [
+    "3b93880823f30d533ff48b6dfaee134f4db3839d9c2c7ced01c1aacba426acf0"
+   ],
+   "consumer_units": [
+    "ktor-client-okhttp-3.6.1/elide-jvm21/io.ktor:ktor-client-core-jvm:3.6.1::ktor-client-core-jvm-3.6.1.jar",
+    "ktor-client-okhttp-3.6.1/elide-jvm11/io.ktor:ktor-client-core-jvm:3.6.1::ktor-client-core-jvm-3.6.1.jar",
+    "ktor-client-okhttp-3.6.1/maven-jvm21/io.ktor:ktor-client-core-jvm:3.6.1::ktor-client-core-jvm-3.6.1.jar"
+   ],
+   "jar_sha256": "3a288b4d75a52d3b2460765067c2fc035bcd18ffcaa0a2296f4b9983cd2f041f",
+   "release": "io.ktor:ktor-client-core-jvm:3.6.1"
+  },
+  {
+   "central_path": "io/ktor/ktor-events-jvm/3.6.1/ktor-events-jvm-3.6.1.jar",
+   "consumer_sources_sha256": [
+    "8a554c4345b158c71b845e459891118b6bc099a2a3c918771528dfb7c9dc2648"
+   ],
+   "consumer_units": [
+    "ktor-client-okhttp-3.6.1/elide-jvm21/io.ktor:ktor-events-jvm:3.6.1::ktor-events-jvm-3.6.1.jar",
+    "ktor-client-okhttp-3.6.1/elide-jvm11/io.ktor:ktor-events-jvm:3.6.1::ktor-events-jvm-3.6.1.jar",
+    "ktor-client-okhttp-3.6.1/maven-jvm21/io.ktor:ktor-events-jvm:3.6.1::ktor-events-jvm-3.6.1.jar"
+   ],
+   "jar_sha256": "9759d0e39dcb8682479c5303625180b90b9cff94d70a5caf78081ba33f78d154",
+   "release": "io.ktor:ktor-events-jvm:3.6.1"
+  },
+  {
+   "central_path": "io/ktor/ktor-http-cio-jvm/3.6.1/ktor-http-cio-jvm-3.6.1.jar",
+   "consumer_sources_sha256": [
+    "105a2a37cfe121d5acba6baaac9c9234d0bcd858b2e8a0fcd567176b912280bb"
+   ],
+   "consumer_units": [
+    "ktor-client-okhttp-3.6.1/elide-jvm21/io.ktor:ktor-http-cio-jvm:3.6.1::ktor-http-cio-jvm-3.6.1.jar",
+    "ktor-client-okhttp-3.6.1/elide-jvm11/io.ktor:ktor-http-cio-jvm:3.6.1::ktor-http-cio-jvm-3.6.1.jar",
+    "ktor-client-okhttp-3.6.1/maven-jvm21/io.ktor:ktor-http-cio-jvm:3.6.1::ktor-http-cio-jvm-3.6.1.jar"
+   ],
+   "jar_sha256": "cef2c4f69393eea3937bf3deeca4622a048951b76f38f699ea1d706ef5f5d3b7",
+   "release": "io.ktor:ktor-http-cio-jvm:3.6.1"
+  },
+  {
+   "central_path": "io/ktor/ktor-http-jvm/3.6.1/ktor-http-jvm-3.6.1.jar",
+   "consumer_sources_sha256": [
+    "1203e7a1cc77cd6808b9eb4f77f286f7a902496a13829843d596fe9f12c58abc"
+   ],
+   "consumer_units": [
+    "ktor-client-okhttp-3.6.1/elide-jvm21/io.ktor:ktor-http-jvm:3.6.1::ktor-http-jvm-3.6.1.jar",
+    "ktor-client-okhttp-3.6.1/elide-jvm11/io.ktor:ktor-http-jvm:3.6.1::ktor-http-jvm-3.6.1.jar",
+    "ktor-client-okhttp-3.6.1/maven-jvm21/io.ktor:ktor-http-jvm:3.6.1::ktor-http-jvm-3.6.1.jar"
+   ],
+   "jar_sha256": "77bcd2f92be9c226c2434bcda04c95edc5d407fc3d1b3774a6401b8d95b7f671",
+   "release": "io.ktor:ktor-http-jvm:3.6.1"
+  },
+  {
+   "central_path": "io/ktor/ktor-io-jvm/3.6.1/ktor-io-jvm-3.6.1.jar",
+   "consumer_sources_sha256": [
+    "11d78590620e512fbafcc09a6f155982348d20b5e92f538b6a86d13156029e40"
+   ],
+   "consumer_units": [
+    "ktor-client-okhttp-3.6.1/elide-jvm21/io.ktor:ktor-io-jvm:3.6.1::ktor-io-jvm-3.6.1.jar",
+    "ktor-client-okhttp-3.6.1/elide-jvm11/io.ktor:ktor-io-jvm:3.6.1::ktor-io-jvm-3.6.1.jar",
+    "ktor-client-okhttp-3.6.1/maven-jvm21/io.ktor:ktor-io-jvm:3.6.1::ktor-io-jvm-3.6.1.jar"
+   ],
+   "jar_sha256": "94934d96b37c38f17dd7dfaaf9c50cd9c0255bea5ae60fd4cd2476838bd525d8",
+   "release": "io.ktor:ktor-io-jvm:3.6.1"
+  },
+  {
+   "central_path": "io/ktor/ktor-network-jvm/3.6.1/ktor-network-jvm-3.6.1.jar",
+   "consumer_sources_sha256": [
+    "bd254bf8905fec4f4cda71e6d9f45b45a981e199eaff4abecb509526e12abf85"
+   ],
+   "consumer_units": [
+    "ktor-client-okhttp-3.6.1/elide-jvm21/io.ktor:ktor-network-jvm:3.6.1::ktor-network-jvm-3.6.1.jar",
+    "ktor-client-okhttp-3.6.1/elide-jvm11/io.ktor:ktor-network-jvm:3.6.1::ktor-network-jvm-3.6.1.jar",
+    "ktor-client-okhttp-3.6.1/maven-jvm21/io.ktor:ktor-network-jvm:3.6.1::ktor-network-jvm-3.6.1.jar"
+   ],
+   "jar_sha256": "3d1c8dba07e2d8939015fdb8436e2d28f3c7465e578ab938f9ff67cba5a4f535",
+   "release": "io.ktor:ktor-network-jvm:3.6.1"
+  },
+  {
+   "central_path": "io/ktor/ktor-serialization-jvm/3.6.1/ktor-serialization-jvm-3.6.1.jar",
+   "consumer_sources_sha256": [
+    "59c8654bff6c1dd039ce1cb57b5b33d01ffe1af6603fac19b3fb74a8dad3d058"
+   ],
+   "consumer_units": [
+    "ktor-client-okhttp-3.6.1/elide-jvm21/io.ktor:ktor-serialization-jvm:3.6.1::ktor-serialization-jvm-3.6.1.jar",
+    "ktor-client-okhttp-3.6.1/elide-jvm11/io.ktor:ktor-serialization-jvm:3.6.1::ktor-serialization-jvm-3.6.1.jar",
+    "ktor-client-okhttp-3.6.1/maven-jvm21/io.ktor:ktor-serialization-jvm:3.6.1::ktor-serialization-jvm-3.6.1.jar"
+   ],
+   "jar_sha256": "c453ea5c53456c10b0cca4c86477190885042cfd92c68596bd36e34832da4e57",
+   "release": "io.ktor:ktor-serialization-jvm:3.6.1"
+  },
+  {
+   "central_path": "io/ktor/ktor-sse-jvm/3.6.1/ktor-sse-jvm-3.6.1.jar",
+   "consumer_sources_sha256": [
+    "18244ff2fe2bf8217f00328aa76164ef03932d37e19b221f2c30ad877d5bd13e"
+   ],
+   "consumer_units": [
+    "ktor-client-okhttp-3.6.1/elide-jvm21/io.ktor:ktor-sse-jvm:3.6.1::ktor-sse-jvm-3.6.1.jar",
+    "ktor-client-okhttp-3.6.1/elide-jvm11/io.ktor:ktor-sse-jvm:3.6.1::ktor-sse-jvm-3.6.1.jar",
+    "ktor-client-okhttp-3.6.1/maven-jvm21/io.ktor:ktor-sse-jvm:3.6.1::ktor-sse-jvm-3.6.1.jar"
+   ],
+   "jar_sha256": "365f54d957081de3a7c4d17937a9ece27ad8cc3140ae35a5e8159ea019508445",
+   "release": "io.ktor:ktor-sse-jvm:3.6.1"
+  },
+  {
+   "central_path": "io/ktor/ktor-utils-jvm/3.6.1/ktor-utils-jvm-3.6.1.jar",
+   "consumer_sources_sha256": [
+    "8148a93a9992f1b362d85751f79409897e0ef5e0aa79c0e79cd997b4d64ab3d4"
+   ],
+   "consumer_units": [
+    "ktor-client-okhttp-3.6.1/elide-jvm21/io.ktor:ktor-utils-jvm:3.6.1::ktor-utils-jvm-3.6.1.jar",
+    "ktor-client-okhttp-3.6.1/elide-jvm11/io.ktor:ktor-utils-jvm:3.6.1::ktor-utils-jvm-3.6.1.jar",
+    "ktor-client-okhttp-3.6.1/maven-jvm21/io.ktor:ktor-utils-jvm:3.6.1::ktor-utils-jvm-3.6.1.jar"
+   ],
+   "jar_sha256": "0df228f4d134facd49218a5a309fb20a16ff53759dbcdf52714b7129572beafc",
+   "release": "io.ktor:ktor-utils-jvm:3.6.1"
+  },
+  {
+   "central_path": "io/ktor/ktor-websocket-serialization-jvm/3.6.1/ktor-websocket-serialization-jvm-3.6.1.jar",
+   "consumer_sources_sha256": [
+    "028ea4fb0b1bf9e3bfadc977ee7e1fa71faffe93f4df70edb2e040394249f538"
+   ],
+   "consumer_units": [
+    "ktor-client-okhttp-3.6.1/elide-jvm21/io.ktor:ktor-websocket-serialization-jvm:3.6.1::ktor-websocket-serialization-jvm-3.6.1.jar",
+    "ktor-client-okhttp-3.6.1/elide-jvm11/io.ktor:ktor-websocket-serialization-jvm:3.6.1::ktor-websocket-serialization-jvm-3.6.1.jar",
+    "ktor-client-okhttp-3.6.1/maven-jvm21/io.ktor:ktor-websocket-serialization-jvm:3.6.1::ktor-websocket-serialization-jvm-3.6.1.jar"
+   ],
+   "jar_sha256": "d8dd32ed720cd6f940ef5df74a9f081a42c6c537e6b0a3762bc79f68730d868e",
+   "release": "io.ktor:ktor-websocket-serialization-jvm:3.6.1"
+  },
+  {
+   "central_path": "io/ktor/ktor-websockets-jvm/3.6.1/ktor-websockets-jvm-3.6.1.jar",
+   "consumer_sources_sha256": [
+    "43d9daeb4986b09606bdbada32f0332b1e8f2e2d26c3c57cf427fce9f262f1c3"
+   ],
+   "consumer_units": [
+    "ktor-client-okhttp-3.6.1/elide-jvm21/io.ktor:ktor-websockets-jvm:3.6.1::ktor-websockets-jvm-3.6.1.jar",
+    "ktor-client-okhttp-3.6.1/elide-jvm11/io.ktor:ktor-websockets-jvm:3.6.1::ktor-websockets-jvm-3.6.1.jar",
+    "ktor-client-okhttp-3.6.1/maven-jvm21/io.ktor:ktor-websockets-jvm:3.6.1::ktor-websockets-jvm-3.6.1.jar"
+   ],
+   "jar_sha256": "58a3b887d3f220bfcf1e6405386409dbc8eccc5072ff9bb1e75c70cf6388fb2d",
+   "release": "io.ktor:ktor-websockets-jvm:3.6.1"
   },
   {
    "central_path": "io/micrometer/micrometer-commons/1.16.6/micrometer-commons-1.16.6.jar",
@@ -1459,6 +1712,18 @@
    "release": "net.bytebuddy:byte-buddy:1.18.14"
   },
   {
+   "central_path": "net/java/dev/jna/jna/5.14.0/jna-5.14.0.jar",
+   "consumer_sources_sha256": [
+    "ebd774c761215676cda059fd68240628ef99f4aafa6d355ae00d184855aef134"
+   ],
+   "consumer_units": [
+    "clikt-5.1.0/elide-jvm21/net.java.dev.jna:jna:5.14.0::jna-5.14.0.jar",
+    "clikt-5.1.0/maven-jvm21/net.java.dev.jna:jna:5.14.0::jna-5.14.0.jar"
+   ],
+   "jar_sha256": "34ed1e1f27fa896bca50dbc4e99cf3732967cec387a7a0d5e3486c09673fe8c6",
+   "release": "net.java.dev.jna:jna:5.14.0"
+  },
+  {
    "central_path": "org/antlr/antlr4-runtime/4.13.2/antlr4-runtime-4.13.2.jar",
    "consumer_sources_sha256": [
     "4100b1df2f38152d8502e89195b94654d9aa22f5b6c47aca7b6a7f3194b5fbb0"
@@ -1918,6 +2183,58 @@
    "release": "org.jetbrains.kotlinx:kotlinx-coroutines-core:1.11.0"
   },
   {
+   "central_path": "org/jetbrains/kotlinx/kotlinx-coroutines-slf4j/1.11.0/kotlinx-coroutines-slf4j-1.11.0.jar",
+   "consumer_sources_sha256": [
+    "f83b5f1a9a7aa25b733804a753339e48748edaf9deb76ddc2b2e46543947e485"
+   ],
+   "consumer_units": [
+    "ktor-client-okhttp-3.6.1/elide-jvm21/org.jetbrains.kotlinx:kotlinx-coroutines-slf4j:1.11.0::kotlinx-coroutines-slf4j-1.11.0.jar",
+    "ktor-client-okhttp-3.6.1/elide-jvm11/org.jetbrains.kotlinx:kotlinx-coroutines-slf4j:1.11.0::kotlinx-coroutines-slf4j-1.11.0.jar",
+    "ktor-client-okhttp-3.6.1/maven-jvm21/org.jetbrains.kotlinx:kotlinx-coroutines-slf4j:1.11.0::kotlinx-coroutines-slf4j-1.11.0.jar"
+   ],
+   "jar_sha256": "1043471e7d5f99680df3a056cf766276e0fe339e48030dea503fc1c94c33743e",
+   "release": "org.jetbrains.kotlinx:kotlinx-coroutines-slf4j:1.11.0"
+  },
+  {
+   "central_path": "org/jetbrains/kotlinx/kotlinx-io-bytestring-jvm/0.9.1/kotlinx-io-bytestring-jvm-0.9.1.jar",
+   "consumer_sources_sha256": [
+    "483e02a686fbbba255eabfdf6b35e1d6408c8504c5f75e40f3d5e0a5d998a50c"
+   ],
+   "consumer_units": [
+    "ktor-client-okhttp-3.6.1/elide-jvm21/org.jetbrains.kotlinx:kotlinx-io-bytestring-jvm:0.9.1::kotlinx-io-bytestring-jvm-0.9.1.jar",
+    "ktor-client-okhttp-3.6.1/elide-jvm11/org.jetbrains.kotlinx:kotlinx-io-bytestring-jvm:0.9.1::kotlinx-io-bytestring-jvm-0.9.1.jar",
+    "ktor-client-okhttp-3.6.1/maven-jvm21/org.jetbrains.kotlinx:kotlinx-io-bytestring-jvm:0.9.1::kotlinx-io-bytestring-jvm-0.9.1.jar"
+   ],
+   "jar_sha256": "8589de0b7c476bfdd02a24641685f609ade72f5e595cf2909c168acdba7e6ba4",
+   "release": "org.jetbrains.kotlinx:kotlinx-io-bytestring-jvm:0.9.1"
+  },
+  {
+   "central_path": "org/jetbrains/kotlinx/kotlinx-io-core-jvm/0.9.1/kotlinx-io-core-jvm-0.9.1.jar",
+   "consumer_sources_sha256": [
+    "7d312485ba44ece3b874003829239fdd25c91ce8837b2956b741920dab24dbc7"
+   ],
+   "consumer_units": [
+    "ktor-client-okhttp-3.6.1/elide-jvm21/org.jetbrains.kotlinx:kotlinx-io-core-jvm:0.9.1::kotlinx-io-core-jvm-0.9.1.jar",
+    "ktor-client-okhttp-3.6.1/elide-jvm11/org.jetbrains.kotlinx:kotlinx-io-core-jvm:0.9.1::kotlinx-io-core-jvm-0.9.1.jar",
+    "ktor-client-okhttp-3.6.1/maven-jvm21/org.jetbrains.kotlinx:kotlinx-io-core-jvm:0.9.1::kotlinx-io-core-jvm-0.9.1.jar"
+   ],
+   "jar_sha256": "765d8851d8ca694706931331b92386844800867e041b720f1f193dbda874d370",
+   "release": "org.jetbrains.kotlinx:kotlinx-io-core-jvm:0.9.1"
+  },
+  {
+   "central_path": "org/jetbrains/kotlinx/kotlinx-serialization-core-jvm/1.11.0/kotlinx-serialization-core-jvm-1.11.0.jar",
+   "consumer_sources_sha256": [
+    "9c9b7d4aabc03e671b5297ca5d50931f7c961f3d7e36a67ce945921b08a7be40"
+   ],
+   "consumer_units": [
+    "ktor-client-okhttp-3.6.1/elide-jvm21/org.jetbrains.kotlinx:kotlinx-serialization-core-jvm:1.11.0::kotlinx-serialization-core-jvm-1.11.0.jar",
+    "ktor-client-okhttp-3.6.1/elide-jvm11/org.jetbrains.kotlinx:kotlinx-serialization-core-jvm:1.11.0::kotlinx-serialization-core-jvm-1.11.0.jar",
+    "ktor-client-okhttp-3.6.1/maven-jvm21/org.jetbrains.kotlinx:kotlinx-serialization-core-jvm:1.11.0::kotlinx-serialization-core-jvm-1.11.0.jar"
+   ],
+   "jar_sha256": "f4a801c647d4351327cd9e1ac4113e2be9ea37a64ab0abae269c25a52e28f35d",
+   "release": "org.jetbrains.kotlinx:kotlinx-serialization-core-jvm:1.11.0"
+  },
+  {
    "central_path": "org/jetbrains/annotations/13.0/annotations-13.0.jar",
    "consumer_sources_sha256": [
     "42a5e144b8e81d50d6913d1007b695e62e614705268d8cf9f13dbdc478c2c68e"
@@ -2047,6 +2364,19 @@
    ],
    "jar_sha256": "44508fd1576500688c790b190acdd16fec4f8c79a3e0b900afd70503cf055f55",
    "release": "org.slf4j:slf4j-api:2.0.18"
+  },
+  {
+   "central_path": "org/slf4j/slf4j-api/2.0.19/slf4j-api-2.0.19.jar",
+   "consumer_sources_sha256": [
+    "5653861a44b3865dd6a2d42c0a7c953568c06c4e36a9b172328d0341e9aaab41"
+   ],
+   "consumer_units": [
+    "ktor-client-okhttp-3.6.1/elide-jvm21/org.slf4j:slf4j-api:2.0.19::slf4j-api-2.0.19.jar",
+    "ktor-client-okhttp-3.6.1/elide-jvm11/org.slf4j:slf4j-api:2.0.19::slf4j-api-2.0.19.jar",
+    "ktor-client-okhttp-3.6.1/maven-jvm21/org.slf4j:slf4j-api:2.0.19::slf4j-api-2.0.19.jar"
+   ],
+   "jar_sha256": "e91ff6d720609e7a194ffe758c3ed5c84e798617ae07b0a0f6a4fe229741b4bb",
+   "release": "org.slf4j:slf4j-api:2.0.19"
   },
   {
    "central_path": "org/springdoc/springdoc-openapi-starter-common/3.1.1/springdoc-openapi-starter-common-3.1.1.jar",
@@ -2792,5 +3122,5 @@
    "release": "tools.jackson.core:jackson-databind:3.1.4"
   }
  ],
- "selection": "bounded dependency expansion: every non-private jar in the build-time closures of corpus-v3's 37 configurations, by exact Central identity (BACKFILL-1, BACKFILL-4)"
+ "selection": "bounded dependency expansion: every non-private jar in the build-time closures of corpus-v3's 35 configurations, by exact Central identity (BACKFILL-1, BACKFILL-4)"
 }

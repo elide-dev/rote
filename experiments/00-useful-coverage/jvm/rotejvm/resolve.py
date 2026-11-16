@@ -346,6 +346,10 @@ def resolve(tc, project, config, mode, out_dir):
         (locks / LOCK_JSON[config.resolver]).write_text(json.dumps(
             {**head, "components": lock_entries(comps)}, indent=1, sort_keys=True) + "\n")
     admit(project, config, comps)
+    if mode != "lock":
+        # Producer-published linkage facts (linkage-v1): code-free releases lead to their code.
+        from . import linkage
+        record["linkage_added"] = linkage.apply(comps, linkage.load(), all_classpath=config.resolver == "elide")
     resolution = {"project": project.id, "config": config.id, "resolver": config.resolver,
                   "root": project.root, "root_deps": root_deps, "components": comps}
     (out_dir / "resolution.json").write_text(json.dumps(resolution, indent=1, sort_keys=True))
@@ -357,7 +361,8 @@ def verify_locked(project, config, resolution):
     problems = []
     name = LOCK_JSON[config.resolver]
     lock = json.loads((lock_dir(project, config) / name).read_text())["components"]
-    if lock != lock_entries(resolution["components"]):
+    own = {cid: c for cid, c in resolution["components"].items() if not c.get("linkage")}
+    if lock != lock_entries(own):
         problems.append(f"resolution differs from {name}")
     for cid, c in resolution["components"].items():
         for a in c["artifacts"] + ([c["sources"]] if c["sources"] else []):

@@ -94,7 +94,9 @@ def closure_of(coords, table, by_module, comps):
         if rec is None:
             miss += 1
             continue
-        for m in rec["direct_modules"]:
+        # A code-free release's linkage target is an edge too (00 adds the same one).
+        target = [rec["linkage_target"].rsplit(":", 1)[0]] if rec.get("linkage_target") else []
+        for m in [*rec["direct_modules"], *target]:
             d = by_module.get(m)
             if d is None or d in seen or d == coords:
                 continue
@@ -110,7 +112,22 @@ def establish(client, table):
     by_module = {c.rsplit(":", 1)[0]: c for c in comps}
     by_sha = {r["jar_sha256"]: r for r in table.values()}
     units, counts = [], {"lock_components": len(comps), "jar_units": 0, "table_misses": 0,
-                         "sha_mismatches": 0, "mr_unknown": 0}
+                         "sha_mismatches": 0, "mr_unknown": 0, "linkage_added": 0}
+    # Linkage facts (00's producer, linkage-v1): a code-free release in the lock (a Kotlin
+    # Multiplatform root, a relocation) leads to its code-bearing target; the target's closure
+    # enters unless the lock already has that module. Table lookups only.
+    queue = sorted(c for c in comps if (table.get(c) or {}).get("linkage_target"))
+    while queue:
+        c = queue.pop(0)
+        for t in table[c]["linkage_closure"]:
+            m = t.rsplit(":", 1)[0]
+            if m in by_module or t not in table:
+                continue
+            comps[t] = (table[t]["jar_sha256"], table[t].get("sources_sha256"))
+            by_module[m] = t
+            counts["linkage_added"] += 1
+            if table[t].get("linkage_target"):
+                queue.append(t)
     for coords, (jar, src) in sorted(comps.items()):
         if jar is None:
             continue  # platform / BOM / KMP root module: metadata only, no classes
@@ -158,6 +175,8 @@ def direct_modules():
 def build_tables(log=print):
     require()
     prod = json.loads((ROOT / "build" / "producer" / "facts" / "producer.json").read_text())
+    lp = ROOT / "corpus" / "producer" / f"linkage-{revision()}.json"
+    linkage = json.loads(lp.read_text()) if lp.is_file() else {"releases": {}, "targets": {}}
     direct = direct_modules()
     table, no_tree = {}, []
     for r in prod["releases"]:
@@ -170,6 +189,10 @@ def build_tables(log=print):
             "release": r["release"], "jar_sha256": r["jar_sha256"], "sources_sha256": r.get("sources_sha256"),
             "direct_modules": direct.get(r["release"], []),
             "multi_release": bool(r.get("multi_release")), "mr_versions": mr}
+        fact = linkage["releases"].get(r["release"]) or {}
+        if fact.get("target"):
+            table[r["release"]]["linkage_target"] = fact["target"]
+            table[r["release"]]["linkage_closure"] = sorted(linkage["targets"][fact["target"]]["components"])
     n = common.zsave(OUT / "releases.json.zst", table)
     log(f"jvm tables: {len(table)} releases ({len(no_tree)} without a producer tree), {n} bytes")
     return {"releases": len(table), "no_producer_tree": no_tree, "bytes": n}

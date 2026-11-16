@@ -14,8 +14,9 @@
 #          leave-one-project-out (v1) and producer-backfill (v2) analysis;
 #          writes results/<run-id>/
 #   clean  remove build/ (Maven and Elide repositories, tools, runs, facts)
-#   lock   maintainer only, network: re-resolve and rewrite corpus/locks-<rev>/
-#          and corpus/producer/
+#   lock   maintainer only, network: re-resolve and rewrite corpus/locks-<rev>/,
+#          the linkage facts of code-free releases (corpus/producer/linkage-<rev>.json,
+#          from their published POM and .module files) and corpus/producer/
 #   lock-producer  maintainer only, network: rewrite corpus/producer/ only
 #
 # Every command runs under `mise exec` from this directory so jvm/mise.toml
@@ -37,6 +38,7 @@ build:
 	$(PY) toolchain
 	$(PY) revision
 	$(PY) tools
+	$(PY) linkage-fetch
 	$(PY) fetch
 	$(PY) producer-fetch
 
@@ -57,6 +59,8 @@ lock:
 	$(PY) toolchain
 	$(PY) revision
 	$(PY) lock
+	$(PY) linkage-lock
+	$(PY) fetch
 	$(PY) producer-lock
 
 lock-producer:

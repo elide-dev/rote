@@ -33,8 +33,8 @@ narrow, redesign or stop. A modest TS result is reported as such (plan risk 6).
 [inputs]
 # Read-only.
 exp00 = "experiments/00-useful-coverage/{build,jvm/build,ts/build}: corpora, local facts (ground truth), installed dependency trees and caches for the baselines"
-exp11_binder = "experiments/14-usage-sites/build/l11: experiment 11 at 131bce064036 (was 7be9959667e5; code + producer outputs, as 14 built its usage shards from it)"
-exp11_interface = "experiments/11-link-binding/interface at 783a196c2ef3 (was b65a8604cf14; git archive into build/l11i; producer side re-run there)"
+exp11_binder = "experiments/14-usage-sites/build/l11: experiment 11 at 1344530f8515 (was 7be9959667e5; code + producer outputs, as 14 built its usage shards from it)"
+exp11_interface = "experiments/11-link-binding/interface at 1344530f8515 (was b65a8604cf14; git archive into build/l11i; producer side re-run there)"
 exp12 = "experiments/12-shard-layout/build/{store,workload}"
 exp13 = "experiments/13-closure-vector/build/{tables,clients,manifests,releases,configs}"
 exp14 = "experiments/14-usage-sites/build/{store,truth}"

@@ -37,7 +37,7 @@ from pathlib import Path
 
 from . import common
 
-PIN = "131bce064036c9da93bac1e08ba9abfa66e4e855"  # JVM: --release declarations, local taint; was 7be9959 (Rust/TS unverified at this pin)
+PIN = "1344530f851548e473e11d1ca222c87e6c08f278"  # JVM: Maven/Elide corpus v3, --release declarations, local taint; was 7be9959 (Rust/TS unverified at this pin)
 PIN_PATHS = ("experiments/11-link-binding/rote11", "experiments/11-link-binding/config",
              "experiments/11-link-binding/pyproject.toml")
 PATCH = ("EXPERIMENTS = HERE.parent\n",

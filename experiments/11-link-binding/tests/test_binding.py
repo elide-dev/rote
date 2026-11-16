@@ -133,6 +133,16 @@ class Jvm(unittest.TestCase):
         self.assertEqual(t["classes"], {"p.C": ["p.B", ["p.I"]]})
         self.assertEqual([m[:2] for m in t["members"]["m"]], [["p.C", "p.C#m(int)|method"]])
 
+    def test_variant_pairings_group_by_sources(self):
+        rec = {"sources_sha256": "s" * 64, "variants": [
+            {"release": 8}, {"release": 11, "sources_sha256": "s" * 64},
+            {"release": 8, "sources_sha256": "t" * 64, "paired_by": {"release": "g:a:1-jre"}}]}
+        g = jvm.variant_groups(rec)
+        self.assertEqual(sorted(g), ["s" * 64, "t" * 64])
+        self.assertEqual([v["release"] for v in g["s" * 64]], [8, 11])
+        self.assertEqual(len(g["t" * 64]), 1)
+        self.assertEqual(jvm.paired_name("a" * 64, "t" * 64), "a" * 64 + "~" + "t" * 64)
+
 
 class TypeScript(unittest.TestCase):
     def test_merge_order(self):

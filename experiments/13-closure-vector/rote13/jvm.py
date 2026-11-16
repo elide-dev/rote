@@ -34,13 +34,24 @@ ROOT = common.EXP00 / "jvm"
 OUT = common.TABLES / "jvm"
 
 
+def revision():
+    """The corpus revision 00's JVM build tree holds (`make build CORPUS=...`; v1 by default)."""
+    rec = ROOT / "build" / "corpus-revision"
+    return rec.read_text().strip() if rec.is_file() else "v1"
+
+
+def locks_dir():
+    rev = revision()
+    return ROOT / "corpus" / ("locks" if rev == "v1" else f"locks-{rev}")
+
+
 def require():
     common.require([ROOT / "build" / "facts", ROOT / "build" / "producer" / "facts" / "producer.json",
-                    ROOT / "corpus" / "locks"], common.MAKE_00["jvm"])
+                    locks_dir()], common.MAKE_00["jvm"])
 
 
 def corpus():
-    return tomllib.loads((ROOT / "corpus" / "projects-v1.toml").read_text())
+    return tomllib.loads((ROOT / "corpus" / f"projects-{revision()}.toml").read_text())
 
 
 # ------------------------------------------------------------------ parsing (client side)
@@ -233,7 +244,7 @@ def build_clients_and_truth(log=print):
             cid = f"{pid}__{c['id']}"
             cdir = common.CLIENTS / "jvm" / cid
             cdir.mkdir(parents=True, exist_ok=True)
-            ldir = ROOT / "corpus" / "locks" / pid / c["id"]
+            ldir = locks_dir() / pid / c["id"]
             files = sorted(x.name for x in ldir.iterdir())
             for f in files:
                 shutil.copyfile(ldir / f, cdir / f)

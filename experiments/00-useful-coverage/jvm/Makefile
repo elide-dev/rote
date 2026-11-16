@@ -19,14 +19,21 @@
 #
 # Every command runs under `mise exec` from this directory so jvm/mise.toml
 # selects the toolchain; rote00 (one directory up) is imported read-only.
+#
+# CORPUS selects the corpus revision (v1, default, or v2; see README "Corpus
+# revisions"). `build` records it in build/corpus-revision, and `run`, `check`
+# and the downstream experiments (11-15) read that record: one build tree
+# holds one revision. Switching revision needs `make clean` first.
 .PHONY: build check run clean lock lock-producer
 .DELETE_ON_ERROR:
 
 MISE ?= mise exec --
-PY = PYTHONPATH=.. $(MISE) uv run --locked --project . python -m rotejvm
+CORPUS ?=
+PY = $(if $(CORPUS),ROTE_JVM_CORPUS=$(CORPUS) )PYTHONPATH=.. $(MISE) uv run --locked --project . python -m rotejvm
 
 build:
 	$(PY) toolchain
+	$(PY) revision
 	$(PY) tools
 	$(PY) fetch
 	$(PY) producer-fetch
@@ -46,9 +53,11 @@ clean:
 
 lock:
 	$(PY) toolchain
+	$(PY) revision
 	$(PY) lock
 	$(PY) producer-lock
 
 lock-producer:
 	$(PY) toolchain
+	$(PY) revision
 	$(PY) producer-lock

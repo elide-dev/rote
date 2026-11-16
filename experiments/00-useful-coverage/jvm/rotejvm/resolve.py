@@ -35,7 +35,7 @@ def sha256(path):
 
 
 def lock_dir(project, config):
-    return paths.LOCKS / project.id / config.id
+    return paths.locks_dir() / project.id / config.id
 
 
 def work_dir(project, config):

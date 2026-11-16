@@ -7,7 +7,7 @@ from . import paths
 
 EVALUATION = paths.CONFIG / "evaluation-v1.toml"
 EVALUATION_V2 = paths.CONFIG / "evaluation-v2.toml"   # producer-backfill store (draft)
-CORPUS = paths.CORPUS / "projects-v1.toml"
+CORPUS = None   # corpus/projects-<revision>.toml; see paths.corpus_revision()
 RESOLVERS = ("gradle", "maven")
 USAGES = ("java-runtime", "java-api")
 ENVIRONMENTS = ("standard-jvm", "android")
@@ -52,7 +52,12 @@ def load_evaluation(path=EVALUATION):
         return tomllib.load(handle)
 
 
-def load_corpus(path=CORPUS):
+def corpus_path(rev=None):
+    return paths.CORPUS / f"projects-{rev or paths.corpus_revision()}.toml"
+
+
+def load_corpus(path=None):
+    path = path or corpus_path()
     with path.open("rb") as handle:
         data = tomllib.load(handle)
     projects, seen = [], set()

@@ -473,8 +473,9 @@ def environment(evaluation):
         "memory_bytes": run(["sysctl", "-n", "hw.memsize"]), "python": sys.version.split()[0],
         "evaluation": evaluation["revision"], "status": evaluation["status"],
         "config_sha256": hashlib.sha256(manifest.EVALUATION.read_bytes()).hexdigest(),
-        "corpus_sha256": hashlib.sha256(manifest.CORPUS.read_bytes()).hexdigest(),
-        "locks_sha256": _tree_digest(paths.LOCKS),
+        "corpus_revision": paths.corpus_revision(),
+        "corpus_sha256": hashlib.sha256(manifest.corpus_path().read_bytes()).hexdigest(),
+        "locks_sha256": _tree_digest(paths.locks_dir()),
     }
 
 

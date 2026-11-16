@@ -17,18 +17,22 @@
 .DELETE_ON_ERROR:
 
 PY = nice uv run --locked --project . python -m rote12
+# ONLY=jvm (comma-separated) limits workload, store and check to some ecosystems.
+ONLY ?=
+comma := ,
+ECOS = $(subst $(comma), ,$(ONLY))
 CARGO = cd engine && nice cargo build --release --locked --offline -j 4
 
 build:
 	$(CARGO) --target-dir "$(CURDIR)/build/cargo-hw"
 	$(CARGO) --target-dir "$(CURDIR)/build/cargo-soft" --features soft-sha
-	$(PY) workload
-	$(PY) store
+	$(PY) workload $(ECOS)
+	$(PY) store $(ECOS)
 
 check:
 	uv run --locked --project . python -m unittest discover -s tests -t . -v
 	cd engine && nice cargo test --release --locked --offline -j 4 --target-dir "$(CURDIR)/build/cargo-hw"
-	$(PY) check
+	$(PY) check $(ECOS)
 
 run:
 	$(PY) run

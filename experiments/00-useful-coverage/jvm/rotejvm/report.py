@@ -191,7 +191,7 @@ def render(result, evaluation):
 
 
 LIMITATIONS = [
-    "Corpus is 8 published Maven Central artifacts (corpus-v1) used as consumers, with closures resolved "
+    "Corpus is published Maven Central artifacts (corpus-v1: 8; corpus-v2: 13) used as consumers, with closures resolved "
     "from published metadata and then locked; not a sample of the ecosystem, no private repositories.",
     "Kotlin references are UNMEASURED: no Kotlin sources are indexed (no pinned compiler-resolved Kotlin "
     "indexer was run over dependency sources). Kotlin-only units carry declarations and exports but "

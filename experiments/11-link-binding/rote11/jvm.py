@@ -34,7 +34,16 @@ from . import common
 
 NAME = "jvm"
 ROOT = common.EXP00 / "jvm" / "build"
-LOCK = common.EXP00 / "jvm" / "corpus" / "producer" / "maven-lock.json"
+
+
+def producer_lock():
+    """00's producer closure lock for the corpus revision its build tree holds (v1 or v2)."""
+    rec = ROOT / "corpus-revision"
+    rev = rec.read_text().strip() if rec.is_file() else "v1"
+    name = "maven-lock.json" if rev == "v1" else f"maven-lock-{rev}.json"
+    return common.EXP00 / "jvm" / "corpus" / "producer" / name
+
+
 OUT = common.BUILD / "jvm"
 SHARDS = OUT / "shards"
 CLIENTS = OUT / "clients"
@@ -44,7 +53,7 @@ TYPE_KINDS = {"class", "interface", "enum", "annotation", "record"}
 
 
 def require():
-    common.require([ROOT / "facts", ROOT / "producer" / "facts" / "producer.json", LOCK], MAKE)
+    common.require([ROOT / "facts", ROOT / "producer" / "facts" / "producer.json", producer_lock()], MAKE)
 
 
 def safe_id(s):
@@ -63,7 +72,7 @@ def ga(coords):
 def sha_table(prod):
     """jar sha256 -> coordinates, for inventory releases and producer closure jars."""
     out = {rec["jar_sha256"]: rec["release"] for rec in prod["releases"]}
-    for comps in json.loads(LOCK.read_text()).get("releases", {}).values():
+    for comps in json.loads(producer_lock().read_text()).get("releases", {}).values():
         for coords, files in comps.items():
             for fname, sha in files.items():
                 if fname.endswith(".jar") and not fname.endswith("-sources.jar"):
@@ -97,12 +106,35 @@ def interface_table(decls):
     return {"classes": classes, "members": members}
 
 
-def build_release(rec, by_sha, pdir):
+def paired_name(jar_sha, sources_sha):
+    """Shard name of a Gradle variant pairing: this jar with another release's sources jar."""
+    return f"{jar_sha}~{sources_sha}"
+
+
+def variant_groups(rec):
+    """Producer variants by the sources jar they were extracted with (own first).
+
+    00's producer extracts a jar once more per published Gradle variant pairing
+    (variant-pairing-v1: another release's module metadata selects this jar and
+    Gradle pairs it with that release's sources jar). Each pairing is its own
+    shard, `<jar sha256>~<sources sha256>`, looked up by the client from its lock.
+    """
+    own = rec.get("sources_sha256")
+    groups = {own: []}
+    for v in rec.get("variants") or ():
+        groups.setdefault(v.get("sources_sha256", own), []).append(v)
+    return groups
+
+
+def build_release(rec, by_sha, pdir, variants=None, sources=None, name=None):
     rid = rec["release"]
-    shard = {"release": rid, "sha": rec["jar_sha256"], "sources": rec.get("sources_sha256"),
+    shard = {"release": rid, "sha": rec["jar_sha256"],
+             "sources": rec.get("sources_sha256") if name is None else sources,
              "variants": {}, "iface": {}, "declarations": {}, "exports": {},
              "unresolved_exports": {}, "references": {}}
-    for v in rec.get("variants") or ():
+    if name is not None:
+        shard["paired_by"] = next((v.get("paired_by") for v in variants if v.get("paired_by")), None)
+    for v in (rec.get("variants") or ()) if variants is None else variants:
         n, mr = v.get("release"), v.get("mr_selected")
         mrk = str(mr)
         iface = common.zload(pdir / safe_id(rid) / v["iface"])
@@ -124,7 +156,7 @@ def build_release(rec, by_sha, pdir):
                 _merge(shard["references"], site, sorted(targets), str(n))
     for part in common.PARTS:
         shard[part] = {k: [[v, sorted(p)] for v, p in vals] for k, vals in shard[part].items()}
-    size = common.zsave(SHARDS / f"{rec['jar_sha256']}.json.zst", shard)
+    size = common.zsave(SHARDS / f"{name or rec['jar_sha256']}.json.zst", shard)
     return {"bytes": size, "variants": len(shard["variants"]),
             "facts": {p: len(shard[p]) for p in common.PARTS}}
 
@@ -180,12 +212,18 @@ def build(workers, log=print):
     for i, rec in enumerate(prod["releases"], 1):
         if rec.get("status") != "ok":
             continue
-        stats[rec["release"]] = build_release(rec, by_sha, pdir)
+        groups = variant_groups(rec)
+        own = rec.get("sources_sha256")
+        stats[rec["release"]] = build_release(rec, by_sha, pdir, groups.pop(own))
+        for src, vs in sorted(groups.items(), key=lambda kv: kv[0] or ""):
+            stats[f"{rec['release']}~{src}"] = build_release(
+                rec, by_sha, pdir, vs, src, paired_name(rec["jar_sha256"], src))
         if i % 25 == 0:
             log(f"jvm shards {i}/{len(prod['releases'])}")
     common.zsave(OUT / "tables" / "jars.json.zst", by_sha)
     clients = build_clients(by_sha)
     out = {"shards": len(stats), "shard_bytes": sum(s["bytes"] for s in stats.values()),
+           "paired_shards": sum(1 for k in stats if "~" in k),
            "variants": sum(s["variants"] for s in stats.values()), "clients": clients}
     out.update(build_pairwise(log))
     return out
@@ -242,8 +280,13 @@ class Binder:
             res["unit_cause"] = "release not produced"
             return res
         if u["sources"] != sh["sources"]:
-            res["unit_cause"] = "sources jar is not the release's own"
-            return res
+            # A Gradle variant pairing published by the producer (same jar, the sources jar
+            # the consumer's lock pairs it with), else unbound.
+            sh = self.shard(paired_name(u["sha"], u["sources"]))
+            if sh is None:
+                res["unit_cause"] = "sources jar is not the release's own"
+                return res
+            res["extra"]["paired_shard"] = True
         mr = str(u["mr_selected"])
         if mr not in sh["iface"]:
             res["unit_cause"] = "multi-release selection not produced"
@@ -399,7 +442,8 @@ class Binder:
         # one dependency replaced by the consumer's jar (keyed by its sha256).
         blame_count = Counter()
         for d_sha, sites in sorted(blamed.items()):
-            key = (u["sha"], int(n), d_sha)
+            key = (u["sha"] if sh["sources"] == (self.shard(u["sha"]) or {}).get("sources")
+                   else paired_name(u["sha"], u["sources"]), int(n), d_sha)
             self.demand[key] += len(sites)
             blame_count[d_sha] += len(sites)
             path = PAIRWISE / f"{pairwise_key(*key)}.json.zst"
@@ -644,6 +688,7 @@ def build_pairwise_table(r_sha, n, d_sha, home, files_by_sha, by_sha):
     sh = common.zload(SHARDS / f"{r_sha}.json.zst")
     var = sh["variants"][str(n)]
     d_coords = by_sha[d_sha]
+    jar_sha = r_sha.split("~", 1)[0]  # a paired shard's name is <jar>~<sources>
     cp_coords = [c for c in var["classpath"] if ga(c) != ga(d_coords)] + [d_coords]
     cp_coords.sort()
     sha_of = {}
@@ -655,7 +700,7 @@ def build_pairwise_table(r_sha, n, d_sha, home, files_by_sha, by_sha):
         if f is None:
             return {"status": f"jar file not on disk: {c}"}
         cp.append(f)
-    r_jar = files_by_sha.get(r_sha)
+    r_jar = files_by_sha.get(jar_sha)
     src = ROOT / "sources" / (sh["sources"] or "-")
     if r_jar is None or not (src / ".complete").is_file():
         return {"status": "release jar or unpacked sources not on disk"}
@@ -693,10 +738,10 @@ def build_pairwise_table(r_sha, n, d_sha, home, files_by_sha, by_sha):
         return {"status": f"javac produced no index (exit {p.returncode})", "cpu_s": cpu}
     index = json.loads(index_path.read_text())
     jar_keys = {os.path.realpath(f): f"rel:{s}" for s, f in files_by_sha.items()}
-    rec = {"jar_sha256": r_sha}
+    rec = {"jar_sha256": jar_sha}
     sites = {}
     for o in index["occurrences"]:
-        t = _target_of(o, index["origins"], f"rel:{r_sha}", jar_keys)
+        t = _target_of(o, index["origins"], f"rel:{jar_sha}", jar_keys)
         sites.setdefault(f"{o[0]}:{o[1]}:{o[2]}:{o[3]}", []).append(symbolic(t, rec, by_sha))
     base = {}
     for site, vals in sh["references"].items():
@@ -749,7 +794,7 @@ def build_pairwise(log=print):
     stats = []
     for i, ((r_sha, n, d_sha), edges) in enumerate(sorted(demand.items()), 1):
         st = build_pairwise_table(r_sha, n, d_sha, home, files, by_sha)
-        st.update({"release": by_sha.get(r_sha), "n": n, "dependency": by_sha.get(d_sha),
+        st.update({"release": by_sha.get(r_sha.split("~", 1)[0]), "n": n, "dependency": by_sha.get(d_sha),
                    "edges_waiting": edges})
         stats.append(st)
         log(f"jvm pairwise {i}/{len(demand)}: {st['release']} r{n} with {st['dependency']}: "

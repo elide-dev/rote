@@ -2,8 +2,8 @@
 
 A registry-side job sees one published release at a time: its jar, its sources
 jar and its own published POM. It never sees a consumer. For each release in
-the campaign inventory (corpus/producer/inventory-v1.json: every jar in the
-closures of corpus-v1's 24 configurations, named by its Maven Central
+the campaign inventory (corpus/producer/inventory-<revision>.json: every jar in
+the closures of the corpus revision's configurations, named by its Maven Central
 coordinates and sha256) the producer:
 
   1. resolves the release's own dependency closure with Maven 3.9.16, the
@@ -59,8 +59,8 @@ PRUNS = PRODUCER / "runs"
 PFACTS = PRODUCER / "facts"
 CENTRAL_DIR = PRODUCER / "central"
 LOCK_DIR = paths.CORPUS / "producer"
-INVENTORY = LOCK_DIR / "inventory-v1.json"
-LOCK = LOCK_DIR / "maven-lock.json"
+# The inventory and producer lock are revision-selected (paths.producer_inventory() and
+# paths.producer_lock(): inventory-v1.json + maven-lock.json for corpus v1, *-v2.json for v2).
 CENTRAL = "https://repo1.maven.org/maven2/"
 UNPACK = threading.Lock()  # sources jars shared between concurrent releases unpack once
 SEARCH = "https://search.maven.org/solrsearch/select?q=*:*&rows=0&wt=json&core="
@@ -165,8 +165,135 @@ def build_inventory(corpus):
                     r["consumer_sources_sha256"].append(s)
     return {"profile": PROFILE, "corpus": corpus.revision,
             "selection": "bounded dependency expansion: every non-private jar in the build-time closures "
-                         "of corpus-v1's 24 configurations, by exact Central identity (BACKFILL-1, BACKFILL-4)",
+                         f"of {corpus.revision}'s {len(corpus.runs())} configurations, by exact Central identity "
+                         "(BACKFILL-1, BACKFILL-4)",
             "releases": [releases[k] for k in sorted(releases)]}
+
+
+# ------------------------------------------------------------------ Gradle module metadata (variants)
+
+MODULES_DIR = CENTRAL_DIR / "modules"
+
+
+def module_central_path(entry):
+    """Central path of a release's Gradle module metadata, or None for a classifier jar."""
+    g, a, v, cl = coordinates_of(entry["central_path"])
+    if cl:
+        return None
+    return f"{g.replace('.', '/')}/{a}/{v}/{a}-{v}.module"
+
+
+def _get(url):
+    req = urllib.request.Request(url, headers={"User-Agent": tools.USER_AGENT})
+    try:
+        with urllib.request.urlopen(req, timeout=60) as resp:
+            return resp.read()
+    except urllib.error.HTTPError as e:
+        if e.code == 404:
+            return None
+        raise
+
+
+def modules_lock_main():
+    """Maintainer only (network): sha256 of every inventory release's Gradle module metadata.
+
+    A release publishes `<a>-<v>.module` next to its POM when it was built with Gradle. Its
+    variants name the files Gradle selects; a variant whose file lives in another release's
+    directory (Guava's android variants of `-jre` and vice versa) is a pairing of that jar with
+    this release's sources jar. null records that no module metadata is published.
+    """
+    inventory = json.loads(paths.producer_inventory().read_text())
+    out = {}
+    for r in inventory["releases"]:
+        mp = module_central_path(r)
+        if mp is None:
+            continue
+        data = _get(CENTRAL + mp)
+        out[r["release"]] = {"path": mp, "sha256": hashlib.sha256(data).hexdigest() if data else None}
+    paths.producer_modules_lock().write_text(json.dumps(
+        {"profile": "variant-pairing-v1", "releases": out}, indent=1, sort_keys=True) + "\n")
+    print(f"producer modules lock: {sum(1 for v in out.values() if v['sha256'])} of {len(out)} releases "
+          "publish Gradle module metadata")
+
+
+def modules_fetch(inventory):
+    """make build (network): fetch and verify every locked module metadata file."""
+    lock_path = paths.producer_modules_lock()
+    if not lock_path.is_file():
+        raise SystemExit(f"missing {lock_path.name}; run `make lock-producer`")
+    lock = json.loads(lock_path.read_text())["releases"]
+    want = {r["release"]: module_central_path(r) for r in inventory["releases"] if module_central_path(r)}
+    if set(want) != set(lock):
+        raise SystemExit(f"{lock_path.name} does not cover the inventory; run `make lock-producer`")
+    n = 0
+    for rid, ent in sorted(lock.items()):
+        if not ent["sha256"]:
+            continue
+        target = MODULES_DIR / ent["path"]
+        if not (target.is_file() and hashlib.sha256(target.read_bytes()).hexdigest() == ent["sha256"]):
+            data = _get(CENTRAL + ent["path"])
+            if data is None or hashlib.sha256(data).hexdigest() != ent["sha256"]:
+                raise SystemExit(f"{rid}: Gradle module metadata differs from {lock_path.name}")
+            target.parent.mkdir(parents=True, exist_ok=True)
+            target.write_bytes(data)
+        n += 1
+    print(f"producer modules: {n} Gradle module metadata files verified")
+
+
+def variant_pairings(inventory, resolutions, lock):
+    """jar release -> [{sources, paired_by}] from every release's published variants (offline).
+
+    Consumer-independent: it reads only each release's own module metadata (verified against the
+    modules lock) and the declaring release's own sources jar from its producer resolution. A
+    pairing whose target jar is not an inventory release, or whose declaring release has no
+    admitted sources jar, is recorded and not produced.
+    """
+    mlock = json.loads(paths.producer_modules_lock().read_text())["releases"] \
+        if paths.producer_modules_lock().is_file() else {}
+    by_path = {r["central_path"]: r["release"] for r in inventory["releases"]}
+    out, skipped = defaultdict(list), []
+    for r in inventory["releases"]:
+        ent = mlock.get(r["release"])
+        if not ent or not ent["sha256"]:
+            continue
+        f = MODULES_DIR / ent["path"]
+        if hashlib.sha256(f.read_bytes()).hexdigest() != ent["sha256"]:
+            raise SystemExit(f"{r['release']}: module metadata on disk differs from the lock")
+        data = json.loads(f.read_text())
+        base = ent["path"].rsplit("/", 1)[0]
+        targets = {}
+        for var in data.get("variants", ()):
+            if "available-at" in var:
+                continue
+            for fl in var.get("files", ()):
+                if "/" not in fl["url"]:
+                    continue
+                tp = os.path.normpath(f"{base}/{fl['url']}")
+                targets.setdefault(tp, set()).add(var["name"])
+        if not targets:
+            continue
+        res = resolutions.get(r["release"])
+        src = None
+        if res is not None:
+            comps = res["components"]
+            admit(lock, r["release"], comps)
+            for c in comps.values():
+                if any(a["sha256"] == r["jar_sha256"] for a in c["artifacts"]) and c["sources"] \
+                        and c["sources"].get("admitted"):
+                    src = c["sources"]
+        for tp, names in sorted(targets.items()):
+            row = {"declared_by": r["release"], "target_path": tp, "variants": sorted(names)}
+            t = by_path.get(tp)
+            if t is None:
+                skipped.append({**row, "reason": "target jar is not an inventory release"})
+                continue
+            if src is None:
+                skipped.append({**row, "reason": "declaring release has no admitted sources jar"})
+                continue
+            out[t].append({"sources": {k: src[k] for k in ("file", "name", "sha256")},
+                           "paired_by": {"release": r["release"], "variants": sorted(names),
+                                         "module_sha256": ent["sha256"]}})
+    return dict(out), skipped
 
 
 # ------------------------------------------------------------------ resolution
@@ -245,22 +372,23 @@ def lock_main():
     resolutions = module_resolutions(inventory)
     lock = {rid: (resolve.lock_entries(res["components"]) if res else None)
             for rid, res in sorted(resolutions.items())}
-    INVENTORY.write_text(json.dumps(inventory, indent=1, sort_keys=True) + "\n")
-    LOCK.write_text(json.dumps({"profile": PROFILE, "maven": "3.9.16", "plugin": resolve.MAVEN_DEPENDENCY_PLUGIN,
+    paths.producer_inventory().write_text(json.dumps(inventory, indent=1, sort_keys=True) + "\n")
+    paths.producer_lock().write_text(json.dumps({"profile": PROFILE, "maven": "3.9.16", "plugin": resolve.MAVEN_DEPENDENCY_PLUGIN,
                                 "releases": lock}, indent=1, sort_keys=True) + "\n")
     failed = [rid for rid, v in lock.items() if v is None]
     print(f"producer lock: {len(lock)} releases, {len(failed)} failed to resolve (maven exit {result.exit})")
+    modules_lock_main()
 
 
 def fetch_main():
     """make build (network: Maven Central): fetch and verify producer closures; Central metadata."""
     tc = toolenv.require()
     corpus = manifest.load_corpus()
-    inventory = json.loads(INVENTORY.read_text())
+    inventory = json.loads(paths.producer_inventory().read_text())
     current = build_inventory(corpus)
     if [r["release"] for r in current["releases"]] != [r["release"] for r in inventory["releases"]]:
         raise SystemExit("producer inventory differs from the build-time closures; run `make lock-producer`")
-    lock = json.loads(LOCK.read_text())["releases"]
+    lock = json.loads(paths.producer_lock().read_text())["releases"]
     PRODUCER.mkdir(parents=True, exist_ok=True)
     write_reactor(inventory)
     result = run_reactor(tc, offline=False)
@@ -274,13 +402,14 @@ def fetch_main():
         if res is None:
             continue
         if resolve.lock_entries(res["components"]) != lock[rid]:
-            problems.append(f"{rid}: closure differs from corpus/producer/maven-lock.json")
+            problems.append(f"{rid}: closure differs from {paths.producer_lock().name}")
     if problems:
         raise SystemExit("producer lock verification failed (maven exit %d):\n  " % result.exit
                          + "\n  ".join(problems))
     ok = sum(1 for v in resolutions.values() if v)
     print(f"producer fetch: {ok}/{len(resolutions)} release closures resolved and match the lock "
           f"({result.wall_s:.1f}s)")
+    modules_fetch(inventory)
     fetch_central_metadata(inventory, corpus)
 
 
@@ -404,8 +533,8 @@ def releases_for(minimum, profile_releases):
     return [r for r in profile_releases if r >= minimum]
 
 
-def produce_release(tc, tool_ident, evaluation, ev2, entry, res, lock):
-    """Extract every producer variant of one release. Returns its record."""
+def produce_release(tc, tool_ident, evaluation, ev2, entry, res, lock, pairings=()):
+    """Extract every producer variant of one release (own sources, then each pairing). Returns its record."""
     rid = entry["release"]
     rec = {"release": rid, "jar_sha256": entry["jar_sha256"], "status": "ok", "variants": []}
     if res is None:
@@ -467,20 +596,54 @@ def produce_release(tc, tool_ident, evaluation, ev2, entry, res, lock):
             out = run_dir / f"classfacts-mr{sel}"
             out.mkdir()
             cf_runs[sel] = (out, extract.run_classfacts(tc, evaluation, out, jar, r, x["multi_release"], norm, env))
-    indexed = x["java_files"] > 0
-    variant_releases = rels if indexed else sorted({extract.mr_selection(x["multi_release"], x["mr_versions"], r):
-                                                     r for r in rels}.values())
     out_dir = PFACTS / extract.safe_id(rid)
     if out_dir.exists():
         shutil.rmtree(out_dir)
     out_dir.mkdir(parents=True)
     rel_of = {u["artifact"]["file"]: f"rel:{u['artifact']['sha256']}" for u in units.values()}
+    own = {"sources": x["sources"], "java_files": x["java_files"], "kotlin_files": x["kotlin_files"],
+           "paired_by": None}
+    # Gradle variant pairings (variant-pairing-v1): another release's published module metadata
+    # selects this jar for one of its variants, and Gradle pairs it with that release's own
+    # sources jar (classifier lookup). Each pairing is extracted like the release's own sources:
+    # same jar, same closure, other sources (see variant_pairings()).
+    own_sha = x["sources"]["sha256"] if x["sources"] else None
+    for pairing in [own, *[p for p in pairings if p["sources"]["sha256"] != own_sha]]:
+        if pairing["paired_by"] is not None:
+            x["sources"] = pairing["sources"]
+            with UNPACK:
+                src = extract.unpack_sources(pairing["sources"])
+            x["java_files"] = len(extract.java_files(src))
+            x["kotlin_files"] = extract.kotlin_file_count(src)
+        _produce_variants(tc, evaluation, rec, units, x, rels, run_dir, out_dir, norm, env, toolchain,
+                          cf_runs, rel_of, uid, pairing["paired_by"])
+    x.update({k: own[k] for k in ("sources", "java_files", "kotlin_files")})
+    rec["paired_variants"] = sum(1 for v in rec["variants"] if v.get("paired_by"))
+    # ClassFacts runs shared by variants are charged once.
+    rec["cpu_s"] = (sum(c[1]["user_s"] + c[1]["sys_s"] for c in cf_runs.values())
+                    + sum(v["doclet_cpu_s"] + v["refs_cpu_s"] + v["retry_cpu_s"] for v in rec["variants"]))
+    rec["classfacts_runs"] = len(cf_runs)
+    rec["facts_zst_bytes"] = sum(v.get("iface_zst_bytes", 0) + v.get("refs_zst_bytes", 0) for v in rec["variants"])
+    # Raw tool output is large (javac index JSON); only facts and records are kept.
+    shutil.rmtree(run_dir, ignore_errors=True)
+    return rec
+
+
+
+def _produce_variants(tc, evaluation, rec, units, x, rels, run_dir, out_dir, norm, env, toolchain,
+                      cf_runs, rel_of, uid, paired_by):
+    """Every producer variant of the jar `x` with its current sources jar (own or paired)."""
+    jar = x["artifact"]["file"]
+    indexed = x["java_files"] > 0
+    variant_releases = rels if indexed else sorted({extract.mr_selection(x["multi_release"], x["mr_versions"], r):
+                                                     r for r in rels}.values())
+    tag = "" if paired_by is None else f"-src{x['sources']['sha256'][:12]}"
     for r in variant_releases:
         for u in units.values():
             u["mr_selected"] = extract.mr_selection(u["multi_release"], u["mr_versions"], r)
         key = content_keys(units, r, toolchain)[uid]
         sel = x["mr_selected"]
-        vdir = run_dir / f"r{r}"
+        vdir = run_dir / f"r{r}{tag}"
         vdir.mkdir()
         os.link(cf_runs[sel][0] / "classfacts.json", vdir / "classfacts.json")
         inv = {}
@@ -499,7 +662,10 @@ def produce_release(tc, tool_ident, evaluation, ev2, entry, res, lock):
              "doclet_exit": inv["doclet"]["exit"] if inv else None,
              "refs_exit": inv["index"]["exit"] if inv else None,
              "refs_errors": inv["index"]["errors"] if inv else None,
-             "classpath": [units[d]["component"] for d in x["closure"]] if indexed else None}
+             "classpath": [units[d]["component"] for d in x["closure"]] if indexed else None,
+             "sources_sha256": x["sources"]["sha256"] if x["sources"] else None}
+        if paired_by is not None:
+            v["paired_by"] = paired_by
         if f is None:
             v["facts"] = None
             v["facts_error"] = counts["error"]
@@ -519,14 +685,6 @@ def produce_release(tc, tool_ident, evaluation, ev2, entry, res, lock):
             v["part_digests"] = {k: factsmod.digest(val) for k, val in f.items()}
             v["counts"] = counts
         rec["variants"].append(v)
-    # ClassFacts runs shared by variants are charged once.
-    rec["cpu_s"] = (sum(c[1]["user_s"] + c[1]["sys_s"] for c in cf_runs.values())
-                    + sum(v["doclet_cpu_s"] + v["refs_cpu_s"] + v["retry_cpu_s"] for v in rec["variants"]))
-    rec["classfacts_runs"] = len(cf_runs)
-    rec["facts_zst_bytes"] = sum(v.get("iface_zst_bytes", 0) + v.get("refs_zst_bytes", 0) for v in rec["variants"])
-    # Raw tool output is large (javac index JSON); only facts and records are kept.
-    shutil.rmtree(run_dir, ignore_errors=True)
-    return rec
 
 
 def run_main():
@@ -535,8 +693,8 @@ def run_main():
     tool_ident = tools.identity()
     evaluation = manifest.load_evaluation()
     ev2 = evaluation_v2()
-    inventory = json.loads(INVENTORY.read_text())
-    lock = json.loads(LOCK.read_text())["releases"]
+    inventory = json.loads(paths.producer_inventory().read_text())
+    lock = json.loads(paths.producer_lock().read_text())["releases"]
     for d in (PRUNS, PFACTS):
         if d.exists():
             shutil.rmtree(d)
@@ -549,11 +707,15 @@ def run_main():
                "resolved": sum(1 for v in resolutions.values() if v)}
     print(f"producer resolve: {context['resolved']}/{context['releases']} closures; "
           f"{result.user_s + result.sys_s:.1f} CPU s ({result.wall_s:.1f}s wall)", flush=True)
+    pairings, pair_skipped = variant_pairings(inventory, resolutions, lock)
+    print(f"producer variant pairings: {sum(map(len, pairings.values()))} (jar, sources) pairings over "
+          f"{len(pairings)} releases; {len(pair_skipped)} not produced", flush=True)
     t0 = time.perf_counter()
     workers = ev2["producer"]["workers"]
     with cf.ThreadPoolExecutor(max_workers=workers) as pool:
         futures = {pool.submit(produce_release, tc, tool_ident, evaluation, ev2, e, resolutions[e["release"]],
-                               lock): e["release"] for e in inventory["releases"]}
+                               lock, pairings.get(e["release"], ())): e["release"]
+                   for e in inventory["releases"]}
         records = []
         for fut in cf.as_completed(futures):
             rec = fut.result()
@@ -562,7 +724,12 @@ def run_main():
                   f"{rec.get('cpu_s', 0):.1f} CPU s", flush=True)
     records.sort(key=lambda r: r["release"])
     out = {"profile": PROFILE, "context": context, "wall_s": time.perf_counter() - t0, "workers": workers,
-           "toolchain": tc.identity(), "tools": tool_ident, "releases": records}
+           "toolchain": tc.identity(), "tools": tool_ident, "corpus": paths.corpus_revision(),
+           "variant_pairings": {"profile": "variant-pairing-v1",
+                                "produced": {t: [p["paired_by"] | {"sources_sha256": p["sources"]["sha256"]}
+                                                 for p in ps] for t, ps in sorted(pairings.items())},
+                                "not_produced": pair_skipped},
+           "releases": records}
     (PFACTS / "producer.json").write_text(json.dumps(out, indent=1, sort_keys=True))
     total = sum(r.get("cpu_s", 0) for r in records)
     print(f"producer: {sum(1 for r in records if r['status'] == 'ok')}/{len(records)} releases, "

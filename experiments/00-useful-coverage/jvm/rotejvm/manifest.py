@@ -6,6 +6,7 @@ import tomllib
 from . import paths
 
 EVALUATION = paths.CONFIG / "evaluation-v1.toml"
+EVALUATION_V2 = paths.CONFIG / "evaluation-v2.toml"   # producer-backfill store (draft)
 CORPUS = paths.CORPUS / "projects-v1.toml"
 RESOLVERS = ("gradle", "maven")
 USAGES = ("java-runtime", "java-api")

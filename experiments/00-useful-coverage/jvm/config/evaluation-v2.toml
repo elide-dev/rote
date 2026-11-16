@@ -1,0 +1,178 @@
+# Experiment 00, JVM ecosystem (Java and Kotlin): evaluation contract, revision 2.
+#
+# DRAFT. Runs against this file are UNSCORED until the experiment owner freezes
+# it. Thresholds are copied verbatim from jvm-evaluation-v1 (draft), which
+# copied them from 00's frozen Rust evaluation-v1.
+#
+# Why a revision: Rote's facts are produced by the package distribution system
+# (a registry-side job) or the package author, for every published release,
+# without seeing any consumer. jvm-evaluation-v1 simulated the store as
+# leave-one-project-out reuse between the corpus's own consumers, which measures
+# how often consumers share exact library versions (rarely: 5 of 109
+# module@version pairs). That is irrelevant when the registry backfills every
+# release. This revision makes the producer-backfill store the primary model.
+# Leave-one-project-out stays in the report as a secondary comparison.
+#
+# `make run` still writes the v1 report unchanged; the v2 report is written next
+# to it as v2-report.md and v2-summary.json.
+
+revision = "jvm-evaluation-v2"
+status = "draft"
+corpus = "corpus-v1"
+supersedes = "jvm-evaluation-v1"
+
+[hypothesis]
+statement = """
+For real Java and Kotlin projects resolved from Maven Central, facts that a
+registry-side producer extracted once per published release, with no knowledge
+of any consumer, and that a consumer applies only where an applicability rule
+shows the fact part equals its own extraction, avoid a material share of the
+local extraction work for declaration/documentation lookup, exported-name
+prefix lookup and exact-context references, without any applied part or any
+answer differing from local extraction of the same project configuration.
+"""
+negative_result = """
+If applicability (not store contents: every release is backfilled) leaves most
+units or queries uncovered, or the client must still do most of the baseline
+work to establish its context, record narrow/redesign/stop with the thresholds
+missed. Any applied fact part that differs from the consumer's own extraction
+is a correctness failure of the rule that applied it; the rule is rejected,
+not repaired after the fact.
+"""
+
+[ecosystem]
+name = "jvm-maven-central"
+registry = "Maven Central (repo.maven.apache.org)"
+admission = "central-checksum-match"   # unchanged from v1, applied to producer closures too
+
+[toolchain]
+java_runtime = "Corretto-25.0.4.8.1"
+gradle = "9.8.2"
+maven = "3.9.16"
+
+[context]
+# Consumer contexts are unchanged: jvm-context-v1 (evaluation-v1.toml).
+definition = "jvm-context-v1"
+
+[producer]
+# jvm-producer-v1 (rotejvm/producer.py). One campaign (BACKFILL-1, BACKFILL-4):
+# inventory corpus/producer/inventory-v1.json = every non-private jar in the
+# build-time closures of corpus-v1's 24 configurations, named by its Maven
+# Central coordinates and sha256 (a bounded dependency expansion). Producer
+# closures are locked in corpus/producer/maven-lock.json.
+definition = "jvm-producer-v1"
+# Producer context of a release: its jar and sources jar (checksum-verified),
+# its class files' Kotlin metadata, and, for compiling its Java sources, the
+# dependency closure its own published POM gives a project that depends on it
+# alone: Maven 3.9.16 (maven-dependency-plugin 3.9.0), nearest-wins, compile and
+# runtime scopes, optional dependencies excluded, dependencyManagement and BOM
+# imports as published. One Maven reactor build, one module per release; the
+# measured resolution CPU is divided equally among the releases.
+resolver = "maven-3.9.16 reactor, one module per release, POM nearest-wins"
+# Producer variants: fixed by the profile and the artifact, never by a consumer.
+# ClassFacts once per distinct multi-release selection over these releases; the
+# doclet and javac+RoteIndex once per release for releases with Java sources.
+# Releases below the jar's own class-file level are skipped.
+releases = [8, 11, 17, 21, 25]
+workers = 4
+# Key of a variant (and, computed identically, of every consumer unit):
+# digest of profile id, jar sha256, sources sha256, multi-release selection,
+# toolchain/tool identity, and, when Java sources were indexed, the release and
+# the base content identity of every classpath entry in classpath order.
+# Coordinates and resolver file names are labels the tools never observe and are
+# not keyed. Producer facts name defining units as rel:<jar sha256>.
+key = "content-closure-v1"
+
+[applicability]
+# A consumer unit uses producer facts for a part only under one of these rules.
+# Every applied part is compared with the consumer's own extraction, in every
+# configuration; a difference is a correctness failure (required_answer_mismatches).
+exact = "consumer jvm-producer-v1 key == a producer variant key: all parts"
+interface = "same jar sha256, sources sha256, multi-release selection and tools: declarations, exports, unresolved_exports"
+# Measured but NOT claimed (candidate backfill-refs-projected below):
+references_projection = "same bytes and the variant at the consumer's release: references"
+
+[candidates.leave-one-out]
+description = "jvm-evaluation-v1's store and method (consumer-to-consumer, exact key). Secondary comparison."
+
+[candidates.backfill]
+description = """
+Producer-backfill store, exact and interface rules, all-or-nothing answers.
+Unit coverage counts a unit when every facet it has is applicable
+(declarations/exports, plus references when the unit has Java sources);
+declaration/export facet coverage is reported beside it. Refused, unsupported
+and inapplicable units stay in every denominator.
+"""
+
+[candidates.backfill-partial]
+description = """
+backfill plus partial answers: uncovered scope units are extracted locally and
+merged. Query coverage is the mean served share of each query's scope work
+(1 - local_work_share), as Rust evaluation-v2. Every sampled query's merged
+answer is compared with the fully local answer.
+"""
+
+[candidates.backfill-refs-projected]
+description = """
+backfill plus references applied whenever the bytes match, from the producer
+variant at the consumer's release, compiled against the producer's classpath.
+No soundness argument is offered; it is measured. Every difference between
+those references and the consumer's own counts as a correctness failure of
+this candidate.
+"""
+
+[accounting]
+# Client side, per configuration: context establishment = the measured offline
+# Gradle/Maven resolution (v1) + key computation (jar layouts and keys,
+# measured) + verification (SHA-256 of every fetched object, measured).
+# Baseline is v1's. Fetched bytes are the compressed producer objects applied
+# (interface and references objects are separate).
+# Producer side: resolution (amortized), ClassFacts per multi-release
+# selection, doclet and javac per variant, including encoding retries.
+key_computation = "measured: jar layouts + jvm-producer-v1 keys"
+verification = "measured: sha256 over fetched objects"
+
+[ecosystem_scale]
+# (a) every version listed in maven-metadata.xml of every module in the
+#     closures, times that module's measured per-release producer cost;
+# (b) Central's search index count of group:artifact:version entries times the
+#     corpus median and mean per-release cost (rough; marked unmeasured when the
+#     count cannot be fetched).
+metadata = "https://repo1.maven.org/maven2/<group>/<artifact>/maven-metadata.xml, fetched by `make build`"
+
+[operations.declaration]
+baseline = "class files (java.lang.classfile, kotlin-metadata-jvm 2.4.21) + javadoc doclet over the sources jar"
+
+[operations.prefix]
+baseline = "same class-file extraction as declaration (module exports when module-info is present)"
+
+[operations.references]
+baseline = "javac (pinned JDK) with the RoteIndex plugin over each sources jar, -proc:none, stop after flow"
+
+[queries]
+# Identical to v1: the same seed draws the same queries.
+seed = 20261113
+declaration_per_run = 400
+prefix_per_run = 200
+references_per_run = 200
+prefix_min_len = 2
+prefix_max_len = 5
+
+[simulation]
+mode = "producer-backfill"
+repetitions = 5
+
+[budgets]
+# Copied verbatim from jvm-evaluation-v1 (draft). No budget added before the
+# first run.
+min_unit_coverage = 0.50
+min_query_coverage_declaration = 0.50
+min_query_coverage_prefix = 0.25
+min_query_coverage_references = 0.25
+min_avoided_extraction_share = 0.40
+max_context_establishment_share = 0.50
+max_warm_query_p95_ms = 5.0
+max_cold_query_p95_ms = 250.0
+max_fetched_bytes_per_run_mib = 64.0
+max_failed_run_share = 0.25
+required_answer_mismatches = 0        # includes every applied part that differs from local extraction

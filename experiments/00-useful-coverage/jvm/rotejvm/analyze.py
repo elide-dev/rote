@@ -501,12 +501,25 @@ def main():
     (out / "summary.json").write_text(json.dumps(result, indent=1, sort_keys=True, default=list))
     from . import report
     (out / "report.md").write_text(report.render(result, evaluation))
+    # evaluation-v2: the producer-backfill store, with v1's store beside it.
+    from . import backfill, report_v2
+    ev2 = manifest.load_evaluation(manifest.EVALUATION_V2)
+    v2 = backfill.analyze(corpus, evaluation, ev2, result)
+    if v2.get("status") == "ok":
+        v2["verdicts"] = report_v2.verdicts(v2, result, ev2)
+    v2["environment"] = {**result["environment"], "evaluation": ev2["revision"], "status": ev2["status"],
+                         "config_sha256": hashlib.sha256(manifest.EVALUATION_V2.read_bytes()).hexdigest(),
+                         "producer_lock_sha256": _tree_digest(paths.CORPUS / "producer")}
+    (out / "v2-summary.json").write_text(json.dumps(v2, indent=1, sort_keys=True, default=list))
+    (out / "v2-report.md").write_text(report_v2.render(v2, result, ev2, v2["environment"]))
     print(f"analysis written to {out.relative_to(paths.HERE)}")
     print((out / "report.md").read_text())
+    print((out / "v2-report.md").read_text())
 
 
 def build_stats():
     def size(p):
         return sum(f.stat().st_size for f in p.rglob("*") if f.is_file()) if p.exists() else 0
     return {"bytes": {name: size(getattr(paths, name.upper())) for name in
-                      ("gradle_home", "m2", "sources", "runs", "facts", "tools")}}
+                      ("gradle_home", "m2", "sources", "runs", "facts", "tools")},
+            "producer_bytes": size(paths.BUILD / "producer")}

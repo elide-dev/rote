@@ -184,8 +184,48 @@ def jdk_tool(build, output, env, norm):
             "errors": len(ERROR_LINE.findall(text)), "output": output.is_file(), "stderr_tail": text[-2000:]}
 
 
-def run_unit(tc, evaluation, config, run_dir, norm, u, units):
+def run_classfacts(tc, evaluation, out, jar, release, multi_release, norm, env):
+    """ClassFacts over one jar; `release` selects multi-release entries (only when MR)."""
     flags = evaluation["baseline"]["jvm_flags"]
+    release_arg = str(release) if multi_release else "-"
+    cmd = [tc.java, *flags, "-cp", ":".join(tools.classpath()), "rote.jvm.ClassFacts", jar, release_arg,
+           str(out / "classfacts.json")]
+    r = toolenv.measure(cmd, env)
+    return {**r.record(), "argv": [norm(x) for x in cmd], "stderr_tail": norm(r.stderr)[-2000:]}
+
+
+def run_source_tools(tc, evaluation, out, cp_jars, release, src, files, norm, env):
+    """The javadoc doclet and javac+RoteIndex over a sources jar's Java files.
+
+    `cp_jars` is the unit's own jar followed by its closure, in classpath order.
+    The producer (producer.py) calls this with the same arguments as the
+    consumer baseline, so both sides run byte-identical command lines apart from
+    paths and the classpath they were given.
+    """
+    flags = evaluation["baseline"]["jvm_flags"]
+    (out / "files.txt").write_text("\n".join(files) + "\n")
+    cp = ":".join(cp_jars)
+    jflags = [f"-J{f}" for f in flags]
+
+    def doclet(encoding):
+        return [tc.javadoc, *jflags, "-doclet", "rote.jvm.RoteDoclet", "-docletpath",
+                str(tools.MAIN_CLASSES), "--release", str(release), "-encoding", encoding, "-quiet",
+                "--ignore-source-errors", "-cp", cp, "-rote-out", str(out / "doclet.json"),
+                "-rote-root", str(src), f"@{out / 'files.txt'}"]
+
+    def index(encoding):
+        return [tc.javac, *jflags, f"-Xplugin:RoteIndex out={out / 'index.json'} root={src}",
+                "-processorpath", str(tools.MAIN_CLASSES), "-proc:none", "-implicit:none",
+                "--release", str(release), "-encoding", encoding, "-nowarn", "-Xmaxerrs", "100000",
+                "-XDshould-stop.ifError=FLOW", "-XDshould-stop.ifNoError=FLOW",
+                "-cp", cp, "-d", str(out / "classes"), f"@{out / 'files.txt'}"]
+    inv = {"doclet": jdk_tool(doclet, out / "doclet.json", env, norm),
+           "index": jdk_tool(index, out / "index.json", env, norm)}
+    shutil.rmtree(out / "classes", ignore_errors=True)
+    return inv
+
+
+def run_unit(tc, evaluation, config, run_dir, norm, u, units):
     out = run_dir / "units" / safe_id(u["id"])
     out.mkdir(parents=True, exist_ok=True)
     env = toolenv.tool_env(tc)
@@ -193,12 +233,7 @@ def run_unit(tc, evaluation, config, run_dir, norm, u, units):
     mr, versions, n_classes = jar_layout(jar)
     u["multi_release"], u["mr_versions"], u["class_entries"] = mr, versions, n_classes
     u["mr_selected"] = mr_selection(mr, versions, config.jvm)
-    inv = {}
-    release_arg = str(config.jvm) if mr else "-"
-    cmd = [tc.java, *flags, "-cp", ":".join(tools.classpath()), "rote.jvm.ClassFacts", jar, release_arg,
-           str(out / "classfacts.json")]
-    r = toolenv.measure(cmd, env)
-    inv["classfacts"] = {**r.record(), "argv": [norm(x) for x in cmd], "stderr_tail": norm(r.stderr)[-2000:]}
+    inv = {"classfacts": run_classfacts(tc, evaluation, out, jar, config.jvm, mr, norm, env)}
     u["java_files"] = 0
     u["kotlin_files"] = 0
     if u["sources"]:
@@ -207,25 +242,8 @@ def run_unit(tc, evaluation, config, run_dir, norm, u, units):
         u["java_files"] = len(files)
         u["kotlin_files"] = kotlin_file_count(src)
         if files:
-            (out / "files.txt").write_text("\n".join(files) + "\n")
-            cp = ":".join([jar] + [units[d]["artifact"]["file"] for d in u["closure"]])
-            jflags = [f"-J{f}" for f in flags]
-
-            def doclet(encoding):
-                return [tc.javadoc, *jflags, "-doclet", "rote.jvm.RoteDoclet", "-docletpath",
-                        str(tools.MAIN_CLASSES), "--release", str(config.jvm), "-encoding", encoding, "-quiet",
-                        "--ignore-source-errors", "-cp", cp, "-rote-out", str(out / "doclet.json"),
-                        "-rote-root", str(src), f"@{out / 'files.txt'}"]
-
-            def index(encoding):
-                return [tc.javac, *jflags, f"-Xplugin:RoteIndex out={out / 'index.json'} root={src}",
-                        "-processorpath", str(tools.MAIN_CLASSES), "-proc:none", "-implicit:none",
-                        "--release", str(config.jvm), "-encoding", encoding, "-nowarn", "-Xmaxerrs", "100000",
-                        "-XDshould-stop.ifError=FLOW", "-XDshould-stop.ifNoError=FLOW",
-                        "-cp", cp, "-d", str(out / "classes"), f"@{out / 'files.txt'}"]
-            inv["doclet"] = jdk_tool(doclet, out / "doclet.json", env, norm)
-            inv["index"] = jdk_tool(index, out / "index.json", env, norm)
-            shutil.rmtree(out / "classes", ignore_errors=True)
+            cp = [jar] + [units[d]["artifact"]["file"] for d in u["closure"]]
+            inv.update(run_source_tools(tc, evaluation, out, cp, config.jvm, src, files, norm, env))
     u["invocations"] = inv
     return u
 

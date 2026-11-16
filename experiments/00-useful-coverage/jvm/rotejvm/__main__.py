@@ -3,7 +3,8 @@
 import json
 import sys
 
-STAGES = ("toolchain", "tools", "lock", "fetch", "extract", "facts", "analyze")
+STAGES = ("toolchain", "tools", "lock", "fetch", "extract", "facts", "analyze",
+          "producer-lock", "producer-fetch", "producer")
 
 
 def main():
@@ -25,6 +26,15 @@ def main():
     elif stage == "facts":
         from . import facts
         facts.main(only)
+    elif stage == "producer-lock":
+        from . import producer
+        producer.lock_main()
+    elif stage == "producer-fetch":
+        from . import producer
+        producer.fetch_main()
+    elif stage == "producer":
+        from . import producer
+        producer.run_main()
     elif stage == "analyze":
         from . import analyze
         analyze.main()

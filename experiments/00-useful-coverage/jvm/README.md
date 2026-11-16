@@ -5,8 +5,12 @@ Kotlin libraries on Maven Central**, resolved by **Gradle and Maven**. It asks
 00's question in 00's terms, so the two ecosystems can be compared: does reusing
 public facts under an exact context avoid enough local work?
 
-**Status: draft contract (`config/evaluation-v1.toml`, status `draft`); every run
-is UNSCORED.** The thresholds are 00's frozen Rust thresholds, copied unchanged
+**Status: draft contracts; every run is UNSCORED.** The primary model is now the
+**producer-backfill store** ([`config/evaluation-v2.toml`](config/evaluation-v2.toml),
+see "Producer-backfill store" below): a registry-side job extracts facts for every
+published release without seeing any consumer, and a consumer applies them only
+where an applicability rule holds. v1's leave-one-project-out store
+(`config/evaluation-v1.toml`) is kept as a secondary comparison. The thresholds are 00's frozen Rust thresholds, copied unchanged
 as the starting proposal. Everything this harness reads or writes stays in this
 directory. That includes Gradle and Maven state: `GRADLE_USER_HOME` is
 `build/gradle-home`, the Maven repository is `build/m2`, and `HOME` is
@@ -15,7 +19,8 @@ directory. That includes Gradle and Maven state: `GRADLE_USER_HOME` is
 ```sh
 (cd experiments/00-useful-coverage/jvm && mise trust && mise install)   # once
 make -C experiments/00-useful-coverage/jvm build check run
-make lock     # maintainer only: re-resolve and rewrite corpus/locks/ (network)
+make lock           # maintainer only: rewrite corpus/locks/ and corpus/producer/ (network)
+make lock-producer  # maintainer only: rewrite corpus/producer/ only (network)
 ```
 
 Requirements: `jvm/mise.toml` pins Corretto `25.0.4.8.1`, Gradle `9.8.2` and
@@ -233,6 +238,124 @@ UNSCORED. Figures below are medians over configurations unless stated.
   - Prefix coverage is 0% for the same reason as in 00: one missing direct
     dependency forces a full fallback.
 
+## Producer-backfill store (`evaluation-v2`, primary model)
+
+Rote's facts come from the package distribution system or the package author,
+for every published release, without seeing any consumer. Leave-one-project-out
+reuse (above) measures how often this corpus's consumers happen to share exact
+library versions, which is irrelevant once the registry backfills every release.
+[`config/evaluation-v2.toml`](config/evaluation-v2.toml) (draft, v1 thresholds
+verbatim) therefore makes the producer-backfill store the primary model.
+`make run` writes `v2-report.md` and `v2-summary.json` next to the v1 report.
+
+**Campaign.** [`corpus/producer/inventory-v1.json`](corpus/producer/inventory-v1.json)
+lists every non-private jar in the 24 build-time closures by its Maven Central
+coordinates and sha256: 110 releases. Gradle's cache names some files after the
+module metadata's `name` (clikt-core-jvm's jar is `clikt-jvm.jar`) and stores
+Guava's android jar under `32.1.2-jre`; the harness reads the module metadata's
+`url` to recover the Central release. Producer closures are locked with sha256
+in [`corpus/producer/maven-lock.json`](corpus/producer/maven-lock.json) and
+admitted against it, as consumer closures are.
+
+**Producer context (`jvm-producer-v1`, [`rotejvm/producer.py`](rotejvm/producer.py)).**
+For each release, from its own bytes and its own published POM only:
+
+- *Resolution:* Maven 3.9.16, the release as the sole dependency of an empty
+  module (nearest-wins, compile and runtime scopes, optional dependencies
+  excluded, `dependencyManagement`/BOM imports as published). All 110 releases
+  are one reactor build with one module each; the measured CPU is divided
+  equally. This is the closure the POM gives any project depending on the
+  release alone. What the release was really compiled against (its
+  compile-only and provided dependencies) is not published.
+- *Variants,* fixed by the profile and the artifact: releases 8, 11, 17, 21, 25
+  at or above the jar's own class-file level. ClassFacts runs once per distinct
+  multi-release selection; the doclet and javac+RoteIndex once per release for
+  releases with Java sources, with exactly the consumer baseline's command
+  lines (`extract.run_classfacts` / `run_source_tools`).
+- *Key:* jvm-context-v1's material with resolver-local labels (coordinates, file
+  name) replaced by content identity: jar and sources sha256, multi-release
+  selection, toolchain and tools, and, when Java sources were indexed, the
+  release and each classpath entry's content identity in classpath order. The
+  same function keys every consumer unit. Producer facts name defining jars
+  `rel:<jar sha256>`; a client translates them to its own unit keys.
+
+**Applicability** ([`rotejvm/backfill.py`](rotejvm/backfill.py)). *exact*:
+the consumer's key equals a variant's key, so every part applies. *interface*:
+the same jar, sources and multi-release selection, so declarations, exports
+and unresolved exports apply (v1's projection). The candidate
+`backfill-refs-projected` also applies references from the variant at the
+consumer's release whenever the bytes match. It makes no soundness claim and
+is measured only. Every applied part is compared with the consumer's own
+extraction in every configuration. References are compared after both sides
+name defining jars by content. Every sampled query is answered from served
+facts and compared with the local answer.
+
+### First v2 run (2026-11-16, unscored, dirty tree on `5a17dce`)
+
+`results/20261116T003725Z-4919cc66`; an earlier pass over the same build gave
+the same coverage and soundness figures. Medians over the 24 configurations
+(range in brackets):
+
+| Check (threshold) | leave-one-out (v1) | backfill | backfill + partial | refs projected |
+| --- | ---: | ---: | ---: | ---: |
+| unit coverage (≥ 0.5) | 0.125 | 1.00 [0.77–1] | 1.00 | 1.00 |
+| declaration queries (≥ 0.5) | 0.003 | 1.00 [0.88–1] | 1.00 | 1.00 |
+| prefix queries (≥ 0.25) | 0.000 | 1.00 [0–1] | 1.00 [0.79–1] | 1.00 |
+| references queries (≥ 0.25) | 0.000 | 1.00 [0.21–1] | 1.00 [0.31–1] | 1.00 [0.73–1] |
+| avoided work, declaration (≥ 0.4) | 0.025 | 0.44 [0.22–0.88] | 0.44 | 0.44 |
+| context establishment share (≤ 0.5) | 0.558 | **0.558** [0.12–0.78] | **0.558** | **0.558** |
+| warm / cold p95 ms (≤ 5 / 250) | 2.5 / 265 | 2.3 / **376** | same | same |
+| fetched MiB per run, max (≤ 64) | 0.17 | 5.1 | 5.1 | 5.1 |
+| mismatches + applied-part differences (0) | 0 | 0 | 0 | **29** |
+
+- **Applicability is sound where it was claimed.** Declarations, exports and
+  unresolved exports were applied to 284 unit × configuration pairs and equal
+  local extraction in all 284. References were applied under equal exact keys
+  in 169 pairs and equal in all 169. Partial answers were checked on all
+  19,200 sampled queries, with 0 mismatches. 285 dependency pairs: 256 exact,
+  28 interface only, and 1 inapplicable. That one is Gradle's android Guava jar,
+  which Gradle pairs with the `-jre` sources jar while the release's own
+  sources differ. It is why jib-core/android has 0% prefix coverage without
+  partial answers.
+- **Producer references are not safe for consumers with another classpath.**
+  For 28 pairs the exact key differed. In every one the producer's POM closure
+  held other versions or other modules than the consumer's resolution. 21 of
+  those 28 had different references: 25,671 occurrences resolved to the same
+  symbol in another version's jar, 263 resolved only on the producer's
+  classpath, and 4 occurred only on the producer side. Applying them gives 8
+  wrong answers and 21 part differences, so `backfill-refs-projected` is
+  rejected. The 28 pairs are Java-sourced dependencies of jib-core (6–7 per
+  configuration), swagger-parser, moshi-kotlin and ktor/Gradle (1 each), so
+  references query coverage drops to 21–60% in those configurations.
+- **Store contents no longer limit coverage; context establishment does.**
+  Extraction-only avoided work is 100% (median; minimum 77%). What remains is
+  the cold, daemon-less Gradle/Maven resolution, a median of 8.6 CPU s in this
+  run against 5.7 in v1's. A concurrent job shared the host, so take the
+  absolute figure as noisy. It is 56% of baseline (median), above 50% in 16
+  of 24 configurations, and 12–31% only for the large jib-core and
+  swagger-parser closures. Key computation (jar layouts and keys) costs 0.003
+  CPU s and verification 0.001 CPU s per configuration.
+- **Cold latency fails** (376 ms p95 for prefix queries). Cold queries
+  decompress whole per-release objects: Guava's and jackson-databind's
+  interface objects are about 6.5 MiB of compressed facts each. 03's lazy
+  views and 02's cuts address this; this harness does not.
+- **Producer cost.** 110 releases with 386 variants (333 indexed) took 686 CPU s
+  of extraction (258 s wall on 4 workers). Resolution took 5.8 CPU s for all
+  110, or 0.05 per release. Per release: median 4.8 CPU s, mean 6.3 CPU s and
+  690 KiB of compressed facts (median 54 KiB). 74 MiB in total, from 72 MiB of
+  jars and sources jars. javac reported errors in 58 variants.
+- **Ecosystem scale.**
+  - (a) `maven-metadata.xml` lists 5,986 versions of the 84 closure modules.
+    At each module's measured per-release cost, backfilling all of them takes
+    about 12 CPU-hours and 4.9 GiB. jackson-databind and Guava are a third of
+    the CPU.
+  - (b) Central's search index (search.maven.org) counts 16.8 M
+    group:artifact:version entries and 662 k group:artifacts. At the corpus
+    median (or mean) per-release cost, that is 2.5 (3.3) CPU-years and 0.86
+    (10.8) TiB. This is rough: the entries include every packaging, and how
+    many versions publish a jar and sources jar is unmeasured, as is how
+    representative these popular libraries are.
+
 ## Findings recorded while building the harness
 
 These are part of the result. Each one changed the harness instead of being
@@ -300,20 +423,28 @@ hidden:
   plugin at a sources jar is exactly what `RoteIndex` does, but SemanticDB
   symbols do not name the defining jar, and jvm-context-v1 references need that.
   `RoteIndex` gets it from javac.
-- Warm (daemon) resolution cost, the cost of producing the public store, and
-  network transfer.
+- Warm (daemon) resolution cost and network transfer. Producer signing,
+  publication and discovery are not measured; producer extraction and store
+  size are (see "Producer-backfill store").
+- What a release was really compiled against: compile-only and provided
+  dependencies are not in its published closure, on either side.
 
 ## Layout
 
 ```
 mise.toml                    pinned JDK, Gradle, Maven
 config/evaluation-v1.toml    draft contract (00's thresholds), tool library pins
+config/evaluation-v2.toml    draft contract: producer-backfill store (same thresholds)
 corpus/projects-v1.toml      8 projects × 3 configurations
 corpus/locks/<p>/<c>/        committed lock state per configuration
+corpus/producer/             backfill inventory (110 releases) and producer closure lock
 gradle/resolve.gradle        consumer build template (Groovy DSL)
 tools/src/rote/jvm/          ClassFacts, RoteDoclet, RoteIndex (Java, built by `make build`)
 rotejvm/                     harness (stdlib-only Python; imports rote00 read-only)
-tests/                       `make check`: keys, targets, resolvers, accounting, tool fixture
-build/                       ignored: gradle-home, m2, tools, resolve, sources, runs, facts
-results/<utc>-<commit>/      ignored: summary.json + report.md per analysis
+tests/                       `make check`: keys, targets, resolvers, accounting, tool fixture,
+                             producer keys, applicability, soundness comparison
+build/                       ignored: gradle-home, m2, tools, resolve, sources, runs, facts,
+                             producer/ (reactor, facts per release variant, Central metadata)
+results/<utc>-<commit>/      ignored: summary.json + report.md (v1), v2-summary.json +
+                             v2-report.md (producer backfill) per analysis
 ```

@@ -15,6 +15,21 @@ Route (see README.md, "JVM"):
 Both sides run javac with -verbose, whose "[loading ...]" lines name every
 class entry the compiler actually read: that is the measure of whether
 IntelliJ-style whole-jar indexing is avoided.
+
+Round 2 adds a second published form, `jvm-abi-stub-v2` (`.stubz`), measured
+side by side with v1 on every configuration:
+  - stripping profile `abi-v2` (StubJar): v1 plus private and synthetic
+    members, local and anonymous classes and SourceFile removed;
+  - packaging: the stub's entries in sorted order in one zstd frame (level 19),
+    instead of a per-entry deflated zip. The client verifies the sha256 of the
+    frame, decompresses it and writes a stored jar into its cache for javac.
+  - item-addressed pages (`jvm-abi-pages-v1`): the same entries cut per
+    package into pages (<= 64 KiB raw) compressed with one shared zstd
+    dictionary, plus a directory per release (entry -> page). The lazy client
+    (`PagedJavac`, a javax.tools file manager over the directories) fetches a
+    page only when javac opens one of its class files: the first round fetches
+    the dictionary, every directory and the pages naming the classes the own
+    code imports; each later miss is one sequential round trip, counted.
 """
 
 import hashlib
@@ -36,6 +51,12 @@ B = paths.ECO_BUILD[ECO]
 TOOLS = B / "tools" / "classes"
 PUBLISHED = B / "published"          # the producer's published store (stub jars + manifest)
 MANIFEST = PUBLISHED / "manifest.json"
+PUBLISHED_V2 = B / "published-v2"    # round 2: abi-v2 stubs as zstd frames (.stubz) + manifest
+MANIFEST_V2 = PUBLISHED_V2 / "manifest.json"
+PAGES = B / "pages"                  # round 2: per-package page sizes (estimate)
+PUBLISHED_PAGES = PUBLISHED_V2 / "pages"   # round 2: published pages, directories, dictionary
+STUBZ_MAGIC = b"ROTESTUBZ1\n"
+PAGE_TARGET = 64 * 1024
 TABLES = B / "tables"                 # interface tables (from 00's producer shards)
 CONSUMER = B / "consumer"             # the consumer's own sources (unpacked root sources jars)
 CLIENT = B / "client"                 # client caches and outputs
@@ -85,9 +106,15 @@ def build_tools(tc):
 
 # ------------------------------------------------------------------ corpus
 
+def corpus_revision():
+    """The JVM corpus revision 00's build tree holds (00 `make build CORPUS=...`)."""
+    rec = J00_BUILD / "corpus-revision"
+    return rec.read_text().strip() if rec.is_file() else "v1"
+
+
 def corpus():
-    """Java consumers of 00's JVM corpus, with their configurations."""
-    c = tomllib.loads((J00 / "corpus" / "projects-v1.toml").read_text())
+    """Java consumers of 00's JVM corpus (the revision 00 built), with their configurations."""
+    c = tomllib.loads((J00 / "corpus" / f"projects-{corpus_revision()}.toml").read_text())
     out, kotlin = [], []
     for p in c["project"]:
         pid = f"{p['name']}-{p['root'].rsplit(':', 1)[1]}"
@@ -181,6 +208,124 @@ def produce(tc, releases):
     return manifest
 
 
+def stubz_pack(jar):
+    """A stub jar's entries as one deterministic zstd frame: magic, then per sorted entry
+    `name\\n<length>\\n<bytes>`."""
+    with zipfile.ZipFile(jar) as z:
+        infos = sorted((i for i in z.infolist() if not i.is_dir()), key=lambda i: i.filename)
+        parts = [STUBZ_MAGIC]
+        for i in infos:
+            data = z.read(i)
+            parts.append(i.filename.encode() + b"\n" + str(len(data)).encode() + b"\n" + data)
+    return b"".join(parts)
+
+
+def stubz_entries(raw):
+    if not raw.startswith(STUBZ_MAGIC):
+        raise RuntimeError("not a stubz frame")
+    out, pos = [], len(STUBZ_MAGIC)
+    while pos < len(raw):
+        nl = raw.index(b"\n", pos)
+        name = raw[pos:nl].decode()
+        nl2 = raw.index(b"\n", nl + 1)
+        n = int(raw[nl + 1:nl2])
+        out.append((name, raw[nl2 + 1:nl2 + 1 + n]))
+        pos = nl2 + 1 + n
+    return out
+
+
+def produce_v2(tc, releases):
+    """abi-v2 stubs (one batched StubJar process), then each packed as a .stubz zstd frame."""
+    work = PRODUCER_RUN / "v2"
+    if work.exists():
+        shutil.rmtree(work)
+    work.mkdir(parents=True)
+    req = work / "request.tsv"
+    req.write_text("".join(f"{r}\t{j['file']}\t{work / stub_name(r)}\n" for r, j in sorted(releases.items())))
+    out = work / "result.json"
+    cmd = [tc["java"], *jvm_flags(), "-cp", str(TOOLS), "rote11.jvm.StubJar", str(req), str(out), "abi-v2"]
+    r = harness.measured(cmd, env=harness.tool_env())
+    if r["exit"]:
+        raise SystemExit(f"StubJar abi-v2 failed:\n{r['stderr'][-3000:]}")
+    res = harness.read_json(out)
+    manifest = {"scheme": "jvm-abi-stub-v2", "profile": "abi-v2", "packaging": "zstd-19 frame of sorted entries",
+                "process": {k: r[k] for k in ("cpu_s", "wall_s")},
+                "startup_thread_cpu_s": res["startup_thread_cpu_ns"] / 1e9, "releases": {}}
+    PUBLISHED_V2.mkdir(parents=True, exist_ok=True)
+    for x in res["releases"]:
+        j = releases[x["release"]]
+        c0 = time.process_time()
+        raw = stubz_pack(work / stub_name(x["release"]))
+        frame = zstd.compress(raw, level=19)
+        name = safe(x["release"]) + ".stubz"
+        (PUBLISHED_V2 / name).write_bytes(frame)
+        pack_cpu = time.process_time() - c0
+        manifest["releases"][x["release"]] = {
+            "input_sha256": j["sha256"], "input_bytes": x["input_bytes"],
+            "classes": x["classes"], "local_classes_dropped": x["local_classes_dropped"],
+            "members_dropped": x["members_dropped"], "unparsed_classes_kept": x["unparsed_classes_kept"],
+            "stub": name, "stub_sha256": hashlib.sha256(frame).hexdigest(), "stub_bytes": len(frame),
+            "raw_bytes": len(raw), "zip_bytes": x["stub_bytes"],
+            "cpu_s": x["cpu_ns"] / 1e9 + pack_cpu, "pack_cpu_s": pack_cpu, "wall_s": x["wall_ns"] / 1e9}
+    harness.write_json(MANIFEST_V2, manifest)
+    pages_v2(manifest)
+    shutil.rmtree(work, ignore_errors=True)
+    return manifest
+
+
+def pages_v2(manifest, pub=PUBLISHED_V2, pages_out=PAGES):
+    """Estimate only: each stub cut per package into pages (<= 64 KiB raw; a larger package is
+    split at entry boundaries), every page compressed with one zstd dictionary trained over
+    all stubs. Writes entry -> (page, compressed page bytes) per release, plus the dictionary
+    size, so `run` can price on-demand fetching from javac's actual reads. Pages, directories
+    and the dictionary are published under `pub`/pages for the lazy client (run_lazy)."""
+    pub_pages = pub / "pages"
+    stubs = {}
+    for rel, m in manifest["releases"].items():
+        stubs[rel] = stubz_entries(zstd.decompress((pub / m["stub"]).read_bytes()))
+    samples = [b for es in stubs.values() for n, b in es if n.endswith(".class")]
+    try:
+        zd = zstd.train_dict(samples[::max(1, len(samples) // 20000)], 112 * 1024) if samples else None
+    except zstd.ZstdError:
+        zd = None   # too few samples (fixtures): pages are compressed without a dictionary
+    out = {"dictionary_bytes": len(zd.dict_content) if zd else 0, "page_target": PAGE_TARGET, "releases": {}}
+    pub_pages.mkdir(parents=True, exist_ok=True)
+    if zd:
+        (pub_pages / "dictionary.zdict").write_bytes(zd.dict_content)
+        out["dictionary_sha256"] = hashlib.sha256(zd.dict_content).hexdigest()
+    for rel, es in stubs.items():
+        pages, entry_page, cur, cur_pkg, size = [], {}, [], None, 0
+        for n, b in es:
+            pkg = n.rsplit("/", 1)[0] if "/" in n else ""
+            if cur and (pkg != cur_pkg or size + len(b) > PAGE_TARGET):
+                pages.append(cur)
+                cur, size = [], 0
+            cur.append((n, b))
+            cur_pkg, size = pkg, size + len(b)
+        if cur:
+            pages.append(cur)
+        sizes, shas = [], []
+        rdir = pub_pages / safe(rel)
+        rdir.mkdir(parents=True, exist_ok=True)
+        for i, pg in enumerate(pages):
+            raw = b"".join(n.encode() + b"\n" + str(len(b)).encode() + b"\n" + b for n, b in pg)
+            z = zstd.compress(raw, level=19, zstd_dict=zd) if zd else zstd.compress(raw, level=19)
+            (rdir / f"{i}.zst").write_bytes(z)
+            sizes.append(len(z))
+            shas.append(hashlib.sha256(z).hexdigest())
+            for n, _ in pg:
+                entry_page[n] = i
+        directory = zstd.compress("\n".join(f"{n}\t{entry_page[n]}" for n, _ in es).encode(), level=19)
+        (rdir / "directory.zst").write_bytes(directory)
+        out["releases"][rel] = {"pages": sizes, "page_sha256": shas, "entry_page": entry_page,
+                                "directory_bytes": len(directory),
+                                "directory_sha256": hashlib.sha256(directory).hexdigest(),
+                                "dir": safe(rel)}
+    pages_out.mkdir(parents=True, exist_ok=True)
+    (pages_out / "pages.json.zst").write_bytes(zstd.compress(json.dumps(out, sort_keys=True).encode(), level=3))
+    return out
+
+
 def interface_table(shard):
     """Union of declaration keys over 00's producer-backfill shards for one release."""
     d = J00_BUILD / "producer" / "facts" / shard
@@ -234,6 +379,9 @@ def build():
         shutil.rmtree(PUBLISHED)
     PUBLISHED.mkdir(parents=True)
     manifest = produce(tc, releases)
+    if PUBLISHED_V2.exists():
+        shutil.rmtree(PUBLISHED_V2)
+    m2 = produce_v2(tc, releases)
     TABLES.mkdir(parents=True, exist_ok=True)
     no_table = []
     for rel, shard in sorted(shards.items()):
@@ -248,6 +396,9 @@ def build():
     print(f"jvm producer: {len(manifest['releases'])} stub jars, {tot_in/2**20:.1f} MiB jars -> "
           f"{tot_out/2**20:.1f} MiB stubs, {manifest['process']['cpu_s']:.1f} CPU s; "
           f"{len(no_table)} releases without a 00 producer shard", flush=True)
+    v2_out = sum(m["stub_bytes"] for m in m2["releases"].values())
+    print(f"jvm producer v2: {len(m2['releases'])} stubz, {v2_out/2**20:.2f} MiB "
+          f"({100*v2_out/tot_out:.0f}% of v1 stubs), {m2['process']['cpu_s']:.1f} CPU s", flush=True)
 
 
 # ------------------------------------------------------------------ javac runs
@@ -412,7 +563,7 @@ def compare(truth, client, releases, tables):
 
 def dependency_roots():
     """Every location holding dependency bytes on this machine, for deny + audit."""
-    return [J00_BUILD, PUBLISHED, TABLES, TRUTH, PRODUCER_RUN, FIXTURE / "real"]
+    return [J00_BUILD, PUBLISHED, PUBLISHED_V2, TABLES, TRUTH, PRODUCER_RUN, FIXTURE / "real"]
 
 
 def fetch(cfg, manifest, cache):
@@ -436,7 +587,189 @@ def fetch(cfg, manifest, cache):
     return cp, nbytes, {"cpu_s": time.process_time() - t0, "wall_s": time.perf_counter() - w0}
 
 
-def run_config(tc, manifest, tables, p, c, out_dir):
+def fetch_v2(cfg, manifest, cache):
+    """Copy each closure jar's .stubz from the published store, verify its sha256, decompress it
+    and write a stored jar into the client cache (what javac reads). Returns (cp, bytes, cost)."""
+    if cache.exists():
+        shutil.rmtree(cache)
+    cache.mkdir(parents=True)
+    t0 = time.process_time()
+    w0 = time.perf_counter()
+    cp, nbytes = [], 0
+    for j in cfg["jars"]:
+        m = manifest["releases"][j["release"]]
+        if m["input_sha256"] != j["sha256"]:
+            raise RuntimeError(f"published stub is for other bytes: {j['release']}")
+        frame = (PUBLISHED_V2 / m["stub"]).read_bytes()
+        if hashlib.sha256(frame).hexdigest() != m["stub_sha256"]:
+            raise RuntimeError(f"stubz sha256 mismatch: {j['release']}")
+        nbytes += len(frame)
+        dst = cache / (m["stub"][:-len(".stubz")] + ".stub.jar")
+        with zipfile.ZipFile(dst, "w", zipfile.ZIP_STORED) as z:
+            for name, data in stubz_entries(zstd.decompress(frame)):
+                z.writestr(zipfile.ZipInfo(name, date_time=(1980, 1, 1, 0, 0, 0)), data)
+        cp.append(dst)
+    return cp, nbytes, {"cpu_s": time.process_time() - t0, "wall_s": time.perf_counter() - w0}
+
+
+IMPORT = re.compile(r"^\s*import\s+(static\s+)?([\w.]+?)(\.\*)?\s*;", re.M)
+
+
+def predicted_entries(files, directories):
+    """Class entries the own code names in its imports (a syntactic read of own files only).
+
+    `import a.b.C;` and `import a.b.C.D;` (nested) name a class; `import static a.b.C.m;`
+    and `import static a.b.C.*;` name a.b.C; `import a.b.*;` names a package (listing
+    only, no class bytes). Returns {jar index: set of entry names}."""
+    by_entry = {}
+    for i, d in enumerate(directories):
+        for n in d:
+            if n.endswith(".class") and not n.startswith("META-INF/"):
+                by_entry.setdefault(n, i)
+    out = {}
+    for f in files:
+        try:
+            text = Path(f).read_text(encoding="utf-8", errors="replace")
+        except OSError:
+            continue
+        for m in IMPORT.finditer(text):
+            static, name, star = m.group(1), m.group(2), m.group(3)
+            parts = name.split(".")
+            if static and not star:
+                parts = parts[:-1]
+            elif not static and star:
+                continue
+            # Longest package prefix whose class entry exists; the rest are nested names.
+            for k in range(len(parts) - 1, 0, -1):
+                e = "/".join(parts[:k]) + "/" + "$".join(parts[k:]) + ".class"
+                if e in by_entry:
+                    out.setdefault(by_entry[e], set()).add(e)
+                    break
+    return out
+
+
+def run_lazy(tc, cfg, pages, files, out, root, release, log, pub_pages=PUBLISHED_PAGES, deny=None):
+    """javac via PagedJavac over published pages, fetched on demand; sandboxed + audited.
+
+    The parent (this function) is the network: it copies a page from the published store,
+    verifies its sha256 against the producer's page table, decompresses it with the shared
+    dictionary and writes it into the client cache. Round 1 is the dictionary, every
+    directory and the pages of imported classes; every FETCH from javac is one more
+    sequential round trip."""
+    cache = out / "cache"
+    if out.exists():
+        shutil.rmtree(out)
+    (out / "classes").mkdir(parents=True)
+    cache.mkdir()
+    with harness.Rusage() as ru_fetch:
+        t0 = time.process_time()
+        nbytes = 0
+        zdict = None
+        if pages.get("dictionary_sha256"):
+            raw = (pub_pages / "dictionary.zdict").read_bytes()
+            if hashlib.sha256(raw).hexdigest() != pages["dictionary_sha256"]:
+                raise RuntimeError("dictionary sha256 mismatch")
+            zdict = zstd.ZstdDict(raw)
+            nbytes += len(raw)
+        rels, dirs = [], []
+        for i, j in enumerate(cfg["jars"]):
+            pr = pages["releases"][j["release"]]
+            rels.append(pr)
+            d = (pub_pages / pr["dir"] / "directory.zst").read_bytes()
+            if hashlib.sha256(d).hexdigest() != pr["directory_sha256"]:
+                raise RuntimeError(f"directory sha256 mismatch: {j['release']}")
+            nbytes += len(d)
+            text = zstd.decompress(d).decode()
+            (cache / f"dir-{i}.tsv").write_text(text + "\n")
+            (cache / f"jar-{i}.path").write_text(str(cache / (pr["dir"] + ".stub.jar")))
+            dirs.append([line.rsplit("\t", 1)[0] for line in text.splitlines()])
+
+        def fetch(i, page):
+            pr = rels[i]
+            z = (pub_pages / pr["dir"] / f"{page}.zst").read_bytes()
+            if hashlib.sha256(z).hexdigest() != pr["page_sha256"][page]:
+                raise RuntimeError(f"page sha256 mismatch: {i}/{page}")
+            raw = zstd.decompress(z, zstd_dict=zdict) if zdict else zstd.decompress(z)
+            (cache / f"page-{i}-{page}.bin").write_bytes(raw)
+            return len(z)
+        pred = predicted_entries(files, dirs)
+        first = sorted({(i, rels[i]["entry_page"][e]) for i, es in pred.items() for e in es})
+        for i, page in first:
+            nbytes += fetch(i, page)
+        fetch_cpu = time.process_time() - t0
+    fl = out / "files.txt"
+    fl.write_text("\n".join(files) + "\n")
+    jflags = jvm_flags()
+    deny = dependency_roots() if deny is None else deny
+    log_path = out / "open.log"
+    misses, miss_bytes, miss_cpu = 0, 0, 0.0
+    w0 = time.perf_counter()
+    for enc in ("UTF-8", "ISO-8859-1"):
+        argv = [tc["java"], *jflags, "-cp", str(TOOLS), "rote11.jvm.PagedJavac", str(cache), str(release),
+                str(len(cfg["jars"])), "--",
+                f"-Xplugin:RoteIndex out={out / 'index.json'} root={root}",
+                f"-Xplugin:OwnDecls out={out / 'decls.tsv'} root={root}",
+                "-processorpath", str(TOOLS), "-proc:none", "-implicit:none",
+                "--release", str(release), "-encoding", enc, "-nowarn", "-Xmaxerrs", "100000",
+                "-XDshould-stop.ifError=FLOW", "-XDshould-stop.ifNoError=FLOW", "-verbose",
+                "-d", str(out / "classes"), f"@{fl}"]
+        argv = ["/usr/bin/env", f"ROTE11_OPENLOG={log_path}", f"DYLD_INSERT_LIBRARIES={harness.build_audit()}",
+                *argv]
+        argv = ["/usr/bin/nice", "-n", "10", "/usr/bin/sandbox-exec", "-p", harness.sandbox_profile(deny), *argv]
+        if log_path.exists():
+            log_path.unlink()
+        err_path = out / "javac.log"
+        with harness.Rusage() as ru, open(err_path, "wb") as err:
+            proc = subprocess.Popen(argv, cwd=out, env=harness.tool_env(), stdin=subprocess.PIPE,
+                                    stdout=subprocess.PIPE, stderr=err)
+            done = None
+            for line in proc.stdout:
+                msg = line.decode().split()
+                if msg and msg[0] == "FETCH":
+                    c0 = time.process_time()
+                    miss_bytes += fetch(int(msg[1]), int(msg[2]))
+                    miss_cpu += time.process_time() - c0
+                    misses += 1
+                    proc.stdin.write(b"OK\n")
+                    proc.stdin.flush()
+                elif msg and msg[0] == "DONE":
+                    done = int(msg[1])
+            proc.stdin.close()
+            code = proc.wait()
+        stderr = err_path.read_text(errors="replace")
+        if "unmappable character" not in stderr:
+            break
+    if not (out / "index.json").is_file():
+        raise RuntimeError(f"PagedJavac produced no index ({out}):\n{stderr[-3000:]}")
+    shutil.rmtree(out / "classes", ignore_errors=True)
+    return {"exit": code, "javac_cpu_s": ru.cpu_s, "javac_wall_s": time.perf_counter() - w0,
+            "fetch_cpu_s": fetch_cpu + miss_cpu + ru_fetch.cpu_s,
+            "first_round_bytes": nbytes, "first_round_pages": len(first),
+            "miss_rounds": misses, "miss_bytes": miss_bytes, "bytes": nbytes + miss_bytes,
+            "rounds": 1 + misses, "child_reported_fetches": done,
+            "errors": len(re.findall(r": error: |^error: ", stderr, re.M)), "stderr": stderr,
+            "cache": cache, "log": log_path}
+
+
+def page_estimate(pages, cfg, loaded_by_rel):
+    """On-demand estimate: directories of every closure stub plus the pages holding the entries
+    javac read (shared dictionary counted once)."""
+    if pages is None:
+        return None
+    nbytes = pages["dictionary_bytes"]
+    npages = 0
+    for j in cfg["jars"]:
+        pr = pages["releases"].get(j["release"])
+        if pr is None:
+            return None
+        nbytes += pr["directory_bytes"]
+        need = {pr["entry_page"][e] for e in loaded_by_rel.get(j["release"], ()) if e in pr["entry_page"]}
+        nbytes += sum(pr["pages"][i] for i in need)
+        npages += len(need)
+    return {"bytes": nbytes, "pages": npages}
+
+
+def run_config(tc, manifest, tables, p, c, out_dir, manifest_v2=None, pages=None):
     cfg = load_config(p, c)
     root_dir, files = unpack_consumer(cfg["root"])
     real_cp = [j["file"] for j in cfg["jars"]]
@@ -479,6 +812,62 @@ def run_config(tc, manifest, tables, p, c, out_dir):
         read_unc += sum(sizes.get(e, (0, 0))[0] for e in got)
     real_entries = sum(len(entry_sizes(x)) for x in real_cp)
     real_bytes = sum(os.path.getsize(x) for x in real_cp)
+    v2 = None
+    if manifest_v2 is not None:
+        # Round 2: the same javac over abi-v2 stubs from .stubz frames, sandboxed and audited.
+        cdir2 = CLIENT / p["id"] / (c + "--v2")
+        cache2 = cdir2 / "cache"
+        cp2, bytes2, cost2 = fetch_v2(cfg, manifest_v2, cache2)
+        odir2 = cdir2 / "out"
+        cr2 = run_javac(tc, cp2, files, odir2, root_dir, cfg["jvm"], deny=dependency_roots(), audit=True,
+                        log=cdir2 / "open.log")
+        audit2 = harness.classify_openlog(cdir2 / "open.log", dependency_roots(),
+                                          {"client-cache": cache2, "consumer-sources": root_dir,
+                                           "toolchain": Path(tc["java"]).resolve().parents[1],
+                                           "tools": TOOLS, "client-out": odir2})
+        rel2 = {os.path.realpath(x): j["release"] for x, j in zip(cp2, cfg["jars"])}
+        o2, _ = targets(odir2 / "index.json", rel2)
+        refs2 = compare(t_occ, o2, releases, tables)
+        d2 = decls(odir2 / "decls.tsv")
+        decl2 = {"truth": len(td), "equal": sum(1 for k, v in td.items() if d2.get(k) == v),
+                 "missing": sum(1 for k in td if k not in d2), "extra": sum(1 for k in d2 if k not in td)}
+        loaded2, _ = loaded_entries(cr2["stderr"], {str(x) for x in cp2})
+        by_rel = {rel2[os.path.realpath(k)]: v for k, v in loaded2.items()}
+        v2 = {"javac_cpu_s": cr2["cpu_s"], "javac_wall_s": cr2["wall_s"], "errors": cr2["errors"],
+              "fetch_verify_cpu_s": cost2["cpu_s"], "fetch_verify_wall_s": cost2["wall_s"],
+              "cpu_s": cr2["cpu_s"] + cost2["cpu_s"], "wall_s": cr2["wall_s"] + cost2["wall_s"],
+              "artifact_bytes": bytes2, "artifacts": len(cp2), "exit": cr2["exit"],
+              "entries_read": sum(map(len, loaded2.values())),
+              "references": {k: refs2[k] for k in ("truth_dep", "bound", "bound_no_item", "unbound", "wrong")},
+              "wrong_examples": refs2["wrong_examples"], "declarations": decl2,
+              "same_as_v1": {"references": all(refs2[k] == refs[k] for k in
+                                               ("bound", "bound_no_item", "unbound", "wrong")),
+                             "declarations": decl2["equal"] == decl["equal"]},
+              "pages": page_estimate(pages, cfg, by_rel), "audit": audit2}
+        if pages is not None and pages.get("releases") and \
+                all(j["release"] in pages["releases"] for j in cfg["jars"]):
+            # Lazy pages: the same javac through PagedJavac, pages fetched on demand.
+            cdir3 = CLIENT / p["id"] / (c + "--pages")
+            lz = run_lazy(tc, cfg, pages, files, cdir3, root_dir, cfg["jvm"], None)
+            audit3 = harness.classify_openlog(lz["log"], dependency_roots(),
+                                              {"client-cache": lz["cache"], "consumer-sources": root_dir,
+                                               "toolchain": Path(tc["java"]).resolve().parents[1],
+                                               "tools": TOOLS, "client-out": cdir3})
+            rel3 = {os.path.realpath(lz["cache"] / (pages["releases"][j["release"]]["dir"] + ".stub.jar")):
+                    j["release"] for j in cfg["jars"]}
+            o3, _ = targets(cdir3 / "index.json", rel3)
+            refs3 = compare(t_occ, o3, releases, tables)
+            d3 = decls(cdir3 / "decls.tsv")
+            v2["lazy"] = {k: lz[k] for k in ("exit", "javac_cpu_s", "javac_wall_s", "fetch_cpu_s",
+                                             "first_round_bytes", "first_round_pages", "miss_rounds",
+                                             "miss_bytes", "bytes", "rounds", "errors")}
+            v2["lazy"].update({
+                "references": {k: refs3[k] for k in ("truth_dep", "bound", "bound_no_item", "unbound", "wrong")},
+                "wrong_examples": refs3["wrong_examples"],
+                "declarations_equal": sum(1 for k, v in td.items() if d3.get(k) == v),
+                "same_as_v1": all(refs3[k] == refs[k] for k in ("bound", "bound_no_item", "unbound", "wrong"))
+                and sum(1 for k, v in td.items() if d3.get(k) == v) == decl["equal"],
+                "audit": audit3})
     unresolved_truth = sorted({t[1] for v in t_occ.values() for t in v if t[0] == "unresolved"})
     ap_names = [n for n in unresolved_truth if n.startswith(("AutoValue_", "Dagger", "Immutable"))]
     units = [u for u in cfg["units"] if (u.get("package") or {}).get("kind") == "registry"]
@@ -513,6 +902,7 @@ def run_config(tc, manifest, tables, p, c, out_dir):
                      "cpu_s": tr["cpu_s"] + dep["classfacts_cpu_s"],
                      "wall_s": tr["wall_s"]},
         "audit": audit,
+        "client_v2": v2,
     }
     return row
 
@@ -523,6 +913,9 @@ def run(out_dir):
     if not MANIFEST.is_file():
         raise SystemExit("no published stub jars; run `make build`")
     manifest = harness.read_json(MANIFEST)
+    manifest_v2 = harness.read_json(MANIFEST_V2) if MANIFEST_V2.is_file() else None
+    pp = PAGES / "pages.json.zst"
+    pages = json.loads(zstd.decompress(pp.read_bytes())) if pp.is_file() else None
     tables = {}
     for f in TABLES.glob("*.json"):
         if f.name == "index.json":
@@ -533,14 +926,15 @@ def run(out_dir):
     for p in projects:
         for c in p["configs"]:
             print(f"jvm {p['id']}/{c}", flush=True)
-            rows.append(run_config(tc, manifest, tables, p, c, out_dir))
+            rows.append(run_config(tc, manifest, tables, p, c, out_dir, manifest_v2, pages))
     _, kotlin = corpus()
-    summary = summarize(rows, manifest)
-    return {"summary": summary, "rows": rows, "toolchain": tc["version"],
-            "kotlin_unmeasured": [k["id"] for k in kotlin], "markdown": markdown(summary, rows, manifest, kotlin)}
+    summary = summarize(rows, manifest, manifest_v2)
+    return {"summary": summary, "rows": rows, "toolchain": tc["version"], "corpus": corpus_revision(),
+            "kotlin_unmeasured": [k["id"] for k in kotlin],
+            "markdown": markdown(summary, rows, manifest, kotlin) + markdown_v2(summary, rows)}
 
 
-def summarize(rows, manifest):
+def summarize(rows, manifest, manifest_v2=None):
     med = harness.median
     R = lambda k: sum(r["references"][k] for r in rows)
     D = lambda k: sum(r["declarations"][k] for r in rows)
@@ -566,7 +960,53 @@ def summarize(rows, manifest):
                      "artifact_bytes_total": sum(m["stub_bytes"] for m in rel.values())},
         "dependency_files_opened": sum(r["audit"]["dependency_opened"] for r in rows),
         "dependency_files_probed": sum(r["audit"]["dependency_probed"] for r in rows),
+        "corpus": corpus_revision(),
+        "v2": summarize_v2(rows, manifest_v2),
     }
+
+
+def summarize_v2(rows, manifest_v2):
+    rows2 = [r for r in rows if r.get("client_v2")]
+    if not rows2 or manifest_v2 is None:
+        return None
+    med = harness.median
+    R = lambda k: sum(r["client_v2"]["references"][k] for r in rows2)
+    rel = manifest_v2["releases"]
+    pages = [r["client_v2"]["pages"] for r in rows2 if r["client_v2"]["pages"]]
+    return {
+        "configs": len(rows2),
+        "references": {k: R(k) for k in ("truth_dep", "bound", "bound_no_item", "unbound", "wrong")},
+        "declarations_equal": sum(r["client_v2"]["declarations"]["equal"] for r in rows2),
+        "declarations_truth": sum(r["client_v2"]["declarations"]["truth"] for r in rows2),
+        "configs_equal_to_v1": sum(1 for r in rows2 if all(r["client_v2"]["same_as_v1"].values())),
+        "artifact_bytes_median": med([r["client_v2"]["artifact_bytes"] for r in rows2]),
+        "artifact_bytes_v1_median": med([r["client"]["artifact_bytes"] for r in rows2]),
+        "bytes_ratio_v2_over_v1_median": med([r["client_v2"]["artifact_bytes"] / r["client"]["artifact_bytes"]
+                                              for r in rows2 if r["client"]["artifact_bytes"]]),
+        "page_bytes_median": med([p["bytes"] for p in pages]) if pages else None,
+        "pages_median": med([p["pages"] for p in pages]) if pages else None,
+        "cpu_s_median": med([r["client_v2"]["cpu_s"] for r in rows2]),
+        "fetch_verify_cpu_s_median": med([r["client_v2"]["fetch_verify_cpu_s"] for r in rows2]),
+        "producer_cpu_s_total": manifest_v2["process"]["cpu_s"] + sum(m["pack_cpu_s"] for m in rel.values()),
+        "producer_bytes_total": sum(m["stub_bytes"] for m in rel.values()),
+        "dependency_files_opened": sum(r["client_v2"]["audit"]["dependency_opened"] for r in rows2),
+        "dependency_files_probed": sum(r["client_v2"]["audit"]["dependency_probed"] for r in rows2),
+        "lazy": summarize_lazy([r["client_v2"]["lazy"] for r in rows2 if r["client_v2"].get("lazy")]),
+    }
+
+
+def summarize_lazy(xs):
+    if not xs:
+        return None
+    med = harness.median
+    return {"configs": len(xs), "same_as_v1": sum(1 for x in xs if x["same_as_v1"]),
+            "wrong": sum(x["references"]["wrong"] for x in xs),
+            "bytes_median": med([x["bytes"] for x in xs]),
+            "first_round_bytes_median": med([x["first_round_bytes"] for x in xs]),
+            "rounds_median": med([x["rounds"] for x in xs]), "rounds_max": max(x["rounds"] for x in xs),
+            "javac_cpu_s_median": med([x["javac_cpu_s"] for x in xs]),
+            "dependency_files_opened": sum(x["audit"]["dependency_opened"] for x in xs),
+            "dependency_files_probed": sum(x["audit"]["dependency_probed"] for x in xs)}
 
 
 def _f(x, d=2):
@@ -665,6 +1105,50 @@ def markdown(s, rows, manifest, kotlin):
           f"- Kotlin consumers ({', '.join(k['id'] for k in kotlin)}): unmeasured; no pinned kotlinc/Analysis API. "
           "The stubs keep `@kotlin.Metadata` and `*.kotlin_module`, which is what kotlinc reads from a jar; inline "
           "function bodies (needed by kotlinc codegen, not by analysis) are stripped.", ""]
+    return "\n".join(L)
+
+
+def markdown_v2(s, rows):
+    v = s.get("v2")
+    if not v:
+        return ""
+    L = ["", "### Round 2: abi-v2 stubs as zstd frames (`jvm-abi-stub-v2`)", "",
+         "| project/config | v1 stub MiB | v2 stubz MiB | page estimate MiB (pages) | lazy MiB (rounds) | "
+         "refs bound / no item / unbound / wrong | decl equal/truth | same as v1 (stubz, lazy) | v2 client CPU s | "
+         "deps opened |",
+         "| --- |" + " ---: |" * 9]
+    for r in rows:
+        x = r.get("client_v2")
+        if not x:
+            continue
+        q = x["references"]
+        pg = x["pages"]
+        L.append(f"| {r['project']}/{r['config']} | {r['client']['artifact_bytes']/2**20:.2f} | "
+                 f"{x['artifact_bytes']/2**20:.2f} | "
+                 + (f"{pg['bytes']/2**20:.2f} ({pg['pages']})" if pg else "–") + " | "
+                 + (f"{lz['bytes']/2**20:.2f} ({lz['rounds']})" if (lz := x.get("lazy")) else "–")
+                 + f" | {q['bound']} / {q['bound_no_item']} / {q['unbound']} / {q['wrong']} | "
+                 f"{x['declarations']['equal']}/{x['declarations']['truth']} | "
+                 f"{'yes' if all(x['same_as_v1'].values()) else 'NO'}, "
+                 f"{('yes' if lz['same_as_v1'] else 'NO') if lz else '–'} | {_f(x['cpu_s'])} | "
+                 f"{x['audit']['dependency_opened'] + (lz['audit']['dependency_opened'] if lz else 0)} |")
+    L += ["", f"- v2 bytes per configuration: median {v['artifact_bytes_median']/2**20:.2f} MiB against "
+          f"{v['artifact_bytes_v1_median']/2**20:.2f} MiB for v1 stub jars (median ratio "
+          f"{_f(v['bytes_ratio_v2_over_v1_median'], 3)}). References and declarations equal v1's in "
+          f"{v['configs_equal_to_v1']} of {v['configs']} configurations; wrong {v['references']['wrong']}.",
+          f"- On-demand page estimate (directories + dictionary + the pages holding javac's reads): median "
+          + (f"{v['page_bytes_median']/2**20:.3f} MiB over {v['pages_median']} pages" if v['page_bytes_median']
+             is not None else "–")
+          + " (a lower bound for any page-granular fetch; the lazy client below measures it).",
+          (f"- Lazy pages (PagedJavac, measured): median {v['lazy']['bytes_median']/2**20:.3f} MiB fetched "
+           f"(first round {v['lazy']['first_round_bytes_median']/2**20:.3f} MiB), median {v['lazy']['rounds_median']} "
+           f"sequential round trips (max {v['lazy']['rounds_max']}); answers equal v1 in {v['lazy']['same_as_v1']} of "
+           f"{v['lazy']['configs']} configurations, wrong {v['lazy']['wrong']}; dependency files opened "
+           f"{v['lazy']['dependency_files_opened']} (probed {v['lazy']['dependency_files_probed']})."
+           if v.get("lazy") else "- Lazy pages: not run."),
+          f"- Producer: {v['producer_bytes_total']/2**20:.1f} MiB of stubz, {v['producer_cpu_s_total']:.1f} CPU s "
+          f"(StubJar abi-v2 batch plus packing). Dependency files opened by v2 clients: "
+          f"{v['dependency_files_opened']} (probed {v['dependency_files_probed']}).", ""]
     return "\n".join(L)
 
 
@@ -770,6 +1254,34 @@ def check():
     a = harness.classify_openlog(FIXTURE / "open-bad.log", [FIXTURE / "real"])
     assert a["dependency_opened"] + a["dependency_probed"] > 0, a
     assert "error:" in r["stderr"], "javac did not fail without the dependency"
+    # 4. round 2: abi-v2 stub (stubz) and the lazy page client give the same answers.
+    pub = FIXTURE / "pub-v2"
+    stub2 = FIXTURE / "stub2" / "lib.stub.jar"
+    req.write_text(f"fixture:lib\t{real}\t{stub2}\n")
+    subprocess.run([tc["java"], "-cp", str(TOOLS), "rote11.jvm.StubJar", str(req), str(FIXTURE / "res2.json"),
+                    "abi-v2"], check=True, env=env)
+    javap2 = subprocess.run([harness.which("javap", env), "-p", "-cp", str(stub2), "p.Api"],
+                            capture_output=True, text=True, env=env, check=True).stdout
+    assert "hidden" not in javap2 and "first" in javap2, "abi-v2 kept a private member or lost a public one"
+    pub.mkdir()
+    frame = zstd.compress(stubz_pack(stub2), level=19)
+    (pub / "lib.stubz").write_bytes(frame)
+    man2 = {"releases": {"fixture:lib": {"stub": "lib.stubz", "stub_sha256": hashlib.sha256(frame).hexdigest(),
+                                         "input_sha256": "x"}}}
+    pages = pages_v2(man2, pub, FIXTURE / "pages-out")
+    cfg_fx = {"jars": [{"release": "fixture:lib", "sha256": "x"}]}
+    lz = run_lazy(tc, cfg_fx, pages, files, FIXTURE / "out-lazy", root, 21, None, pub_pages=pub / "pages",
+                  deny=[FIXTURE / "real", pub])
+    assert lz["exit"] == 0 and lz["errors"] == 0, lz["stderr"][-2000:]
+    lz_rel = {os.path.realpath(lz["cache"] / "fixture_lib.stub.jar"): "fixture:lib"}
+    l_occ, _ = targets(FIXTURE / "out-lazy" / "index.json", lz_rel)
+    lrefs = compare(t_occ, l_occ, {"fixture:lib"}, {"fixture:lib": None})
+    assert lrefs["wrong"] == 0 and lrefs["unbound"] == 0 and lrefs["truth_dep"] == refs["truth_dep"], lrefs
+    assert decls(FIXTURE / "out-real" / "decls.tsv") == decls(FIXTURE / "out-lazy" / "decls.tsv")
+    a4 = harness.classify_openlog(lz["log"], [FIXTURE / "real", pub])
+    assert a4["dependency_opened"] == 0 and a4["dependency_probed"] == 0, a4
+    print(f"jvm check: lazy pages equal ({lz['rounds']} rounds, first round {lz['first_round_pages']} pages)",
+          flush=True)
     print(f"jvm check: stub/real fixture equal ({refs['truth_dep']} dependency references, "
           f"{len(decls(FIXTURE / 'out-real' / 'decls.tsv'))} declarations); denied jar caught "
           f"({a['dependency_opened']} opens, {a['dependency_probed']} probes)", flush=True)

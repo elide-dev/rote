@@ -71,5 +71,29 @@ class Verbose(unittest.TestCase):
         self.assertEqual(other, 1)
 
 
+class Stubz(unittest.TestCase):
+    """jvm-abi-stub-v2 packaging: sorted entries in one frame, unpacked byte-identically."""
+
+    def test_pack_round_trip_and_page_estimate(self):
+        import zipfile
+        with tempfile.TemporaryDirectory() as d:
+            jar = Path(d) / "s.jar"
+            with zipfile.ZipFile(jar, "w") as z:
+                z.writestr("b/B.class", b"\xca\xfe" + b"x" * 10)
+                z.writestr("a/A.class", b"\xca\xfe\nA\n")      # newlines inside data survive
+                z.writestr("META-INF/MANIFEST.MF", b"Manifest-Version: 1.0\n")
+            raw = jvm.stubz_pack(jar)
+            self.assertTrue(raw.startswith(jvm.STUBZ_MAGIC))
+            self.assertEqual(jvm.stubz_entries(raw), [("META-INF/MANIFEST.MF", b"Manifest-Version: 1.0\n"),
+                                                     ("a/A.class", b"\xca\xfe\nA\n"),
+                                                     ("b/B.class", b"\xca\xfe" + b"x" * 10)])
+        pages = {"dictionary_bytes": 100, "releases": {"r": {
+            "pages": [10, 20, 30], "entry_page": {"a/A.class": 0, "a/C.class": 0, "b/B.class": 2},
+            "directory_bytes": 5}}}
+        est = jvm.page_estimate(pages, {"jars": [{"release": "r"}]}, {"r": {"a/A.class", "a/C.class"}})
+        self.assertEqual(est, {"bytes": 100 + 5 + 10, "pages": 1})
+        self.assertIsNone(jvm.page_estimate(pages, {"jars": [{"release": "q"}]}, {}))
+
+
 if __name__ == "__main__":
     unittest.main()

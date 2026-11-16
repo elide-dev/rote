@@ -800,8 +800,12 @@ def build_pairwise(log=print):
         log(f"jvm pairwise {i}/{len(demand)}: {st['release']} r{n} with {st['dependency']}: "
             f"{st['status']} {st.get('cpu_s', 0):.1f} CPU-s")
     built = [s for s in stats if s["status"] == "built"]
+    enum = pairwise_enumeration(prod, by_sha)
+    mean_cpu = sum(s.get("cpu_s", 0) for s in built) / len(built) if built else None
     return {"pairwise_demand": len(demand), "pairwise_built": len(built),
+            # Building every consumer-independent table at the mean measured cost per table.
+            "pairwise_enumeration_cpu_s_estimate": enum * mean_cpu if mean_cpu is not None else None,
             "pairwise_cpu_s": sum(s.get("cpu_s", 0) for s in stats),
             "pairwise_bytes": sum(s.get("bytes", 0) for s in built),
-            "pairwise_enumeration_consumer_independent": pairwise_enumeration(prod, by_sha),
+            "pairwise_enumeration_consumer_independent": enum,
             "pairwise_tables": stats}

@@ -1,0 +1,5 @@
+# Toolchain for experiment 16. `mise trust && mise install` in this directory.
+# Elide provides the Kotlin compiler (`elide kotlinc`) for the lazy-classpath
+# measurement; the version matches the repository's pin.
+[tools]
+"github:elide-dev/elide" = "1.6.3+20261111"

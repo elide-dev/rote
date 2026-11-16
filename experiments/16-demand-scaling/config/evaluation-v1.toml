@@ -1,0 +1,50 @@
+# Experiment 16 evaluation contract, revision 1.
+#
+# DRAFT. Every report produced against this file says UNSCORED. Thresholds are
+# proposals, written before the first run, for the experiment owner to revise
+# and freeze.
+
+revision = "evaluation-v1"
+status = "draft"
+plan = "experiments/PLAN-consumer-impact.md#2 and #4: consumer cost independent of dependency size"
+
+[hypothesis]
+statement = """
+Demand-addressed release objects (verified pages keyed by what a client asks:
+class, member name, member key, simple name, declaration, export name, site,
+target) and a binder that looks tables up instead of loading them make every
+JVM consumer query cost a bounded number of pages per release touched, so
+bytes, CPU, peak memory and cold latency grow with the symbols used and
+queried, not with the size of the dependencies, with answers identical to the
+whole-release client.
+"""
+negative_result = """
+Any answer that differs from the whole-release client, or any binding that
+differs from 11's binder, fails the design. If a query's pages grow with the
+release (hierarchy fan-out, witnesses over changed jars, manifests), record
+where and recommend narrowing (per-package indexes, published hierarchy
+summaries) or redesign.
+"""
+
+[inputs]
+l11 = "experiments/11-link-binding at the commit pinned in rote16/l11.py (JVM producer side re-run into build/l11)"
+layout = "experiments/12-shard-layout/rote12/layout.py (entry lists, cuts, Merkle tree)"
+own_truth = "experiments/11-link-binding/interface/build/jvm/truth (own-code targets; never read by a client)"
+kotlinc = "experiments/11-link-binding/interface/build/jvm/client/kotlin/* (stub caches, recorded kotlinc arguments)"
+
+[store]
+page_bytes = 32768
+zstd_level = 19
+
+[workload]
+seed = 20261116
+corpus = ["ktor-client-okhttp-3.6.1/gradle-jvm21", "jib-core-0.28.2/gradle-jvm21",
+          "okhttp-5.5.1/gradle-jvm21", "retrofit-3.0.0/gradle-jvm21"]
+fraction_k = [1, 10, 100, 1000, 10000]
+
+[gates]
+answer_differences = 0
+binder_differences = 0
+max_pages_per_release_per_lookup = 4          # manifest + directory + leaf (+1 leaf for a range crossing a page)
+demand_over_whole_cold_p95_max = 0.25         # per operation, median over configurations
+demand_peak_rss_over_whole_max = 0.25         # corpus workload, per configuration

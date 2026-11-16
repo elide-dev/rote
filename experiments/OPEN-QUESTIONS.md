@@ -159,3 +159,20 @@ From the Kotlin round of 00 (JVM), 11 and 11/interface (unscored):
 - **Interface tables carry two names for one Kotlin item**: the Kotlin-level
   key and the JVM binary names Java code uses (`jvm_names`). Class literals are
   items of their class. Should the spec name both forms?
+
+## Demand scaling (16, 2026-11-16, JVM)
+
+- **Release objects should be demand-addressed.** Re-cutting 11's shards into
+  verified pages keyed by class, member, name, site and target, with 11's
+  binder over lookups, binds identically (322,288 sites, 0 different) and
+  makes consumer cost follow use: cold p95 0.5–20 ms instead of 33–6,700 ms,
+  peak RSS 60–120 MiB instead of 1.5–2.6 GiB. Should the spec define the
+  published release object as page-addressed by these keys rather than one
+  blob per release?
+- **Witnesses still touch every changed jar.** The name-family and Kotlin
+  witnesses look up names in each closure jar that differs from the
+  producer's. Bounded per lookup, but proportional to closure drift.
+- **kotlinc needs a lazy classpath.** Over directories it opens 10–32% of stub
+  classes; over jars it maps everything. A verified fetch-on-open classpath
+  (shared with javac's on-demand stub pages) would close the last
+  size-proportional own-code cost.

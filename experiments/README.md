@@ -3,7 +3,7 @@
 These experiments test the costly assumptions behind Rote 0.11. **Each
 implemented experiment's README and BRIEFING status line give its state.
 `00-useful-coverage` has a frozen contract and a scored result in `evidence/`.
-Experiments 01–15 have draft contracts and unscored runs. No experiment has
+Experiments 01–16 have draft contracts and unscored runs. No experiment has
 accepted results.** Decisions and spec gaps raised so far are collected in
 [OPEN-QUESTIONS.md](OPEN-QUESTIONS.md). The shared runner's own tests use
 temporary fixtures.
@@ -69,6 +69,7 @@ benchmarks or treat skipped experiments as measurements.
 | [13-closure-vector](13-closure-vector/BRIEFING.md) | Can a lockfile map to a mostly pre-assembled closure manifest with near-zero client setup? |
 | [14-usage-sites](14-usage-sites/BRIEFING.md) | Can closure-wide usage sites be answered from producer shards alone? |
 | [15-time-to-ready](15-time-to-ready/BRIEFING.md) | How much faster is a consumer ready than with rust-analyzer, JDT LS or tsserver? |
+| [16-demand-scaling](16-demand-scaling/BRIEFING.md) | Does consumer cost scale with what it uses, not with dependency size? |
 
 Experiments 10–15 implement [PLAN-consumer-impact.md](PLAN-consumer-impact.md):
 consumers index only their own code, and every dependency fact comes from

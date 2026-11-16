@@ -1,0 +1,408 @@
+# 11 — Link binding: implementation
+
+Implements [BRIEFING.md](BRIEFING.md), experiment 11 of
+[PLAN-consumer-impact.md](../PLAN-consumer-impact.md) (sections 2.1, 2.2, 5
+and risk 0/1). Contract: [`config/evaluation-v1.toml`](config/evaluation-v1.toml)
+(draft, so every report says UNSCORED). The analyzer-consumable interface
+proof (plan risk 0) is a separate harness under [`interface/`](interface/).
+
+```sh
+mise exec -- make -C experiments run ONLY=11-link-binding   # build, check, run
+make build   # producer side: shards, tables, witnesses, pairwise and merge tables
+make check   # unit tests against hand-computed expectations (no 00 inputs)
+make run     # client side: bind every 00 consumer configuration, then the replay
+```
+
+Requirements: uv and Python 3.14 (stdlib only). `build` also runs two pinned
+toolchains through mise, without a config of their own: Corretto
+`25.0.4.8.1` (`javac`, as pinned by `00-useful-coverage/jvm/mise.toml`) for JVM
+pairwise tables, and Node `24.22.1` with 00's npm-installed TypeScript 5.9.3
+and 6.0.3 (`00-useful-coverage/ts/{mise.toml,tools}`) for TypeScript merge
+tables. Inputs are read-only, from `../00-useful-coverage/{build,jvm/build,ts/build}`
+(plus `jvm/corpus/producer/maven-lock.json`); `build` fails naming the 00 make
+target if they are missing. No network. Every tool runs with an allowlisted
+environment (`PATH`, `USER`, `LOGNAME`, `SHELL`, `TMPDIR`, `TERM`, `LANG`,
+`LC_*`; `HOME` under `build/`). `build check run` takes about 3 minutes
+(4 workers, niced; about 340 CPU-s, worker peak RSS about 1.5 GiB).
+
+## What runs where
+
+- **Producer side (`build`)** reads only 00's producer-backfill stores: Rust
+  producer profiles (release facts, raw rustdoc JSON, run records, the
+  registry sources the producer unpacked), JVM producer variants, TypeScript
+  producer profiles and manifests. It writes shards and tables to `build/`.
+  It also writes each consumer configuration's **client inputs**: what a
+  client knows from its lock and its planner, with no facts. Rust: units,
+  `--extern` edges, features, target, build-script outputs, env reads. JVM:
+  jars by sha256, closure in classpath order, `--release`, multi-release
+  selection, sources jar. TypeScript: units, import edges, entry resolution,
+  TypeScript version, resolution, lib files.
+- **Client side (`run`)** binds each configuration from its client inputs and
+  the published shards and tables. It does lookups, string substitution and
+  set comparisons only. A Python audit hook is active while binding. Every
+  file opened outside `build/<ecosystem>/` and the Python installation is
+  counted as a violation, and so is any process launch. The run reports
+  binder CPU (`time.process_time`, including shard decompression) per
+  configuration.
+- **Soundness replay** (after binding, outside the timed region): every
+  dependency unit with facts in every 00 consumer configuration is compared,
+  per part, with the consumer's own extraction (00's local facts).
+  - A bound fact that is missing locally, or has another value, is
+    **bound-but-different**.
+  - A local fact the binder did not bind is **unbound**, with the binder's
+    cause.
+  - A part the binder claimed **complete** must have no unbound local fact.
+  - Coverage: per fact (bound equal / local), and per unit (every local fact
+    bound equal, nothing extra).
+
+## Definitions per ecosystem
+
+### Rust (crates.io)
+
+**Intrinsic shard.** One per release, the union of 00's release-identity facts
+over every producer profile (`{default, all} x {aarch64-apple-darwin,
+x86_64-unknown-linux-gnu}`). Each distinct value is stored once with the
+profiles it occurs in.
+
+**Slot form.** Every `name@version` becomes `name@~<compat>` (major, `0.minor`
+or `0.0.patch`), so two semver-incompatible versions of one crate are two
+slots. Declaration docs are kept verbatim. rustdoc's `CfgAttrTrace` hygiene
+ids are normalized, as in 10. A docs.rs link is slotted to the
+`html_root_url` of the release it names, from the producer's raw rustdoc
+JSON. When that root is not the release's own, the link stays raw.
+
+**Condition class.** A digest over:
+
+- the release's features, projected onto its **vocabulary**: every `feature =
+  "x"` literal in its own library sources and in the sources of every
+  dependency that exports macros (`#[macro_export]` or `proc-macro`);
+- the target triple;
+- build-script cfgs, the OUT_DIR digest and rustc-env;
+- env reads, with OUT_DIR's hashed path normalized;
+- its own compiler inputs and Cargo env;
+- the toolchain.
+
+The binder picks the profile in the consumer's class whose closure differs
+least.
+
+**Sandwich mode.** Used when the consumer's projected features lie between
+the `default` and `all` profiles of its target, every other class input
+equals both, and the release's feature predicates are **monotone** (no
+`not(feature)` and no `cfg_if!` over features, in the release and its
+macro-exporting dependencies). Only facts equal under both profiles bind. By
+monotonicity, a fact equal at both ends is equal in between. Completeness is
+never claimed.
+
+**Interface table.** One per (release, profile):
+
+- `iface_items`: per declaration, the first 16 hex characters of the SHA-256
+  of canonical JSON (sorted keys, compact, UTF-8) of `{kind, signature, attrs,
+  deprecation}`, in slot form, with hygiene ids and attribute spans
+  normalized and impl member hashes masked;
+- exports in slot form;
+- every local impl item from the raw rustdoc JSON, in version-free
+  structural form.
+
+`iface_digest` is the digest of the three. The table also records:
+
+- `std_loaded`: whether std is in the crate graph;
+- `impl_hash_slots`: the slots whose versions enter 00's impl member hashes.
+
+**Witnesses**, read producer-side from the release's own source at each
+reference site:
+
+- `t`, type-dependent: method call or field access after `.`, or a
+  type-relative `::` path to an associated item;
+- `a`, the site text does not name the target: an alias, or a span shared by
+  macro-generated items whose link rustdoc picks by crate-graph order;
+- `m`, a primitive page, which moves between core and std;
+- `p`, path-resolved.
+
+The shard also records the files that invoke each slot's macros.
+
+**Binder.** For each consumer unit, dependencies first:
+
+1. Select the condition class.
+2. Compute the changed crates: closure crates whose release or class differs
+   from the producer profile's.
+3. Keep as **effective** the changed crates that are not
+   interface-equivalent. A crate is equivalent when its consumer-side binding
+   is complete and its `iface_digest` equals the producer-side release's
+   under the producer build's class. Proc macros never qualify.
+4. With no effective change, every fact binds by slot substitution, except:
+   - declarations with impl lists, when a slot entering impl hashes changed
+     version;
+   - `a` sites, when the closure differs;
+   - `m` sites, when std-in-graph is not witnessed equal.
+5. With an effective change:
+   - declarations, exports and unresolved exports are unbound;
+   - `t` references are unbound (no receiver types, impls or negative
+     entries are recorded: plan risk 1);
+   - references in files that invoke a changed crate's macros are unbound;
+   - toolchain references are unbound if a changed crate is named like a
+     toolchain crate;
+   - path references into a changed crate need a **route witness**: the
+     target exists in the bound release, and every export there with the
+     same leaf name points to it.
+
+### JVM (Maven Central)
+
+**Intrinsic shard.** One per jar (sha256). Declarations, exports and
+unresolved exports are stored once, with the multi-release selections they
+occur under. References are kept per `--release` variant. A target
+`rel:<jar>|sym|kind` becomes `self|...` for the release's own jar, and
+`x|<producer coordinates>|sym|kind` otherwise. The defining jar is witness
+data, not part of the fact.
+
+**Interface table.** One per (jar, multi-release selection):
+
+- classes, with superclass and interfaces;
+- members by simple name, as `[class, key, digest]`, where the digest is the
+  first 16 hex of SHA-256 of canonical `{kind, signature, attrs,
+  deprecation}`.
+
+**Binder.**
+
+1. Conditions: the consumer's multi-release selection and `--release`, and
+   the consumer's sources jar must be the release's own.
+2. A **class-to-jar table** is built in classpath order: own jar, then the
+   closure.
+3. Type targets bind to the first jar that defines the class. Member targets
+   additionally require the bound class to declare the member.
+4. **Name-family witness.** Javac picks a member from the receiver's static
+   type upward, and that type is not recorded. So no jar the consumer has and
+   the producer's classpath lacked (by sha256) may declare a member of that
+   name in the target's hierarchy (its subtypes in the closure, plus their
+   supertypes). The exception is when the producer's version of the same
+   artifact declared exactly the same members.
+5. `unresolved|` targets bind only when the classpath is byte-identical.
+
+**Pairwise binding tables.** Registry side, keyed (release, `--release`,
+dependency jar sha256). The release's references are recomputed by javac
+with 00's `RoteIndex` plugin, against the producer classpath with that one
+dependency replaced. The table is stored as a delta against the shard. The
+binder consults it for sites whose failure it blames on exactly that jar, and
+re-checks every witness against the table's classpath.
+
+### TypeScript (npm)
+
+**Intrinsic shard.** One per release, over TypeScript {5.9, 6.0} x
+{NodeNext, Bundler}. Condition class: TypeScript version, resolution family
+and the release's entry resolution. A consumer import that the producer's
+publish-time tree left unresolved (`unresolved_specs`) makes the unit
+unbound.
+
+**Targets.**
+
+- A merged target whose non-lib declarations may be globals becomes the
+  **ambient slot** `@global:<chain>|<slotted producer target>`.
+- Other declarations become `name@*` slots. They bind along the producer's
+  recorded edge path (`module:x`, `<env>`) through the consumer's own edges.
+
+**Interface table.** One per (release, profile):
+
+- `iface_items`: a digest per declaration of `{kind, signature, attrs,
+  deprecation, links}` with symbolic targets;
+- exports, used for the route witness;
+- the manifest's entries, import labels and augmentations.
+
+**Global merge tables.** Keyed (TypeScript version, lib files, environment
+releases). The environment is every program release whose *published*
+manifest declares globals or augments a module. 00's consumer-side `ambient`
+field comes from scanning dependency files and is not used.
+
+Each table is built registry side by [`rote11/ts_globals.cjs`](rote11/ts_globals.cjs).
+The program holds the lib files (`noLib`, as roots) and the environment
+releases only. The table records:
+
+- every global and ambient-module symbol, with members and namespace exports
+  to depth 4;
+- its merged targets, in 00's `extract.cjs` naming;
+- its merged kind.
+
+A chain under which two different symbols render is recorded as ambiguous and
+never bound. The release files are read from 00's install trees, which hold
+the lockfile-verified tarball bytes.
+
+**Binder.**
+
+- An ambient slot renders the table's merge. Each non-lib declaration of the
+  producer's target must be part of that merge; a module-local declaration
+  of the same name is not.
+- `global::X` exports take the merged kind.
+- An ambient module's export of a global is unbound, because its member set
+  depends on the merge.
+- Dependency targets of a changed release need the route witness.
+- Components of a package or module that the consumer's program augments
+  differently from the producer's are unbound.
+
+## First complete run (2026-11-16, UNSCORED, dirty tree on `2d6e4bd`; results/20261116T035102Z-2d6e4bda)
+
+| Gate (plan §4/§5) | Rust | JVM | TypeScript |
+| --- | ---: | ---: | ---: |
+| bound-but-different (0) | **0** | **0** | **0** |
+| completeness claims violated (0) | 0 | 0 | 0 |
+| dependency units analysed on the client (0; audit violations) | **0** | **0** | **0** |
+| declarations, units fully bound (≥ 0.99) | 0.452 | **0.996** | 0.427 |
+| exports, units fully bound (≥ 0.99) | 0.469 | **0.996** | 0.860 |
+| references bound (≥ 0.95; Rust ≥ 0.90) | 0.427 | **0.956** | 0.842 |
+| declarations / exports, facts bound | 0.310 / 0.313 | 0.987 / 0.983 | 0.801 / 0.699 |
+| binder CPU per configuration, median (max) | 0.62 s (1.0) | 0.10 s (2.7) | 0.43 s (0.79) |
+| configurations, closure units compared | 21, 1,423 | 24, 285 | 30, 824 (+3 set aside) |
+
+JVM passes every gate. Rust and TypeScript are sound and miss coverage. The
+draft budget of 2 CPU-s per configuration is exceeded once, by JVM jib-core's
+largest configuration (2.7 s). The client opened only published shards and
+tables: 1,589 + 400 + 884 files, 0 violations, no processes.
+
+**JVM: 00's classpath-mismatched pairs.**
+- 27 consumer units had a producer variant at the same `--release` with
+  another classpath. These are 00's 28 pairs; the 28th is the Guava android
+  jar, which pairs with the `-jre` sources jar and is unbound here.
+- In 00, 21 of these pairs had differing references. After binding, 0 differ,
+  and 460,678 of 462,011 references (99.7%) bind.
+- Unbound in those pairs: 949 references to classes the consumer's classpath
+  does not have, 306 unresolved on the producer's classpath, 75 members the
+  bound class does not declare, and 3 member families.
+
+**Unbound, largest causes.**
+
+- Rust, units: 343 of 1,423 have no condition class.
+  - 112: feature predicates are non-monotone.
+  - 90: features outside the `default..all` range.
+  - 80: other inputs differ (OUT_DIR, env reads, build cfgs).
+  - 61: no `all` profile was produced for the target.
+  - 10: the release was not produced.
+- Rust, references, among class-matched units:
+  - type-dependent edges into a changed closure: 184k;
+  - primitive-page locations: 68k;
+  - macro-invoking files: 62k;
+  - alias or shared-span sites: 36k;
+  - path witnesses: 11k.
+- Rust, declarations of class-matched units: 13.5k unbound because a
+  dependency's interface changed and is not equivalent.
+- Sandwich mode bound only 2 units. Monotonicity fails exactly for the crates
+  that need it.
+- JVM: the Gradle android Guava unit (sources jar not its own) accounts for
+  164k references and 5k declarations. The other causes total 3.7k
+  references.
+- TypeScript:
+  - 18 units whose import the producer left unresolved (peer dependencies
+    missing from publish-time trees): 80k references and 52k declarations;
+  - augmentations differing from the producer's program: 55k references;
+  - merge-table misses (chains not reached, ambiguous chains): 12.6k;
+  - dependency witnesses: 4.7k;
+  - ambient-module exports of globals: 15.7k exports;
+  - 7 units with another entry resolution.
+
+**Pairwise binding tables.**
+
+| | Needed by this corpus | Consumer-independent enumeration | Built | Consulted | Build cost | Size |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| JVM | 36 | 520 (release x `--release` x other inventory version) | 36 | 13 | 50 CPU-s (max 3.5 per table) | 73 KiB (deltas) |
+| Rust | 837 (release, profile, effective changed crate) | — | 0 | — | — | — |
+| TypeScript | ≤ 189 | — | 0 | — | — | — |
+
+The JVM tables bound 13,288 of 16,321 demanded reference sites. 23 of the 36
+built tables bound no additional site: those sites still fail a witness
+against the table's classpath. Rust and TypeScript
+tables are counted but not built. Building them needs re-running
+rustdoc/cargo or the TypeScript extractor per (release, dependency class).
+That is producer-side work this run did not do. Their facts stay unbound
+(Rust 325k references and 14k declarations; TypeScript 6.9k facts).
+
+**Producer side.** Build cost:
+
+| | Shards | CPU | Other tables |
+| --- | --- | ---: | --- |
+| Rust | 431, 25.9 MiB | 115 CPU-s | |
+| JVM | 110, 20.3 MiB | 88 CPU-s, 50 of them javac pairwise | |
+| TypeScript | 389, 11.4 MiB | 43 CPU-s | 20 merge tables, 3.4 MiB, 15 CPU-s |
+
+The 20 merge tables cover 30 configurations (plan risk 3). Producer-side
+extraction this experiment added:
+
+- javac + RoteIndex re-runs for JVM pairwise tables;
+- `ts_globals.cjs` over lib files and environment releases;
+- syntactic reads of the producers' own registry sources: Rust feature
+  vocabulary, monotonicity, html roots and reference-site syntax.
+
+**Findings.**
+
+1. **Binding by witnesses is sound wherever it was applied.** 6.19M of 8.82M
+   local reference occurrences and 1.26M of 1.76M declarations and exports
+   were bound, in three ecosystems, with every dependency of every 00
+   configuration compared. The final run has 0
+   bound-but-different. Earlier development runs failed in instructive ways,
+   and each failure became a rule:
+   - Rust primitive-page links follow whether std is in the crate graph (a
+     crate named `std` in a changed closure).
+   - rustdoc links a span shared by macro-generated variants by crate-graph
+     order.
+   - TypeScript `global::X` export keys carry the merged kind.
+   - TypeScript `declare module "http"` merges into `"node:http"`.
+   - A file can hold both a module-local and a global declaration of one name.
+   - Producer trees miss peer dependencies.
+   - TypeScript redirects duplicate installs to empty stubs.
+2. **The JVM link step is close to the plan's design.** Symbolic
+   owner/name/descriptor targets, a class-to-jar table in classpath order and
+   a name-family witness turn 00's rejected references (21 of 28 pairs
+   differing) into 99.7% bound, with 0 different. Cheap pairwise tables
+   (javac, about 1.4 CPU-s each) close most of the rest.
+3. **Rust coverage is limited by conditions, not by binding.**
+   - Four producer profiles do not sample consumers' unified feature sets: 24%
+     of units have no class (plan risk 2).
+   - Inside matched classes, type-dependent references into changed closures
+     are the next limit (plan risk 1). 00's facts do not record receiver
+     types, impl candidates or negative entries.
+   - Whole-interface equivalence fails often (libc, syn, proc-macro2,
+     unicode-ident are the most frequent effective changes). Pairwise tables
+     keyed on witnessed items, 837 for this corpus, are the next step, as 10
+     predicted.
+4. **TypeScript globals bind through a small merge-table key space.** 20
+   tables serve 30 configurations. The losses come from producer
+   publish-time trees (unresolved peers) and from augmentation, not from
+   globals as such.
+
+**Unmeasured.**
+- Rust pairwise tables and richer producer extraction (receiver types, impl
+  candidates, negative entries; per-item cfg predicates beyond monotone
+  sandwiches; more feature profiles).
+- TypeScript pairwise tables; augmentation applied as link-time edges, not
+  only detected.
+- JDK platform API tables across `--release` values. Consumers matched a
+  producer variant's release, so this was not needed here.
+- Build-script outputs: Rust classes take the consumer's recorded build cfgs,
+  OUT_DIR digest and rustc-env. A lock-only client would fetch them from a
+  BK-keyed build-script table (00 measured its coverage).
+- Glob-import ambiguity and doc(hidden) items in Rust interface equivalence.
+  JVM on-demand import shadowing.
+- Query-level answers, TTR and cold paths (experiments 12–15). Risk 0
+  (analyzer-consumable interfaces) is under `interface/`.
+
+## Published tables (for reuse, e.g. by `interface/`)
+
+| File | Content |
+| --- | --- |
+| `build/rust/shards/<name@version>.json.zst` | `profiles.<pid>`: `class`, `class_record`, `closure` (slot → [release, class, proc_macro, crate]), `iface_items` (decl key → digest), `iface_digest`, `impl_hash_slots`, `std_loaded`; facts per part as `{identity: [[slot-form value, [pids]]]}`; `references` per site with the witness class as the first character of each target; `macro_files`; `vocabulary`, `monotone`, `html_root` |
+| `build/rust/tables/releases.json.zst` | per release on disk: feature vocabulary and `html_root_url` |
+| `build/jvm/shards/<jar sha256>.json.zst` | `variants` (`--release` → mr, refs, classpath), `iface.<mr>` (`classes`, `members`), facts as above keyed by mr or `--release` |
+| `build/jvm/tables/jars.json.zst`, `build/jvm/pairwise/<R>-r<N>-<D>.json.zst` | sha256 → coordinates; pairwise deltas (`delta`, `removed`, `classpath`) |
+| `build/ts/shards/<name, / as %2f>@<version>.json.zst` | `profiles.<pid>`: entries, labels, bindings, augmentations, `iface_items`; facts with `@global:` ambient slots and `name@*` slots |
+| `build/ts/merge/<key>.json.zst` | `{key, table: {chain: [merged targets, merged kind] or null}}` |
+| `build/<eco>/clients/<project>__<config>.json.zst` | client inputs per configuration (no facts) |
+
+## Layout
+
+```
+config/evaluation-v1.toml  draft contract: plan gate, budgets
+rote11/common.py           locations, canonical digests, storage, client audit, comparison
+rote11/rust.py jvm.py ts.py shards, condition classes, interface tables, witnesses, binder,
+                           replay adapters (JVM: pairwise tables via javac + RoteIndex)
+rote11/ts_globals.cjs      TypeScript global merge table builder (registry side)
+rote11/worker.py           per-configuration bind (audited) and replay
+rote11/report.py           aggregation, gate, report.md
+tests/                     `make check`: hand-computed expectations
+interface/                 risk-0 proof (separate harness; not touched by these targets)
+results/<utc>-<commit>/    ignored: summary.json, report.md, units.json.zst
+```

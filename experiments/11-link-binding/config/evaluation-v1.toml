@@ -1,0 +1,67 @@
+# Experiment 11 evaluation contract, revision 1.
+#
+# DRAFT. Every report produced against this file says UNSCORED. The gate is
+# copied from experiments/PLAN-consumer-impact.md sections 4 and 5
+# (experiment 11); everything else is a proposal for the experiment owner to
+# revise and freeze. Each budget says whether it was written before or after
+# the first run. Changing a threshold after freezing needs evaluation-v2.toml.
+
+revision = "evaluation-v1"
+status = "draft"
+plan = "experiments/PLAN-consumer-impact.md#5 (11 - link binding)"
+spec = ["FLOW-3", "FLOW-4", "MODEL-8"]
+
+[hypothesis]
+statement = """
+Producer facts stored once per release (intrinsic shards with condition
+classes), symbolic edges with witnesses into dependency interface tables, and
+a client-side link step that only evaluates conditions, binds import slots to
+the consumer's locked releases and checks witnesses, reproduce every
+consumer's own extraction of its dependencies exactly where they bind, cover
+enough of them to answer declaration, export and reference queries, and never
+analyse a dependency unit on the client.
+"""
+negative_result = """
+If an ecosystem misses a coverage threshold, record which part misses it, the
+unbound causes in order of size, and whether a wider producer profile set,
+producer-side extraction (richer witnesses) or pairwise binding tables would
+close them. Any bound-but-different fact is a correctness failure of the
+binding rule, not a coverage miss: the rule narrows before any other claim.
+Unbound facts are reported, never hidden or guessed.
+"""
+
+[inputs]
+# Read-only. Missing inputs fail with the make target that builds them.
+rust = "experiments/00-useful-coverage/build/{facts,runs,producer/{plan.json,facts,runs},cargo-home/registry/src}"
+jvm = "experiments/00-useful-coverage/jvm/build/{facts,producer/facts}, jvm/corpus/producer/maven-lock.json"
+ts = "experiments/00-useful-coverage/ts/build/{facts,producer/out}"
+reference = "experiments/10-context-factoring/results/<latest>/report.md (identities, causes)"
+
+[gate]
+# Plan section 5 (experiment 11): 0 bound-but-different; coverage thresholds
+# of section 4; JVM reference pairs that differed 21/28 in 00 go to 0
+# differing after binding. Section 4: dependency units re-indexed on the
+# client 0; declaration/export coverage >= 0.99 of closure units; bound
+# reference edges >= 0.95 (Rust >= 0.90 initially), remainder unbound.
+bound_but_different_max = 0
+dependency_units_analysed_on_client_max = 0
+# A unit counts for declarations (exports) when every one of its local
+# declarations (exports) is bound with an equal value and nothing else is bound.
+items_unit_min = 0.99
+# Fraction of local reference occurrences bound with the equal target.
+references_min = 0.95
+references_min_rust = 0.90
+jvm_classpath_mismatched_pairs_differing_max = 0
+
+[run]
+# Written before the first run. Worker processes, each niced (+5).
+workers = 4
+
+[budgets]
+# Written after the first Rust run and before the first JVM and TypeScript runs
+# (2026-11-16). Reported, not part of the gate.
+# Client binder CPU is client cost; it must be small next to 00's baselines
+# (Rust ~6.7 CPU-s per release produced, TS ~1.5 CPU-s per configuration).
+max_bind_cpu_s_per_config = 2.0
+max_run_wall_s = 3600
+max_worker_peak_rss_mib = 4096

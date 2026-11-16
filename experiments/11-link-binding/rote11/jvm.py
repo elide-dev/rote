@@ -30,7 +30,7 @@ import os
 import re
 from collections import Counter
 
-from . import common
+from . import common, jvm_kotlin
 
 NAME = "jvm"
 ROOT = common.EXP00 / "jvm" / "build"
@@ -82,7 +82,7 @@ def iface_entry(fact):
     return common.digest({k: fact.get(k) for k in ("kind", "signature", "attrs", "deprecation")})
 
 
-def interface_table(decls):
+def interface_table(decls, jvm_names=None):
     classes, members = {}, {}
     for key, fact in decls.items():
         path, _, kind = key.rpartition("|")
@@ -92,6 +92,7 @@ def interface_table(decls):
         elif kind in TYPE_KINDS:
             sig = fact.get("signature") or {}
             classes[path] = [sig.get("superclass"), sorted(sig.get("interfaces") or ())]
+    jvm_kotlin.extend_table(classes, members, decls, jvm_names)
     for v in members.values():
         v.sort()
     return {"classes": classes, "members": members}
@@ -107,7 +108,7 @@ def build_release(rec, by_sha, pdir):
         mrk = str(mr)
         iface = common.zload(pdir / safe_id(rid) / v["iface"])
         if mrk not in shard["iface"]:
-            shard["iface"][mrk] = interface_table(iface.get("declarations") or {})
+            shard["iface"][mrk] = interface_table(iface.get("declarations") or {}, iface.get("jvm_names"))
         for part in ("declarations", "exports"):
             for key, fact in (iface.get(part) or {}).items():
                 _merge(shard[part], key, common.canonical(fact), mrk)
@@ -293,6 +294,7 @@ class Binder:
             for x in ps:
                 children.setdefault(x, []).append(cls)
         related_cache = {}
+        kpkg = jvm_kotlin.package_members(order, self.iface)
 
         def related(cls):
             """C, its subtypes in the closure, and every supertype of those."""
@@ -359,7 +361,8 @@ class Binder:
                 if not ok:
                     self._blame = blame
                 return ok
-            return {"changed": changed, "same": same, "family_ok": family_ok, "by_ga": by_ga}
+            return {"changed": changed, "same": same, "family_ok": family_ok, "by_ga": by_ga,
+                    **jvm_kotlin.ctx_extras(self, kpkg, changed, prod_by_ga, n)}
 
         base = make_ctx(var["classpath"])
         res["extra"]["classpath_changed"] = [f"{j['name']}@{j['version']}"
@@ -387,7 +390,7 @@ class Binder:
             if stored is None:
                 continue
             stored_at[site] = stored
-            got, cause, blames = bind_site(stored, base)
+            got, cause, blames = bind_site(stored, jvm_kotlin.site_ctx(site, base))
             if cause:
                 out["unbound"][site] = cause
                 complete = False
@@ -412,7 +415,7 @@ class Binder:
                 if site in removed:
                     continue
                 targets = tab["delta"].get(site, stored_at[site])
-                got, cause, _ = bind_site(targets, ctx)
+                got, cause, _ = bind_site(targets, jvm_kotlin.site_ctx(site, ctx))
                 if cause is None and got:
                     out["bound"][site] = got
                     del out["unbound"][site]
@@ -435,6 +438,13 @@ class Binder:
     def bind_target(self, t, u, table, unknown, ctx):
         family_ok = ctx["family_ok"]
         owner, _, rest = t.partition("|")
+        sym_kind = rest.split("|")
+        if ctx.get("kotlin") and owner in ("x", "self", "toolchain") and len(sym_kind) >= 2 \
+                and not sym_kind[-2].startswith("src:"):
+            ok, blame = ctx["kotlin_ok"](jvm_kotlin.simple_name(sym_kind[-2]))
+            if not ok:
+                self._blame = blame
+                return None, "Kotlin name changed in a jar the producer did not have"
         if owner == "unresolved":
             if ctx["same"]:
                 return t, None  # javac sees byte-identical inputs
@@ -458,13 +468,15 @@ class Binder:
             if sym.startswith("src:"):
                 return None, "local target in another jar"
             cls = sym.split("#", 1)[0]
-            jar = table.get(cls)
+            jar = ctx.get("kpkg", {}).get(f"{sym}|{kind}") or table.get(cls)
             if jar is None:
                 j = ctx["by_ga"].get(ga(rest.partition("|")[0]))
                 self._blame = j["sha"] if j else None
                 return None, "class absent from the consumer classpath" if not unknown else \
                     "class not found (closure jar without interface table)"
             name = member_name(sym)
+            if name == "class" and kind == "field":
+                name = None  # a class literal binds with its class
             if name is not None:
                 it = self.iface(jar)
                 if not any(k == f"{sym}|{kind}" for _, k, _ in it["members"].get(name, ())):
@@ -544,7 +556,8 @@ def extra_metrics(rows):
             "classpath_mismatched_pairs_differing": differing,
             "references_in_those_pairs": refs_local,
             "bound_equal_in_those_pairs": refs_equal,
-            "unbound_in_those_pairs": dict(causes.most_common())}
+            "unbound_in_those_pairs": dict(causes.most_common()),
+            "by_language": jvm_kotlin.by_language(rows, ROOT / "facts")}
 
 
 # ------------------------------------------------------------------ pairwise binding tables
@@ -682,22 +695,34 @@ def build_pairwise_table(r_sha, n, d_sha, home, files_by_sha, by_sha):
                 "-XDshould-stop.ifError=FLOW", "-XDshould-stop.ifNoError=FLOW",
                 "-cp", ":".join([r_jar, *cp]), "-d", str(out / "classes"), f"@{out / 'files.txt'}"]
     t0 = time.time()
-    r0 = os.times()
-    p = subprocess.run(cmd("UTF-8"), env=env, capture_output=True, text=True)
-    if "unmappable character" in p.stdout + p.stderr:
-        p = subprocess.run(cmd("ISO-8859-1"), env=env, capture_output=True, text=True)
-    r1 = os.times()
-    cpu = (r1.children_user - r0.children_user) + (r1.children_system - r0.children_system)
-    index_path = out / "index.json"
-    if not index_path.is_file():
-        return {"status": f"javac produced no index (exit {p.returncode})", "cpu_s": cpu}
-    index = json.loads(index_path.read_text())
+    indexes, cpu, p = [], 0.0, None
+    if jfiles:
+        r0 = os.times()
+        p = subprocess.run(cmd("UTF-8"), env=env, capture_output=True, text=True)
+        if "unmappable character" in p.stdout + p.stderr:
+            p = subprocess.run(cmd("ISO-8859-1"), env=env, capture_output=True, text=True)
+        r1 = os.times()
+        cpu = (r1.children_user - r0.children_user) + (r1.children_system - r0.children_system)
+        index_path = out / "index.json"
+        if not index_path.is_file():
+            return {"status": f"javac produced no index (exit {p.returncode})", "cpu_s": cpu}
+        indexes.append(json.loads(index_path.read_text()))
+    # Kotlin sources: kotlinc + 00's RoteKotlinIndex on the same classpath.
+    kidx, kcpu, kexit = jvm_kotlin.pairwise_kotlin(ROOT.parent, home, env, src, [r_jar, *cp], n, jfiles, out)
+    cpu += kcpu
+    if kidx is not None:
+        indexes.append(kidx)
+    elif kexit is not None:
+        return {"status": f"kotlinc produced no index (exit {kexit})", "cpu_s": cpu}
+    if not indexes:
+        return {"status": "no sources to index", "cpu_s": cpu}
     jar_keys = {os.path.realpath(f): f"rel:{s}" for s, f in files_by_sha.items()}
     rec = {"jar_sha256": r_sha}
     sites = {}
-    for o in index["occurrences"]:
-        t = _target_of(o, index["origins"], f"rel:{r_sha}", jar_keys)
-        sites.setdefault(f"{o[0]}:{o[1]}:{o[2]}:{o[3]}", []).append(symbolic(t, rec, by_sha))
+    for index in indexes:
+        for o in index["occurrences"]:
+            t = _target_of(o, index["origins"], f"rel:{r_sha}", jar_keys)
+            sites.setdefault(f"{o[0]}:{o[1]}:{o[2]}:{o[3]}", []).append(symbolic(t, rec, by_sha))
     base = {}
     for site, vals in sh["references"].items():
         v = next((x for x, ns in vals if str(n) in ns), None)
@@ -707,7 +732,8 @@ def build_pairwise_table(r_sha, n, d_sha, home, files_by_sha, by_sha):
     removed = sorted(s for s in base if s not in sites)
     shutil.rmtree(out, ignore_errors=True)
     table = {"release": sh["release"], "n": n, "dependency": d_coords, "classpath": cp_coords,
-             "delta": delta, "removed": removed, "javac_exit": p.returncode, "cpu_s": cpu,
+             "delta": delta, "removed": removed, "javac_exit": p.returncode if p else None,
+             "kotlinc_exit": kexit, "cpu_s": cpu,
              "wall_s": time.time() - t0}
     size = common.zsave(PAIRWISE / f"{pairwise_key(r_sha, n, d_sha)}.json.zst", table, level=19)
     return {"status": "built", "cpu_s": cpu, "wall_s": table["wall_s"], "bytes": size,

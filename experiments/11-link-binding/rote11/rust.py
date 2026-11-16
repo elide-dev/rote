@@ -35,7 +35,7 @@ import tomllib
 from collections import Counter
 from concurrent.futures import ProcessPoolExecutor
 
-from . import common
+from . import common, rust_graph
 
 NAME = "rust"
 ROOT = common.EXP00 / "build"
@@ -43,6 +43,9 @@ OUT = common.BUILD / "rust"
 SHARDS = OUT / "shards"
 CLIENTS = OUT / "clients"
 TABLES = OUT / "tables"
+GRAPHS = OUT / "graphs"
+SLICES = OUT / "slices"
+PAIRWISE = OUT / "pairwise"
 MAKE = "make -C experiments/00-useful-coverage build run ECOSYSTEMS="
 
 RELEASE = re.compile(r"(?<![A-Za-z0-9_.@~-])([A-Za-z0-9_-]+)@(\d+\.\d+\.\d+(?:[-+][0-9A-Za-z.+-]*)?)")
@@ -259,6 +262,16 @@ def monotone(name, version):
 
 
 @functools.cache
+def surely_std(name, version):
+    """The library root never mentions `no_std`: the crate itself loads std."""
+    d = package_dir(name, version)
+    m = _manifest(d) or {}
+    lib = (m.get("lib") or {}).get("path") or "src/lib.rs"
+    text = _read(os.path.join(d, lib))
+    return text is not None and "no_std" not in text
+
+
+@functools.cache
 def html_root(name, version):
     """`#![doc(html_root_url = ...)]` of a release's library root, from its own source."""
     d = package_dir(name, version)
@@ -330,6 +343,18 @@ def closure_slots(rows_by_key, key, rustc, vocab_of):
     return out
 
 
+def proc_closure_digest(rows_by_key, key, rustc, vocab_of):
+    """Digest of a proc-macro unit's own closure (release and class of every crate it
+    links): with the proc-macro's own release and class, its expansion provenance."""
+    out = []
+    for r in closure(rows_by_key, key):
+        pkg = r["package"]
+        vocab = vocab_of(pkg["name"], pkg["version"])
+        cls = class_key(r["material"], vocab, rustc)[0] if vocab is not None else None
+        out.append([f"{pkg['name']}@{pkg['version']}", cls])
+    return common.digest(sorted(out))
+
+
 # ------------------------------------------------------------------ facts in slot form
 
 def _decl_value(fact, counter):
@@ -374,7 +399,9 @@ def _raw_json(rid, pid):
     name, _ = split_release(rid)
     files = glob.glob(str(ROOT / "producer" / "runs" / rid / pid / "rustdoc-json" / "*" /
                           "*.json.zst")) or \
-        glob.glob(str(DELTA_FACTS / rid / pid / "rustdoc-json" / "*.json.zst"))
+        glob.glob(str(DELTA_FACTS / rid / pid / "rustdoc-json" / "*.json.zst")) or \
+        glob.glob(str(PAIRWISE / "facts" / glob.escape(rid) / glob.escape(pid) / "rustdoc-json" /
+                      "*.json.zst"))
     crate = name.replace("-", "_")
     mine = [f for f in files if os.path.basename(f) == f"{crate}.json.zst"] or files
     return common.zload(mine[0]) if len(mine) == 1 else None
@@ -541,8 +568,9 @@ def _profile_inputs(rid, pid):
     upath = ROOT / "producer" / "facts" / rid / pid / "units.json"
     rpath = ROOT / "producer" / "runs" / rid / pid / "run.json"
     if not upath.is_file():
-        upath = DELTA_FACTS / rid / pid / "units.json"
-        rpath = DELTA_FACTS / rid / pid / "run.json"
+        base = PAIRWISE / "facts" if pid.startswith("pw~") else DELTA_FACTS
+        upath = base / rid / pid / "units.json"
+        rpath = base / rid / pid / "run.json"
     if not (upath.is_file() and rpath.is_file()):
         return None
     run = json.loads(rpath.read_text())
@@ -562,13 +590,19 @@ def build_release(rid, pids):
     vocab = vocabulary(name, version)
     counter = Counter()
     shard = {"release": rid, "vocabulary": vocab, "html_root": html_root(name, version),
+             "surely_std": surely_std(name, version),
              "monotone": monotone(name, version),
              "profiles": {}, "declarations": {}, "exports": {}, "unresolved_exports": {},
-             "references": {}, "macro_files": {}}
+             "references": {}, "macro_files": {}, "macro_prov": {}}
+    own_nodes = {}
     src_dir = None
     shared_items = set()
     if (DELTA_FACTS / rid).is_dir():
         pids = list(pids) + sorted(os.listdir(DELTA_FACTS / rid))
+    if (PAIRWISE / "facts" / rid).is_dir():
+        # Round 3: pairwise binding tables are profiles of R with one dependency swapped.
+        pids = list(pids) + sorted(t for t in os.listdir(PAIRWISE / "facts" / rid)
+                                   if (PAIRWISE / "facts" / rid / t / "run.json").is_file())
     for pid in pids:
         got = _profile_inputs(rid, pid)
         if got is None:
@@ -582,28 +616,56 @@ def build_release(rid, pids):
         slots = closure_slots(by_key, row["key"], rustc, vocabulary)
         crate_slot = {e[3]: s for s, e in slots.items() if e is not None}
         crate_slot[row["crate"]] = slot_of(name, version)
+        crate_of_slot = {v: k for k, v in crate_slot.items()}
         facts = common.zload(fdir / row["release_facts"])
         doc = _raw_json(rid, pid)
+        macro_def = {}
         if doc is not None:
             impl_digest, hash_slots, roots = raw_tables(doc, crate_slot)
             std_loaded = any(c.get("name") == "std" for c in doc["external_crates"].values())
+            # Round 3: every toolchain crate in the crate graph (alloc's blanket impls
+            # appear in impl lists once alloc is loaded anywhere in the graph).
+            sysroot = sorted({c.get("name") for c in doc["external_crates"].values()
+                              if rust_graph.toolchain_crate(c)})
             shared_items.update(f"{slot_of(name, version)}|{p}" for p in shared_span_items(doc))
+            from . import rust_slices
+            g = rust_slices.own_graph(doc)
+            own_nodes[pid] = {k: v[0] for k, v in g.nodes.items()}
+            # Round 3: the crate that defines each macro R can name (a derive
+            # re-exported by a runtime crate is defined by its proc-macro crate).
+            for e in doc["paths"].values():
+                if e["kind"] in ("macro", "proc_derive", "proc_attribute") and e["crate_id"] != 0:
+                    ext = doc["external_crates"].get(str(e["crate_id"])) or {}
+                    macro_def[("::".join(e["path"]), e["kind"])] = ext.get("name")
         else:
             impl_digest, hash_slots, roots, std_loaded = None, ["?"], {}, None
+            sysroot = None
         items = {k: common.digest(iface_part(v))
                  for k, v in (facts.get("declarations") or {}).items()}
         iface = sorted(f"{k}={d}" for k, d in items.items())
         exp = sorted(f"{k}={slotify(common.canonical(v))}"
                      for k, v in (facts.get("exports") or {}).items())
         base, feat, tgt = parse_pid(pid)
+        table = None
+        if pid.startswith("pw~"):
+            _, dep, of = pid.split("~", 2)
+            table = {"of": of, "dependency": dep}
+            base, feat = "pairwise", None
+        proc_closures = {}
+        for r in closure(by_key, row["key"]):
+            if "proc-macro" in (r.get("crate_types") or ()):
+                proc_closures[r.get("crate")] = proc_closure_digest(by_key, r["key"], rustc,
+                                                                    vocabulary)
         shard["profiles"][pid] = {
             "base": base, "feature": feat, "target": tgt,
             "class": cls, "class_record": cls_rec, "toolchain": rustc, "closure": slots,
-            "impl_hash_slots": hash_slots, "std_loaded": std_loaded,
+            "impl_hash_slots": hash_slots, "std_loaded": std_loaded, "sysroot": sysroot,
             "iface_items": items,
             "iface_digest": None if impl_digest is None else
             common.digest([iface, exp, impl_digest]),
             "versions": {s: split_release(e[0])[1] for s, e in slots.items() if e},
+            "proc_closures": proc_closures,
+            "table": table,
         }
         for key, fact in (facts.get("declarations") or {}).items():
             _merge(shard["declarations"], key, _decl_value(fact, counter), pid)
@@ -639,9 +701,20 @@ def build_release(rid, pids):
                 if owner.startswith("url"):
                     owner = st.partition("@root:")[2].partition("|")[0] or "url"
                 shard["macro_files"].setdefault(slotify(owner), set()).add(ref["file"])
+                # Expansion provenance: the crate defining the invoked macro.
+                if owner.startswith("url"):
+                    pg = st.partition("@root:")[2].partition("|")[2]
+                else:
+                    pg = page
+                it = url_item(pg)
+                dc = macro_def.get(it) if it else None
+                if dc is None:
+                    dc = crate_of_slot.get(slotify(owner), slotify(owner))
+                shard["macro_prov"].setdefault(ref["file"], set()).add(dc)
         for site, targets in by_site.items():
             _merge(shard["references"], site, sorted(targets), pid)
     shard["macro_files"] = {k: sorted(v) for k, v in shard["macro_files"].items()}
+    shard["macro_prov"] = {k: sorted(v) for k, v in shard["macro_prov"].items()}
     shared_span(shard, shared_items)
     for part in common.PARTS:
         shard[part] = {k: [[v, sorted(p)] for v, p in vals] for k, vals in shard[part].items()}
@@ -653,7 +726,12 @@ def build_release(rid, pids):
             for vals in shard[part].values():
                 for v, ps in vals:
                     if pid in ps:
-                        text = v if isinstance(v, str) else common.canonical(v)
+                        if part == "references":
+                            # strip each target's witness-class character (round 3 fix:
+                            # round 2 read `pname@~1` as a slot named `pname`)
+                            text = "\n".join(t[1:] for t in v)
+                        else:
+                            text = v if isinstance(v, str) else common.canonical(v)
                         found = {f"{m[1]}@~{m[2]}" for m in SLOT.finditer(text)}
                         allm |= found
                         if part in ("declarations", "exports"):
@@ -663,9 +741,58 @@ def build_release(rid, pids):
     shard["normalized"] = dict(counter)
     if not shard["profiles"]:
         return rid, None, counter
-    size = common.zsave(SHARDS / f"{rid}.json.zst", shard)
+    # Round 3: consumer-side interface graph (node digests per profile).
+    pids_ = sorted(own_nodes)
+    nodes = {}
+    for i, p in enumerate(pids_):
+        for k, d in own_nodes[p].items():
+            vals = nodes.setdefault(k, [])
+            for v in vals:
+                if v[0] == d:
+                    v[1].append(i)
+                    break
+            else:
+                vals.append([d, [i]])
+    common.zsave(GRAPHS / f"{rid}.json.zst", {"pids": pids_, "nodes": nodes})
+    size = common.zsave(SHARDS / f"{rid}.json.zst", intern_profile_sets(shard))
     return rid, {"profiles": len(shard["profiles"]), "bytes": size,
                  "facts": {p: len(shard[p]) for p in common.PARTS}}, counter
+
+
+def intern_profile_sets(shard):
+    """Store each distinct profile set once (round 3).
+
+    A value's profile set is written as an index into `pidsets`. Most values of
+    a release occur under the same few sets, so the shard no longer repeats
+    every profile name per value (round 2 shards with ~7,600 profiles made the
+    binder parse them per value)."""
+    sets, index = [], {}
+    out = dict(shard)
+    for part in common.PARTS:
+        tab = {}
+        for k, vals in shard[part].items():
+            row = []
+            for v, ps in vals:
+                key = tuple(sorted(ps))
+                if key not in index:
+                    index[key] = len(sets)
+                    sets.append(list(key))
+                row.append([v, index[key]])
+            tab[k] = row
+        out[part] = tab
+    out["pidsets"] = sets
+    return out
+
+
+def load_shard(path):
+    """A shard with every value's profile set as a shared frozenset."""
+    sh = common.zload(path)
+    sets = [frozenset(x) for x in sh.pop("pidsets", None) or ()]
+    for part in common.PARTS:
+        for vals in sh[part].values():
+            for v in vals:
+                v[1] = sets[v[1]] if isinstance(v[1], int) else frozenset(v[1])
+    return sh
 
 
 _LINES = {}
@@ -743,7 +870,7 @@ def build(workers, log=print):
     # shard's closure names (clients project their dependencies' classes with it).
     names = set()
     for rid in stats:
-        sh = common.zload(SHARDS / f"{rid}.json.zst")
+        sh = load_shard(SHARDS / f"{rid}.json.zst")
         for p in sh["profiles"].values():
             names.update(e[0] for e in p["closure"].values() if e)
         names.add(rid)
@@ -757,11 +884,69 @@ def build(workers, log=print):
         vocab_table[rid] = {"vocabulary": vocabulary(n, v), "html_root": html_root(n, v)}
     common.zsave(TABLES / "releases.json.zst", vocab_table)
     clients = build_clients()
+    # Round 3: interface slices for every (release, profile) a configuration binds
+    # with an effective change (registry work; resumable per release).
+    from . import rust_slices
+    want = demand()
+    log(f"rust slices: {sum(len(v) for v in want.values())} profiles of {len(want)} releases")
+    with ProcessPoolExecutor(max_workers=workers, initializer=_nice) as pool:
+        futs = [pool.submit(rust_slices.slice_release, rid, sorted(pids))
+                for rid, pids in sorted(want.items())]
+        for i, fut in enumerate(futs, 1):
+            fut.result()
+            if i % 25 == 0 or i == len(futs):
+                log(f"rust slices {i}/{len(futs)} releases")
+    produced["slices_demanded"] = sum(len(v) for v in want.values())
+    # Round 3: pairwise binding tables for the changes witnesses leave, one per
+    # (R, profile, D, D's witness class); then R's shard again (tables are
+    # profiles) and the tables' own slices.
+    from . import rust_pairwise
+    groups, reasons, multi = rust_pairwise.demand(client_files())
+    log(f"rust pairwise: {len(groups)} tables demanded")
+    with ProcessPoolExecutor(max_workers=workers, initializer=_nice) as pool:
+        futs = [pool.submit(rust_pairwise.produce_table, rid, pid, dn, dp, sorted(vs)[-1])
+                for (rid, pid, dn, dp, _), vs in sorted(groups.items())]
+        for i, fut in enumerate(futs, 1):
+            fut.result()
+            if i % 25 == 0 or i == len(futs):
+                log(f"rust pairwise {i}/{len(futs)}")
+    again = sorted({k[0] for k in groups})
+    with ProcessPoolExecutor(max_workers=workers, initializer=_nice) as pool:
+        for rid, st, c in pool.map(build_release, again, [pids] * len(again)):
+            if st is not None:
+                stats[rid] = st
+    tw = {}
+    for rid in again:
+        sh = load_shard(SHARDS / f"{rid}.json.zst")
+        tw[rid] = sorted(p for p in sh["profiles"] if p.startswith("pw~"))
+    with ProcessPoolExecutor(max_workers=workers, initializer=_nice) as pool:
+        list(pool.map(rust_slices.slice_release, list(tw), [tw[r] for r in tw]))
+    produced.update(rust_slices.summary())
+    produced.update(rust_pairwise.summary())
+    produced.update({"pairwise_tables_demanded": len(groups),
+                     "pairwise_versions_demanded": sum(len(v) for v in groups.values()),
+                     "pairwise_not_demanded": reasons, "units_multi_effective": multi})
     return {**produced, "shards": len(stats),
             "shard_bytes": sum(s["bytes"] for s in stats.values()),
             "profiles": sum(s["profiles"] for s in stats.values()),
             "normalized": dict(counter), "release_table_entries": len(vocab_table),
             "clients": len(clients)}
+
+
+def demand():
+    """{release: profiles} that some configuration binds with an effective change.
+
+    A dry run of the client's profile choice (shards and client inputs only, no
+    slices): which slices the corpus needs. The slices themselves depend only on
+    the release and profile (consumer-independent)."""
+    want = {}
+    for f in client_files():
+        b = Binder(common.zload(f), use_slices=False)
+        for r in b.units():
+            res = b.bind_unit(r)
+            if res.get("changed_effective") and res.get("extra", {}).get("pids"):
+                want.setdefault(res["release"], set()).update(res["extra"]["pids"])
+    return want
 
 
 def _nice():
@@ -789,7 +974,7 @@ def _item_dir(target):
 
 
 def shared_span(shard, shared_items=()):
-    """Mark graph-order-dependent sites as class 'a', from producer evidence.
+    """Mark graph-order-dependent sites as class 's' (shared span), from producer evidence.
 
     rustdoc renders members of some macro-generated items (libc_enum!, bitflags!)
     as nested pages (`Item/variant.X.html`) whose spans coincide with the item's;
@@ -810,7 +995,7 @@ def shared_span(shard, shared_items=()):
     for site, vals in shard["references"].items():
         hit = any(_item_dir(t[1:]) in nested for v, _ in vals for t in v)
         if hit:
-            shard["references"][site] = [(sorted("a" + t[1:] for t in v), ps)
+            shard["references"][site] = [(sorted("s" + t[1:] for t in v), ps)
                                          for v, ps in vals]
 
 
@@ -866,8 +1051,13 @@ def additivity(shard):
 class Binder:
     """Binds one client configuration. Reads only shards, tables and the client config."""
 
-    def __init__(self, client):
+    def __init__(self, client, use_slices=True):
         self.client = client
+        self.use_slices = use_slices
+        self._slices = {}
+        self._graphs = {}
+        self._proc = {}
+        self.dep_pids = {}
         self.rustc = client["rustc"]
         self.rows = {r["key"]: r for r in client["units"]}
         self.releases = common.zload(TABLES / "releases.json.zst")
@@ -883,8 +1073,191 @@ class Binder:
     def shard(self, rid):
         if rid not in self.shards:
             p = SHARDS / f"{rid}.json.zst"
-            self.shards[rid] = common.zload(p) if p.is_file() else None
+            self.shards[rid] = load_shard(p) if p.is_file() else None
         return self.shards[rid]
+
+    def slices(self, rid):
+        if rid not in self._slices:
+            p = SLICES / f"{rid}.json.zst"
+            self._slices[rid] = common.zload(p) if p.is_file() else {}
+        return self._slices[rid]
+
+    def own_digest(self, rid, pid, key):
+        """Node digest of `key` in a dependency release's own published graph."""
+        if rid not in self._graphs:
+            p = GRAPHS / f"{rid}.json.zst"
+            g = common.zload(p) if p.is_file() else None
+            self._graphs[rid] = None if g is None else (
+                {pp: i for i, pp in enumerate(g["pids"])}, g["nodes"])
+        g = self._graphs[rid]
+        if g is None or pid not in g[0]:
+            return None
+        i = g[0][pid]
+        for d, ps in g[1].get(key, ()):
+            if i in ps:
+                return d
+        return "absent"
+
+    def _witness(self, eff, shard, pids, cslots, row=None):
+        """Effective changes a reached-item witness shows R cannot observe.
+
+        Per changed crate D, for every profile used: D is not reached by R's
+        interface slice (R names nothing that leads to D), or the node digests of
+        the slice's keys in the consumer's bound D equal the producer's. Proc
+        macros never qualify; nor does a crate the slice marks unwitnessed, a
+        crate name with two versions in the consumer's closure, or a consumer
+        dependency not bound to one profile. Returns (dropped, sliced, causes)."""
+        sl = self.slices(shard["release"]) if self.use_slices else {}
+        recs = [sl.get(p) for p in pids]
+        if not recs or any(r is None or r["stats"].get("status") != "ok" for r in recs):
+            return set(), False, {}
+        names = Counter(e[3] for e in cslots.values() if e)
+        dropped, why = set(), {}
+        if eff and not self._sysroot_ok(shard, pids, cslots, row):
+            return set(), True, {s: "toolchain crates in the graph not witnessed equal"
+                                 for s in eff}
+        for s in sorted(eff):
+            c = cslots.get(s)
+            ps = [shard["profiles"][p]["closure"].get(s) for p in pids]
+            ent = c or next((x for x in ps if x), None)
+            if ent is None:
+                continue
+            crate = ent[3]
+            if (c and c[2]) or any(x and x[2] for x in ps):
+                why[s] = "proc-macro"
+                continue
+            if names[crate] > 1:
+                why[s] = "crate name with several versions"
+                continue
+            ok = True
+            for rec in recs:
+                if crate in rec["unwitnessed"]:
+                    ok, why[s] = False, "unwitnessed"
+                    break
+                if crate not in rec["crates"]:
+                    continue
+                if c is None:
+                    ok, why[s] = False, "reached crate absent from the consumer"
+                    break
+                digest, keys = rec["crates"][crate]
+                done, cpid, _ = self._dep_status(c[0], c[1])
+                if not cpid:
+                    ok, why[s] = False, "consumer's release not bound to one profile"
+                    break
+                if rust_graph.slice_digest(keys, lambda k: self.own_digest(c[0], cpid, k)) \
+                        != digest:
+                    ok, why[s] = False, "slice differs"
+                    break
+            if ok:
+                dropped.add(s)
+                why[s] = "witnessed equal" if any(crate in r["crates"] for r in recs) \
+                    else "not reached"
+        return dropped, True, why
+
+    def _graph_slots(self, row):
+        """Slots of the crates loaded into R's crate graph: reachable through
+        --extern edges without passing a proc macro (rustc loads a proc-macro
+        crate, not its dependencies; nor does the macro load proc_macro for R)."""
+        out, seen, stack = set(), set(), [row["key"]]
+        while stack:
+            r = self.rows.get(stack.pop())
+            for k in (r or {}).get("externs") or ():
+                d = self.rows.get(k)
+                if d is None or k in seen:
+                    continue
+                seen.add(k)
+                if "proc-macro" in (d.get("crate_types") or ()):
+                    continue
+                pkg = d.get("package") or {}
+                if pkg.get("kind") == "registry":
+                    out.add(slot_of(pkg["name"], pkg["version"]))
+                stack.append(k)
+        return out
+
+    def _sysroot_ok(self, shard, pids, cslots, row=None):
+        """The consumer's crate graph loads exactly the producer's toolchain crates.
+
+        A release's published `sysroot` covers its own whole graph. The union over
+        the consumer's bound dependencies is contained in the consumer's graph,
+        which adds only R's own loads (contained in the producer's set): equality
+        of that union with the producer's set witnesses equal graphs."""
+        want = {tuple(shard["profiles"][p].get("sysroot") or ()) for p in pids}
+        if len(want) != 1 or not next(iter(want)):
+            return False
+        got = set()
+        keep = self._graph_slots(row) if row is not None else set(cslots)
+        for s_, e in cslots.items():
+            if s_ not in keep:
+                continue
+            if e is None:
+                return False
+            pid = self._dep_status(e[0], e[1])[1] if e[1] is not None else None
+            sh = self.shard(e[0])
+            if sh is None:
+                return False
+            if pid and sh["profiles"][pid].get("sysroot") is not None:
+                got |= set(sh["profiles"][pid]["sysroot"])
+                continue
+            used = self.dep_pids.get((e[0], e[1]))
+            if used and all(sh["profiles"][p].get("sysroot") is not None for p in used):
+                # Bound by delta composition: what the composed profiles load.
+                for p in used:
+                    got |= set(sh["profiles"][p]["sysroot"])
+                continue
+            # Not bound to one profile: the release's set, if every published
+            # profile of it (all features, both targets) has the same one.
+            sets = {tuple(v.get("sysroot") or ("?",)) for v in sh["profiles"].values()}
+            if len(sets) != 1 or ("?",) in sets:
+                return False
+            got |= set(next(iter(sets)))
+        want = set(next(iter(want)))
+        if got == want:
+            return True
+        # R's own loads are at least the producer's set less what the producer-side
+        # dependencies load (recorded by the slice run).
+        sl = self.slices(shard["release"]) if self.use_slices else {}
+        dsys = {tuple((sl.get(p) or {}).get("deps_sysroot") or ("?",)) for p in pids}
+        if len(dsys) == 1 and ("?",) not in dsys and got <= want and \
+                got | (want - set(next(iter(dsys)))) == want:
+            return True
+        # R itself loads std (and everything std loads): the producer's set less
+        # what only a dependency can add (proc_macro, test) is loaded by R anyway.
+        return bool(shard.get("surely_std")) and "std" in want and got <= want and \
+            not ((want - got) & {"proc_macro", "test"})
+
+    def _macro_bad(self, shard, pids, cslots, eff_w):
+        """Files whose macro expansions may differ: a macro's defining crate is an
+        effective change, or a proc macro's release, class or own closure differs
+        (expansion provenance)."""
+        pslots = {}
+        for p in pids:
+            pslots.update(shard["profiles"][p]["closure"])
+        eff_crates = {(cslots.get(s) or pslots.get(s) or [None] * 4)[3] for s in eff_w}
+        cby = {e[3]: e for e in cslots.values() if e}
+        pby = {e[3]: e for e in pslots.values() if e}
+        bad_crates = set()
+        for crate in {c for cs in shard.get("macro_prov", {}).values() for c in cs}:
+            if crate in eff_crates:
+                bad_crates.add(crate)
+                continue
+            c, p = cby.get(crate), pby.get(crate)
+            if not ((c and c[2]) or (p and p[2])):
+                continue
+            if c is None or p is None or c[:2] != p[:2]:
+                bad_crates.add(crate)
+                continue
+            want = {shard["profiles"][pp].get("proc_closures", {}).get(crate) for pp in pids}
+            if len(want) != 1 or self._proc_digest(crate, cslots) not in want:
+                bad_crates.add(crate)
+        return {f for f, cs in shard.get("macro_prov", {}).items() if bad_crates & set(cs)}
+
+    def _proc_digest(self, crate, cslots):
+        if crate not in self._proc:
+            keys = [r["key"] for r in self.client["units"] if r.get("crate") == crate
+                    and "proc-macro" in (r.get("crate_types") or ())]
+            self._proc[crate] = proc_closure_digest(self.rows, keys[0], self.rustc, self.vocab) \
+                if len(keys) == 1 else None
+        return self._proc[crate]
 
     def vocab(self, name, version):
         e = self.releases.get(f"{name}@{version}")
@@ -944,13 +1317,21 @@ class Binder:
         predicates are monotone; only facts equal under both profiles bind.
         """
         best = None
+        cands = []
         for pid, prof in sorted(shard["profiles"].items()):
             if prof["class"] != cls:
                 continue
             ch, eff = self._changes(cslots, prof["closure"])
-            rank = (len(eff), len(ch))
+            cands.append([(len(eff), len(ch)), ("class", [pid], pid, ch, eff)])
+        if len(cands) > 1 and self.use_slices and any(e for (_, c) in cands for e in [c[4]]):
+            # Round 3: rank by the changes left after reached-item witnesses (a
+            # pairwise table removes one; a profile without a slice keeps all).
+            for c in cands:
+                dropped, sliced, _ = self._witness(set(c[1][4]), shard, c[1][1], cslots, row)
+                c[0] = (len(set(c[1][4]) - dropped),) + c[0]
+        for rank, choice in cands:
             if best is None or rank < best[0]:
-                best = (rank, ("class", [pid], pid, ch, eff))
+                best = (rank, choice)
         if best:
             return best[1]
         rec = class_key(row["material"], self.vocab(*split_release(row["release_identity"])),
@@ -1048,6 +1429,8 @@ class Binder:
             self.status[k] = (False, None, None)
             return res
         mode, pids, pid, changed, effective = got
+        if mode == "delta":
+            self.dep_pids[k] = list(pids)
         prof = shard["profiles"][pid]
         pslots = prof["closure"]
         res["profile"] = "+".join(pids)
@@ -1071,12 +1454,21 @@ class Binder:
             if e:
                 roots[s] = (self.releases.get(e[0]) or {}).get("html_root")
         roots[slot_of(name, version)] = (self.releases.get(rid) or {}).get("html_root")
-        eff = set(effective)
-        reach = self._reach(shard, pids, cslots)
-        eff_rel = eff if reach is None else eff & reach
+        res["extra"]["pids"] = list(pids)
+        eff0 = set(effective)
+        dropped, sliced, why = self._witness(eff0, shard, pids, cslots, row)
+        eff = eff0 - dropped
+        res["extra"]["witness"] = why
+        res["extra"]["effective_after_witness"] = sorted(eff)
+        if sliced:
+            eff_rel = eff  # unreached changes are already dropped
+        else:
+            reach = self._reach(shard, pids, cslots)
+            eff_rel = eff if reach is None else eff & reach
         res["extra"]["effective_unreachable"] = sorted(eff - eff_rel)
         ctx = {"versions": versions, "roots": roots, "eff": eff, "changed": bool(changed),
                "macro_eff": set(), "std_shadow": False, "eff_rel": eff_rel,
+               "macro_bad": self._macro_bad(shard, pids, cslots, eff) if changed else set(),
                "primitive_ok": self._primitive_ok(
                    changed, cslots, pslots,
                    prof.get("std_loaded") if len({shard["profiles"][p].get("std_loaded")
@@ -1282,12 +1674,16 @@ class Binder:
             if value is None:
                 return None, "slot not in closure"
             owner = target.partition("|")[0]
-        if ec == "a" and ctx["changed"]:
-            return None, "site text does not name the target (alias or shared span), closure differs"
+        if ec == "s" and ctx["changed"]:
+            return None, "span shared by macro-generated items, closure differs"
         if ec == "m" and not ctx["primitive_ok"]:
             return None, "primitive page location (std in graph) not witnessed"
+        if file in ctx["macro_bad"]:
+            return None, "site in a file whose macro expansion provenance changed"
         if not eff:
             return value, None
+        if ec == "a" and owner in eff:
+            return None, "site text does not name the target (alias), target crate changed"
         if ec == "t" and ctx["eff_rel"]:
             return None, "type-dependent edge, dependency interface changed"
         if file in ctx["macro_eff"]:
@@ -1381,31 +1777,44 @@ def client_files():
 
 
 def extra_metrics(rows):
-    """Binding modes, changed dependencies, and the pairwise binding tables they call for.
+    """Binding modes, changed dependencies, witnesses, and pairwise binding tables.
 
-    A pairwise table is keyed (release R under its producer class, dependency
-    slot D, D's interface class in the consumer). Every effective (not
-    interface-equivalent) changed dependency of a bound unit names one; the
-    facts it would have to supply are the unit's facts left unbound because of
-    D. 00's store holds no extraction of R against another dependency class,
-    so these tables are counted, not built (see README).
-    """
+    A pairwise table is keyed (release R, producer profile, dependency D, D's
+    witness class). Every changed dependency left effective after the
+    reached-item witness names one; the facts it would supply are the unit's
+    facts left unbound because of D (round 3 builds them: rust_pairwise)."""
     modes, eff_slots, tables, unbound = Counter(), Counter(), set(), Counter()
+    wit, before, after, used, multi = Counter(), 0, 0, Counter(), 0
     for r in rows:
         for u in r["units"]:
-            mode = (u.get("extra") or {}).get("mode")
+            ex = u.get("extra") or {}
+            mode = ex.get("mode")
             modes[mode or (u["unit_cause"] or "none")] += 1
-            for s in u.get("changed_effective") or ():
+            if (u.get("profile") or "").startswith("pw~"):
+                used[u["profile"].split("~")[1].rpartition("@")[0]] += 1
+            for v in (ex.get("witness") or {}).values():
+                wit[v] += 1
+            before += bool(u.get("changed_effective"))
+            eff = ex.get("effective_after_witness")
+            if eff is None:
+                eff = u.get("changed_effective") or []
+            after += bool(eff)
+            multi += len(eff) > 1
+            for s in eff:
                 eff_slots[s.partition("@~")[0]] += 1
                 tables.add((u["release"], u["profile"], s))
-            if u.get("changed_effective"):
+            if eff:
                 for p, res in u["parts"].items():
                     for c, n in res["unbound"].items():
                         if "dependency" in c or "type-dependent" in c or "macro" in c \
-                                or "witness" in c:
+                                or "witness" in c or "target crate changed" in c:
                             unbound[p] += n
     return {"units_by_mode": dict(modes.most_common()),
+            "units_with_effective_change": before,
+            "units_with_effective_change_after_witness": after,
+            "units_with_several_after_witness": multi,
+            "witness_outcomes": dict(wit.most_common()),
             "effective_changed_dependencies_top": dict(eff_slots.most_common(15)),
-            "pairwise_tables_needed": len(tables),
+            "pairwise_tables_still_needed": len(tables),
             "facts_waiting_on_pairwise_tables": dict(unbound),
-            "pairwise_tables_built": 0}
+            "units_bound_through_pairwise_tables": dict(used.most_common())}

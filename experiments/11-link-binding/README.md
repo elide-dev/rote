@@ -15,7 +15,8 @@ make run     # client side: bind every 00 consumer configuration, then the repla
 
 Requirements: uv and Python 3.14 (stdlib only). Round 2 adds a Rust
 producer-side extraction to `build` that needs 00's pinned rustup toolchain
-(checked by `rote00.toolchain`). It takes about 2 CPU-hours cold, is resumable
+(checked by `rote00.toolchain`). It takes about 2 CPU-hours cold (round 3 adds
+about 1.2 CPU-hours of slice runs and pairwise tables), is resumable
 per (release, target), and `clean` discards it. `build` also runs two pinned
 toolchains through mise, without a config of their own: Corretto
 `25.0.4.8.1` (`javac`, as pinned by `00-useful-coverage/jvm/mise.toml`) for JVM
@@ -502,16 +503,253 @@ conditions. In its place, a sound narrowing:
 - 60k: no `all` profile;
 - 23k: release not produced.
 
+## Round 3 (2026-11-16, UNSCORED; results/20261116T074325Z-b65a8604)
+
+Producer-side work and published tables only. The client still opens only
+files under `build/<ecosystem>/` and launches no process (audit: 0
+violations).
+
+| Gate | Rust round 2 → 3 | TypeScript round 2 → 3 | JVM |
+| --- | ---: | ---: | ---: |
+| bound-but-different (0) | 0 → **0** | 0 → **0** | 0 |
+| declarations, units fully bound (≥ 0.99) | 0.537 → 0.693 | 0.427 → 0.830 | 0.996 |
+| exports, units fully bound (≥ 0.99) | 0.554 → 0.715 | 0.860 → 0.933 | 0.996 |
+| references bound (≥ 0.90 Rust, ≥ 0.95) | 0.622 → 0.651 | 0.893 → **0.995** | 0.956 |
+| declarations / exports, facts bound | 0.632 / 0.664 → 0.669 / 0.696 | 0.801 / 0.699 → 0.995 / 0.994 | |
+| binder CPU per configuration, median (max) | 1.61 (2.45) → **0.88 (1.47) s** | 0.45 (0.85) → 0.39 (0.72) s | 0.09 (2.4) s |
+
+TypeScript passes the reference gate. Rust stays below every coverage gate:
+1.1M of its 1.4M unbound references are in units whose condition class was
+never produced (features outside the produced profiles, other build-script
+inputs). Round 3 did not attack those (item 5 below).
+
+Rust attribution (client-side ablations over the same published data, refs /
+declaration units): round 3's shared rules alone 0.618 / 0.537; plus
+interface slices 0.629 / 0.599; plus pairwise tables 0.651 / 0.693.
+
+### Rust 1 — interface slices: reached-item witnesses ([`rote11/rust_graph.py`](rote11/rust_graph.py), [`rote11/rust_slices.py`](rote11/rust_slices.py))
+
+The witness for type-dependent references (plan risk 1). It is cheaper than
+extracting receiver types:
+- **Interface graph** per (release, profile), from the release's own raw
+  rustdoc JSON. It has one node per documented item, with a digest of its
+  version-free content. Every nested item is expanded in place: fields,
+  variants and trait items, plus **every impl of a type or trait** (inherent,
+  trait, blanket and synthetic auto-trait) with its members.
+  - A `macro_rules!` node digests its definition's source text, since rustdoc
+    elides bodies. It also has edges to the `$crate::` paths the definition
+    names.
+  - A module node digests its visible names: the negative entries for glob
+    imports.
+  - Attribute spans are normalized.
+  - Edges are the items a node's content names.
+  - Published as `build/rust/graphs/<release>.json.zst`, node digests per
+    profile.
+- **Slice** per (R, profile). The producer documents R's whole dependency
+  closure as rustdoc JSON with the profile's manifest, lockfile, features and
+  target (`cargo doc` without `--no-deps`). It then closes everything R names
+  over those graphs:
+  - reference targets;
+  - items in declarations and exports;
+  - external ids and re-exports in R's raw JSON;
+  - `use` paths and glob imports in R's library sources, resolved through the
+    module tables (`scan_uses`);
+  - `#[macro_use]` crates.
+
+  Per dependency, the slice publishes the reached keys and a digest of their
+  node digests. A crate becomes **unwitnessed**, together with its
+  dependencies, when a start item or a reached edge names something its graph
+  does not document: a hidden item, a `$crate::__private` path, or a crate
+  without a graph.
+- **Binder.** A changed dependency D stops counting as an effective change when
+  either:
+  - R's slice does not reach D (orphan rule); or
+  - the node digests of the slice's keys in the consumer's bound D equal the
+    producer's.
+
+  Equal digests imply an equal closure, because each digest covers the node's
+  outgoing edges. Method and trait candidates for a type are in the type's or
+  the trait's node. Proc macros never qualify.
+
+  With no effective change left, everything binds, type-dependent sites
+  included.
+- **Toolchain-crate witness** (a new rule; it was recorded after a failure).
+  The first replay with slices gave **18 bound-but-different declarations**
+  (csv-core): the consumer's memchr loaded `alloc`, so alloc's blanket impls
+  joined csv-core's impl lists. Every dropped change now also needs the
+  toolchain crates in R's graph witnessed equal. The check is the union of
+  `sysroot` over the consumer's bound dependencies that R links. It walks
+  `--extern` edges and does not descend into proc macros. That union must
+  equal the producer's set, or match it once R's own loads are added. R's own
+  loads have a lower bound: the producer's set minus what the producer-side
+  dependencies load (`deps_sysroot`, from the slice run). This rule refuses
+  653 drops, the largest witness outcome.
+- **Measured.**
+  - 921 slice runs (277 base profiles, the rest pairwise tables): 2,957 CPU-s,
+    about 3.2 s each.
+  - Witness size per (R, dependency): median 7 keys, p95 60, max 618. The
+    published slices total 149 KiB.
+  - Self-check: 1,342 dependency slices recomputed from the dependency
+    release's own graph under the same class; 24 differ, which only makes the
+    witness fail.
+  - Outcomes in the replay: 250 not reached, 147 witnessed equal, 54 slices
+    differ, 69 unwitnessed, 653 refused by the toolchain-crate check.
+- **Round 2 bug fixed.** Round 2's `mentions` read each reference's witness
+  class character as part of the slot (`pmemchr@~2`). `_reach` therefore
+  ignored every slot R named only in references, and bound type-dependent
+  edges through changed dependencies R uses directly. The replay found no
+  difference. When no slice exists, `_reach` now reads the slots correctly.
+
+### Rust 2 — pairwise binding tables ([`rote11/rust_pairwise.py`](rote11/rust_pairwise.py))
+
+- **Building a table.**
+  - R's profile is documented again with D pinned to the consumer's version
+    (`cargo update --precise` on the profile's lockfile; offline).
+  - Facts come from 00's wrappers and `extract_run_dir`, so they have 00's
+    exact form.
+  - The table is published as one more profile of R's class,
+    `pw~<D>@<v>~<profile>`, with its own slice.
+- **Binding.** No new rule is needed. The profile choice ranks candidates by
+  the changes left after witnesses, so a table is chosen when it removes one.
+  Demands are grouped by D's **witness class**: the digest over the
+  producer's slice keys for D.
+- **Measured.**
+  - The final demand pass asks for 365 tables (365 versions: witness classes
+    did not collapse versions here).
+  - 810 tables are published: three development passes each built what their
+    binding demanded, and every table is consumer-independent. 28 failed: 27
+    with `--precise` unsatisfiable, 1 extraction error.
+  - 1,242 CPU-s, about 1.5 CPU-s per table. 148 MiB of raw extraction
+    outputs, but only 0.07 MiB added to the published shards: a table
+    profile's values almost all join existing profile sets.
+  - 290 units bind through a table.
+  - Not demanded: 192 changes where the dependency is absent on one side, 83
+    where the release is the same but the class differs (features; a version
+    swap cannot express them), 11 proc macros.
+  - 128 units still have two or more effective changes after witnesses.
+    Single-swap tables cannot close those; 585 (release, profile, dependency)
+    triples remain, holding 232k references and 21k declarations and exports.
+- **Development failure, recorded.** The first table build gave **966
+  bound-but-different references** with `unproduced:<artifact>` targets. Each
+  table run had its own invocation log, so dependencies an earlier table run
+  had compiled in the shared target directory were never attributed.
+  - Invocation logs are now shared per (release, target), as in round 2.
+  - A table whose facts contain an unattributed artifact is rejected.
+  - All tables were rebuilt.
+
+### Rust 3 — macro expansion provenance
+
+- Each shard records, per file, the crate that **defines** every macro the
+  file invokes (`macro_prov`, from R's raw JSON paths). A derive re-exported
+  by a runtime crate is defined by its proc-macro crate. Each profile also
+  records a digest of each proc-macro dependency's own closure
+  (`proc_closures`).
+- A file's sites bind unless one of these holds:
+  - a defining crate is an effective change after witnesses (a `macro_rules!`
+    node's slice covers its text and `$crate::` paths);
+  - a proc macro's release, class or own closure differs (e.g. another `syn`
+    under the same serde_derive).
+- The second condition is stricter than round 2, which never looked at proc
+  macros whose pages a runtime crate owns. Losses: 67k → 81k references.
+- **Alias sites** (`a`) now bind like path sites. Only **shared-span** sites
+  (`s`, macro-generated families) keep the closure-differs rule: 110k → 40k
+  unbound.
+
+### Rust 5 — shard size and binder CPU
+
+Each distinct profile set is stored once (`pidsets`) and values reference it
+by index (`intern_profile_sets`, `load_shard`). Compressed shards go from
+35.8 to 32.6 MiB, because zstd already absorbed most of the repetition. The
+gain is in parsing: decompressed shards no longer repeat profile names per
+value. Binder CPU falls from 1.61 (2.45) to 0.88 (1.47) s, back under the
+2 s budget. That figure is end to end and includes the witness work added.
+
+Not done: `cfg(feature)` predicates read from source. The 1.1M references
+whose condition class was never produced are unchanged.
+
+### TypeScript round 3 (subagent; results/20261116T060007Z-b65a8604, re-run in the final run)
+
+- **Unresolved imports were mostly not peers.** 12 of the 18 units import
+  `"buffer"`, which the consumer's hoisted `buffer@6.0.3` file-resolves.
+  TypeScript checks for an exact ambient module before file resolution, so a
+  shard publishes `ambient_exact`. The binder binds the unit when the
+  consumer's merge table also has an exact ambient module `"buffer"`.
+- **Peer slots** ([`rote11/ts_produce.py`](rote11/ts_produce.py)).
+  - Some imports are left unresolved by the publish-time tree, for example
+    `@octokit/types` in `@octokit/auth-token`. For those, the registry runs
+    00's extractor (read-only) again with each held release of that package
+    installed: 6 variants, 31 CPU-s.
+  - Each variant becomes a profile `<pid>+peer-<P@v>` that records P's
+    interface class (entries and declaration/export digests).
+  - The client binds the slot through its own edge and requires an equal
+    class.
+- **Declaration index** ([`rote11/ts_decls.cjs`](rote11/ts_decls.cjs), in each
+  merge table).
+  - Most misses had no global access path: locals of `export =` modules
+    (`"events".EventEmitter`), and module-local names in files that also
+    declare globals.
+  - The index records TypeScript's merged symbol for every declaration in the
+    table's program.
+  - A target with a lib or `declare global` declaration is provably global, so
+    it takes the consumer's merge. "Global chain absent" fell from about 29k
+    facts to 0.
+- **Ambient-module exports** bind when all of these hold:
+  - the module's declarers match the producer's;
+  - nothing under the module is unresolved or re-exported;
+  - no walked namespace merged differently.
+
+  Unbound: 15.7k → 504.
+- **Augmentation, declarations and exports.**
+  - Declarations use the reference rules.
+  - Augmented declarations take the index's merge, but only from an
+    augmentation of their own module. Through a re-export, TypeScript merges
+    into a clone that 00's extractor sees from some sites only. That gave
+    400 bound-but-different facts in an intermediate run.
+  - Exports bind only when no augmentation touches the target.
+- **Pairwise tables.** R is re-extracted with the dependency swapped: 63
+  tables, 325 CPU-s, out of 1,409 in the consumer-independent enumeration.
+  Declaration units 0.67 → 0.83.
+- **Cost.** 356 CPU-s of one-time, resumable extraction (`build/ts/produce/`).
+  Shards +37 KB, merge tables +29 KB.
+- **Left unbound.**
+  - 7 units with another entry resolution.
+  - Augmentations through re-exports (about 1.1k facts).
+  - Ambient-module exports with unknown declarers or namespaces merged
+    differently (504).
+  - `moment-timezone`'s augmentation of `moment` (about 400).
+  - Units with two changed dependencies (330 facts).
+
+### Remaining Rust losses, largest first (references)
+
+- 436k: composition not verified;
+- 424k: features not a superset of a base;
+- 216k: other inputs differ;
+- 104k: type-dependent, with an effective change left after witnesses and
+  tables;
+- 81k: macro expansion provenance;
+- 60k: no `all` profile;
+- 40k: shared span;
+- 23k: release not produced;
+- 8.6k: primitive page;
+- 6.6k: path witness.
+
+Producer cost of the Rust build: 5,257 CPU-s, 26 min wall, with round 2's
+cargo work cached. Cold, it adds about 4,200 CPU-s (slices plus tables) to
+round 2's 7,850.
+
 ## Published tables (for reuse, e.g. by `interface/`)
 
 | File | Content |
 | --- | --- |
-| `build/rust/shards/<name@version>.json.zst` | `profiles.<pid>`: `class`, `class_record`, `closure` (slot → [release, class, proc_macro, crate]), `iface_items` (decl key → digest), `iface_digest`, `impl_hash_slots`, `std_loaded`; facts per part as `{identity: [[slot-form value, [pids]]]}`; `references` per site with the witness class as the first character of each target; `macro_files`; `vocabulary`, `monotone`, `html_root` |
+| `build/rust/shards/<name@version>.json.zst` | `profiles.<pid>`: `class`, `class_record`, `closure` (slot → [release, class, proc_macro, crate]), `iface_items` (decl key → digest), `iface_digest`, `impl_hash_slots`, `std_loaded`; facts per part as `{identity: [[slot-form value, [pids]]]}`; `references` per site with the witness class as the first character of each target (round 3: `s` shared span, `a` alias); values' profile sets as indexes into `pidsets` (round 3); `macro_files`; `vocabulary`, `monotone`, `html_root` |
 | `build/rust/tables/releases.json.zst` | per release on disk: feature vocabulary and `html_root_url` |
 | `build/jvm/shards/<jar sha256>.json.zst` | `variants` (`--release` → mr, refs, classpath), `iface.<mr>` (`classes`, `members`), facts as above keyed by mr or `--release` |
 | `build/jvm/tables/jars.json.zst`, `build/jvm/pairwise/<R>-r<N>-<D>.json.zst` | sha256 → coordinates; pairwise deltas (`delta`, `removed`, `classpath`) |
 | `build/ts/shards/<name, / as %2f>@<version>.json.zst` | `profiles.<pid>`: entries, labels, bindings, augmentations, `iface_items`; facts with `@global:` ambient slots and `name@*` slots |
 | `build/ts/merge/<key>.json.zst` | `{key, table: {chain: [merged targets, merged kind] or null}}` |
+| `build/rust/graphs/<release>.json.zst` | round 3: interface-graph node digests per profile (`pids`, `nodes`) |
+| `build/rust/slices/<release>.json.zst` | round 3: per profile `crates` {crate: [digest, keys]}, `unwitnessed`, `deps_sysroot`, `releases`, cost |
+| `build/rust/pairwise/facts/<release>/pw~<D>@<v>~<profile>/` | round 3: pairwise table extraction (published as shard profiles) |
 | `build/<eco>/clients/<project>__<config>.json.zst` | client inputs per configuration (no facts) |
 
 ## Layout
@@ -522,6 +760,10 @@ rote11/common.py           locations, canonical digests, storage, client audit, 
 rote11/rust.py jvm.py ts.py shards, condition classes, interface tables, witnesses, binder,
                            replay adapters (JVM: pairwise tables via javac + RoteIndex)
 rote11/ts_globals.cjs      TypeScript global merge table builder (registry side)
+rote11/rust_graph.py       round 3: Rust interface graphs, module resolution, use scan, slices
+rote11/rust_slices.py      round 3: dependency-closure documenting runs, slices (registry side)
+rote11/rust_pairwise.py    round 3: Rust pairwise binding tables (registry side)
+rote11/ts_produce.py ts_decls.cjs  round 3: TS peer variants, pairwise tables, declaration index
 rote11/worker.py           per-configuration bind (audited) and replay
 rote11/report.py           aggregation, gate, report.md
 tests/                     `make check`: hand-computed expectations

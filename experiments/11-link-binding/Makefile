@@ -2,6 +2,7 @@
 #
 #   build  producer side only, from experiment 00's stored producer outputs (round 2:
 #          Rust feature-delta re-extraction with 00's cached crates, ~2 CPU-hours cold,
+#          round 3: Rust interface slices and pairwise tables, ~1.2 CPU-hours more,
 #          resumable):
 #          intrinsic shards, condition classes, interface tables and witnesses
 #          (Rust, JVM, TypeScript), client configurations, JVM pairwise binding

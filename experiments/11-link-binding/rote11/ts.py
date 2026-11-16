@@ -161,13 +161,143 @@ def _walk_targets(value, fn):
 
 # ------------------------------------------------------------------ producer build
 
+def producer_manifests(rid):
+    """{pid: manifest} of a release in 00's producer store (published data)."""
+    if rid not in _MANIFESTS:
+        out = {}
+        rec_path = ROOT / "producer" / "out" / safe(rid) / "release.json"
+        if rec_path.is_file():
+            rec = json.loads(rec_path.read_text())
+            for pid in rec.get("profiles") or ():
+                mp = rec_path.parent / f"{pid}.manifest.json"
+                if mp.is_file():
+                    out[pid] = json.loads(mp.read_text())
+        if len(_MANIFESTS) > 64:
+            _MANIFESTS.clear()
+        _MANIFESTS[rid] = out
+    return _MANIFESTS[rid]
+
+
+_MANIFESTS = {}
+
+
+def iface_class(m):
+    """A release's published interface class for one profile: its entry resolution and
+    the digests of its declarations and exports (00's `part_digests`). Releases of a
+    package with equal classes are interchangeable for a peer slot."""
+    pd = m.get("part_digests") or {}
+    return common.digest({"entries": norm_entries(m.get("entries")),
+                          "declarations": pd.get("declarations"), "exports": pd.get("exports")})
+
+
+def ambient_exact(m):
+    """Unresolved `module:s` specifiers the producer program resolved through an exact
+    (non-pattern) ambient module declaration. TypeScript's checker looks up an exact
+    ambient module before file resolution (`resolveExternalModule` calls
+    `tryFindAmbientModule` first), so a consumer file that resolves `s` does not change
+    what such an import binds to, as long as the consumer's program also declares an
+    exact ambient module `s` (checked against the merge table)."""
+    out = []
+    for spec, sites in (m.get("ambient_sites") or {}).items():
+        s = spec.partition(":")[2]
+        if any(site.split(":", 2)[2] == s for site in sites if site.count(":") >= 2):
+            out.append(spec)
+    return sorted(out)
+
+
+def ambient_declarers(rid, pid, m):
+    """{ambient module m: declarers in the producer program} for the modules R declares.
+
+    Declarers are `ident|file::"m"` over the producer program's environment releases
+    (00's `env`: every unit with script files, `declare global` or augmentations), from
+    each one's published `globals`. A module whose declarers cannot all be read (an
+    environment release with no published manifest) is left out (never bound).
+    """
+    own = (m.get("globals") or {}).get("ambient_modules") or []
+    mods = sorted({s for s, _ in own})
+    if not mods:
+        return {}
+    env_globals, unknown = {rid: m.get("globals") or {}}, False
+    for ident in m.get("env") or ():
+        if ident == rid:
+            continue
+        mans = producer_manifests(ident)
+        mm = mans.get(pid) or next(iter(mans.values()), None)
+        if mm is None:
+            unknown = True
+            continue
+        env_globals[ident] = mm.get("globals") or {}
+    out = {}
+    if unknown:
+        return out
+    for mod in mods:
+        decl = set()
+        for ident, g in env_globals.items():
+            for s, file in (g.get("ambient_modules") or []) + (g.get("augmentations") or []):
+                if s == mod:
+                    decl.add(f"{ident}|{file}::{json.dumps(mod)}")
+        out[mod] = sorted(decl)
+    return out
+
+
+def _add_profile(shard, rid, pid, m, facts, extra=None):
+    """One producer profile (base or variant) into a shard."""
+    name, _ = split_release(rid)
+    global_owners = {}
+    for gname, sites in (m.get("global_sites") or {}).items():
+        for s in sites:
+            if s.startswith("lib:"):
+                continue
+            ident, _, file = s.partition(":")
+            global_owners.setdefault(ident, set()).add((ident, file))
+    for ident in m.get("env") or ():
+        global_owners.setdefault(ident, set())
+    # The release's own global declarations (script-file globals, declare global).
+    for gname, file in (m.get("globals") or {}).get("names") or ():
+        global_owners.setdefault(rid, set()).add((rid, file))
+    fn = lambda t: symbolic(t, name, global_owners)  # noqa: E731
+    base_pid = pid.partition("+")[0]
+    shard["profiles"][pid] = {
+        "typescript": (m.get("key_material") or {}).get("profile", {}).get("typescript"),
+        "family": family(m.get("module_resolution") or base_pid.split("-")[1]),
+        "entries": norm_entries(m.get("entries")),
+        "bindings": m.get("bindings") or {},
+        "labels": sorted({e[0] for e in m.get("edges") or ()}),
+        "unresolved_specs": m.get("unresolved_specs") or [],
+        "ambient_exact": ambient_exact(m),
+        "ambient_decl": ambient_declarers(rid, base_pid, m),
+        "iface_class": iface_class(m),
+        "augment_sites": {k: sorted(v) for k, v in (m.get("augment_sites") or {}).items()},
+        "augmentations": (m.get("globals") or {}).get("augmentations") or [],
+        "aug_decls": _aug_decls(facts, (m.get("globals") or {}).get("augmentations") or []),
+        "global_names": len((m.get("globals") or {}).get("names") or ()),
+        "umd": "UMD global (export as namespace)" in (m.get("ambient") or ()),
+        "env": m.get("env") or [], **(extra or {})}
+    # Interface table: a signature-level digest per declaration (symbolic targets).
+    shard["profiles"][pid]["iface_items"] = {
+        key: common.digest({k: _walk_targets(fact, fn).get(k)
+                            for k in ("kind", "signature", "attrs", "deprecation", "links")})
+        for key, fact in (facts.get("declarations") or {}).items()}
+    for part in ("declarations", "exports"):
+        for key, fact in (facts.get(part) or {}).items():
+            _merge(shard[part], key, common.canonical(_walk_targets(fact, fn)), pid)
+    unr = sorted(common.canonical(_walk_targets(u, fn))
+                 for u in facts.get("unresolved_exports") or ())
+    _merge(shard["unresolved_exports"], "*", unr, pid)
+    sites = {}
+    for r in facts.get("references") or ():
+        sites.setdefault(common.site_of(r), []).append(fn(r["target"]))
+    for site, targets in sites.items():
+        _merge(shard["references"], site, sorted(targets), pid)
+
+
 def build_release(rel_json):
+    from . import ts_produce
     rec = json.loads(open(rel_json).read())
     if rec.get("status") != "produced":
         return None
     base = os.path.dirname(rel_json)
     rid = rec["release"]
-    name, _ = split_release(rid)
     shard = {"release": rid, "profiles": {}, "declarations": {}, "exports": {},
              "unresolved_exports": {}, "references": {}}
     for pid in rec.get("profiles") or ():
@@ -175,50 +305,30 @@ def build_release(rel_json):
             os.path.join(base, f"{pid}.json.zst")
         if not (os.path.isfile(mpath) and os.path.isfile(fpath)):
             continue
-        m = json.loads(open(mpath).read())
-        facts = common.zload(fpath)
-        global_owners = {}
-        for gname, sites in (m.get("global_sites") or {}).items():
-            for s in sites:
-                if s.startswith("lib:"):
+        _add_profile(shard, rid, pid, json.loads(open(mpath).read()), common.zload(fpath))
+    # Round 3: peer-slot variants (R produced with an unresolved package installed),
+    # published as profiles `<pid>+<variant>` with the peer's interface class.
+    for vrec, vdir in ts_produce.variants_of(rid):
+        for pid, row in vrec["profiles"].items():
+            mpath, fpath = vdir / f"{pid}.manifest.json", vdir / f"{pid}.json.zst"
+            if row.get("status") != "ok" or not (mpath.is_file() and fpath.is_file()):
+                continue
+            extra = {}
+            for kind in ("peer", "swap"):
+                if kind not in vrec:
                     continue
-                ident, _, file = s.partition(":")
-                global_owners.setdefault(ident, set()).add((ident, file))
-        for ident in m.get("env") or ():
-            global_owners.setdefault(ident, set())
-        # The release's own global declarations (script-file globals, declare global).
-        for gname, file in (m.get("globals") or {}).get("names") or ():
-            global_owners.setdefault(rid, set()).add((rid, file))
-        fn = lambda t: symbolic(t, name, global_owners)  # noqa: E731
-        shard["profiles"][pid] = {
-            "typescript": (m.get("key_material") or {}).get("profile", {}).get("typescript"),
-            "family": family(m.get("module_resolution") or pid.split("-")[1]),
-            "entries": norm_entries(m.get("entries")),
-            "bindings": m.get("bindings") or {},
-            "labels": sorted({e[0] for e in m.get("edges") or ()}),
-            "unresolved_specs": m.get("unresolved_specs") or [],
-            "augment_sites": {k: sorted(v) for k, v in (m.get("augment_sites") or {}).items()},
-            "augmentations": (m.get("globals") or {}).get("augmentations") or [],
-            "aug_decls": _aug_decls(facts, (m.get("globals") or {}).get("augmentations") or []),
-            "global_names": len((m.get("globals") or {}).get("names") or ()),
-            "umd": "UMD global (export as namespace)" in (m.get("ambient") or ()),
-            "env": m.get("env") or []}
-        # Interface table: a signature-level digest per declaration (symbolic targets).
-        shard["profiles"][pid]["iface_items"] = {
-            key: common.digest({k: _walk_targets(fact, fn).get(k)
-                                for k in ("kind", "signature", "attrs", "deprecation", "links")})
-            for key, fact in (facts.get("declarations") or {}).items()}
-        for part in ("declarations", "exports"):
-            for key, fact in (facts.get(part) or {}).items():
-                _merge(shard[part], key, common.canonical(_walk_targets(fact, fn)), pid)
-        unr = sorted(common.canonical(_walk_targets(u, fn))
-                     for u in facts.get("unresolved_exports") or ())
-        _merge(shard["unresolved_exports"], "*", unr, pid)
-        sites = {}
-        for r in facts.get("references") or ():
-            sites.setdefault(common.site_of(r), []).append(fn(r["target"]))
-        for site, targets in sites.items():
-            _merge(shard["references"], site, sorted(targets), pid)
+                classes = {}
+                for pkg, prid in vrec[kind].items():
+                    pm = producer_manifests(prid).get(pid)
+                    if pm is None:
+                        break
+                    classes[pkg] = {"release": prid, "class": iface_class(pm)}
+                else:
+                    extra[kind] = classes
+            if not extra:
+                continue
+            _add_profile(shard, rid, f"{pid}+{vrec['variant']}",
+                         json.loads(mpath.read_text()), common.zload(fpath), extra)
     if not shard["profiles"]:
         return None
     for part in common.PARTS:
@@ -350,18 +460,36 @@ def build_merge_tables(keys, log=print):
         raw = json.loads((MERGE / f"{kd}.raw.json").read_text())
         table = {k: [" & ".join(v), raw["kinds"].get(k)] if v else None
                  for k, v in raw["table"].items()}
-        size = common.zsave(MERGE / f"{kd}.json.zst", {"key": key, "table": table}, level=19)
+        # Round 3: the declaration index over the same program (ts_decls.cjs).
+        req["out"] = str(MERGE / f"{kd}.decls.json")
+        rp.write_text(json.dumps(req))
+        p = subprocess.run([node, str(common.HERE / "rote11" / "ts_decls.cjs"), str(rp)],
+                           env=tool_env(), capture_output=True, text=True)
+        if p.returncode:
+            raise SystemExit(f"ts declaration index {kd} failed:\n{p.stderr[-2000:]}")
+        dx = json.loads((MERGE / f"{kd}.decls.json").read_text())
+        decls = {k: [" & ".join(v[0]), v[1]] if v else None for k, v in dx["decls"].items()}
+        size = common.zsave(MERGE / f"{kd}.json.zst",
+                            {"key": key, "table": table, "files": dx["files"], "decls": decls},
+                            level=19)
         (MERGE / f"{kd}.raw.json").unlink()
+        (MERGE / f"{kd}.decls.json").unlink()
         rp.unlink()
         stats.append({"key": kd, "typescript": key["typescript"], "lib_files": len(key["lib"]),
                       "env": key["env"], "names": len(table), "cpu_s": raw["cpu_s"],
+                      "decl_index_cpu_s": dx["cpu_s"], "decl_index_entries": len(decls),
+                      "decl_index_files": sum(len(v) for v in dx["files"].values()),
                       "bytes": size})
-        log(f"ts merge table {kd}: {len(table)} global chains, {raw['cpu_s']:.1f} CPU-s")
+        log(f"ts merge table {kd}: {len(table)} global chains, {len(decls)} merged "
+            f"declarations, {raw['cpu_s'] + dx['cpu_s']:.1f} CPU-s")
     return stats
 
 
 def build(workers, log=print):
+    from . import ts_produce
     require()
+    # Round 3 producer extraction (resumable): peer-slot variants.
+    ts_produce.produce_all(ts_produce.peer_jobs(ts_produce._plan()), workers, log)
     rels = sorted(glob.glob(str(ROOT / "producer" / "out" / "*" / "release.json")))
     sizes = {}
     for i, rel in enumerate(rels, 1):
@@ -372,9 +500,20 @@ def build(workers, log=print):
             log(f"ts shards {i}/{len(rels)}")
     n, keys = build_clients()
     merge = build_merge_tables(keys, log)
+    # Round 3: TypeScript pairwise tables (R re-extracted with one dependency
+    # swapped to the release a client binds), for the witness failures of this
+    # corpus; the affected shards are rebuilt with the swap profiles.
+    jobs, pairwise = ts_produce.swap_demand(log)
+    ts_produce.produce_all(jobs, workers, log)
+    for rid in sorted({j[0] for j in jobs}):
+        got = build_release(str(ROOT / "producer" / "out" / safe(rid) / "release.json"))
+        if got:
+            sizes[got[0]] = got[1]
     return {"shards": len(sizes), "shard_bytes": sum(sizes.values()), "clients": n,
             "merge_tables": len(merge), "merge_cpu_s": sum(m["cpu_s"] for m in merge),
-            "merge_bytes": sum(m["bytes"] for m in merge), "merge": merge}
+            "decl_index_cpu_s": sum(m["decl_index_cpu_s"] for m in merge),
+            "merge_bytes": sum(m["bytes"] for m in merge), "merge": merge,
+            "variants": ts_produce.stats(), "pairwise": pairwise}
 
 
 def client_files():
@@ -387,9 +526,22 @@ class Binder:
     def __init__(self, client):
         self.client = client
         self.by_key = {u["key"]: u for u in client["units"]}
-        self.merge = common.zload(MERGE / f"{client['merge_key']}.json.zst")["table"]
+        mt = common.zload(MERGE / f"{client['merge_key']}.json.zst")
+        self.merge = mt["table"]
+        # Round 3: declaration index (ts_decls.cjs) of the same program.
+        self.decls = mt.get("decls") or {}
+        self.decl_files = {o: set(fs) for o, fs in (mt.get("files") or {}).items()}
         self.shards = {}
         self.results = {}
+        self.decl_prefixes = {}
+        self.spans = {}
+        self.stats = Counter()
+        # Unit keys per release identity: 00 sorts declaration links after
+        # substituting unit keys, so link order follows the consumer's keys.
+        self.keys_of = {}
+        for u in client["units"]:
+            if u.get("name") and u.get("version"):
+                self.keys_of.setdefault(f"{u['name']}@{u['version']}", set()).add(u["key"])
         self.ts = ".".join(client["typescript"].split(".")[:2])
         self.family = family(client["resolution"])
         envset = set(client["env"])
@@ -436,6 +588,9 @@ class Binder:
             self.shards[rid] = common.zload(p) if p.is_file() else None
         return self.shards[rid]
 
+    def summary(self):
+        return dict(self.stats)
+
     def units(self):
         return [u for u in self.client["units"] if u["documented"] and u["kind"] == "registry"]
 
@@ -457,6 +612,91 @@ class Binder:
             cur = nxt
         return f"{cur['name']}@{cur['version']}"
 
+    # -------------------------------------------------------------- condition class
+
+    def shadowed(self, label, prof):
+        """A producer-unresolved import that an exact ambient module answers in both programs."""
+        if label not in prof.get("ambient_exact", ()):
+            return False
+        return self.merge.get(json.dumps(label.partition(":")[2])) is not None
+
+    def select_profile(self, u, sh, pid0):
+        """(pid, profile, unit cause): the base profile, or a peer-slot variant.
+
+        An import the producer's publish-time tree left unresolved must either be
+        shadowed by an exact ambient module in both programs, or be a peer slot:
+        a variant profile produced with that package installed, whose peer
+        release has the same published interface class as the release this
+        consumer's own resolution binds the slot to.
+        """
+        prof = sh["profiles"][pid0]
+        names = set(u["extern_names"])
+        open_ = {lab for lab in names & set(prof["unresolved_specs"])
+                 if not self.shadowed(lab, prof)}
+        if not open_:
+            if names & set(prof["unresolved_specs"]):
+                self.stats["units bound with a shadowed unresolved import"] += 1
+            return pid0, prof, None
+        cause = "condition class not produced (import unresolved by the producer)"
+        for vpid, vp in sorted(sh["profiles"].items()):
+            if not vpid.startswith(pid0 + "+") or "peer" not in vp:
+                continue
+            if vp["entries"] != u["entries"]:
+                continue
+            if any(not self.shadowed(lab, vp) for lab in names & set(vp["unresolved_specs"])):
+                continue
+            ok = True
+            for pkg, want in vp["peer"].items():
+                got = self.slot_class(u, vp, pkg, want, pid0)
+                if got is not True:
+                    ok = False
+                    if got == "class":
+                        cause = "condition class not produced (peer interface class not produced)"
+                    break
+            if ok:
+                self.stats["units bound through a peer slot"] += 1
+                return vpid, vp, None
+        return None, None, cause
+
+    def slot_class(self, u, vp, pkg, want, pid0):
+        """True if the consumer binds a variant's slot `pkg` (peer or swapped
+        dependency) to a release of the variant's interface class, else a reason."""
+        paths_ = vp["bindings"].get(want["release"])
+        paths_ = [paths_] if paths_ and isinstance(paths_[0], str) else (paths_ or [])
+        got = None
+        for p in paths_:
+            if p == ["<env>"] or (p and p[-1] == "<env>"):
+                e = self.env.get(pkg)
+                got = f"{e['name']}@{e['version']}" if e else None
+            else:
+                got = self.identity_of(u, p)
+            if got:
+                break
+        if got is None or split_release(got)[0] != pkg:
+            return "slot"
+        if got == want["release"]:
+            return True
+        psh = self.shard(got)
+        pp = psh and psh["profiles"].get(pid0)
+        return True if pp and pp.get("iface_class") == want["class"] else "class"
+
+    def select_swap(self, u, sh, pid0):
+        """A pairwise table: a variant of the base profile produced with one
+        dependency swapped to the release (class) this consumer binds it to."""
+        names = set(u["extern_names"])
+        for vpid, vp in sorted(sh["profiles"].items()):
+            if not vpid.startswith(pid0 + "+") or "swap" not in vp or vp["entries"] != u["entries"]:
+                continue
+            if any(not self.shadowed(lab, vp) for lab in names & set(vp["unresolved_specs"])):
+                continue
+            if all(self.slot_class(u, vp, pkg, want, pid0) is True
+                   for pkg, want in vp["swap"].items()):
+                self.stats["units bound through a pairwise table"] += 1
+                return vpid, vp
+        return None
+
+    # -------------------------------------------------------------- one unit
+
     def bind_unit(self, u):
         if u["key"] in self.results:
             return self.results[u["key"]]
@@ -467,19 +707,22 @@ class Binder:
         if sh is None:
             res["unit_cause"] = "release not produced"
             return res
-        pid = f"ts{self.ts}-{self.family}"
-        prof = sh["profiles"].get(pid)
+        pid0 = f"ts{self.ts}-{self.family}"
+        prof = sh["profiles"].get(pid0)
         if prof is None:
             res["unit_cause"] = "condition class not produced (TypeScript version/resolution)"
             return res
         if prof["entries"] != u["entries"]:
             res["unit_cause"] = "condition class not produced (entry resolution differs)"
             return res
-        if set(u["extern_names"]) & set(prof["unresolved_specs"]):
-            # An import the producer's publish-time tree left unresolved (a peer
-            # dependency it did not install) resolves in the consumer's program.
-            res["unit_cause"] = "condition class not produced (import unresolved by the producer)"
+        pid, prof, cause = self.select_profile(u, sh, pid0)
+        if cause:
+            res["unit_cause"] = cause
             return res
+        if pid == pid0:
+            got = self.select_swap(u, sh, pid0)
+            if got:
+                pid, prof = got
         res["profile"] = pid
         # Slots: every identity the producer's facts name, bound along the same edge path.
         versions, slot_cause = {u["name"]: u["version"]}, {}
@@ -520,38 +763,48 @@ class Binder:
         prod_augmenters = {i for ids in prod_mod.values() for i in ids}
         ctx = {"versions": versions, "slot_cause": slot_cause, "changed": changed,
                "aug_pkg": aug_pkg, "aug_mod": {_bare(m) for m in aug_mod}, "self": u["name"],
+               "pid": pid0,
                "prod_augmenters": {split_release(i)[0] for i in prod_augmenters}
                - {split_release(i)[0] for ids in self.aug_mod.values() for i in ids}}
         res["extra"]["unpublished_in_program"] = len(self.client["unpublished"])
+        # Round 3: declarations bind their links with link-time augmentation edges
+        # (as references do); exports too, where no augmentation edge touches the
+        # target (the merged symbol, so its kind, is the producer's).
+        link_ctx = dict(ctx, refs=True)
+        own_mods = {json.dumps(m_) for m_ in prof.get("ambient_decl") or ()}
+        own_augmented = u["name"] in aug_pkg or any(
+            _bare(json.loads(m_)) in ctx["aug_mod"] for m_ in own_mods)
+        exports_by_path = {}
+        for key, vals in sh["exports"].items():
+            stored = next((v for v, ps in vals if pid in ps), None)
+            if stored is not None:
+                exports_by_path.setdefault(key.rpartition("|")[0], []).append(stored)
+        closed = {}
         for part in ("declarations", "exports"):
             bound, unbound = {}, {}
             for key, vals in sh[part].items():
                 stored = next((v for v, ps in vals if pid in ps), None)
                 if stored is None:
                     continue
-                v, cause = self.render_value(stored, ctx)
-                if v is not None and part == "exports" and '"target":"@global:' in stored \
-                        and key.startswith('"'):
-                    # An ambient module's export of a global (`export =` a global
-                    # namespace): which members it exports depends on the merge.
-                    v, cause = None, "ambient module export of a global"
-                if v is not None and part == "exports" and '"target":"@global:' in stored:
-                    # An export of a global: its kind is the merged symbol's kind
-                    # in the consumer's environment, from the merge table.
-                    q = json.loads(stored)["target"][len("@global:"):].partition("|")[0]
-                    kind = (self.merge.get(q) or [None, None])[1]
-                    if kind is None:
-                        v, cause = None, "merged kind of a global unknown"
+                if part == "declarations":
+                    v, cause = self.render_decl(stored, link_ctx)
+                    if v is not None:
+                        bound[key] = v
                     else:
-                        d = json.loads(v)
-                        d["kind"] = kind
-                        v = common.canonical(d)
-                        key = key.rpartition("|")[0] + "|" + kind
+                        unbound[key] = cause
+                    continue
+                key2, v, cause = self.render_export(key, stored, link_ctx, prof, rid,
+                                                    exports_by_path, closed)
+                if not own_augmented and self._through_augmented(stored, ctx):
+                    own_augmented = True  # a re-export of an augmented package or module
                 if v is None:
                     unbound[key] = cause
                 else:
-                    bound[key] = v
-            res["parts"][part] = {"bound": bound, "unbound": unbound, "complete": not unbound}
+                    bound[key2] = v
+            complete = not unbound
+            if part == "exports" and own_augmented:
+                complete = False  # augmentation in either program can add export names
+            res["parts"][part] = {"bound": bound, "unbound": unbound, "complete": complete}
         stored = next((v for v, ps in sh["unresolved_exports"].get("*", []) if pid in ps), [])
         vals, unbound = Counter(), {}
         for s in stored:
@@ -569,7 +822,7 @@ class Binder:
                 continue
             got = Counter()
             for t in stored:
-                v, cause = self.render_target(t, dict(ctx, refs=True))
+                v, cause = self.render_target(t, link_ctx)
                 if v is None:
                     unbound[site] = cause
                 else:
@@ -578,6 +831,133 @@ class Binder:
                 bound[site] = got
         res["parts"]["references"] = {"bound": bound, "unbound": unbound, "complete": not unbound}
         return res
+
+    # -------------------------------------------------------------- exports
+
+    def render_export(self, key, stored, ctx, prof, rid, by_path, closed):
+        """(key, value, cause) for one export fact."""
+        fact = json.loads(stored)
+        t = fact.get("target")
+        if not isinstance(t, str):
+            v, cause = self.render_value(stored, ctx)
+            return key, v, cause
+        touched = []
+        v, cause, kind = self._render(t, dict(ctx, touched=touched))
+        if v is None:
+            return key, None, cause
+        if touched:
+            # An augmentation edge changed the merged symbol: its kind may change.
+            return key, None, "augmented in the consumer's program"
+        if key.startswith('"') and t.startswith("@global:"):
+            # An export of an ambient module whose target is a candidate global. The
+            # module's member set depends on every declarer of the module and on the
+            # merged namespaces walked under it: bind only a *closed* module.
+            mod = json.JSONDecoder().raw_decode(key)[0]
+            if mod not in closed:
+                closed[mod] = self.module_closed(mod, prof, rid, ctx, by_path)
+            if closed[mod] is not None:
+                return key, None, closed[mod]
+        fact["target"] = v
+        if t.startswith("@global:") and kind is not None:
+            # The merged symbol's kind in the consumer's environment.
+            fact["kind"] = kind
+            key = key.rpartition("|")[0] + "|" + kind
+        return key, common.canonical(fact), None
+
+    def module_closed(self, mod, prof, rid, ctx, by_path):
+        """None if ambient module `mod`'s exports are fixed by published data, else a cause.
+
+        * Its declarers in the consumer's program (merge table entry `"mod"`) are
+          exactly its declarers in the producer's program (`ambient_decl`).
+        * The producer recorded no unresolved export under it.
+        * Every export under it is declared by R or a lib file (no re-export of
+          another release, whose names could differ), renders, and every
+          namespace among them (producer's or consumer's merged kind) renders to
+          the producer's declarations (version-substituted) with no merge
+          additions, so the names walked under it are the producer's. A leaf
+          export may merge differently (lib files); it takes the consumer's merge
+          and merged kind.
+        """
+        cause = "ambient module export of a global"
+        want = (prof.get("ambient_decl") or {}).get(mod)
+        got = self.merge.get(json.dumps(mod))
+        if want is None or got is None or set(got[0].split(" & ")) != set(want):
+            return cause + " (declarers differ or unknown)"
+        prefix = json.dumps(mod)
+        for s in self._unresolved_at(prof, rid):
+            if s.startswith(prefix):
+                return cause + " (unresolved export)"
+        name = split_release(rid)[0]
+        for path, stores in by_path.items():
+            if not (path == prefix or path.startswith(prefix + "::")):
+                continue
+            for st in stores:
+                t = json.loads(st).get("target")
+                if t is None:
+                    continue  # a synthetic member (a class's `prototype`): fixed by its owner
+                if not isinstance(t, str):
+                    return cause
+                expect = self._expected(t, ctx)
+                v, c, kind = self._render(t, ctx)
+                if v is None or expect is None:
+                    return cause + " (merged differently)"
+                walked = "module" in (json.loads(st).get("kind") or "") or \
+                    "module" in (kind or "")
+                if walked and set(v.split(" & ")) != expect:
+                    # A namespace (walked to depth 4 by the extractor) merged with other
+                    # declarations: its member names may differ. A leaf export may
+                    # merge differently; its value is the consumer's merge.
+                    return cause + " (namespace merged differently)"
+                for comp in expect:
+                    owner = comp.partition("|")[0]
+                    if owner != "toolchain" and split_release(owner)[0] != name:
+                        return cause + " (declared outside the release)"
+        return None
+
+    def _through_augmented(self, stored, ctx):
+        """An export whose target is declared in a package or module augmented
+        differently in the two programs: augmentation can add sibling names."""
+        t = json.loads(stored).get("target")
+        if not isinstance(t, str):
+            return False
+        if t.startswith("@global:"):
+            t = t[len("@global:"):].partition("|")[2]
+        for c in t.split(" & "):
+            owner = c.partition("|")[0]
+            name = owner[:-2] if owner.endswith("@*") else split_release(owner)[0]
+            if name in ctx["aug_pkg"] or self.augmented(c, ctx):
+                return True
+        return False
+
+    def _unresolved_at(self, prof, rid):
+        pid = next((p for p, v in self.shard(rid)["profiles"].items() if v is prof), None)
+        out = []
+        for v, ps in self.shard(rid)["unresolved_exports"].get("*", []):
+            if pid in ps:
+                out.extend(json.loads(x).get("at", "") for x in v)
+        return out
+
+    def _expected(self, t, ctx):
+        """The producer's declarations of a target, with the consumer's versions."""
+        if t.startswith("@global:"):
+            t = t[len("@global:"):].partition("|")[2]
+        out = set()
+        for c in t.split(" & "):
+            owner, sep, rest = c.partition("|")
+            if owner.endswith("@*"):
+                name = owner[:-2]
+                v = ctx["versions"].get(name)
+                if v is None:
+                    e = self.env.get(name)
+                    v = e["version"] if e else None
+                if v is None:
+                    return None
+                out.add(f"{name}@{v}{sep}{rest}")
+            else:
+                out.add(c)
+        return out
+
+    # -------------------------------------------------------------- targets
 
     def render_value(self, stored, ctx):
         causes = []
@@ -593,54 +973,175 @@ class Binder:
             return None, causes[0]
         return common.canonical(value), None
 
-    def render_target(self, t, ctx):
-        if t.startswith("@global:"):
-            q, _, prod = t[len("@global:"):].partition("|")
-            v = self.merge.get(q)
+    def render_decl(self, stored, ctx):
+        """A declaration fact with its links rendered, in the consumer's link order."""
+        causes = []
+
+        def fn(t):
+            v, c = self.render_target(t, ctx)
             if v is None:
-                return None, "global chain absent or ambiguous in the merge table"
-            v = v[0]
-            merged = set(v.split(" & "))
-            for c in prod.split(" & "):
-                if c.startswith("toolchain|"):
+                causes.append(c)
+                return t
+            return v
+        value = _walk_targets(json.loads(stored), fn)
+        if causes:
+            return None, causes[0]
+        links = value.get("links")
+        if links and len(links) > 1:
+            keyed = []
+            names = Counter(name for name, _ in links)
+            for name, t in links:
+                if names[name] == 1:
+                    keyed.append(((name, ""), [name, t]))  # placed by its name alone
                     continue
-                owner, sep, rest = c.partition("|")
-                name = owner[:-2] if owner.endswith("@*") else split_release(owner)[0]
-                e = self.env.get(name)
-                if e is None or f"{name}@{e['version']}{sep}{rest}" not in merged:
-                    return None, "declaration not part of the consumer's global merge"
-            # The table's program holds every augmenting release of this
-            # environment, so its merge already includes their declarations.
-            return v, None
+                comps = []
+                for c in t.split(" & "):
+                    owner, sep, rest = c.partition("|")
+                    ks = self.keys_of.get(owner)
+                    if ks is None:
+                        comps.append(c)
+                    elif len(ks) == 1:
+                        comps.append(next(iter(ks)) + sep + rest)
+                    else:
+                        return None, "link order depends on a duplicated install"
+                keyed.append(((name, " & ".join(sorted(set(comps)))), [name, t]))
+            if len({k for k, _ in keyed}) != len(keyed):
+                return None, "link order depends on a duplicated install"
+            value["links"] = [x for _, x in sorted(keyed)]
+        return common.canonical(value), None
+
+    def render_target(self, t, ctx):
+        v, cause, _ = self._render(t, ctx)
+        return v, cause
+
+    def _env_comp(self, c):
+        owner, sep, rest = c.partition("|")
+        name = owner[:-2] if owner.endswith("@*") else split_release(owner)[0]
+        e = self.env.get(name)
+        return f"{name}@{e['version']}{sep}{rest}" if e else None
+
+    def decl_exists(self, ident, rest):
+        """The bound release declares `rest` (file::chain) under this condition class."""
+        if ident not in self.decl_prefixes:
+            sh = self.shard(ident)
+            pid = f"ts{self.ts}-{self.family}"
+            self.decl_prefixes[ident] = set() if sh is None else {
+                k.rpartition("|")[0] for k, vals in sh["declarations"].items()
+                if any(pid in ps for _, ps in vals)}
+        return rest in self.decl_prefixes[ident]
+
+    def render_global(self, t, ctx):
+        """(value, cause, merged kind) for an ambient slot `@global:<chain>|<producer target>`.
+
+        1. The merge table's symbol at the global access path, if every non-lib
+           declaration of the producer's target is part of it.
+        2. Else (round 3) the declaration index: every declaration of the
+           producer's target belongs to one merged symbol in the table's program
+           (files listed in the index; a declaration absent from `decls` is its
+           own merged symbol). A changed release must still declare it.
+        3. Else, if no declaration is in the consumer's global environment, the
+           target is module-scoped there: `fallthrough` (rendered as a slot).
+        """
+        q, _, prod = t[len("@global:"):].partition("|")
+        comps = prod.split(" & ")
+        v = self.merge.get(q)
+        if v is not None:
+            merged = set(v[0].split(" & "))
+            if all(c.startswith("toolchain|") or self._env_comp(c) in merged for c in comps):
+                return v[0], None, v[1]
+            # Round 3: a declaration in a lib file or inside `declare global` is
+            # certainly global, so the producer's symbol is the global at `q`, merged
+            # in the producer's environment. Here it is the consumer's merge at `q`,
+            # whatever the producer's environment releases added. (A declaration
+            # that is global only by the file-level test may be module-local and
+            # keeps the strict rule.)
+            if any(c.startswith("toolchain|") or "global." in c.partition("::")[2]
+                   for c in comps):
+                self.stats["global targets rendered from the consumer's merge"] += 1
+                return v[0], None, v[1]
+        if any(c.startswith("toolchain|") for c in comps):
+            return None, ("global chain absent or ambiguous in the merge table" if v is None
+                          else "declaration not part of the consumer's global merge"), None
+        fulls = [self._env_comp(c) for c in comps]
+        if all(f is None for f in fulls):
+            return "fallthrough", None, None
+        if any(f is None for f in fulls):
+            return None, "declaration not part of the consumer's global merge", None
+        got = None
+        for full in fulls:
+            owner, _, rest = full.partition("|")
+            if rest.startswith("src:") or rest.partition("::")[0] not in \
+                    self.decl_files.get(owner, ()):
+                return None, "declaration not in the merge table's program", None
+            if split_release(owner)[0] in ctx["changed"] and not self.decl_exists(owner, rest):
+                return None, "dependency witness failed or unavailable", None
+            if full in self.decls:
+                e = self.decls[full]
+                if e is None:
+                    return None, "declaration ambiguous in the merge table", None
+                m, kind = frozenset(e[0].split(" & ")), e[1]
+            else:
+                m, kind = frozenset([full]), None
+            if got is None:
+                got = (m, kind)
+            elif got[0] != m:
+                return None, "declarations of different merged symbols", None
+        self.stats["targets bound through the declaration index"] += 1
+        return merge_order(" & ".join(sorted(got[0]))), None, got[1]
+
+    def _render(self, t, ctx):
+        """(value, cause, merged kind or None)."""
+        if t.startswith("@global:"):
+            v, cause, kind = self.render_global(t, ctx)
+            if v != "fallthrough":
+                return v, cause, kind
+            t = t[len("@global:"):].partition("|")[2]
         if t.startswith("@mixed:"):
-            return None, "global merged with a non-global declaration"
+            return None, "global merged with a non-global declaration", None
         if t.startswith("other|unresolved"):
-            return None, "unresolved by the producer"
-        out, pkg_extra = [], set()
+            return None, "unresolved by the producer", None
+        touched = ctx.get("touched")
+        out, pkg_extra, mod_extra, indexed = [], set(), set(), set()
         for c in t.split(" & "):
             owner, sep, rest = c.partition("|")
             if ctx.get("refs") and owner.endswith("@*") and owner[:-2] in ctx["prod_augmenters"] \
                     and "::" + '"' in rest:
+                if touched is not None:
+                    touched.append(c)
                 continue  # the producer program's augmentation of a package
             if ctx.get("refs") and owner.endswith("@*") and owner[:-2] in ctx["prod_augmenters"] \
                     and self._module_chain(rest) is not None:
+                if touched is not None:
+                    touched.append(c)
                 continue  # the producer program's augmentation, absent from this program
             if owner.endswith("@*"):
                 name = owner[:-2]
                 if name in ctx["slot_cause"]:
-                    return None, ctx["slot_cause"][name]
+                    return None, ctx["slot_cause"][name], None
                 v = ctx["versions"].get(name)
                 if v is None:
-                    return None, "slot not in the producer's bindings"
+                    return None, "slot not in the producer's bindings", None
+                full = f"{name}@{v}{sep}{rest}"
+                if ctx.get("refs") and (name in ctx["aug_pkg"] or self.augmented(full, ctx)):
+                    # Round 3: the declaration index holds TypeScript's own merge of
+                    # this declaration with every augmentation in the environment.
+                    got = self._indexed_merge(name, full, ctx)
+                    if got is not None:
+                        if isinstance(got, str):
+                            return None, got, None
+                        mod_extra.update(got - {full})
+                        out.append(full)
+                        indexed.add(full)
+                        continue
                 if ctx.get("refs") and name in ctx["aug_pkg"]:
                     got = self._pkg_augment(name, rest)
                     if got is None:
-                        return None, "augmented in the consumer's program"
+                        return None, "augmented in the consumer's program", None
                     pkg_extra.update(got)
-                elif self.augmented(f"{name}@{v}{sep}{rest}", ctx):
-                    return None, "augmented in the consumer's program"
+                elif self.augmented(full, ctx):
+                    return None, "augmented in the consumer's program", None
                 if name in ctx["changed"] and not self.witness(name, v, rest):
-                    return None, "dependency witness failed or unavailable"
+                    return None, "dependency witness failed or unavailable", None
                 out.append(f"{name}@{v}{sep}{rest}")
             else:
                 out.append(c)
@@ -648,6 +1149,8 @@ class Binder:
         # this program that declares the same chain inside the same module.
         extra = set()
         for c in (out if ctx.get("refs") else ()):
+            if c in indexed:
+                continue
             mc = self._module_chain(c.partition("|")[2])
             if mc is None or _bare(mc[0]) not in ctx["aug_mod"]:
                 continue
@@ -655,12 +1158,129 @@ class Binder:
             if self.aug_index.get((other, mc[1])):
                 # An augmentation of the other spelling ("http" vs "node:http") merges
                 # or not depending on the specifier the site imported through.
-                return None, "augmentation through another module specifier"
+                return None, "augmentation through another module specifier", None
             extra |= self.aug_index.get(mc, set())
-        extra |= pkg_extra
+        extra |= pkg_extra | mod_extra
+        if touched is not None and extra - set(out):
+            touched.append("extra")
         if not out:
-            return None, "only augmentations of the producer's program"
-        return merge_order(" & ".join(sorted(set(out) | extra))), None
+            return None, "only augmentations of the producer's program", None
+        return merge_order(" & ".join(sorted(set(out) | extra))), None, None
+
+    def _indexed_merge(self, name, full, ctx):
+        """TypeScript's merge of an augmented declaration, from the declaration index.
+
+        Returns the merged declaration targets, a cause (unbound), or None when
+        the index cannot answer (the round 2 rules then apply). The index's
+        program holds every augmenting release (they are environment releases),
+        so a declaration in one of its files is merged exactly as in the
+        consumer's program, including augmentations placed through `export *`
+        (checker `mergeModuleAugmentation`). Conditions:
+
+        * a package that is not itself an environment release has one entry
+          file (the index's program resolves with NodeNext; one file means the
+          augmented module is the consumer's);
+        * at most one augmenting release contributes (with several, TypeScript's
+          merge through re-exports depends on program file order);
+        * a source range (no chain: type parameter, local, module symbol) is
+          never merged by an augmentation unless it is in an entry file.
+        """
+        owner, _, rest = full.partition("|")
+        entry_files = {e[2] for e in self.entries.get(name, ())}
+        if rest.startswith("src:"):
+            # A source range (type parameter, local, module symbol). An augmentation
+            # merges a module's main symbol and declarations by name; a range is
+            # merged only with its enclosing declaration (a merged interface's type
+            # parameters merge). Unaffected if it is outside the entry files and its
+            # innermost enclosing declaration has no augmented chain at, above or
+            # below it.
+            sfile, _, rng = rest[4:].partition("#")
+            if sfile in entry_files:
+                return None
+            try:
+                a, b = (int(x) for x in rng.split("-"))
+            except ValueError:
+                return None
+            enc = self._enclosing_chain(owner, sfile, a, b)
+            if enc is not None:
+                for ch in self._augmented_chains(name, ctx):
+                    if ch == enc or ch.startswith(enc + ".") or enc.startswith(ch + "."):
+                        return None
+            self.stats["source ranges outside augmented declarations"] += 1
+            return {full}
+        file = rest.partition("::")[0]
+        if file not in self.decl_files.get(owner, ()):
+            return None
+        if name not in self.env and len(entry_files) != 1:
+            return None
+        if name in ctx["changed"] and not self.decl_exists(owner, rest):
+            return "dependency witness failed or unavailable"
+        e = self.decls.get(full, False)
+        if e is None:
+            return "declaration ambiguous in the merge table"
+        if e is False:
+            self.stats["augmented-package declarations unmerged in the index"] += 1
+            return {full}
+        merged = set(e[0].split(" & "))
+        augmenters = {i for ids in list(self.aug_pkg.values()) + list(self.aug_mod.values())
+                      for i in ids}
+        if len({c.partition("|")[0] for c in merged} & augmenters - {owner}) > 1:
+            return "several augmentations of one declaration"
+        # An augmentation placed through a re-export (`declare module "http"` onto
+        # "node:http"'s declaration, or a package augmentation onto a declaration
+        # outside its entry file) merges into a clone of the symbol; 00's extractor
+        # sees it from some sites and not others (an intermediate run bound 400 such
+        # facts differently). Only the declaration's own module is accepted.
+        own = self._module_chain(rest)
+        for c in merged - {full}:
+            if c.partition("|")[0] not in augmenters:
+                continue
+            mc = self._module_chain(c.partition("|")[2])
+            if mc is None:
+                return "augmentation through a re-export"
+            if own is not None:
+                if mc[0] != own[0]:
+                    return "augmentation through a re-export"
+            else:
+                sub = "." + mc[0][len(name):] if mc[0] != name else "."
+                if {e_[2] for e_ in self.entries.get(name, ()) if e_[0] == sub} != {file}:
+                    return "augmentation through a re-export"
+        self.stats["augmented declarations merged through the index"] += 1
+        return merged
+
+    def _augmented_chains(self, name, ctx):
+        """Declaration chains (as named in the augmented release's files) that an
+        augmentation in this program declares: package augmentations of `name`, and
+        every augmented ambient module (both "m" and "node:m" spellings)."""
+        out = {ch for (spec, ch), _ in self.pkg_aug_index.items() if _package_of(spec) == name}
+        for spec, ch in self.aug_index:
+            if _bare(spec) in ctx["aug_mod"]:
+                for sp in (_bare(spec), "node:" + _bare(spec)):
+                    out.add(json.dumps(sp) + (f".{ch}" if ch else ""))
+        return out
+
+    def _enclosing_chain(self, ident, file, a, b):
+        """Chain of the innermost declaration of release `ident` whose span holds lines a-b."""
+        if ident not in self.spans:
+            sh = self.shard(ident)
+            pid = f"ts{self.ts}-{self.family}"
+            by_file = {}
+            for key, vals in (sh or {}).get("declarations", {}).items():
+                st = next((v for v, ps in vals if pid in ps), None)
+                if st is None:
+                    continue
+                d = json.loads(st)
+                path = d.get("path") or key.rpartition("|")[0]
+                for sp in d.get("spans") or [d.get("span")]:
+                    if sp:
+                        by_file.setdefault(sp["file"], []).append(
+                            (sp["begin"][0], sp["end"][0], path.partition("::")[2]))
+            self.spans[ident] = by_file
+        best = None
+        for lo, hi, chain in self.spans[ident].get(file, ()):
+            if lo <= a and b <= hi and (best is None or hi - lo < best[0]):
+                best = (hi - lo, chain)
+        return best[1] if best else None
 
     def _pkg_augment(self, pkg, rest):
         """Augmentation edges for one declaration of an augmented package, or None.
@@ -719,8 +1339,7 @@ class Binder:
             return False
         pid = f"ts{self.ts}-{self.family}"
         file, _, chain = rest.partition("::")
-        if not any(k.startswith(rest + "|") and any(pid in ps for _, ps in vals)
-                   for k, vals in sh["declarations"].items()):
+        if not self.decl_exists(rid, rest):
             return False
         leaf = chain.rsplit(".", 1)[-1]
         want = f"{name}@*|{rest}"
@@ -826,7 +1445,12 @@ def compare_unit(bound, arg):
 
 
 def extra_metrics(rows):
-    """Dependency witnesses that failed are what pairwise tables would serve (not built)."""
+    """Dependency witnesses still failing (what further pairwise tables would serve),
+    round 3 producer variants and binder rule counts."""
+    from . import ts_produce
+    stats = Counter()
+    for r in rows:
+        stats.update(r.get("binder_stats") or {})
     waiting, keys = 0, set()
     for r in rows:
         for u in r["units"]:
@@ -836,5 +1460,9 @@ def extra_metrics(rows):
                     waiting += n
                     for d in (u.get("extra") or {}).get("changed") or ():
                         keys.add((u["release"], u["profile"], d))
+    variants = ts_produce.stats()
     return {"pairwise_tables_needed_upper_bound": len(keys),
-            "facts_waiting_on_pairwise_tables": waiting, "pairwise_tables_built": 0}
+            "facts_waiting_on_pairwise_tables": waiting,
+            "pairwise_tables_built": (variants.get("swap") or {}).get("variants", 0),
+            "peer_variants_built": (variants.get("peer") or {}).get("variants", 0),
+            "variants": variants, "binder_rules": dict(sorted(stats.items()))}

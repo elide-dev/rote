@@ -1,0 +1,97 @@
+# Experiment 10 evaluation contract, revision 1.
+#
+# DRAFT. Every report produced against this file says UNSCORED. The gate is
+# copied from experiments/PLAN-consumer-impact.md section 5 (experiment 10);
+# everything else is a proposal for the experiment owner to revise and freeze.
+# Each budget says whether it was written before or after the first run.
+# Changing a threshold after freezing needs evaluation-v2.toml, not an edit here.
+
+revision = "evaluation-v1"
+status = "draft"
+plan = "experiments/PLAN-consumer-impact.md#5 (10 - context factoring)"
+spec = ["FLOW-3", "FLOW-4", "MODEL-8"]
+
+[hypothesis]
+statement = """
+Experiment 00's per-unit facts, decomposed into items (declarations, exported
+names, unresolved exports) and edges (reference occurrences with targets), are
+almost entirely independent of the context they were extracted under once
+dependency releases are named by import slot: a release's facts, seen under
+consumer configurations and producer profiles, differ only where a condition
+(cfg/feature/target, resolution conditions, multi-release selection), an
+ambient slot (TypeScript lib and @types/node, JDK release) or a bounded witness
+into a dependency's interface explains the difference. Then intrinsic per-item
+shards with condition predicates and symbolic edges (plan section 2.1) can
+replace whole-context keys (FLOW-3/FLOW-4) without dependency re-indexing.
+"""
+negative_result = """
+If an ecosystem misses the gate, record which part misses it and by how much.
+For Rust references, a miss caused by type-dependent edges narrows the Rust
+reference claim (plan section 7 risk 1: exact declarations, exports and path
+references; type-dependent edges explicitly unbound) before experiment 11
+builds a binder. Confounded and unexplained facts are never counted as
+explained, and generated code is never counted as a condition.
+"""
+
+[inputs]
+# Read-only. Missing inputs fail the run with the make target that builds them.
+rust = "experiments/00-useful-coverage/build/{facts,producer/facts}"
+jvm = "experiments/00-useful-coverage/jvm/build/{facts,producer/facts}"
+ts = "experiments/00-useful-coverage/ts/build/{facts,producer/out}"
+# A release is analysed when it has facts under >= 2 contexts (consumer unit
+# rows and producer profiles/variants, each one context).
+min_contexts = 2
+
+[identity]
+item = """
+Declaration: path + kind + source span (file, first line) within the release.
+Exported name: export path + kind. Unresolved export: its canonical record.
+No rustdoc ids, context keys or dependency versions appear in an identity.
+"""
+edge = """
+Reference occurrence: source site (file, line, column, length) + symbolic
+target, where every dependency release `name@version` (Rust, npm) or
+`group:artifact@version` (JVM, from the jar sha256 or the consumer key) is
+replaced by its import slot `name@*`, and Rust html_root_url links lose their
+docs.rs version.
+"""
+slot_form = """
+The fact's canonical JSON with dependency releases replaced by import slots.
+An identity is context-invariant when it is present in every context with
+equal slot-form bytes; raw byte equality is reported alongside.
+"""
+
+[gate]
+# Plan section 5, verbatim: >= 90% of items context-invariant and >= 95% of the
+# rest explained by a condition or a witness over a bounded item set.
+# Evaluated per ecosystem for items (declarations + exports + unresolved
+# exports), for edges (references), and for every part.
+invariant_min = 0.90
+explained_min = 0.95
+invariant_form = "slot"
+# Categories that count as explained (a combination counts when every member
+# does). condition: cfg/feature/target, optional-dependency presence, TS
+# module resolution and modes, JVM multi-release selection, TS compiler
+# version (typesVersions). globals/platform: ambient slots (TS lib,
+# @types/node and environment packages; JDK --release API), bound through a
+# global merge table. augmentation: TS module augmentation by a package in the
+# program, applied at link time. dependency: a witness into the dependency's
+# interface.
+explained_categories = ["condition", "compiler", "globals", "platform", "augmentation",
+                        "dependency"]
+# Never explained: generated (build-script output / OUT_DIR), environment
+# (env! reads), artifact (different sources jar), other, confounded, unexplained.
+# A dependency-caused edge whose witness is type-dependent (Rust method call,
+# field access, type-relative path) or whose syntax could not be read is not a
+# bounded witness and does not count as explained.
+type_dependent_edges_explained = false
+
+[run]
+# Written before the first run. Worker processes, each niced (+5).
+workers = 4
+
+[budgets]
+# Written before the first run (2026-11-15). Run resource budgets, reported,
+# not part of the gate.
+max_wall_s = 1800
+max_worker_peak_rss_mib = 2048

@@ -1,0 +1,9 @@
+# Experiment 10 harness. Stdlib-only (compression.zstd needs Python 3.14).
+[project]
+name = "rote-experiment-10"
+version = "0"
+requires-python = ">=3.14"
+dependencies = []
+
+[tool.uv]
+package = false

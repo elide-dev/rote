@@ -103,10 +103,16 @@ def jvm_parts(b, u):
     if mr not in sh["iface"]:
         res["unit_cause"] = "multi-release selection not produced"
         return res
+    # 11: declarations of Java-sourced releases are conditioned on (selection, --release).
+    m11 = sys.modules[type(b).__module__]
+    dc = m11.decl_cond(sh, mr, u["release"]) if hasattr(m11, "decl_cond") else mr
+    if dc is None:
+        res["unit_cause"] = "declarations not produced at this --release"
+        return res
     for part in ("declarations", "exports"):
         bound = {}
         for key, vals in sh[part].items():
-            v = next((x for x, ms in vals if mr in ms), None)
+            v = next((x for x, ms in vals if dc in ms), None)
             if v is not None:
                 bound[key] = v
         res["parts"][part] = {"bound": bound, "unbound": {}, "complete": True}

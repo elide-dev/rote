@@ -21,7 +21,14 @@ directory. That includes Gradle and Maven state: `GRADLE_USER_HOME` is
 make -C experiments/00-useful-coverage/jvm build check run
 make lock           # maintainer only: rewrite corpus/locks/ and corpus/producer/ (network)
 make lock-producer  # maintainer only: rewrite corpus/producer/ only (network)
+
+make clean && make build run CORPUS=v2      # corpus revision 2 (see "Corpus revision 2")
 ```
+
+`CORPUS` selects the corpus revision: `v1` (the default) or `v2`. `build`
+records it in `build/corpus-revision`. `run`, `check` and experiments 11–15
+read that record, so one build tree holds one revision. Switching revisions
+needs `make clean`.
 
 Requirements: `jvm/mise.toml` pins Corretto `25.0.4.8.1`, Gradle `9.8.2` and
 Maven `3.9.16`. The harness checks these exact versions and refuses others. It

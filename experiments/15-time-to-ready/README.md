@@ -127,6 +127,7 @@ any subset.
 **IntelliJ IDEA headless is unmeasured.** It has no headless query interface
 for this set without writing a plugin. It is also a ~1 GiB download per
 version, under IDE license terms that would need accepting. JDT LS stands in.
+See "IntelliJ IDEA with shared indexes" below for the 2026-11-16 assessment.
 00's local class-file + javac costs and Rust's rustdoc full extraction are
 reported for reference (`reference_00` in `summary.json`).
 
@@ -366,6 +367,52 @@ differs from ground truth:
 - npm extraction for the baseline: charged as 00's recorded unpack CPU, not
   re-measured.
 - More than 2 repetitions, and an idle machine.
+
+## IntelliJ IDEA with shared indexes (assessment, 2026-11-16): stopped at terms
+
+The plan names IntelliJ IDEA with JetBrains shared indexes as the JVM prior art
+(producer-published indexes). The assessment read public pages and the
+`intellij-community` sources only. It downloaded no IDE, accepted nothing and
+created no account. Verdict: **not implemented, because every route to shared
+indexes requires accepting JetBrains terms.** What a run would require:
+
+1. **An IDE build with the shared-index downloader.**
+   - The downloader (`intellij.indexing.shared.core`) is referenced but not
+     present in the open-source repository.
+   - Builds that contain it are JetBrains-distributed. Since 2025.3 that is the
+     unified IntelliJ IDEA, under the JetBrains User Agreement, accepted in a
+     first-run dialog or asserted when headless.
+   - Source: [single distribution](https://www.jetbrains.com/help/idea/intellij-idea-single-distribution.html).
+2. **Consent to download the indexes.**
+   - JDK and Maven indexes come from JetBrains' index CDN after consent: the UI
+     prompt, or `-Dshared.indexes.download.auto.consent=true` as JetBrains' own
+     test starter sets it
+     ([IDETestContext.kt](https://github.com/JetBrains/intellij-community/blob/master/tools/intellij.tools.ide.starter/src/com/intellij/ide/starter/ide/IDETestContext.kt)).
+   - Asserting that consent is accepting it.
+3. **Possibly a license.** Project and Maven shared indexes ("Shared Project
+   Indexes", plugin 14437) are a paid add-on after a trial.
+4. **The open-source build is not term-free either.** Builds from GitHub
+   Releases (`idea/2026.2.5`) carry the "JetBrains Open-Source Build Terms v1.3"
+   ([euaCommunity.html](https://github.com/JetBrains/intellij-community/blob/master/platform/platform-resources/src/euaCommunity.html)).
+   - The terms add data-processing terms to Apache 2.0.
+   - Headless mode never shows the dialog, but the terms state they govern use.
+   - Building from source avoids the binary distribution's terms. It takes a
+     multi-GB Bazel build that downloads the JetBrains Runtime from
+     `cache-redirector.jetbrains.com`.
+   - It still needs a custom `ApplicationStarter` plugin to answer the query
+     set, and it would run **without** shared indexes, so it would not be the
+     prior art the plan asks for.
+
+What Sam can decide:
+- (a) Accept the JetBrains User Agreement and the shared-index consent for a
+  benchmark machine, then build a headless starter plugin (declaration,
+  class-name prefix, `ReferencesSearch`).
+- (b) Build `intellij-community` from source and measure IntelliJ's own jar
+  indexing without shared indexes, a stronger baseline than JDT LS but not the
+  prior art.
+- (c) Keep JDT LS and report IntelliJ as unmeasured.
+
+This run takes (c).
 
 ## Layout
 

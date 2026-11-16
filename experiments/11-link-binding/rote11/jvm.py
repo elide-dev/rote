@@ -140,11 +140,17 @@ def build_release(rec, by_sha, pdir, variants=None, sources=None, name=None):
         iface = common.zload(pdir / safe_id(rid) / v["iface"])
         if mrk not in shard["iface"]:
             shard["iface"][mrk] = interface_table(iface.get("declarations") or {})
+        # Declarations of a release with Java sources join javadoc's doc comments and spans,
+        # and javadoc resolves the sources at --release n: a member whose signature names a
+        # newer platform type (java.util.concurrent.Flow at --release 8) is not documented.
+        # So their condition is (multi-release selection, --release); class-file-only
+        # declarations depend on the selection alone.
+        dcond = mrk if n is None else f"{mrk}@{n}"
         for part in ("declarations", "exports"):
             for key, fact in (iface.get(part) or {}).items():
-                _merge(shard[part], key, common.canonical(fact), mrk)
+                _merge(shard[part], key, common.canonical(fact), dcond)
         unr = sorted(common.canonical(u) for u in iface.get("unresolved_exports") or ())
-        _merge(shard["unresolved_exports"], "*", unr, mrk)
+        _merge(shard["unresolved_exports"], "*", unr, dcond)
         cp = [by_sha_coords for by_sha_coords in (v.get("classpath") or rec.get("closure") or ())]
         shard["variants"][str(n)] = {"mr": mrk, "refs": bool(v.get("refs")), "classpath": cp}
         if v.get("refs"):
@@ -178,6 +184,24 @@ def _merge(table, key, value, cond):
             v[1].add(cond)
             return
     vals.append((value, {cond}))
+
+
+def decl_cond(sh, mr, release):
+    """The condition under which a unit's declarations/exports were produced, or None.
+
+    `mr@N` when the release's declarations were joined with javadoc at --release N
+    (Java sources), else the multi-release selection alone."""
+    conds = {c for part in ("declarations", "exports") for vals in sh[part].values() for _, cs in vals
+             for c in cs}
+    if f"{mr}@{release}" in conds:
+        return f"{mr}@{release}"
+    if any(c.startswith(f"{mr}@") for c in conds):
+        return None
+    return mr
+
+
+def file_of(site):
+    return site.rsplit(":", 3)[0]
 
 
 def build_clients(by_sha):
@@ -292,14 +316,18 @@ class Binder:
             res["unit_cause"] = "multi-release selection not produced"
             return res
         res["profile"] = f"mr={mr}"
+        dc = decl_cond(sh, mr, u["release"])
+        if dc is None:
+            res["unit_cause"] = "declarations not produced at this --release"
+            return res
         for part in ("declarations", "exports"):
             bound = {}
             for key, vals in sh[part].items():
-                v = next((x for x, ms in vals if mr in ms), None)
+                v = next((x for x, ms in vals if dc in ms), None)
                 if v is not None:
                     bound[key] = v
             res["parts"][part] = {"bound": bound, "unbound": {}, "complete": True}
-        unr = next((x for x, ms in sh["unresolved_exports"].get("*", []) if mr in ms), [])
+        unr = next((x for x, ms in sh["unresolved_exports"].get("*", []) if dc in ms), [])
         res["parts"]["unresolved_exports"] = {"bound": {"*": Counter(unr)}, "unbound": {},
                                               "complete": True}
         res["parts"]["references"] = self.bind_refs(u, sh, res)
@@ -464,6 +492,17 @@ class Binder:
                     res["extra"]["pairwise_sites_bound"] = \
                         res["extra"].get("pairwise_sites_bound", 0) + 1
         res["extra"]["pairwise_blame"] = {self.jars.get(k, k): v for k, v in blame_count.items()}
+        # A local-variable target (self|src:) holds only if javac attributed the enclosing
+        # code as the producer's did. On another classpath, a file with any unbound site may
+        # not attribute (a lambda parameter typed by an absent class is unresolved), so its
+        # local targets are not bound.
+        if not base["same"]:
+            tainted = {file_of(s) for s in out["unbound"]}
+            res["extra"]["tainted_files"] = sorted(tainted)
+            for site in [s for s in out["bound"] if file_of(s) in tainted]:
+                if any(t.startswith("self|src:") for t in stored_at[site]):
+                    del out["bound"][site]
+                    out["unbound"][site] = "local target in a file with an unbound site"
         out["complete"] = complete and not out["unbound"]
         return out
 
@@ -629,7 +668,9 @@ def java_home():
 def jar_files():
     """sha256 -> jar path, over 00's Maven and Gradle caches (read-only)."""
     import hashlib
-    cache = OUT / "tables" / "jar-files.json"
+    rec = ROOT / "corpus-revision"
+    rev = rec.read_text().strip() if rec.is_file() else "v1"
+    cache = OUT / "tables" / f"jar-files-{rev}.json"   # per 00 corpus revision (its caches differ)
     if cache.is_file():
         return json.loads(cache.read_text())
     out = {}

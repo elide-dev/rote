@@ -8,6 +8,7 @@
 # version and sha256 (config/evaluation-v1.toml [tools]).
 [tools]
 java = "corretto-25.0.4.8.1"
+"github:elide-dev/elide" = "1.6.3+20261111"   # elide javac (11/interface clients)
 node = "24.22.1"
 uv = "0.13.7"
 

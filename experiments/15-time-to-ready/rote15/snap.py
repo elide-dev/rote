@@ -22,12 +22,12 @@ from pathlib import Path
 
 from . import common
 
-IFACE_PIN = "1344530f851548e473e11d1ca222c87e6c08f278"  # abi-v2 stubz + lazy pages, Maven/Elide corpus (was b65a8604)
+IFACE_PIN = "498bec27985f33054e8d906c5bd83e3ad09d5071"  # abi-v2 stubz + lazy pages, Maven/Elide corpus (was b65a8604)
 IFACE_PATH = "experiments/11-link-binding/interface"
 IFACE_PATCH = ("EXP11 = HERE.parent\nEXPERIMENTS = EXP11.parent\n",
                "EXPERIMENTS = HERE.parents[2]  # rote15 snapshot: build/l11i -> experiments\n"
                "EXP11 = EXPERIMENTS / \"11-link-binding\"\n")
-L11_PIN = "1344530f851548e473e11d1ca222c87e6c08f278"
+L11_PIN = "498bec27985f33054e8d906c5bd83e3ad09d5071"
 
 
 def _git(*args):

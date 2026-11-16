@@ -521,6 +521,7 @@ def environment(evaluation):
         "python": sys.version.split()[0],
         "evaluation": evaluation["revision"], "status": evaluation["status"],
         "config_sha256": hashlib.sha256(manifest.EVALUATION.read_bytes()).hexdigest(),
+        "config_v2_sha256": hashlib.sha256(manifest.EVALUATION_V2.read_bytes()).hexdigest(),
         "corpus_sha256": hashlib.sha256(manifest.CORPUS.read_bytes()).hexdigest(),
         "tools_lock_sha256": hashlib.sha256((paths.TOOLS / "package-lock.json").read_bytes())
         .hexdigest(),
@@ -537,6 +538,8 @@ def main():
     result["verdict"] = rote.verdict(result, evaluation)
     from . import v2
     result["v2"] = v2.run(corpus, evaluation, result, good, graphs)
+    from . import backfill
+    result["backfill"] = backfill.run(corpus, evaluation, result, good, graphs)
     for row in result["runs"]:
         row.pop("_queries", None)
         row.pop("_direct", None)

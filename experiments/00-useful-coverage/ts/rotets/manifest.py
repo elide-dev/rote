@@ -7,6 +7,7 @@ import tomllib
 from . import paths
 
 EVALUATION = paths.CONFIG / "evaluation-v1.toml"
+EVALUATION_V2 = paths.CONFIG / "evaluation-v2.toml"
 CORPUS = paths.CORPUS / "projects-v1.toml"
 INPUT_FILES = (("package.json", "package_json"), ("package-lock.json", "package_lock"),
                ("tsconfig.json", "tsconfig"))
@@ -46,6 +47,10 @@ class Corpus:
 def load_evaluation(path=EVALUATION):
     with path.open("rb") as handle:
         return tomllib.load(handle)
+
+
+def load_evaluation_v2(path=EVALUATION_V2):
+    return load_evaluation(path)
 
 
 def load_corpus(path=CORPUS):

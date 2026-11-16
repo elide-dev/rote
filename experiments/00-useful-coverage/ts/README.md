@@ -8,20 +8,226 @@ for the shared answer semantics, verdict and fact encoding.
 
 ```sh
 mise trust && mise install                 # from this directory: node 24.22.1, uv
-make build    # verify node/npm, npm ci the pinned compilers, fetch + admit the corpus
+make build    # verify node/npm, npm ci the pinned tools, fetch + admit the corpus,
+              # then the producer inputs: packuments, producer plans, their tarballs
 make check    # unit tests + the extractor over a hand-written fixture
-make run      # cold extraction of every configuration, facts, analysis
+make run      # cold: consumer extraction, facts, producer backfill, analysis
 ```
 
 `build` needs network access to `raw.githubusercontent.com` (pinned corpus
-manifests) and `registry.npmjs.org` (tarballs, and the compilers through
-`npm ci`). `mise install` also downloads Node from `nodejs.org` once. `run` is
-offline. A full `run` takes about 7 minutes on an 18-core M5 Max, mostly
-single-threaded: about 35 s of extraction, 2 minutes of fact compression and
-4 minutes of analysis. `build/` takes about 400 MB.
+manifests) and `registry.npmjs.org` (tarballs, packuments, and the tools
+through `npm ci`). `mise install` also downloads Node from `nodejs.org` once.
+`run` is offline. A full `run` takes about 15 minutes on an 18-core M5 Max:
+about 35 s of consumer extraction, 2 minutes of fact compression, 5 minutes of
+producer backfill (4 workers; `ROTE_PRODUCE_WORKERS`) and 7 minutes of
+analysis. `build/` takes about 2.1 GB (920 MB of it the producer's unpacked
+tarball store; producer trees are hard-linked from it and removed after use).
 
-**Status: draft contract, unscored runs.** [`config/evaluation-v1.toml`](config/evaluation-v1.toml)
-copies the Rust contract's thresholds verbatim and has not been frozen.
+**Status: draft contracts, unscored runs.** The primary candidate is now the
+**producer-backfill store** of [`config/evaluation-v2.toml`](config/evaluation-v2.toml)
+(below). The leave-one-project-out store of
+[`config/evaluation-v1.toml`](config/evaluation-v1.toml) is kept as a
+secondary comparison. Both copy the Rust contract's thresholds verbatim and
+neither is frozen.
+
+## Producer-backfill store (evaluation-v2, primary)
+
+Rote's facts are produced by the distribution system or by package authors,
+for every published release, without seeing any consumer. v1 instead reused
+facts between the corpus' consumers, and covered nothing on npm. This store
+holds what a registry-side job would have: facts for every release in the
+corpus closures, extracted once per producer profile. Coverage is then decided
+by admission and by whether the producer's facts apply to the consumer's
+context, not by what other consumers did.
+
+### Producer context (`npm-producer-v1`)
+
+[`rotets/registry.py`](rotets/registry.py) (build),
+[`tools/producer-resolve.cjs`](tools/producer-resolve.cjs),
+[`rotets/produce.py`](rotets/produce.py) (run). For each release R
+(name@version) whose tarball matches its packument integrity:
+
+- **Resolution policy `publish-time-max-v1`.** R's dependencies,
+  optionalDependencies and non-optional peerDependencies are resolved,
+  recursively, to the highest version satisfying each range among the versions
+  published at or before R's own publish time (pinned `semver` 7.7.2). Ranges
+  already satisfied by a visible instance are deduplicated. Other versions are
+  placed at the shallowest conflict-free `node_modules` level that shadows no
+  earlier edge. Every edge is re-resolved with Node's ancestor walk afterwards
+  (0 layout violations over 611 plans).
+  - Why: the tree is a pure function of R and the registry's append-only
+    history. A job at publish time and a backfill years later produce the same
+    tree, with no consumer input. It approximates `npm install --before=<publish
+    time>`.
+  - Not modeled: npm's preference for the `latest` dist-tag (its history is not
+    published) and its avoidance of deprecated versions. Platform-filtered
+    optional dependencies use darwin/arm64, like the corpus.
+- **Canonical global environment.** The profile's lib, R's closure, and
+  `@types/node` at the highest version published at or before R's publish
+  time. It is added at the top level only when R's closure does not already
+  put one there (added for 544 of 611 releases; 29 releases predate
+  `@types/node`). It is loaded with `types: ["node"]`, with no other automatic
+  `@types` inclusion.
+- **Profiles:** TypeScript {5.9.3, 6.0.3} × {NodeNext (`module` NodeNext),
+  Bundler (`module` ESNext)}, all with `target` ES2022 and the default lib
+  (`lib.es2022.full`, which includes DOM), `strict` and `esModuleInterop`.
+  TS 7 is excluded because it has no JS compiler API.
+- **Facts** are extracted by the unchanged `tools/extract.cjs` (only R's unit,
+  via the new `only` request field). Every unit is named by release identity
+  (`name@version`), never by a consumer key or install path.
+- **Producer key**: the digest of the scheme, release identity (name, version,
+  packument integrity), profile (compiler version and exact options), policy
+  and canonical-environment names, and the resolved tree as (slot, identity,
+  integrity) rows.
+- **Manifest** (published next to the facts, median 4.2 KiB zstd) holds what
+  a client needs to check applicability:
+  - R's entry resolution, reached files, dependency edges by identity and
+    unresolved specifiers;
+  - the identities R's facts observe, with the edge path to each;
+  - the global names R's facts depend on, with the lib/environment sites that
+    declare them;
+  - ambient-module and augmentation sites;
+  - R's own global contributions.
+- **Untyped releases** (no `.d.ts`/`.ts` in the tarball) are refused as an
+  unsupported facet, after a probe and with no compiler run. 221 of 611 are
+  untyped. 108 consumer units are untyped direct dependencies, refused and
+  counted in the denominator, as in v1.
+
+### Applicability (`npm-producer-apply-v1`, [`rotets/backfill.py`](rotets/backfill.py))
+
+A consumer unit uses producer facts only when every check holds. Every input
+comes from the client's lockfile, its own resolution (the planner it already
+runs), its compiler's lib files and the published manifests. No check reads
+the unit's facts.
+
+| Check | Rule |
+| --- | --- |
+| A1 identity | registry-admitted; lockfile-verified tarball byte-identical to the producer's (sha512) |
+| A2 profile | same compiler version; NodeNext profile for node16/nodenext, Bundler for bundler/node10. Other options (strictness, target, `exactOptionalPropertyTypes`, ...) are claimed not to change the facts. That claim is measured, not assumed. |
+| A3 resolution | equal entry resolution, reached files, unresolved specifiers and dependency edges (label → identity). Projection: an edge into a global-environment unit whose package the facts never resolve into is dropped on both sides. |
+| A4 bindings | following the producer's edge path to every identity its facts name reaches exactly that identity in the consumer's program (for environment units: the consumer's environment holds exactly that version) |
+| A5 global names | for every global name the facts depend on (lib, `declare global`, script-file globals, and names left unresolved), the same declaring sites (lib files; environment units by identity and file) |
+| A6 ambient modules / augmentations | for unresolved specifiers, the same matching ambient module declarations. For every observed package, the same module augmentations. |
+
+**Soundness is measured.** Every dependency unit of the 30 configurations is
+compared with the producer's facts under all 4 profiles, per part, with both
+sides named by release identity: 3,416 comparisons. Every difference is
+attributed to the checks it fails. A difference where all checks pass is a
+correctness failure.
+
+## Producer-backfill run (2026-11-16, unscored, dirty tree on `5a17dce`; results/20261116T002934Z-5a17dcee)
+
+| Check (threshold) | backfill | backfill + partial | LOO exact (v1) | LOO partial (v2) |
+| --- | ---: | ---: | ---: | ---: |
+| unit coverage (≥ 0.5) | 0.201 | 0.201 | 0.000 | 0.000 |
+| declaration query coverage (≥ 0.5) | 0.145 | 0.145 | 0 | 0 |
+| prefix query coverage (≥ 0.25) | 0.000 | 0.009 | 0 | 0 |
+| references query coverage (≥ 0.25) | 0.000 | 0.088 | 0 | 0 |
+| avoided extraction (≥ 0.4) | 0.015 | 0.015 | −0.119 | −0.119 |
+| context establishment (≤ 0.5) | 0.140 | 0.140 | 0.139 | 0.139 |
+| warm / cold p95 (≤ 5 / 250 ms) | 0.002 / 35.4 | same | 0.65 / 110 | same |
+| fetched per run (≤ 64 MiB) | 1.0 MiB max | same | 0 | 0 |
+| answer mismatches + soundness failures (0) | 0 | 0 | 0 | 0 |
+
+LOO = leave-one-project-out. Medians over configurations. No candidate meets
+the coverage or avoided-work thresholds.
+
+**Soundness (chosen profile, 854 typed dependency units):**
+
+| Part | applicable, equal | applicable, different | inapplicable, equal | inapplicable, different |
+| --- | ---: | ---: | ---: | ---: |
+| declarations | 277 | **0** | 15 | 562 |
+| exports | 277 | **0** | 476 | 101 |
+| unresolved_exports | 277 | **0** | 574 | 3 |
+| references | 277 | **0** | 15 | 562 |
+
+The rule is sound on this corpus and tight for declarations and references:
+only 15 units it refuses have equal facts. It is loose for exports: 476
+refused units have equal exports. Every difference is explained by a failing
+check; none is left unexplained by options or TS version.
+
+**Why producer facts differ** (562 differing declaration comparisons under the
+chosen profile; one comparison can have several causes):
+
+| Cause | involved | sole cause |
+| --- | ---: | ---: |
+| globals: environment packages (almost always another `@types/node` version) | 477 | 204 |
+| resolved dependency versions (publish-time vs lock-time) | 233 | 38 |
+| compiler options: lib (consumer lib ≠ es2022.full) | 170 | 32 |
+| module resolution (entries, files, unresolved specifiers) | 76 | 6 |
+
+No difference is left unexplained by A1–A6, so none can be attributed to the
+options the rule does not check (strictness, target, `esModuleInterop`,
+`exactOptionalPropertyTypes`). TS version and resolution family matter less
+than expected: each of the 4 profiles has 259–271 of 854 comparisons fully
+equal.
+
+Uncovered typed units by first failing check: A4 environment binding 210,
+A3 edges 203, A6 augmentations 66 (the `@octokit/*` plugins augment
+`@octokit/core`), A5 lib globals 43, A3 unresolved specifiers 12, A3 entries
+7, A5 environment globals 6, A3 files 3. No A1 refusals: every corpus
+release's lockfile bytes equal the packument's.
+
+**Client cost.** Context establishment median 0.21 s of a 1.50 s baseline:
+- planner 0.18 s;
+- lockfile closure 0.8 ms;
+- applicability check over the program 1 ms;
+- SHA-256 verification 0.1 ms.
+
+It fetches 0.02–1.0 MiB per configuration (manifests for every typed unit, plus
+covered facts). Cold queries on producer facts: p95 35 ms. Reuse nets positive
+in 18 of 30 configurations, by a median of 1.5% of the baseline.
+- It is small because the local fallback for any uncovered unit still parses
+  the global environment (`@types/node`, lib) and checks its closure. Those are
+  most of the 1.5 s.
+- It is negative in all 12 configurations of ioredis, class-validator,
+  winston and node-red, which have 15–21% coverage.
+
+**Producer cost.**
+- 390 typed releases produced, under 4 profiles, in 2,115 CPU-s. Per typed
+  release the median is 5.1 s, max 14.9 s; per profile run the median is
+  1.24 s, about one consumer configuration.
+- The producer program parses `@types/node` and the lib like any consumer.
+- Store: 37 MiB. Facts median 10 KiB per release and profile set (mean 93 KiB),
+  manifests 4.2 KiB.
+- A producer tree fetches a median of 4 packages / 507 KiB of tarballs. The
+  backfill admitted 1,184 distinct tarballs (sha512 against the packument) and
+  519 packuments.
+
+**Ecosystem scale.**
+- (a) Every published version of the 481 closure packages: 37,455 versions,
+  about 48 core-hours and 7.3 GiB of store. Basis: per package, published
+  versions × that package's measured mean cost. This assumes per-release cost
+  and typedness are stable across versions. It leans high for long-lived
+  packages, whose old versions are smaller. `react-is` (2,869 versions,
+  untyped, probe only) and `@types/node` (2,382) dominate the count.
+- (b) Registry-wide: unmeasured. `registry.npmjs.org/` now returns `{}` (no
+  document count), and the replication endpoint is not an allowed host.
+- At the measured 1.5% avoided work (about 0.02 s per configuration), this
+  corpus' 2,115 producer CPU-s amortize only after about 90,000 consumer
+  configuration runs.
+
+**Findings.**
+1. **The store is not the bottleneck; applicability is.** The producer has
+   facts for every typed release. 80% of units still fall back.
+2. **`@types/node` is the dominant axis again.** It is now the sole cause for
+   204 of 562 differing units. That is the upper bound a platform narrowing
+   could add: producing per `@types/node` major, or rebinding environment
+   targets by name and path when the consumer's version declares the same
+   path. Its soundness would have to be measured the same way.
+3. **Publish-time resolution diverges from lock-time resolution.** 233
+   differing units name a dependency at another version. Producing under
+   "latest at backfill time" would not fix this: consumers lock older
+   versions too.
+4. **The lib is a real axis.** Consumers with `lib: es2023` (no DOM) or older
+   targets differ wherever DOM and `@types/node` both declare a global.
+5. **Exports are far more stable than declarations and references.** A
+   per-operation rule, keying exports only on what export targets observe,
+   could cover up to 476 more units for prefix queries. Prefix coverage stays
+   ~0 because a prefix query's scope is every direct dependency, all or
+   nothing.
+6. **Correctness holds.** 0 soundness failures and 0 answer mismatches over
+   24,000 queries, including partial answers.
 
 ## Credentials and environment
 
@@ -39,14 +245,16 @@ packages are unpacked directly).
 
 ## What is compared
 
-| | Local baseline (per project configuration) | Exact-context reuse |
-| --- | --- | --- |
-| Declaration + docs | TypeScript compiler API: one program over the dependency closure; declarations, JSDoc, spans, declaration text and resolved links per unit | facts for the same unit key, produced by another project |
-| Exported-name prefix | same program: `checker.getExportsOfModule` over every entry point, plus ambient modules and globals | same |
-| References | same program: `checker.getSymbolAtLocation` over every identifier in the unit's files | same |
+| | Local baseline (per project configuration) | Producer backfill (primary) | Exact-context reuse (secondary) |
+| --- | --- | --- | --- |
+| Declaration + docs | TypeScript compiler API: one program over the dependency closure; declarations, JSDoc, spans, declaration text and resolved links per unit | the release's producer facts, where A1–A6 hold | facts for the same unit key, produced by another project |
+| Exported-name prefix | same program: `checker.getExportsOfModule` over every entry point, plus ambient modules and globals | same | same |
+| References | same program: `checker.getSymbolAtLocation` over every identifier in the unit's files | same | same |
 
-The store is simulated leave-one-project-out, as in Rust. A project's queries
-reuse only facts that other projects produced.
+The secondary store is simulated leave-one-project-out, as in Rust: a
+project's queries reuse only facts that other projects produced. The sections
+from here to "First run" describe the baseline and that store. The producer
+store is described above.
 
 ### The baseline program ([`tools/extract.cjs`](tools/extract.cjs))
 
@@ -64,6 +272,14 @@ The extractor does three things:
    Parse is timed per file, and bind per file (`ts.bindSourceFile`, which is
    idempotent) before the checker is created.
 3. **Extract facts** per unit with the checker, timed per unit.
+
+For the producer store, the extractor also records outside every timed region:
+- per unit, `globals` (syntactic global names, ambient modules and
+  augmentations) and `unresolved_specs`;
+- per program, `lib_globals`.
+
+A request may set `only` to extract facts for the named units alone (other
+units still get their row). Consumer runs do not set it.
 
 The host refuses every path outside the install tree and the compiler's lib
 directory. Without that, resolution would walk up into ancestor `node_modules`
@@ -313,6 +529,15 @@ Neither is measured yet.
 
 ## Unmeasured
 
+- Producer backfill:
+  - registry-wide cost (no honest source for the version count within the
+    allowed hosts);
+  - npm's `latest`-tag and deprecation preferences in the producer's
+    resolution;
+  - per-operation applicability;
+  - a platform (`@types/node`) narrowing;
+  - producers in other environments (browser, custom conditions);
+  - author-published facts, as opposed to registry-produced ones.
 - TS 7 contexts.
 - `allowJs` inference for untyped packages.
 - JavaScript implementation files of typed packages: they are not part of the
@@ -327,12 +552,16 @@ Neither is measured yet.
 
 ```
 mise.toml, npmrc            pinned node 24.22.1 (npm 11.19.1) + uv; public-registry npm config
-config/evaluation-v1.toml   draft contract (Rust v1 thresholds) ⇒ unscored report
+config/evaluation-v1.toml   draft contract (Rust v1 thresholds), leave-one-project-out
+config/evaluation-v2.toml   draft contract: producer-backfill store (primary), producer
+                            profiles, applicability rule A1-A6; same thresholds
 corpus/projects-v1.toml     10 projects × 3 configurations, pinned commits + sha256
 tools/                      package.json + package-lock.json (typescript 5.9.3 / 6.0.3,
-                            scip-typescript 0.6.2 for the recorded probe), extract.cjs
+                            semver 7.7.2, scip-typescript 0.6.2 for the recorded probe),
+                            extract.cjs, producer-resolve.cjs (publish-time-max-v1)
 rotets/                     harness (stdlib Python; imports rote00 read-only)
 tests/                      `make check` (tests/fixture is a hand-written install tree)
-build/                      ignored: inputs, downloads, projects, runs, facts, home
-results/<utc>-<commit>/     ignored: summary.json + report.md (v1 + v2 candidates)
+build/                      ignored: inputs, downloads, projects, runs, facts, home,
+                            producer/ (packuments, plan.json, unpacked store, out/)
+results/<utc>-<commit>/     ignored: summary.json + report.md (backfill, v1, v2 rows)
 ```

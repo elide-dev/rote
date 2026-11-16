@@ -732,28 +732,90 @@ function ambientReasons(sfs) {
 
 // ------------------------------------------------------------------ output
 
+// Global-scope contributions of a unit's files, syntactically (no checker):
+// names declared in script files and in `declare global` blocks (also nested
+// in `declare module "x" { global { ... } }`), UMD globals, ambient module
+// declarations (script files) and module augmentations (module files). Used
+// by the producer-backfill applicability check (rotets/backfill.py).
+function declaredNames(st) {
+  if (ts.isVariableStatement(st)) {
+    return st.declarationList.declarations.filter((d) => ts.isIdentifier(d.name))
+      .map((d) => d.name.text);
+  }
+  if ((ts.isInterfaceDeclaration(st) || ts.isClassDeclaration(st) ||
+       ts.isFunctionDeclaration(st) || ts.isTypeAliasDeclaration(st) ||
+       ts.isEnumDeclaration(st)) && st.name) return [st.name.text];
+  if (ts.isModuleDeclaration(st) && ts.isIdentifier(st.name) &&
+      !(st.flags & ts.NodeFlags.GlobalAugmentation)) return [st.name.text];
+  return [];
+}
+
+function globalsOf(sfs, fileName) {
+  const names = new Set();
+  const ambient = new Set();
+  const aug = new Set();
+  const add = (set, a, b) => set.add(JSON.stringify([a, b]));
+  const inGlobalBlock = (block, file) => {
+    for (const st of (block && block.statements) || []) {
+      for (const n of declaredNames(st)) add(names, n, file);
+    }
+  };
+  const scanModuleBody = (body, file) => {
+    for (const st of (body && body.statements) || []) {
+      if (ts.isModuleDeclaration(st) && (st.flags & ts.NodeFlags.GlobalAugmentation)) {
+        inGlobalBlock(st.body, file);
+      }
+    }
+  };
+  for (const sf of sfs) {
+    if (sf.fileName.endsWith(".json")) continue;
+    const file = fileName(sf);
+    const external = ts.isExternalModule(sf);
+    for (const st of sf.statements) {
+      if (ts.isModuleDeclaration(st) && (st.flags & ts.NodeFlags.GlobalAugmentation)) {
+        inGlobalBlock(st.body, file);
+      } else if (ts.isModuleDeclaration(st) && ts.isStringLiteral(st.name)) {
+        add(external ? aug : ambient, st.name.text, file);
+        scanModuleBody(st.body, file);
+      } else if (ts.isNamespaceExportDeclaration(st)) {
+        add(names, st.name.text, file);
+      } else if (!external) {
+        for (const n of declaredNames(st)) add(names, n, file);
+      }
+    }
+  }
+  const out = (set) => [...set].sort().map((x) => JSON.parse(x));
+  return { names: out(names), ambient_modules: out(ambient), augmentations: out(aug) };
+}
+
 const outDir = req.out;
 fs.mkdirSync(path.join(outDir, "units"), { recursive: true });
 const unitRows = [];
 const units = [...filesOf.keys()].sort();
+// `only` (producer runs): extract facts for these units; the others get their
+// row (files, edges, environment) but no facts.
+const ONLY = req.only ? new Set(req.only) : null;
 const factsT0 = cpu();
 for (const unit of units) {
   const sfs = filesOf.get(unit);
   const reached = reach.get(unit);
   const own = sfs.filter((s) => reached.has(s.fileName)).sort((a, b) =>
     a.fileName < b.fileName ? -1 : 1);
+  const skip = ONLY !== null && !ONLY.has(unit);
   const t0 = cpu();
-  const decl = declarations(unit, own);
-  const ex = exportsOf(unit, own);
+  const decl = skip ? {} : declarations(unit, own);
+  const ex = skip ? { names: {}, unresolved: [] } : exportsOf(unit, own);
   const tDecl = cpu() - t0;
   const t1 = cpu();
-  const refs = references(unit, own);
+  const refs = skip ? [] : references(unit, own);
   const tRefs = cpu() - t1;
   const externs = new Map();
   const untypedImports = new Set();
+  const unresolvedSpecs = new Set();
   for (const sf of own) {
     for (const e of fileEdges.get(sf.fileName) || []) {
       if (e.untyped) untypedImports.add(e.spec);
+      if (!e.file && !e.untyped) unresolvedSpecs.add(`${e.kind}:${e.spec}`);
       if (!e.file || isLib(e.file)) continue;
       const o = ownerOf(e.file);
       if (o && o !== unit) {
@@ -766,9 +828,10 @@ for (const unit of units) {
   const idx = unitRows.length;
   const facts = { declarations: decl, exports: ex.names, unresolved_exports: ex.unresolved,
     references: refs };
-  fs.writeFileSync(path.join(outDir, "units", `${idx}.json`), JSON.stringify(facts));
+  if (!skip) fs.writeFileSync(path.join(outDir, "units", `${idx}.json`), JSON.stringify(facts));
   unitRows.push({
-    unit, index: idx,
+    unit, index: idx, facts_skipped: skip,
+    unresolved_specs: [...unresolvedSpecs].sort(),
     files: sfs.map((s) => ({ file: inPackage(s.fileName, unit), bytes: s.text.length,
       parse_cpu_s: parseCpu.get(s.fileName) || 0, bind_cpu_s: bindCpu.get(s.fileName) || 0,
       entry_reachable: reached.has(s.fileName), module: ts.isExternalModule(s),
@@ -790,6 +853,15 @@ for (const unit of units) {
   });
 }
 const factsCpu = cpu() - factsT0;
+// Outside every timed region: syntactic global-scope contributions.
+for (const row of unitRows) {
+  row.globals = globalsOf(filesOf.get(row.unit), (sf) => inPackage(sf.fileName, row.unit));
+}
+const libGlobals = {};
+for (const sf of libFiles) {
+  libGlobals[path.basename(sf.fileName)] = globalsOf([sf], () => path.basename(sf.fileName))
+    .names.map(([n]) => n).filter((n, i, a) => a.indexOf(n) === i);
+}
 
 // The consumer's direct dependencies, resolved as the consumer's own files would.
 const direct = {};
@@ -819,6 +891,7 @@ const result = {
   module_resolution: ts.ModuleResolutionKind[MR],
   modes: MODES.map((m) => m.mode),
   lib_files: libFiles.map((s) => path.basename(s.fileName)).sort(),
+  lib_globals: libGlobals,
   lib_parse_cpu_s: libFiles.reduce((a, s) => a + (parseCpu.get(s.fileName) || 0), 0),
   lib_bind_cpu_s: libFiles.reduce((a, s) => a + (bindCpu.get(s.fileName) || 0), 0),
   plan: { cpu_s: planCpu, units: planned.units.size, files: planned.files.size,

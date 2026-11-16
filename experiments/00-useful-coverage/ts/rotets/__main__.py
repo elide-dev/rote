@@ -6,7 +6,7 @@ import sys
 
 def main():
     if len(sys.argv) < 2:
-        raise SystemExit("usage: python -m rotets {toolchain,tools,fetch,extract,facts,analyze}")
+        raise SystemExit("usage: python -m rotets {toolchain,tools,fetch,registry,extract,facts,produce,analyze}")
     stage, only = sys.argv[1], sys.argv[2:]
     if stage == "toolchain":
         from . import toolchain
@@ -18,6 +18,12 @@ def main():
     elif stage == "fetch":
         from . import fetch
         fetch.main()
+    elif stage == "registry":
+        from . import registry
+        registry.main()
+    elif stage == "produce":
+        from . import produce
+        produce.main(only)
     elif stage == "extract":
         from . import extract
         extract.main(only)

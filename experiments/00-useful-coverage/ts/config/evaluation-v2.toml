@@ -1,0 +1,239 @@
+# Experiment 00, TypeScript/JavaScript (npm) ecosystem, evaluation contract revision 2.
+#
+# DRAFT. Runs against this file are UNSCORED until it is frozen. Only the
+# experiment owner freezes it.
+#
+# Why this revision exists. Rote's facts are produced by the package
+# distribution system (here: a registry-side job) or by package authors, for
+# every published release, without seeing any consumer. evaluation-v1
+# simulated the store as leave-one-project-out reuse between the corpus'
+# consumers, which measures reuse between consumers, not the store Rote
+# proposes. On npm it covered nothing (no exact key recurred across projects,
+# chiefly because every project locks a different @types/node). This revision
+# makes the producer-backfill store the primary candidate. The v1 and v2
+# leave-one-project-out rows stay in the report, unchanged, as a secondary
+# comparison.
+#
+# Thresholds are copied verbatim from evaluation-v1 (draft), which copies the
+# frozen Rust contract. No threshold was tuned to this corpus. No budget was
+# added before the first run.
+
+revision = "evaluation-v2"
+status = "draft"
+corpus = "corpus-v1"
+supersedes = "evaluation-v1"
+
+[hypothesis]
+statement = """
+For real Node.js TypeScript and JavaScript projects with npm lockfiles, facts
+that a registry-side producer extracts once per published release, under a
+small fixed set of producer profiles and a pinned dependency resolution policy,
+and that a client uses only where a stated, client-checkable applicability rule
+holds, avoid a material share of the local extraction work for
+declaration/documentation lookup, exported-name prefix lookup and references,
+without any answer differing from local extraction of the same project
+configuration, at a producer cost that scales to every version of the packages
+involved.
+"""
+negative_result = """
+If applicability (not store contents) leaves most dependency units uncovered,
+or the client's applicability check costs most of the baseline, or the rule
+admits producer facts that differ from the consumer's local facts, record
+narrow/redesign/stop. A difference where the rule claimed applicability is a
+correctness failure of the rule: it is rejected, not repaired after the fact.
+"""
+
+[ecosystem]
+name = "npm"
+registry = "registry.npmjs.org"
+admission = "registry-integrity-match"   # unchanged; the producer applies it to every tarball
+
+[toolchain]
+node = "v24.22.1"
+npm = "11.19.1"
+
+[toolchain.typescript]
+"5.9" = "5.9.3"
+"6.0" = "6.0.3"
+
+# ---------------------------------------------------------------- producer
+#
+# npm-producer-v1 (rotets/produce.py, rotets/registry.py,
+# tools/producer-resolve.cjs). For each release R = name@version whose tarball
+# matches its packument integrity:
+#
+#   * resolution policy publish-time-max-v1: R's dependencies,
+#     optionalDependencies and non-optional peerDependencies are resolved,
+#     recursively, to the highest version satisfying each range among the
+#     versions published at or before R's publish time (semver 7.7.2
+#     maxSatisfying; prereleases only when a range names one). A range already
+#     satisfied by a visible instance is deduplicated; otherwise the version is
+#     placed at the shallowest conflict-free node_modules level that shadows no
+#     earlier edge. Bundled dependencies ship in their parent's tarball.
+#     Optional dependencies excluded by os/cpu are skipped (platform darwin/arm64,
+#     the corpus' install platform).
+#     Why this policy: it is a pure function of R and the registry's
+#     append-only history, so a job run at publish time and a later backfill
+#     produce the same tree and the same facts. It needs no consumer, and it is
+#     what `npm install --before=<publish time>` approximates. Not modeled:
+#     npm's preference for the `latest` dist-tag (its history is not
+#     published) and its avoidance of deprecated versions.
+#   * canonical global environment: the profile's lib, R's own closure, and
+#     @types/node at the highest version published at or before R's publish
+#     time, added at the top level only when R's closure does not already put
+#     an @types/node there. Loaded with `types = ["node"]`; no other automatic
+#     @types inclusion.
+#   * the producer key is the digest of: scheme, release identity (name,
+#     version, packument integrity), profile (compiler version and exact
+#     options), policy and canonical-environment names, and the resolved tree
+#     as (slot, identity, integrity) rows.
+#   * facts name every unit by release identity (name@version), never by a
+#     consumer key or install path.
+[producer]
+scheme = "npm-producer-v1"
+policy = "publish-time-max-v1"
+canonical_types = "@types/node"
+untyped = "refused: a release with no declaration or TypeScript file is recorded as an unsupported facet and costs only the probe"
+
+[producer.profiles."ts5.9-nodenext"]
+typescript = "5.9"
+typescript_version = "5.9.3"
+options = { target = "ES2022", module = "NodeNext", moduleResolution = "NodeNext", strict = true, esModuleInterop = true, skipLibCheck = true, types = ["node"] }
+
+[producer.profiles."ts5.9-bundler"]
+typescript = "5.9"
+typescript_version = "5.9.3"
+options = { target = "ES2022", module = "ESNext", moduleResolution = "Bundler", strict = true, esModuleInterop = true, skipLibCheck = true, types = ["node"] }
+
+[producer.profiles."ts6.0-nodenext"]
+typescript = "6.0"
+typescript_version = "6.0.3"
+options = { target = "ES2022", module = "NodeNext", moduleResolution = "NodeNext", strict = true, esModuleInterop = true, skipLibCheck = true, types = ["node"] }
+
+[producer.profiles."ts6.0-bundler"]
+typescript = "6.0"
+typescript_version = "6.0.3"
+options = { target = "ES2022", module = "ESNext", moduleResolution = "Bundler", strict = true, esModuleInterop = true, skipLibCheck = true, types = ["node"] }
+
+# ---------------------------------------------------------------- applicability
+#
+# npm-producer-apply-v1 (rotets/backfill.py). A consumer unit U (one installed
+# package instance in the consumer's program) may use producer facts P for an
+# operation only when every check below holds. Every input is available to a
+# client from its lockfile, its own module resolution (the planner it already
+# runs) and the producer's published manifests. No check reads U's facts.
+#
+#   A1 identity: U is registry-admitted and its lockfile-verified tarball is
+#      byte-identical to the producer's (same name, version, sha512).
+#   A2 profile: the producer profile with the consumer's exact compiler
+#      version, and NodeNext for node16/nodenext consumers, Bundler for every
+#      other resolution (bundler, node10). Other options (strictness, target,
+#      esModuleInterop, exactOptionalPropertyTypes, ...) are claimed not to
+#      change declaration-text-and-resolution facts. Measured, not assumed.
+#   A3 resolution: U's entry resolution (subpath, mode, file, extension), its
+#      entry-reachable file set, its unresolved specifiers, and every
+#      dependency edge (specifier label -> release identity) equal P's.
+#      Projection: an edge into a global-environment unit (one that declares
+#      globals, augments modules or declares ambient modules) whose package P's
+#      facts never resolve into is dropped on both sides; such a unit can
+#      affect U only through global names, checked by A5/A6.
+#   A4 observed bindings: for every release identity P's facts name, following
+#      P's edge-label path from U in the consumer's program reaches exactly
+#      that identity (or, for an environment unit reached only through the
+#      global scope, the consumer's environment contains it).
+#   A5 global names: for every global-scope name P's facts depend on (the
+#      head of every lib, environment or own global target, and every name P
+#      left unresolved), the set of sites declaring it globally (lib files of
+#      the consumer's lib set; environment units by identity and file) equals
+#      the producer program's.
+#   A6 ambient modules and augmentations: for every specifier U leaves
+#      unresolved, the ambient module declarations matching it; and for every
+#      package P's facts observe (and U itself), the module augmentations that
+#      target it, equal the producer program's.
+#
+# Soundness is measured, not assumed: for every dependency unit in every
+# configuration and every producer profile, P's facts are compared with the
+# consumer's local facts per part (declarations, exports, unresolved_exports,
+# references), both named by release identity. Any difference where A1-A6
+# hold is a correctness failure (counted in required_answer_mismatches).
+[applicability]
+definition = "npm-producer-apply-v1"
+library_globals = "per compiler version, from the compiler's own lib files (no producer data)"
+
+[context]
+# The leave-one-project-out rows keep npm-context-v1 (evaluation-v1) unchanged.
+definition = "npm-context-v1"
+
+[operations.declaration]
+baseline = "TypeScript compiler API (pinned), one program over the dependency closure"
+
+[operations.prefix]
+baseline = "same program: checker.getExportsOfModule over every entry point"
+
+[operations.references]
+baseline = "TypeScript checker getSymbolAtLocation over every identifier (pinned)"
+
+[queries]
+# Identical to v1: the same seed draws the same queries.
+seed = 20261113
+declaration_per_run = 400
+prefix_per_run = 200
+references_per_run = 200
+prefix_min_len = 2
+prefix_max_len = 5
+
+[simulation]
+mode = "producer-backfill"
+secondary = "leave-one-project-out (evaluation-v1 exact, evaluation-v2 partial/projection rows)"
+repetitions = 5
+
+[accounting]
+# Baselines are v1's, unchanged. Under the backfill store the client is charged:
+#   * context establishment: lockfile closure selection (measured, Python),
+#     the planner's resolution walk (recorded at extraction), the
+#     applicability check A1-A6 over its program (measured, Python), and
+#     verification of every fetched byte (SHA-256 at the measured host rate);
+#   * fallback for units the rule does not cover: v1's local cost model;
+#   * fetch: the published manifest of every typed registry unit it checks,
+#     plus the facts of every covered unit (zstd-19 bytes).
+# Install (download + unpack) is needed on both sides; reported, not charged.
+# Producer cost is reported (CPU, bytes per release, extrapolation to every
+# published version of the closure packages), not charged to the client.
+context = "lockfile closure + planner + applicability check + verification"
+
+[candidates.backfill]
+store = "producer-backfill"
+partial_answers = false
+description = "producer facts for every release; a unit is covered where A1-A6 hold"
+
+[candidates.backfill-partial]
+store = "producer-backfill"
+partial_answers = true
+description = """
+backfill plus partial answers: a query's uncovered scope units are extracted
+locally (v1 cost model) and merged; every merged answer is compared with the
+fully local answer. Query coverage is the mean served share of scope work.
+"""
+
+[budgets]
+# Copied verbatim from evaluation-v1 (draft). No budget was added or changed.
+min_unit_coverage = 0.50
+min_query_coverage_declaration = 0.50
+min_query_coverage_prefix = 0.25
+min_query_coverage_references = 0.25
+min_avoided_extraction_share = 0.40
+max_context_establishment_share = 0.50
+max_warm_query_p95_ms = 5.0
+max_cold_query_p95_ms = 250.0
+max_fetched_bytes_per_run_mib = 64.0
+max_failed_run_share = 0.25
+required_answer_mismatches = 0        # includes applicability soundness failures
+
+[reported_metrics]
+metrics = [
+  "per fact part: applicable-equal, applicable-different (failure), inapplicable-equal, inapplicable-different",
+  "first failing applicability check per uncovered unit, and the causes of producer/consumer differences per profile",
+  "producer CPU per release and profile, facts and manifest bytes per release",
+  "ecosystem-scale producer CPU and store size for every published version of the closure packages",
+  "client context establishment components; fetch bytes; latency on producer facts",
+]

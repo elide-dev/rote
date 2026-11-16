@@ -46,8 +46,10 @@ A release's facts split into three layers with different keys:
    carries a predicate over a profile-defined vocabulary, not a separate copy
    per context:
    - Rust: `cfg` predicates over features, target and `cfg` flags.
-   - JVM: multi-release `META-INF/versions/N` selection; Gradle variant picks
-     a jar, which is already a distinct artifact.
+   - JVM: multi-release `META-INF/versions/N` selection; a classifier picks
+     a jar, which is already a distinct artifact. (Gradle variant selection
+     is out of scope: Gradle was removed from the experiments by decision on
+     2026-11-16; consumers resolve with Maven or Elide.)
    - TS: `typesVersions`/`exports` conditions selecting a `.d.ts` entry.
    The consumer evaluates predicates against its resolved configuration.
 3. **Symbolic edges with witnesses.** A reference records its *import slot*
@@ -144,8 +146,8 @@ serves most of a never-seen lock. Three assembly tiers:
 
 **What the client computes.** (a) Its configuration from the *lockfile and
 manifest files only*: `Cargo.lock` + `Cargo.toml` features, `package-lock.json`
-+ `tsconfig`, Gradle lockfiles/verification metadata or a resolved POM graph.
-Where no lock exists (many Gradle builds) resolution runs once and is cached
++ `tsconfig`, an Elide lockfile or a resolved Maven POM graph.
+Where no lock exists (plain Maven builds) resolution runs once and is cached
 by build-file digest; this is reported separately because baselines pay it
 too. (b) Witness checks for edges not covered by a cached subtree. (c) Facts
 for its own code, with edges bound through the same interface tables.
@@ -170,7 +172,7 @@ Baselines, same machine, same projects:
 | Ecosystem | Baseline | Measured as |
 | --- | --- | --- |
 | Rust | rust-analyzer | `cargo metadata` + build scripts/proc macros + cache priming to the same query set |
-| JVM | IntelliJ IDEA headless indexing, with and without JetBrains shared indexes; Eclipse JDT LS as an open second | import + index to first complete answers |
+| JVM | IntelliJ IDEA headless indexing, with and without JetBrains shared indexes (not run: needs JetBrains terms accepted; 15's README); Eclipse JDT LS as an open second | import + index to first complete answers |
 | TS | tsserver | project load to `navto`/references/quickinfo over dependencies |
 
 Supporting metrics: dependency units analysed on client (**must be 0**);

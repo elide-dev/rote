@@ -1,26 +1,28 @@
-"""Resolve each corpus configuration's dependency closure with Gradle or Maven.
+"""Resolve each corpus configuration's dependency closure with Maven or Elide.
+
+Gradle was removed from the experiments by decision (2026-11-16); see README.
 
 Modes:
   lock     maintainer only (network): resolve and write the committed lock state
-           to corpus/locks/<project>/<config>/ (Gradle: gradle.lockfile and
-           sha256 verification-metadata.xml; Maven: maven-lock.json).
+           to corpus/locks-<revision>/<project>/<config>/ (Maven: maven-lock.json;
+           Elide: Elide's own .dev/elide.lock.v2.bin plus elide-lock.json, the
+           selected components and the sha256 of every jar and sources jar).
   fetch    `make build` (network: repo.maven.apache.org / repo1.maven.org only):
            resolve against the committed locks, download jars and sources jars,
            and fail on any difference or checksum mismatch.
   offline  `make run`: resolve again with no network, measured. This is the
-           context-establishment cost: the client must know its closure,
-           variants and checksums to compute keys.
+           context-establishment cost: the client must know its closure and
+           checksums to compute keys.
 
 The normalized result (resolution.json) lists every selected component with
-its variant, dependency edges, artifact files and sources jar, each with sha256.
+its dependency edges, artifact files and sources jar, each with sha256.
 """
 
 import hashlib
 import json
-import re
+import os
 import shutil
 import sys
-import xml.etree.ElementTree as ET
 
 from . import manifest, paths, toolenv
 
@@ -43,110 +45,120 @@ def work_dir(project, config):
     return paths.RESOLVE / project.id / config.id
 
 
-# ------------------------------------------------------------------ Gradle
+# ------------------------------------------------------------------ Elide
 
-def _gradle(tc, project, config, mode, out_json):
+ELIDE_PKL = """amends "elide:project.pkl"
+
+name = "rote-consumer"
+jvm {{
+  target = {jvm}
+  features {{ testing = false }}
+}}
+dependencies {{
+  maven {{
+    packages {{ "{root}" }}
+    enableDefaultRepositories = false
+    repositories {{ ["central"] = "https://repo.maven.apache.org/maven2" }}
+    localRepository = "{m2}"
+  }}
+}}
+"""
+ELIDE_LOCK = ".dev/elide.lock.v2.bin"
+# Elide's classpath usages: `runtime` (compile + runtime-scoped dependencies) for the java-runtime
+# usage, `compile` (compile-scoped only) for java-api.
+ELIDE_USAGE = {"java-runtime": "main:runtime", "java-api": "main:compile"}
+
+
+def _elide_project(project, config):
+    """A one-dependency Elide project for the configuration (plus one source file, so that the
+    `main` source set, whose classpaths Elide resolves, exists)."""
     wd = work_dir(project, config)
     if wd.exists():
         shutil.rmtree(wd)
-    (wd / "gradle").mkdir(parents=True)
-    (wd / "settings.gradle").write_text("rootProject.name = 'rote-consumer'\n")
-    shutil.copy(paths.TEMPLATES / "resolve.gradle", wd / "build.gradle")
+    (wd / "src" / "main" / "java" / "rote").mkdir(parents=True)
+    (wd / "src" / "main" / "java" / "rote" / "Consumer.java").write_text("package rote;\nfinal class Consumer {}\n")
+    (wd / "elide.pkl").write_text(ELIDE_PKL.format(jvm=config.jvm, root=project.root, m2=paths.ELIDE_M2))
+    return wd
+
+
+def _elide(tc, project, config, mode, out_json):
+    """Elide 1.6.3: `elide install --with sources` (lock, fetch) or `elide classpath --offline` (run).
+
+    Elide reads the caller's ~/.m2/repository and ~/.elide whatever HOME says (found while
+    building this harness), so every Elide process runs under sandbox-exec with both denied
+    (toolenv.elide_cmd); artifacts land in build/elide-m2 only. Repositories are Maven Central
+    alone (no maven.pkg.st proxy). The committed lock is Elide's own .dev/elide.lock.v2.bin (it
+    pins every artifact's sha256 and the resolution) plus elide-lock.json, written by this
+    harness, which lists the selected components like maven-lock.json.
+    """
+    wd = _elide_project(project, config)
     locks = lock_dir(project, config)
     if mode != "lock":
-        for name, dest in (("gradle.lockfile", wd / "gradle.lockfile"),
-                           ("verification-metadata.xml", wd / "gradle" / "verification-metadata.xml")):
-            if not (locks / name).is_file():
-                raise SystemExit(f"{project.id}/{config.id}: missing committed {name}; run `make lock`")
-            shutil.copy(locks / name, dest)
-    cmd = [tc.gradle, "--no-daemon", "--console=plain", "--no-build-cache", "--no-configuration-cache",
-           "-Dorg.gradle.daemon=false", "-p", str(wd),
-           f"-Prote.root={project.root}", f"-Prote.usage={config.usage}", f"-Prote.jvm={config.jvm}",
-           f"-Prote.environment={config.environment}", f"-Prote.out={out_json}", "roteResolve"]
-    if mode == "lock":
-        cmd += ["--write-locks", "--write-verification-metadata", "sha256"]
-    elif mode == "offline":
-        cmd += ["--offline"]
-    result = toolenv.measure(cmd, toolenv.tool_env(tc), cwd=wd)
-    if mode == "lock" and result.exit == 0:
-        locks.mkdir(parents=True, exist_ok=True)
-        (locks / "FAILED").unlink(missing_ok=True)
-        shutil.copy(wd / "gradle.lockfile", locks / "gradle.lockfile")
-        shutil.copy(wd / "gradle" / "verification-metadata.xml", locks / "verification-metadata.xml")
+        if not (locks / "elide.lock.v2.bin").is_file():
+            raise SystemExit(f"{project.id}/{config.id}: missing committed elide.lock.v2.bin; run `make lock`")
+        (wd / ".dev").mkdir()
+        shutil.copy(locks / "elide.lock.v2.bin", wd / ELIDE_LOCK)
+    env = toolenv.tool_env(tc)
+    usage = ELIDE_USAGE[config.usage]
+    if mode == "offline":
+        result = toolenv.measure(toolenv.elide_cmd(tc, ["classpath", "--json", "--offline", usage]), env, cwd=wd)
+    else:
+        inst = toolenv.measure(toolenv.elide_cmd(tc, ["install", "--with", "sources"]), env, cwd=wd)
+        if inst.exit != 0:
+            return inst
+        result = toolenv.measure(toolenv.elide_cmd(tc, ["classpath", "--json", "--offline", usage]), env, cwd=wd)
+        result = toolenv.Measured(result.exit, inst.wall_s + result.wall_s, inst.user_s + result.user_s,
+                                  inst.sys_s + result.sys_s, max(inst.maxrss_bytes, result.maxrss_bytes),
+                                  inst.stdout + result.stdout, inst.stderr + result.stderr)
+    if result.exit == 0:
+        text = result.stdout[result.stdout.index("{"):result.stdout.rindex("}") + 1]
+        out_json.write_text(json.dumps({"usage": usage, "classpath": json.loads(text)[usage]}, indent=1))
+        if mode == "lock":
+            locks.mkdir(parents=True, exist_ok=True)
+            (locks / "FAILED").unlink(missing_ok=True)
+            shutil.copy(wd / ELIDE_LOCK, locks / "elide.lock.v2.bin")
     return result
 
 
-FAILED_ARTIFACT = re.compile(r"(?:- |One artifact failed verification: )(\S+) \(([^:\s]+):([^:\s]+):([^)\s]+)\) "
-                             r"from repository")
+def _normalize_elide(raw, root):
+    """Components from Elide's classpath (Maven layout under build/elide-m2).
 
-
-def amend_from_log(project, config, log):
-    """Maintainer only: add the sha256 of POM/module metadata files a cold-cache fetch needed
-    but the committed verification metadata lacks (Gradle reported them as 'failed
-    verification: missing'). Each file is the one Gradle downloaded from Maven Central into
-    build/gradle-home; jars and sources jars are never amended."""
-    if not log.is_file():
-        return []
-    text = log.read_text()
-    path = lock_dir(project, config) / "verification-metadata.xml"
-    xml = path.read_text()
-    added = []
-    for name, g, a, v in sorted(set(FAILED_ARTIFACT.findall(text))):
-        if not name.endswith((".pom", ".module")):
-            raise SystemExit(f"{project.id}/{config.id}: refusing to amend a non-metadata artifact {name}")
-        if f'<artifact name="{name}">' in xml:
-            continue
-        files = sorted((paths.GRADLE_HOME / "caches" / "modules-2" / "files-2.1" / g / a / v).glob(f"*/{name}"))
-        if len(files) != 1:
-            raise SystemExit(f"{name}: expected one cached file, found {len(files)}")
-        art = (f'         <artifact name="{name}">\n'
-               f'            <sha256 value="{sha256(files[0])}" origin="Generated by Gradle"/>\n'
-               f'         </artifact>\n')
-        head = f'      <component group="{g}" name="{a}" version="{v}">\n'
-        if head in xml:
-            xml = xml.replace(head, head + art, 1)
-        else:
-            xml = xml.replace("   </components>", head + art + "      </component>\n   </components>", 1)
-        added.append(name)
-    if added:
-        path.write_text(xml)
-    return added
-
-
-def gradle_checksums(project, config):
-    """file name -> sha256 from the committed verification metadata."""
-    tree = ET.parse(lock_dir(project, config) / "verification-metadata.xml")
-    ns = {"v": "https://schema.gradle.org/dependency-verification"}
-    out = {}
-    for comp in tree.getroot().iterfind(".//v:component", ns):
-        cid = f"{comp.get('group')}:{comp.get('name')}:{comp.get('version')}"
-        for art in comp.iterfind("v:artifact", ns):
-            sha = art.find("v:sha256", ns)
-            if sha is not None:
-                out[(cid, art.get("name"))] = sha.get("value")
-    return out
-
-
-def _normalize_gradle(raw):
+    Elide publishes no dependency graph, so each unit's closure is the rest of the
+    configuration's classpath (what Elide's own javac sees); edges are not POM edges."""
     comps = {}
-    for c in raw["components"]:
-        if c["id"].startswith("root project"):
-            continue
-        group, module, version = c["id"].split(":")
-        variant = c["variants"][0] if len(c["variants"]) == 1 else \
-            {"name": "+".join(v["name"] for v in c["variants"]),
-             "attributes": {k: v for x in c["variants"] for k, v in x["attributes"].items()}}
-        comps[c["id"]] = {"group": group, "module": module, "version": version, "variant": variant,
-                          "deps": sorted({d["selected"] for d in c["deps"] if not d["constraint"]}),
-                          "unresolved": c["unresolved"], "artifacts": [], "sources": None}
-    for a in raw["artifacts"]:
-        comps[a["component"]]["artifacts"].append({"file": a["file"]})
-    for a in raw["sources"]:
-        comps[a["component"]]["sources"] = {"file": a["file"], "via": a["via"]}
-    root = next(c for c in raw["components"] if c["id"].startswith("root project"))
-    root_deps = sorted({d["selected"] for d in root["deps"] if not d["constraint"]})
+    base = os.path.realpath(paths.ELIDE_M2)
+    for entry in raw["classpath"]:
+        # Entries are links under the project's .dev/dependencies/m2 (Maven layout). Most point
+        # into build/elide-m2; Elide serves some coordinates from the jars bundled with its own
+        # Kotlin toolchain instead (kotlinx-coroutines-core-jvm 1.11.0: same bytes as Central).
+        # Those are copied into build/elide-m2 at their Maven path and admitted by sha256 like
+        # every other file.
+        marker = os.sep + os.path.join(".dev", "dependencies", "m2") + os.sep
+        if marker not in entry:
+            raise SystemExit(f"unexpected Elide classpath entry: {entry}")
+        rel = entry.split(marker, 1)[1]
+        real = os.path.realpath(entry)
+        if not real.startswith(base + os.sep):
+            target = os.path.join(base, rel)
+            if not os.path.isfile(target):
+                os.makedirs(os.path.dirname(target), exist_ok=True)
+                shutil.copyfile(real, target)
+            real = target
+        parts = rel.split(os.sep)
+        g, a, v, fname = ".".join(parts[:-3]), parts[-3], parts[-2], parts[-1]
+        stem = f"{a}-{v}"
+        classifier = fname[len(stem):-4].lstrip("-") if fname.startswith(stem) else ""
+        cid = f"{g}:{a}:{v}" + (f":{classifier}" if classifier else "")
+        src = os.path.join(base, *parts[:-1], f"{stem}-sources.jar")
+        comps[cid] = {"group": g, "module": a, "version": v,
+                      "variant": {"name": f"elide:{raw['usage']}", "attributes": {}},
+                      "deps": [], "unresolved": [], "artifacts": [{"file": real}],
+                      "sources": {"file": src, "via": "classifier"} if os.path.isfile(src) else None}
+    for cid, c in comps.items():
+        c["deps"] = sorted(x for x in comps if x != cid)
+    g, a, v = root.split(":")
+    root_deps = sorted(x for x in comps if x.split(":")[:3] == [g, a, v])
     return comps, root_deps
-
 
 # ------------------------------------------------------------------ Maven
 
@@ -268,18 +280,15 @@ def lock_entries(comps):
     return out
 
 
+LOCK_JSON = {"maven": "maven-lock.json", "elide": "elide-lock.json"}
+
+
 def admit(project, config, comps):
     """Mark each file admitted when its sha256 equals the committed lock entry."""
-    if config.resolver == "gradle":
-        sums = gradle_checksums(project, config)
+    lock = json.loads((lock_dir(project, config) / LOCK_JSON[config.resolver]).read_text())["components"]
 
-        def expected(cid, name):
-            return sums.get((cid, name))
-    else:
-        lock = json.loads((lock_dir(project, config) / "maven-lock.json").read_text())["components"]
-
-        def expected(cid, name):
-            return lock.get(cid, {}).get(name)
+    def expected(cid, name):
+        return lock.get(cid, {}).get(name)
     for cid, c in comps.items():
         for a in c["artifacts"] + ([c["sources"]] if c["sources"] else []):
             want = expected(cid, a["name"])
@@ -308,7 +317,7 @@ def resolve(tc, project, config, mode, out_dir):
     raw_path = out_dir / "resolver-output.json"
     if raw_path.exists():
         raw_path.unlink()
-    runner = _gradle if config.resolver == "gradle" else _maven
+    runner = _elide if config.resolver == "elide" else _maven
     result = runner(tc, project, config, mode, raw_path)
     (out_dir / "resolver.log").write_text(result.stdout + "\n--- stderr ---\n" + result.stderr)
     record = {"mode": mode, "resolver": config.resolver, **result.record()}
@@ -324,15 +333,18 @@ def resolve(tc, project, config, mode, out_dir):
                 + record["error"] + "\n")
         return record, None
     raw = json.loads(raw_path.read_text())
-    comps, root_deps = (_normalize_gradle if config.resolver == "gradle" else _normalize_maven)(raw)
+    comps, root_deps = (_normalize_elide(raw, project.root) if config.resolver == "elide"
+                        else _normalize_maven(raw))
     _attach_checksums(comps)
-    if mode == "lock" and config.resolver == "maven":
+    if mode == "lock":
         locks = lock_dir(project, config)
         locks.mkdir(parents=True, exist_ok=True)
         (locks / "FAILED").unlink(missing_ok=True)
-        (locks / "maven-lock.json").write_text(json.dumps(
-            {"root": project.root, "plugin": MAVEN_DEPENDENCY_PLUGIN, "components": lock_entries(comps)},
-            indent=1, sort_keys=True) + "\n")
+        head = {"root": project.root}
+        head.update({"plugin": MAVEN_DEPENDENCY_PLUGIN} if config.resolver == "maven" else
+                    {"elide": tc.elide_version, "usage": ELIDE_USAGE[config.usage]})
+        (locks / LOCK_JSON[config.resolver]).write_text(json.dumps(
+            {**head, "components": lock_entries(comps)}, indent=1, sort_keys=True) + "\n")
     admit(project, config, comps)
     resolution = {"project": project.id, "config": config.id, "resolver": config.resolver,
                   "root": project.root, "root_deps": root_deps, "components": comps}
@@ -343,10 +355,10 @@ def resolve(tc, project, config, mode, out_dir):
 def verify_locked(project, config, resolution):
     """Build-time check: the resolution is exactly the committed lock, all admitted."""
     problems = []
-    if config.resolver == "maven":
-        lock = json.loads((lock_dir(project, config) / "maven-lock.json").read_text())["components"]
-        if lock != lock_entries(resolution["components"]):
-            problems.append("resolution differs from maven-lock.json")
+    name = LOCK_JSON[config.resolver]
+    lock = json.loads((lock_dir(project, config) / name).read_text())["components"]
+    if lock != lock_entries(resolution["components"]):
+        problems.append(f"resolution differs from {name}")
     for cid, c in resolution["components"].items():
         for a in c["artifacts"] + ([c["sources"]] if c["sources"] else []):
             if not a["admitted"]:
@@ -366,12 +378,6 @@ def main(mode, only=()):
         if only and project.id not in only and key not in only:
             continue
         out_dir = work_dir(project, config).with_name(config.id + ".out")
-        if mode == "amend":
-            if config.resolver == "gradle":
-                added = amend_from_log(project, config, out_dir / "resolver.log")
-                print(f"amend {key}: {len(added)} metadata checksum(s) added from the failed fetch: "
-                      + ", ".join(added), flush=True)
-            continue
         record, resolution = resolve(tc, project, config, "lock" if mode == "lock" else "fetch", out_dir)
         if resolution is None:
             # A configuration the resolver refuses (for example a library that

@@ -18,7 +18,7 @@
 
 revision = "jvm-evaluation-v2"
 status = "draft"
-corpus = "corpus-v1"
+corpus = "corpus-v3"   # was corpus-v1 (Gradle configurations; Gradle removed)
 supersedes = "jvm-evaluation-v1"
 
 [hypothesis]
@@ -47,7 +47,7 @@ admission = "central-checksum-match"   # unchanged from v1, applied to producer 
 
 [toolchain]
 java_runtime = "Corretto-25.0.4.8.1"
-gradle = "9.8.2"
+elide = "1.6.3+20261111"
 maven = "3.9.16"
 
 [context]
@@ -56,10 +56,10 @@ definition = "jvm-context-v1"
 
 [producer]
 # jvm-producer-v1 (rotejvm/producer.py). One campaign (BACKFILL-1, BACKFILL-4):
-# inventory corpus/producer/inventory-v1.json = every non-private jar in the
-# build-time closures of corpus-v1's 24 configurations, named by its Maven
+# inventory corpus/producer/inventory-<revision>.json = every non-private jar in
+# the build-time closures of the revision's configurations, named by its Maven
 # Central coordinates and sha256 (a bounded dependency expansion). Producer
-# closures are locked in corpus/producer/maven-lock.json.
+# closures are locked in corpus/producer/maven-lock-<revision>.json.
 definition = "jvm-producer-v1"
 # Producer context of a release: its jar and sources jar (checksum-verified),
 # its class files' Kotlin metadata, and, for compiling its Java sources, the
@@ -123,7 +123,7 @@ this candidate.
 
 [accounting]
 # Client side, per configuration: context establishment = the measured offline
-# Gradle/Maven resolution (v1) + key computation (jar layouts and keys,
+# Maven/Elide resolution (v1) + key computation (jar layouts and keys,
 # measured) + verification (SHA-256 of every fetched object, measured).
 # Baseline is v1's. Fetched bytes are the compressed producer objects applied
 # (interface and references objects are separate).

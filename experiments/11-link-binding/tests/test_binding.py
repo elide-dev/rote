@@ -144,16 +144,6 @@ class Jvm(unittest.TestCase):
         self.assertEqual(jvm.decl_cond(sh, "9", 17), "9")
         self.assertEqual(jvm.file_of("a/B.java:3:4:5"), "a/B.java")
 
-    def test_variant_pairings_group_by_sources(self):
-        rec = {"sources_sha256": "s" * 64, "variants": [
-            {"release": 8}, {"release": 11, "sources_sha256": "s" * 64},
-            {"release": 8, "sources_sha256": "t" * 64, "paired_by": {"release": "g:a:1-jre"}}]}
-        g = jvm.variant_groups(rec)
-        self.assertEqual(sorted(g), ["s" * 64, "t" * 64])
-        self.assertEqual([v["release"] for v in g["s" * 64]], [8, 11])
-        self.assertEqual(len(g["t" * 64]), 1)
-        self.assertEqual(jvm.paired_name("a" * 64, "t" * 64), "a" * 64 + "~" + "t" * 64)
-
 
 class TypeScript(unittest.TestCase):
     def test_merge_order(self):

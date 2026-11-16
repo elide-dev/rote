@@ -19,19 +19,20 @@ more published producer tables), or are redesigned.
 
 - **Consumers:** experiment 00's configurations (Rust, JVM, TypeScript), with
   only what a client holds: its own lockfile and manifests (Cargo.lock and
-  Cargo.toml; gradle.lockfile and verification metadata, or a resolved Maven
-  lock; package-lock.json and compiler options).
+  Cargo.toml; a resolved Maven lock or an Elide lock; package-lock.json and
+  compiler options). Gradle was removed from the experiments by decision
+  (2026-11-16).
 - **Published tables** (registry side, derived from 00's registry metadata and
   producer backfill): release rows, build-script outputs, dependency modules,
   multi-release versions, entry resolution, import labels, globals, compiler
   lib tables. Shards: 12's paged store (release roots as signed-root stand-ins)
   and 11's shards (referenced by digest).
 - **Ground truth:** 00's planner output per configuration (Cargo's unit graph,
-  Gradle/Maven resolution, the TypeScript planner) and 00's baseline and
+  Maven/Elide resolution, the TypeScript planner) and 00's baseline and
   context-establishment CPU; 00's sampled queries and expected answers as
   captured by 12; 11's TypeScript merge keys.
 - **Real lockfiles:** a pinned sample of public Cargo.lock (published binary
-  crates), package-lock.json and gradle.lockfile files beyond 00's corpus
+  crates), package-lock.json files beyond 00's corpus
   ([`corpus/lockfiles-v1.toml`](corpus/lockfiles-v1.toml)); network only in
   `build`.
 

@@ -263,5 +263,5 @@ LIMITATIONS = [
     "Kotlin references and KDoc remain unmeasured (as v1): Kotlin-only units have no references facet.",
     "Producer signing, publication, discovery and network transfer are not measured; fetched bytes are the "
     "compressed objects a client would download.",
-    "Context establishment is v1's cold, daemon-less Gradle/Maven resolution; warm resolution is unmeasured.",
+    "Context establishment is v1's cold Maven/Elide resolution; warm resolution is unmeasured.",
 ]

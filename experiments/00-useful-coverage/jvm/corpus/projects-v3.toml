@@ -1,0 +1,183 @@
+# Experiment 00, JVM ecosystem: corpus revision 3 (Maven and Elide).
+#
+# Each project is a published Maven Central artifact treated as the consumer's
+# own code (its components are `private`: never looked up, excluded from cost
+# accounting, like 00's root crates). Its dependency closure is what the named
+# resolver selects for the configuration's request. JVM artifacts ship no
+# lockfile, so every configuration was resolved once by `make lock` and the
+# result committed under corpus/locks-v3/<project>/<config>/:
+#   maven  maven-lock.json: selected components and the sha256 of every jar
+#          and sources jar (Maven 3.9.16, maven-dependency-plugin 3.9.0);
+#   elide  elide.lock.v2.bin, Elide 1.6.3's own lockfile (resolution state and
+#          sha256 pins), plus elide-lock.json in maven-lock.json's form.
+# `make build` re-resolves against those locks and fails on any difference.
+#
+# Gradle was removed from the experiments by decision (2026-11-16): "avoid
+# Gradle like the plague and prefer Elide or Maven". Revisions 1 and 2 used
+# Gradle and Maven and are in git history (2593bbe). This revision keeps their
+# 13 projects (revision 1's 8 and revision 2's 5 larger Java consumers) and
+# re-expresses each Gradle configuration with Elide where Elide can express it:
+#   gradle-jvmN       -> elide-jvmN       (Elide's jvm.target; the release is the
+#                                          javac/javadoc --release and selects
+#                                          multi-release entries. Elide does not
+#                                          select variants by TargetJvmVersion.)
+#   gradle-jvm21-api  -> elide-jvm21-api  (Elide's `main:compile` classpath:
+#                                          compile-scope dependencies only, the
+#                                          POM analogue of Gradle's java-api)
+#   gradle-jvm21-api (okhttp, clikt)      DROPPED: these Kotlin Multiplatform roots'
+#                                          POMs declare every dependency at runtime
+#                                          scope, so Elide's compile classpath holds
+#                                          the root alone (no dependency unit).
+#   gradle-jvm21-android                  DROPPED (jib-core, grpc-netty): Maven and
+#                                          Elide do not read Gradle module
+#                                          metadata, so no resolver here selects
+#                                          an android environment variant.
+# Selection policy (recorded, not a popularity claim): see revisions 1 and 2.
+# Configuration axes:
+#   resolver  maven (nearest-wins, POM scopes) or elide (Elide 1.6.3, nearest-first
+#             over POMs, Maven Central only);
+#   jvm       the consumer's target JVM: --release for javac/javadoc and
+#             multi-release jar entry selection;
+#   usage     java-runtime (runtime classpath) or java-api (Elide compile classpath).
+# A configuration the resolver refuses is kept as a failed context, not dropped.
+
+revision = "corpus-v3"
+
+[[project]]
+name = "jib-core"
+language = "java"
+root = "com.google.cloud.tools:jib-core:0.28.2"
+private = ["com.google.cloud.tools:jib-core"]
+config = [
+  { id = "elide-jvm21", resolver = "elide", jvm = 21 },
+  { id = "maven-jvm21", resolver = "maven", jvm = 21 },
+]
+
+[[project]]
+name = "google-java-format"
+language = "java"
+root = "com.google.googlejavaformat:google-java-format:1.37.0"
+private = ["com.google.googlejavaformat:google-java-format"]
+config = [
+  { id = "elide-jvm21", resolver = "elide", jvm = 21 },
+  { id = "elide-jvm17", resolver = "elide", jvm = 17 },
+  { id = "maven-jvm21", resolver = "maven", jvm = 21 },
+]
+
+[[project]]
+name = "swagger-parser-v3"
+language = "java"
+root = "io.swagger.parser.v3:swagger-parser-v3:2.1.48"
+private = ["io.swagger.parser.v3:swagger-parser-v3"]
+config = [
+  { id = "elide-jvm21", resolver = "elide", jvm = 21 },
+  { id = "elide-jvm11", resolver = "elide", jvm = 11 },
+  { id = "maven-jvm21", resolver = "maven", jvm = 21 },
+]
+
+[[project]]
+name = "retrofit"
+language = "java"
+root = "com.squareup.retrofit2:retrofit:3.0.0"
+private = ["com.squareup.retrofit2:retrofit"]
+config = [
+  { id = "elide-jvm21", resolver = "elide", jvm = 21 },
+  { id = "elide-jvm11", resolver = "elide", jvm = 11 },
+  { id = "maven-jvm21", resolver = "maven", jvm = 21 },
+]
+
+[[project]]
+name = "okhttp"
+language = "kotlin"
+root = "com.squareup.okhttp3:okhttp:5.5.1"
+private = ["com.squareup.okhttp3:okhttp", "com.squareup.okhttp3:okhttp-jvm"]
+config = [
+  { id = "elide-jvm21", resolver = "elide", jvm = 21 },
+  { id = "maven-jvm21", resolver = "maven", jvm = 21 },
+]
+
+[[project]]
+name = "moshi-kotlin"
+language = "kotlin"
+root = "com.squareup.moshi:moshi-kotlin:1.15.2"
+private = ["com.squareup.moshi:moshi-kotlin"]
+config = [
+  { id = "elide-jvm21", resolver = "elide", jvm = 21 },
+  { id = "elide-jvm21-api", resolver = "elide", jvm = 21, usage = "java-api" },
+  { id = "maven-jvm21", resolver = "maven", jvm = 21 },
+]
+
+[[project]]
+name = "ktor-client-okhttp"
+language = "kotlin"
+root = "io.ktor:ktor-client-okhttp:3.6.1"
+private = ["io.ktor:ktor-client-okhttp", "io.ktor:ktor-client-okhttp-jvm"]
+config = [
+  { id = "elide-jvm21", resolver = "elide", jvm = 21 },
+  { id = "elide-jvm11", resolver = "elide", jvm = 11 },
+  { id = "maven-jvm21", resolver = "maven", jvm = 21 },
+]
+
+[[project]]
+name = "clikt"
+language = "kotlin"
+root = "com.github.ajalt.clikt:clikt:5.1.0"
+private = ["com.github.ajalt.clikt:clikt", "com.github.ajalt.clikt:clikt-jvm"]
+config = [
+  { id = "elide-jvm21", resolver = "elide", jvm = 21 },
+  { id = "maven-jvm21", resolver = "maven", jvm = 21 },
+]
+
+[[project]]
+name = "hibernate-core"
+language = "java"
+root = "org.hibernate.orm:hibernate-core:7.4.16.Final"
+private = ["org.hibernate.orm:hibernate-core"]
+config = [
+  { id = "elide-jvm21", resolver = "elide", jvm = 21 },
+  { id = "elide-jvm17", resolver = "elide", jvm = 17 },
+  { id = "maven-jvm21", resolver = "maven", jvm = 21 },
+]
+
+[[project]]
+name = "s3-transfer-manager"
+language = "java"
+root = "software.amazon.awssdk:s3-transfer-manager:2.58.0"
+private = ["software.amazon.awssdk:s3-transfer-manager"]
+config = [
+  { id = "elide-jvm21", resolver = "elide", jvm = 21 },
+  { id = "elide-jvm11", resolver = "elide", jvm = 11 },
+  { id = "maven-jvm21", resolver = "maven", jvm = 21 },
+]
+
+[[project]]
+name = "spring-boot"
+language = "java"
+root = "org.springframework.boot:spring-boot:4.1.2"
+private = ["org.springframework.boot:spring-boot"]
+config = [
+  { id = "elide-jvm21", resolver = "elide", jvm = 21 },
+  { id = "elide-jvm17", resolver = "elide", jvm = 17 },
+  { id = "maven-jvm21", resolver = "maven", jvm = 21 },
+]
+
+[[project]]
+name = "springdoc-openapi-starter-webmvc-api"
+language = "java"
+root = "org.springdoc:springdoc-openapi-starter-webmvc-api:3.1.1"
+private = ["org.springdoc:springdoc-openapi-starter-webmvc-api"]
+config = [
+  { id = "elide-jvm21", resolver = "elide", jvm = 21 },
+  { id = "elide-jvm21-api", resolver = "elide", jvm = 21, usage = "java-api" },
+  { id = "maven-jvm21", resolver = "maven", jvm = 21 },
+]
+
+[[project]]
+name = "grpc-netty"
+language = "java"
+root = "io.grpc:grpc-netty:1.85.1"
+private = ["io.grpc:grpc-netty"]
+config = [
+  { id = "elide-jvm21", resolver = "elide", jvm = 21 },
+  { id = "maven-jvm21", resolver = "maven", jvm = 21 },
+]

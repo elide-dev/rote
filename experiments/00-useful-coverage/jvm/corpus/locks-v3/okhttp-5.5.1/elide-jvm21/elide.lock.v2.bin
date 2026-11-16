@@ -1,0 +1,37 @@
+ä
+maven-dependenciesÛ
+	requestedÂ
+8dev.elide.tooling.build.state.DirectStateProvider.Record®
+state >ßå±!õ¬A“÷à¡Ì}≠@Fáëå4ÑÛà”}
+Fdev.elide.tooling.jvm.maven.MavenDependenciesTask.ManifestDependencies3
+1
+main)%
+com.squareup.okhttp3okhttp5.5.1Æ
+
+maven-dependencies.sha256ê
+
+sha256Ö
+
+8dev.elide.tooling.build.state.DirectStateProvider.Record»	
+state á~3É∫∏UÕÄXß…ÅPÌHGñs•ó,Ö»Õ¨˛BÓú	
+?dev.elide.tooling.jvm.maven.MavenDependenciesTask.PinnedDigestsÿ
+i
+%com.squareup.okhttp3:okhttp:jar:5.5.1@aebaab3fe77633befcf69fd0ee3052083999a7eaa98d6f2f7c4b498e7bdbb732
+q
+-com.squareup.okhttp3:okhttp:jar:sources:5.5.1@36142476f16056b2fc6dcec198131403e581afb6c33b5d5e68f5a6f44a7a4088
+i
+%com.squareup.okio:okio-jvm:jar:3.18.1@b97b640557a650d15411f2be29aef558c4e422a83653cb18ba494311dbed18be
+q
+-com.squareup.okio:okio-jvm:jar:sources:3.18.1@967a2e30e8504e48c2de60acfc96d091d2fd44671def26875896a37a1624a0f4
+e
+!com.squareup.okio:okio:jar:3.18.1@6d9746592170dee6db877969b520a5f79d974083835c911a3e1a58295ee51f67
+m
+)com.squareup.okio:okio:jar:sources:3.18.1@23b44d63a319960efcbd4d987cdccb2be8949e4b9cf5f0776af3f63c016c1775
+q
+-org.jetbrains.kotlin:kotlin-stdlib:jar:2.1.21@263bdc679e1f62012db7b091796279b6d71cf36f4797a98ff1ace05835f201c8
+y
+5org.jetbrains.kotlin:kotlin-stdlib:jar:sources:2.1.21@c05e6ead31a9bc17a6fbd5029c4824307992a012546aafb3800f27d1c7ee42be
+f
+"org.jetbrains:annotations:jar:13.0@ace2a10dc8e2d5fd34925ecac03e4988b2c0f851650c94b8cef49ba1bd111478
+n
+*org.jetbrains:annotations:jar:sources:13.0@42a5e144b8e81d50d6913d1007b695e62e614705268d8cf9f13dbdc478c2c68e

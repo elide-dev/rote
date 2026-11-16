@@ -109,7 +109,7 @@ def build_tools(tc):
 def corpus_revision():
     """The JVM corpus revision 00's build tree holds (00 `make build CORPUS=...`)."""
     rec = J00_BUILD / "corpus-revision"
-    return rec.read_text().strip() if rec.is_file() else "v1"
+    return rec.read_text().strip() if rec.is_file() else "v3"
 
 
 def corpus():
@@ -1094,7 +1094,7 @@ def markdown(s, rows, manifest, kotlin):
           f"- javac errors (identical on both sides, so not a stub effect): {errs}. They come from the consumer's "
           "compile-only inputs that the runtime closure 00 resolved does not contain (e.g. `android.os` and "
           "`javax.annotation` for retrofit), from `--add-exports` of JDK internals (google-java-format), and "
-          "from Guava's android variant lacking APIs jib-core uses (gradle-jvm21-android). "
+          "from library-version mismatches in the resolved closure. "
           "References at those sites are unresolved in truth and excluded from the dependency denominator.",
           f"- Dependency files opened by the client process: {s['dependency_files_opened']} "
           f"(probed: {s['dependency_files_probed']}), with reads denied and the shim loaded in every run.",

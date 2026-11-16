@@ -7,7 +7,7 @@ this process and of every tool it starts. The stages, each timed (wall,
 this process's CPU, children's CPU) and charged bytes and round trips:
 
 1. **establish** (13): lock-only context from the lockfile and own manifests
-   plus the published tables. No Cargo, Gradle, Maven, npm or TypeScript
+   plus the published tables. No Cargo, Maven, Elide, npm or TypeScript
    planner runs.
 2. **manifest** (13): tier 1, the closure manifest by lock key (fetched,
    every embedded release manifest verified against its signed root); tier 3,
@@ -92,13 +92,8 @@ def jvm_parts(b, u):
         res["unit_cause"] = "release not produced"
         return res
     if u["sources"] != sh["sources"]:
-        # 11: the producer's shard for a Gradle variant pairing (same jar, the sources jar the
-        # lock pairs it with), else unbound.
-        paired = getattr(sys.modules[type(b).__module__], "paired_name", None)
-        sh = b.shard(paired(u["sha"], u["sources"])) if paired else None
-        if sh is None:
-            res["unit_cause"] = "sources jar is not the release's own"
-            return res
+        res["unit_cause"] = "sources jar is not the release's own"
+        return res
     mr = str(u["mr_selected"])
     if mr not in sh["iface"]:
         res["unit_cause"] = "multi-release selection not produced"

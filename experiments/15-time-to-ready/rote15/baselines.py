@@ -3,7 +3,7 @@
 | Ecosystem | Analyzer | Session |
 | --- | --- | --- |
 | Rust | rust-analyzer (00's nightly-2026-10-09 component) over LSP | `cargo metadata`, build scripts and proc macros (rust-analyzer's own `cargo check`), then lazy indexing; dependency symbols searched (`workspace.symbol.search.scope = workspace_and_dependencies`) |
-| JVM | Eclipse JDT LS 1.63.0 over LSP | an Eclipse project whose classpath is the resolved closure (jars with their sources jars attached); Gradle resolution is 00's recorded cost |
+| JVM | Eclipse JDT LS 1.63.0 over LSP | an Eclipse project whose classpath is the resolved closure (jars with their sources jars attached); Maven/Elide resolution is 00's recorded cost |
 | TS | tsserver (00's TypeScript 5.9.3 / 6.0.3) | configured project with the configuration's compiler options over the installed `node_modules` |
 
 **Cold**: the dependency downloads a fresh machine makes are modeled with the
@@ -13,7 +13,7 @@ for the artifact downloads; npm with a lockfile fetches every tarball in
 one), plus the local work the download implies where it is measurable:
 rust-analyzer's `cargo metadata` unpacks every `.crate` into an empty
 `registry/src` (measured, inside the session); npm's unpack CPU is 00's
-recorded `unpack_cpu_s`; Gradle's resolution CPU is 00's recorded context
+recorded `unpack_cpu_s`; Maven's or Elide's resolution CPU is 00's recorded context
 CPU. **Warm**: the download cache is populated (Cargo `registry/src` kept from
 the cold session; jars and `node_modules` present): no network.
 
@@ -118,13 +118,12 @@ def jvm_inventory(run):
         s = (c.get("sources") or {}).get("file")
         if s and Path(s).is_file():
             src_bytes += Path(s).stat().st_size
-        # POM and Gradle module metadata next to the jar in Gradle's cache (sibling hash dirs).
+        # The POM next to the jar (Maven layout, in Maven's or Elide's local repository).
         for a in c.get("artifacts") or ():
-            vdir = Path(a["file"]).parent.parent
+            vdir = Path(a["file"]).parent
             if vdir.is_dir():
-                for meta in vdir.glob("*/*"):
-                    if meta.suffix in (".pom", ".module"):
-                        pom_bytes += meta.stat().st_size
+                for meta in vdir.glob("*.pom"):
+                    pom_bytes += meta.stat().st_size
             break
     edges = {cid: c.get("deps") or [] for cid, c in comps.items()}
     depth = _depth(set(edges), edges, [res["root"]])

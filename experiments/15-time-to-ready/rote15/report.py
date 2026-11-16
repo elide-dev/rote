@@ -11,7 +11,7 @@ Time to ready (TTR) per configuration and network profile:
 * **Baseline**: the session's time to the last answer of the set (measured,
   median over repetitions), plus, cold, the modeled dependency download
   (baselines.py) and the measured or recorded local install/resolution work
-  (TS: 00's npm unpack CPU; JVM: 00's Gradle resolution wall; Rust: inside the
+  (TS: 00's npm unpack CPU; JVM: 00's Maven/Elide resolution wall; Rust: inside the
   session).
 
 The headline compares both on **Q_both**, the queries both answer correctly

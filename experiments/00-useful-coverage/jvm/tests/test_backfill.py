@@ -46,7 +46,7 @@ class ProducerKey(unittest.TestCase):
         self.assertEqual(keys[C], want_c)
 
     def test_resolver_labels_are_not_keyed(self):
-        # Gradle names clikt-core-jvm's jar "clikt-jvm.jar"; Maven names it after the Central file.
+        # A resolver may name a file differently from its Central path; keys never see the name.
         u1 = closure()
         u2 = {k.replace("a-1.jar", "renamed.jar"): dict(v) for k, v in closure().items()}
         u2["g:a:1::renamed.jar"]["artifact"] = {"name": "renamed.jar", "sha256": "1" * 64}
@@ -89,55 +89,15 @@ class ProducerKey(unittest.TestCase):
                          ("com.google.guava", "guava", "32.1.2-android", None))
         self.assertEqual(producer.coordinates_of("g/x/1.0/x-1.0-jdk8.jar"), ("g", "x", "1.0", "jdk8"))
         with tempfile.TemporaryDirectory() as d:
-            gh = Path(d)
-            meta = gh / "caches/modules-2/files-2.1/com.google.guava/guava/32.1.2-jre/abc/guava-32.1.2-jre.module"
-            meta.parent.mkdir(parents=True)
-            meta.write_text(json.dumps({"variants": [{"files": [
-                {"name": "guava-32.1.2-android.jar", "url": "../32.1.2-android/guava-32.1.2-android.jar"}]}]}))
-            with mock.patch.object(producer.paths, "GRADLE_HOME", gh):
-                self.assertEqual(producer.central_path_of("/cache/guava-32.1.2-android.jar", "com.google.guava",
-                                                          "guava", "32.1.2-jre", "guava-32.1.2-android.jar"),
-                                 "com/google/guava/guava/32.1.2-android/guava-32.1.2-android.jar")
-
-
-class VariantPairings(unittest.TestCase):
-    """variant-pairing-v1: a release's published Gradle variants that select another release's jar."""
-
-    def test_pairs_the_selected_jar_with_the_declaring_release_sources(self):
-        import hashlib
-        with tempfile.TemporaryDirectory() as d:
-            d = Path(d)
-            mod = {"variants": [
-                {"name": "jreApiElements", "files": [{"url": "guava-1-jre.jar"}]},
-                {"name": "androidApiElements", "files": [{"url": "../1-android/guava-1-android.jar"}]},
-                {"name": "androidRuntimeElements", "files": [{"url": "../1-android/guava-1-android.jar"}]},
-                {"name": "kmp", "available-at": {"url": "../../x-jvm/1/x-jvm-1.module"}},
-                {"name": "other", "files": [{"url": "../9/elsewhere-9.jar"}]}]}
-            data = json.dumps(mod).encode()
-            mpath = "g/guava/1-jre/guava-1-jre.module"
-            (d / "modules" / mpath).parent.mkdir(parents=True)
-            (d / "modules" / mpath).write_bytes(data)
-            lock = d / "gradle-modules.json"
-            lock.write_text(json.dumps({"releases": {"g:guava:1-jre": {
-                "path": mpath, "sha256": hashlib.sha256(data).hexdigest()}}}))
-            inv = {"releases": [
-                {"release": "g:guava:1-jre", "central_path": "g/guava/1-jre/guava-1-jre.jar", "jar_sha256": "j" * 64},
-                {"release": "g:guava:1-android", "central_path": "g/guava/1-android/guava-1-android.jar",
-                 "jar_sha256": "a" * 64}]}
-            src = {"file": "/x/guava-1-jre-sources.jar", "name": "guava-1-jre-sources.jar", "sha256": "s" * 64}
-            res = {"g:guava:1-jre": {"components": {"g:guava:1-jre": {
-                "artifacts": [{"name": "guava-1-jre.jar", "sha256": "j" * 64}], "sources": dict(src)}}}}
-            lk = {"g:guava:1-jre": {"g:guava:1-jre": {"guava-1-jre.jar": "j" * 64,
-                                                      "guava-1-jre-sources.jar": "s" * 64}}}
-            with mock.patch.object(producer, "MODULES_DIR", d / "modules"), \
-                    mock.patch.object(producer.paths, "producer_modules_lock", lambda: lock):
-                out, skipped = producer.variant_pairings(inv, res, lk)
-        self.assertEqual(list(out), ["g:guava:1-android"])
-        (p,) = out["g:guava:1-android"]
-        self.assertEqual(p["sources"]["sha256"], "s" * 64)
-        self.assertEqual(p["paired_by"]["release"], "g:guava:1-jre")
-        self.assertEqual(p["paired_by"]["variants"], ["androidApiElements", "androidRuntimeElements"])
-        self.assertEqual([s["reason"] for s in skipped], ["target jar is not an inventory release"])
+            m2, em2 = Path(d) / "m2", Path(d) / "elide-m2"
+            f = em2 / "com/google/guava/guava/33.6.0-android/guava-33.6.0-android.jar"
+            f.parent.mkdir(parents=True)
+            f.write_bytes(b"")
+            with mock.patch.object(producer.paths, "M2", m2), mock.patch.object(producer.paths, "ELIDE_M2", em2):
+                # Elide's local repository mirrors Central, as Maven's does.
+                self.assertEqual(producer.central_path_of(str(f), "com.google.guava", "guava", "33.6.0-android",
+                                                          f.name),
+                                 "com/google/guava/guava/33.6.0-android/guava-33.6.0-android.jar")
 
 
 def variant(key, release, mr=None, refs=True):
@@ -180,21 +140,6 @@ class Applicability(unittest.TestCase):
         self.assertEqual(backfill.choose_variants(self.cu(), 21, "K21", None)[0], "not backfilled")
         self.assertEqual(backfill.choose_variants(self.cu(), 21, "K21", {"status": "refused"})[0],
                          "producer: refused")
-
-    def test_variant_pairing_applies_to_its_sources_only(self):
-        # The producer extracted the jar once more with another release's sources jar (a Gradle
-        # variant pairing): a consumer with those sources uses only those variants.
-        rec = dict(self.REC)
-        rec["variants"] = list(self.REC["variants"]) + [
-            {**v, "key": "P" + v["key"], "sources_sha256": "t" * 64,
-             "paired_by": {"release": "g:a:1-jre", "variants": ["androidApiElements"]}}
-            for v in self.REC["variants"]]
-        status, exact, iface, _ = backfill.choose_variants(self.cu(sources="t" * 64), 21, "PK21", rec)
-        self.assertEqual((status, exact["key"], iface["key"]), ("exact", "PK21", "PK21"))
-        status, exact, _, _ = backfill.choose_variants(self.cu(), 21, "K21", rec)
-        self.assertEqual((status, exact["key"]), ("exact", "K21"))
-        self.assertEqual(backfill.choose_variants(self.cu(sources="u" * 64), 21, "K21", rec)[0],
-                         "sources jar differs from the release's own")
 
 
 class Soundness(unittest.TestCase):

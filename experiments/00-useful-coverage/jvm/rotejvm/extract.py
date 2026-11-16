@@ -101,7 +101,7 @@ class Normalizer:
 
     def __init__(self, tc, run_dir):
         self.pairs = sorted([(str(run_dir), "$RUN"), (str(paths.SOURCES), "$SOURCES"),
-                             (str(paths.GRADLE_HOME), "$GRADLE_HOME"), (str(paths.M2), "$M2"),
+                             (str(paths.ELIDE_M2), "$ELIDE_M2"), (str(paths.M2), "$M2"),
                              (str(paths.TOOLS), "$TOOLS"), (tc.java_home, "$JAVA_HOME"),
                              (str(paths.HERE), "$JVM")], key=lambda p: -len(p[0]))
 

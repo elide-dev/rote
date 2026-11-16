@@ -1,0 +1,48 @@
+Ÿ
+maven-dependenciesˆ
+	requestedú
+8dev.elide.tooling.build.state.DirectStateProvider.Record½
+state ïTP,¨ 96ì¸-ÀSÈd>Í}„›ÆÍ8p‘
+Fdev.elide.tooling.jvm.maven.MavenDependenciesTask.ManifestDependenciesG
+E
+main=9
+com.google.googlejavaformatgoogle-java-format1.37.0Î
+maven-dependencies.sha256°
+sha256¥
+8dev.elide.tooling.build.state.DirectStateProvider.Recordè
+state Êj¹CžB6D…«B^{'Ó¨<‰¹Î0˜&¥°¼
+?dev.elide.tooling.jvm.maven.MavenDependenciesTask.PinnedDigestsø
+|
+8com.google.errorprone:error_prone_annotations:jar:2.50.0@4667724877f1d37a689202da191e23efa7657c62eef93ccdac406eccfe5cdd0a
+„
+@com.google.errorprone:error_prone_annotations:jar:sources:2.50.0@f7f5b870d5f18bcdcd9d8dc44d6ae3593cc299d32f888aeb29fefe87661473d7
+}
+9com.google.googlejavaformat:google-java-format:jar:1.37.0@49874ad1d6b1006d2f8660482135609eb124888e0046c3dbfefc706a0387c700
+…
+Acom.google.googlejavaformat:google-java-format:jar:sources:1.37.0@80fe8e64fde9ed05dc265ca10c489fba5ee5572da7271705fa8b32945e486325
+l
+(com.google.guava:failureaccess:jar:1.0.3@cbfc3906b19b8f55dd7cfd6dfe0aa4532e834250d7f080bd8d211a3e246b59cb
+t
+0com.google.guava:failureaccess:jar:sources:1.0.3@6fef4dfd2eb9f961655f2a3c4ea87c023618d9fcbfb6b104c17862e5afe66b97
+i
+%com.google.guava:guava:jar:33.6.0-jre@dc573e1fca4fd5454f4a5fd3d7da2df03002876a4175bafc14a95980dd7713b3
+q
+-com.google.guava:guava:jar:sources:33.6.0-jre@eff31867dd63a92d63ca856127a424a6836418d8bfa044162cac20430abd3500
+“
+Ocom.google.guava:listenablefuture:jar:9999.0-empty-to-avoid-conflict-with-guava@b372a037d4230aa57fbeffdef30fd6123f9c0c2db85d0aced00c91b974f33f99
+p
+,com.google.j2objc:j2objc-annotations:jar:3.1@84d3a150518485f8140ea99b8a985656749629f6433c92b80c75b36aba3b099b
+x
+4com.google.j2objc:j2objc-annotations:jar:sources:3.1@295938307f4016b3f128f7347101b236ada1394808104519c9e93cd61b64602b
+w
+3org.commonmark:commonmark-ext-gfm-tables:jar:0.29.0@f263d284c0795b0ddd6071d4fa969f67d460644c20828e51957ad5aec0d75612
+
+;org.commonmark:commonmark-ext-gfm-tables:jar:sources:0.29.0@4e08e7742edd4785abdba2e7a81ef668d186ebeb1d7d53c47fc89f4565bf3133
+h
+$org.commonmark:commonmark:jar:0.29.0@4c9b0fa481e36d7176f38e572c134656424cf9601bc190855d0f89478df901c6
+p
+,org.commonmark:commonmark:jar:sources:0.29.0@cfcd4db6b4502fd995ab681bdf8500c968fc6ee9c56380cf6ebdb11852c484bc
+c
+org.jspecify:jspecify:jar:1.0.1@070d75f261fe4c5b8202508366715f7f2d4660f88c8ef7e6d3575e48c9683b66
+k
+'org.jspecify:jspecify:jar:sources:1.0.1@230c491aac6d2a2b7e66b68d4331b1d2626f1bf3a372c33bbe2b077297e46c45

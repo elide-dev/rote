@@ -73,11 +73,7 @@ def split_key(k):
 # ------------------------------------------------------------------ per release
 
 def shard_id(eco, sh):
-    if eco == "jvm":
-        # A Gradle variant pairing's shard (11: same jar, another release's sources jar) is
-        # published under its own name, `<jar sha256>~<sources sha256>`.
-        return f"{sh['sha']}~{sh['sources']}" if "paired_by" in sh else sh["sha"]
-    return sh["release"]
+    return sh["sha"] if eco == "jvm" else sh["release"]
 
 
 def own_slot(eco, mods, sh):

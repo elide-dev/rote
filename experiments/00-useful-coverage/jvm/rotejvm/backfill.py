@@ -40,7 +40,7 @@ CANDIDATES = ("leave-one-out", "backfill", "backfill-partial", "backfill-refs-pr
 
 
 def real_path(p):
-    for ph, real in (("$M2", str(paths.M2)), ("$GRADLE_HOME", str(paths.GRADLE_HOME))):
+    for ph, real in (("$M2", str(paths.M2)), ("$ELIDE_M2", str(paths.ELIDE_M2))):
         if p.startswith(ph):
             return real + p[len(ph):]
     return p
@@ -62,14 +62,9 @@ def choose_variants(cu, jvm, ckey, rec):
     if rec["status"] != "ok":
         return f"producer: {rec['status']}", None, None, None
     csrc = cu["sources"]["sha256"] if cu["sources"] else None
-    # Variants carry the sources jar they were extracted with: the release's own, or another
-    # release's when its published Gradle variants pair this jar with its sources
-    # (variant-pairing-v1, producer.variant_pairings).
-    def src_of(v):
-        return v.get("sources_sha256", rec.get("sources_sha256"))
-    if rec.get("sources_sha256") != csrc and not any(src_of(v) == csrc for v in rec["variants"]):
+    if rec.get("sources_sha256") != csrc:
         return "sources jar differs from the release's own", None, None, None
-    variants = [v for v in rec["variants"] if v.get("iface") and src_of(v) == csrc]
+    variants = [v for v in rec["variants"] if v.get("iface")]
     exact = next((v for v in variants if v["key"] == ckey), None)
     same_mr = [v for v in variants if v["mr_selected"] == cu.get("mr_selected")]
     at_release = next((v for v in variants if v["release"] == jvm), None)
@@ -452,10 +447,6 @@ def producer_summary(prod):
     variants = [v for r in ok for v in r["variants"]]
     return {"releases": len(recs), "ok": len(ok), "status": dict(Counter(r["status"] for r in recs)),
             "variants": len(variants), "indexed_variants": sum(1 for v in variants if v["release"] is not None),
-            "paired_variants": sum(1 for v in variants if v.get("paired_by")),
-            "paired_cpu_s": sum(v["doclet_cpu_s"] + v["refs_cpu_s"] + v["retry_cpu_s"]
-                                for v in variants if v.get("paired_by")),
-            "variant_pairings": (prod.get("variant_pairings") or {}),
             "resolution_cpu_s": res_cpu, "resolution_wall_s": ctx["wall_s"],
             "resolution_cpu_s_per_release": per_release_res,
             "extraction_cpu_s": sum(r["cpu_s"] for r in ok), "extraction_wall_s": prod["wall_s"],

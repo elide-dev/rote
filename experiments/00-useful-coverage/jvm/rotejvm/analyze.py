@@ -8,7 +8,7 @@ cargo --timings). The JVM equivalents are:
 
   * dependency doc unit   one admitted jar (+ sources jar) of a selected
                           component that is not the project's own code;
-  * context establishment the measured offline Gradle/Maven resolution: the
+  * context establishment the measured offline Maven/Elide resolution: the
                           client must know its closure, variants and checksums
                           to compute keys (no build scripts exist on the JVM);
   * W_base                context establishment + every dependency unit's
@@ -396,23 +396,23 @@ def version_overlap(good):
 
 
 def resolver_divergence(good):
-    """Per project: identities and keys shared between its Gradle and Maven runs at the same JVM."""
+    """Per project: identities and keys shared between its Elide and Maven runs at the same JVM."""
     by_project = defaultdict(dict)
     for r in good:
         by_project[r["project"]][r["config"]] = r
     out = {}
     for project, cfgs in sorted(by_project.items()):
-        gradle = [r for c, r in cfgs.items() if r["resolver"] == "gradle" and r["summary"]["jvm"] == 21
+        elide = [r for c, r in cfgs.items() if r["resolver"] == "elide" and r["summary"]["jvm"] == 21
                   and r["summary"]["usage"] == "java-runtime" and r["summary"]["environment"] == "standard-jvm"]
         maven = [r for c, r in cfgs.items() if r["resolver"] == "maven"]
-        if not gradle or not maven:
+        if not elide or not maven:
             continue
-        g = {identity(u): u["key"] for u in gradle[0]["summary"]["units"] if is_dep(u)}
+        g = {identity(u): u["key"] for u in elide[0]["summary"]["units"] if is_dep(u)}
         m = {identity(u): u["key"] for u in maven[0]["summary"]["units"] if is_dep(u)}
         shared = set(g) & set(m)
-        out[project] = {"gradle_units": len(g), "maven_units": len(m), "shared_identities": len(shared),
+        out[project] = {"elide_units": len(g), "maven_units": len(m), "shared_identities": len(shared),
                         "shared_keys": sum(1 for i in shared if g[i] == m[i]),
-                        "gradle_only": sorted(set(g) - set(m)), "maven_only": sorted(set(m) - set(g))}
+                        "elide_only": sorted(set(g) - set(m)), "maven_only": sorted(set(m) - set(g))}
     return out
 
 
@@ -522,5 +522,5 @@ def build_stats():
     def size(p):
         return sum(f.stat().st_size for f in p.rglob("*") if f.is_file()) if p.exists() else 0
     return {"bytes": {name: size(getattr(paths, name.upper())) for name in
-                      ("gradle_home", "m2", "sources", "runs", "facts", "tools")},
+                      ("elide_m2", "m2", "sources", "runs", "facts", "tools")},
             "producer_bytes": size(paths.BUILD / "producer")}

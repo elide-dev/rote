@@ -9,18 +9,19 @@ BUILD = HERE / "build"
 RESULTS = HERE / "results"
 CONFIG = HERE / "config"
 CORPUS = HERE / "corpus"
-# Corpus revision: v1 (corpus/projects-v1.toml, corpus/locks/, corpus/producer/inventory-v1.json and
-# maven-lock.json) or v2 (projects-v2.toml, locks-v2/, producer/*-v2.json). `make build CORPUS=v2`
-# selects it (ROTE_JVM_CORPUS) and records it in build/corpus-revision; later stages and the
-# downstream experiments read that record, so one build tree holds one revision.
-REVISIONS = ("v1", "v2")
-TEMPLATES = HERE / "gradle"
+# Corpus revision. Only revision 3 is live: Maven and Elide resolution (projects-v3.toml, locks-v3/,
+# producer/inventory-v3.json and maven-lock-v3.json). Revisions 1 and 2 resolved with Gradle and
+# Maven; Gradle was removed from the experiments by decision (2026-11-16) and their files are in
+# git history (2593bbe). `make build CORPUS=...` selects a revision (ROTE_JVM_CORPUS) and records
+# it in build/corpus-revision; later stages and experiments 11-15 read that record.
+REVISIONS = ("v3",)
+DEFAULT_REVISION = "v3"
 TOOL_SOURCES = HERE / "tools"
 
-# Isolated tool state: the caller's ~/.gradle, ~/.m2 and ~/.mavenrc are never read.
+# Isolated tool state: the caller's ~/.m2, ~/.mavenrc and ~/.elide are never read.
 HOME = BUILD / "home"
-GRADLE_HOME = BUILD / "gradle-home"
-M2 = BUILD / "m2"
+M2 = BUILD / "m2"                 # Maven's local repository
+ELIDE_M2 = BUILD / "elide-m2"     # Elide's local repository (Maven layout)
 TOOLS = BUILD / "tools"
 RESOLVE = BUILD / "resolve"
 RUNS = BUILD / "runs"
@@ -30,9 +31,9 @@ REVISION_RECORD = BUILD / "corpus-revision"
 
 
 def corpus_revision():
-    """The selected corpus revision: ROTE_JVM_CORPUS, else build/corpus-revision, else v1."""
+    """The selected corpus revision: ROTE_JVM_CORPUS, else build/corpus-revision, else v3."""
     rev = os.environ.get("ROTE_JVM_CORPUS") or \
-        (REVISION_RECORD.read_text().strip() if REVISION_RECORD.is_file() else "v1")
+        (REVISION_RECORD.read_text().strip() if REVISION_RECORD.is_file() else DEFAULT_REVISION)
     if rev not in REVISIONS:
         raise SystemExit(f"unknown JVM corpus revision {rev!r} (one of {', '.join(REVISIONS)})")
     return rev
@@ -45,7 +46,7 @@ def record_revision():
 
 def locks_dir(rev=None):
     rev = rev or corpus_revision()
-    return CORPUS / ("locks" if rev == "v1" else f"locks-{rev}")
+    return CORPUS / f"locks-{rev}"
 
 
 def producer_inventory(rev=None):
@@ -55,10 +56,4 @@ def producer_inventory(rev=None):
 
 def producer_lock(rev=None):
     rev = rev or corpus_revision()
-    return CORPUS / "producer" / ("maven-lock.json" if rev == "v1" else f"maven-lock-{rev}.json")
-
-
-def producer_modules_lock(rev=None):
-    """Gradle module metadata of every inventory release (sha256, or null when none is published)."""
-    rev = rev or corpus_revision()
-    return CORPUS / "producer" / f"gradle-modules-{rev}.json"
+    return CORPUS / "producer" / f"maven-lock-{rev}.json"

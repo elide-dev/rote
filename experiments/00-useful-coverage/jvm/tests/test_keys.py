@@ -117,6 +117,36 @@ class Resolution(unittest.TestCase):
         self.assertEqual(comps["g:b:1"]["deps"], ["g:c:2"])  # edge kept, mapped to the selected version
         self.assertEqual(comps["g:a:1"]["deps"], ["g:c:2"])
 
+    def test_elide_classpath_to_components(self):
+        import os
+        import tempfile
+        from pathlib import Path
+        from unittest import mock
+        with tempfile.TemporaryDirectory() as d:
+            em2 = Path(d) / "elide-m2"
+            files = ["g/root/1/root-1.jar", "g/root/1/root-1-sources.jar", "g/a/2/a-2.jar",
+                     "g/n/3/n-3-linux-x86_64.jar"]
+            for f in files:
+                (em2 / f).parent.mkdir(parents=True, exist_ok=True)
+                (em2 / f).write_bytes(b"x")
+            # Elide's classpath entries are links under the project's .dev/dependencies/m2.
+            dev = Path(d) / "p" / ".dev" / "dependencies" / "m2"
+            links = []
+            for f in files[:1] + files[2:]:
+                link = dev / f
+                link.parent.mkdir(parents=True, exist_ok=True)
+                os.symlink(em2 / f, link)
+                links.append(str(link))
+            with mock.patch.object(resolve.paths, "ELIDE_M2", em2):
+                comps, root_deps = resolve._normalize_elide({"usage": "main:runtime", "classpath": links},
+                                                            "g:root:1")
+        self.assertEqual(sorted(comps), ["g:a:2", "g:n:3:linux-x86_64", "g:root:1"])
+        self.assertEqual(root_deps, ["g:root:1"])
+        self.assertTrue(comps["g:root:1"]["sources"]["file"].endswith("root-1-sources.jar"))
+        self.assertIsNone(comps["g:a:2"]["sources"])
+        # No graph from Elide: a unit's closure is the rest of the classpath.
+        self.assertEqual(comps["g:a:2"]["deps"], ["g:n:3:linux-x86_64", "g:root:1"])
+
     def test_closure_passes_through_artifactless_components(self):
         res = {"components": {
             "g:root:1": {"group": "g", "module": "root", "version": "1", "deps": ["g:kmp:1"],

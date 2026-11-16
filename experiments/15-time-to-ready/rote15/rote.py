@@ -9,7 +9,7 @@ so a read of any dependency location fails (enforced) and every open/stat of
 the client and of the own-code tool it launches is logged (counted). The
 classifier is 11/interface's (`harness.classify_openlog`); a log without the
 shim's `cwd` line is refused. Dependency roots: experiment 00's build trees
-(Cargo registry sources and caches, Gradle/Maven caches, installed
+(Cargo registry sources and caches, Maven/Elide repositories, installed
 `node_modules`, tarballs, consumer local facts) and every ground-truth file of
 11/interface, 13, 14 and 15. Published producer data (12's pages, 13's tables
 and manifests, 11's shards and tables, 14's outbound store, 11/interface's

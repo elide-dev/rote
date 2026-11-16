@@ -1,0 +1,33 @@
+‰
+maven-dependenciesò
+	requestedä
+8dev.elide.tooling.build.state.DirectStateProvider.Record§
+state V½;Y·ğüG”7áÖ£,w+u­‹ĞPŞ¬ô{à"Üê|
+Fdev.elide.tooling.jvm.maven.MavenDependenciesTask.ManifestDependencies2
+0
+main($
+io.ktorktor-client-okhttp3.6.1ˆ
+
+maven-dependencies.sha256ê	
+sha256ß	
+8dev.elide.tooling.build.state.DirectStateProvider.Record¢	
+state ƒ¦Ü”Ô'#ü”¿SZMš.mÉjÛ&óF¯öÍXëÿ£ö
+?dev.elide.tooling.jvm.maven.MavenDependenciesTask.PinnedDigests²
+h
+$io.ktor:ktor-client-okhttp:jar:3.6.1@089e24417bf9f6c34eec5720eebb2cbcc82ea2855ecef90133eb17e1079d5868
+p
+,io.ktor:ktor-client-okhttp:jar:sources:3.6.1@c6deada2fac53b8ea6523dbda77597b128006674616f140f04df23264c6d1aa3
+q
+-org.jetbrains.kotlin:kotlin-stdlib:jar:2.3.21@6f64eac736db9434dd6925b4a518b9d1d17177652320c37916cf9ba3ce7d7d7a
+y
+5org.jetbrains.kotlin:kotlin-stdlib:jar:sources:2.3.21@8693386ae174f7e4a91eb82c5c632d169d236704da24f78b9c8c84d87af2fd64
+ˆ
+Dorg.jetbrains.kotlinx:kotlinx-coroutines-core-jvm:jar:sources:1.11.0@3e0847c0b463965404d5b6fe5d6868000a220b050180dec68501801e9439976a
+|
+8org.jetbrains.kotlinx:kotlinx-coroutines-core:jar:1.11.0@04e7737fb15cf5f3aed83a91141a5303a0b2acd886f5bbc35cdbe791ad63dfee
+„
+@org.jetbrains.kotlinx:kotlinx-coroutines-core:jar:sources:1.11.0@42b1e26bc792fc3d8ba702ef5bd166adcd6c8350f377f639fb7d2e01b3366e3e
+f
+"org.jetbrains:annotations:jar:13.0@ace2a10dc8e2d5fd34925ecac03e4988b2c0f851650c94b8cef49ba1bd111478
+n
+*org.jetbrains:annotations:jar:sources:13.0@42a5e144b8e81d50d6913d1007b695e62e614705268d8cf9f13dbdc478c2c68e

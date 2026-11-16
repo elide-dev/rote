@@ -1,13 +1,16 @@
-"""JVM lock-only context establishment: Gradle lockfile + verification metadata, or a resolved lock.
+"""JVM lock-only context establishment from a Maven or Elide lock.
 
-Client files (build/clients/jvm/<project>__<config>/): the consumer's own
-`gradle.lockfile` and `verification-metadata.xml` (Gradle dependency locking
-and verification), or `maven-lock.json` for Maven configurations, plus the
-request from its own build file (target JVM, its own coordinates). Maven has
-no native lockfile: 00 resolved once and committed the result
+Client files (build/clients/jvm/<project>__<config>/): the consumer's own lock
+plus the request from its own build file (target JVM, its own coordinates).
+Maven has no native lockfile: 00 resolved once and committed the result
 (`maven-lock.json`), which is what "resolution once, cached by build-file
-digest" produces. Its one-time cost is 00's measured resolution, reported
-separately, never charged to lock-only establishment.
+digest" produces. Elide configurations commit Elide's own binary lockfile
+(`elide.lock.v2.bin`, resolution state and sha256 pins) and `elide-lock.json`,
+the same component table in maven-lock.json's form; establishment reads the
+JSON (the binary lock has no published format). The one-time resolution cost
+is 00's measured resolution, reported separately, never charged to lock-only
+establishment. Gradle was removed from the experiments by decision
+(2026-11-16).
 
 Published table (build/tables/jvm/releases.json.zst), per release coordinates:
 jar and sources sha256, the release's direct dependency modules (compile and
@@ -15,7 +18,7 @@ runtime scope, not optional, from the producer's Maven tree of that release:
 its own POM after its own exclusions) and its multi-release versions.
 
 Lock-only configuration per unit (one jar): coordinates, jar sha256 (from the
-verification metadata, checked against the published table), sources
+lock, checked against the published table), sources
 sha256, `--release`, multi-release selection, and the unit's closure: the
 transitive walk over published direct dependency modules, each module mapped
 to the version the lock selected (dropped when the lock has no such module),
@@ -26,7 +29,6 @@ import glob
 import json
 import shutil
 import tomllib
-import xml.etree.ElementTree as ET
 
 from . import common
 
@@ -37,12 +39,11 @@ OUT = common.TABLES / "jvm"
 def revision():
     """The corpus revision 00's JVM build tree holds (`make build CORPUS=...`; v1 by default)."""
     rec = ROOT / "build" / "corpus-revision"
-    return rec.read_text().strip() if rec.is_file() else "v1"
+    return rec.read_text().strip() if rec.is_file() else "v3"
 
 
 def locks_dir():
-    rev = revision()
-    return ROOT / "corpus" / ("locks" if rev == "v1" else f"locks-{rev}")
+    return ROOT / "corpus" / f"locks-{revision()}"
 
 
 def require():
@@ -56,44 +57,11 @@ def corpus():
 
 # ------------------------------------------------------------------ parsing (client side)
 
-def parse_gradle_lock(text):
-    """gradle.lockfile -> sorted list of 'group:module:version'."""
-    out = []
-    for line in text.splitlines():
-        line = line.strip()
-        if not line or line.startswith("#") or line.startswith("empty="):
-            continue
-        coords, _, _ = line.partition("=")
-        if coords.count(":") == 2:
-            out.append(coords)
-    return sorted(set(out))
-
-
-NS = "{https://schema.gradle.org/dependency-verification}"
-
-
-def parse_verification(text):
-    """verification-metadata.xml -> {coords: {artifact file name: sha256}}."""
-    root = ET.fromstring(text)
-    out = {}
-    for comp in root.iter(f"{NS}component"):
-        coords = f"{comp.get('group')}:{comp.get('name')}:{comp.get('version')}"
-        arts = {}
-        for a in comp.iter(f"{NS}artifact"):
-            s = a.find(f"{NS}sha256")
-            if s is not None:
-                arts[a.get("name")] = s.get("value")
-        out[coords] = arts
-    return out
-
-
 def main_artifacts(arts):
     """(jar sha256, sources sha256) of one component's artifacts.
 
-    Gradle module metadata may name files without the version
-    (`clikt-jvm.jar`), so the main jar is the one `.jar` that is not a
-    sources or javadoc jar; a component with none (POM/BOM/KMP root) has no
-    classes. More than one candidate is reported as ambiguous (None).
+    The main jar is the one `.jar` that is not a sources or javadoc jar; a
+    component with none (POM/BOM) has no classes. More than one candidate is reported as ambiguous (None).
     """
     jars = [n for n in arts if n.endswith(".jar") and not n.endswith(("-sources.jar", "-javadoc.jar"))]
     srcs = [n for n in arts if n.endswith("-sources.jar")]
@@ -104,12 +72,9 @@ def main_artifacts(arts):
 
 def lock_components(files):
     """{coords: (jar sha256 or None, sources sha256 or None)} from the client's lock files."""
-    if "maven-lock.json" in files:
-        comps = json.loads(files["maven-lock.json"])["components"]
-        return {coords: main_artifacts(arts) for coords, arts in comps.items()}
-    coords = parse_gradle_lock(files["gradle.lockfile"])
-    ver = parse_verification(files["verification-metadata.xml"])
-    return {c: main_artifacts(ver.get(c, {})) for c in coords}
+    name = "maven-lock.json" if "maven-lock.json" in files else "elide-lock.json"
+    comps = json.loads(files[name])["components"]
+    return {coords: main_artifacts(arts) for coords, arts in comps.items()}
 
 
 def mr_select(rec, jvm):
@@ -155,7 +120,7 @@ def establish(client, table):
              "kind": "private" if ga in own else "registry"}
         rec = table.get(coords)
         if rec is not None and rec["jar_sha256"] != jar:
-            counts["sha_mismatches"] += 1  # e.g. Gradle's android Guava jar under -jre coordinates
+            counts["sha_mismatches"] += 1
             rec = by_sha.get(jar)
         if rec is None:
             u["closure"] = None
@@ -245,7 +210,8 @@ def build_clients_and_truth(log=print):
             cdir = common.CLIENTS / "jvm" / cid
             cdir.mkdir(parents=True, exist_ok=True)
             ldir = locks_dir() / pid / c["id"]
-            files = sorted(x.name for x in ldir.iterdir())
+            # The JSON lock is what establishment reads; Elide's binary lock is not needed.
+            files = sorted(x.name for x in ldir.iterdir() if x.suffix == ".json")
             for f in files:
                 shutil.copyfile(ldir / f, cdir / f)
             common.save_json(cdir / "request.json", {"jvm": c["jvm"], "private": p["private"],

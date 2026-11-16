@@ -1,0 +1,51 @@
+è
+maven-dependencies¯
+	requestedÍ
+8dev.elide.tooling.build.state.DirectStateProvider.Record≠
+state @Y lqô(˘ù:”ì§bŒÉs~úvQ±™>lÏÖ…åÅ
+Fdev.elide.tooling.jvm.maven.MavenDependenciesTask.ManifestDependencies7
+5
+main-)
+com.squareup.retrofit2retrofit3.0.0ˇ
+maven-dependencies.sha256·
+sha256÷
+8dev.elide.tooling.build.state.DirectStateProvider.Recordô
+state FÌ3m¨q?J◊å√”
+ì«›åiÌ‚≤#•ù±ÒÍÌ
+?dev.elide.tooling.jvm.maven.MavenDependenciesTask.PinnedDigests©
+j
+&com.squareup.okhttp3:okhttp:jar:4.12.0@b1050081b14bb7a3a7e55a4d3ef01b5dcfabc453b4573a4fc019767191d5f4e0
+r
+.com.squareup.okhttp3:okhttp:jar:sources:4.12.0@d91a769a4140e542cddbac4e67fcf279299614e8bfd53bd23b85e60c2861341c
+h
+$com.squareup.okio:okio-jvm:jar:3.6.0@67543f0736fc422ae927ed0e504b98bc5e269fda0d3500579337cb713da28412
+p
+,com.squareup.okio:okio-jvm:jar:sources:3.6.0@870a42a7b468af8fd24d67b7b62e5861aab398c56f15a80b10642e7001564e2f
+d
+ com.squareup.okio:okio:jar:3.6.0@8e63292e5c53bb93c4a6b0c213e79f15990fed250c1340f1c343880e1c9c39b5
+l
+(com.squareup.okio:okio:jar:sources:3.6.0@64d5b6667f064511dd93100173f735b2d5052a1c926858f4b6a05b84e825ef94
+m
+)com.squareup.retrofit2:retrofit:jar:3.0.0@69c6a2d3451b6df9549a93fab744094ebf07a4b0ce4f453d6c8f575ef0fec9a1
+u
+1com.squareup.retrofit2:retrofit:jar:sources:3.0.0@4fc0497f1f810bf0bfdeecce7e397b088079004804cab66ccf99d36fe8887589
+x
+4org.jetbrains.kotlin:kotlin-stdlib-common:jar:1.9.10@cde3341ba18a2ba262b0b7cf6c55b20c90e8d434e42c9a13e6a3f770db965a88
+Ä
+<org.jetbrains.kotlin:kotlin-stdlib-common:jar:sources:1.9.10@63f2b6dfd58e3e1c82a4b37a2e1743996ca182bf44dc2aadd264b8fb95fddcd3
+v
+2org.jetbrains.kotlin:kotlin-stdlib-jdk7:jar:1.8.21@33d148db0e11debd0d90677d28242bced907f9c77730000fd597867089039d86
+~
+:org.jetbrains.kotlin:kotlin-stdlib-jdk7:jar:sources:1.8.21@ea10d3e5e6e695d8a5283cbf116321acae6ba42d0bdd3eda50f7c34a26fa25cb
+v
+2org.jetbrains.kotlin:kotlin-stdlib-jdk8:jar:1.8.21@3db752a30074f06ee6c57984aa6f27da44f4d2bbc7f5442651f6988f1cb2b7d7
+~
+:org.jetbrains.kotlin:kotlin-stdlib-jdk8:jar:sources:1.8.21@40e9a80f6b953d12389623760d438e69914098d0c4d7053f70f90533ec041259
+q
+-org.jetbrains.kotlin:kotlin-stdlib:jar:2.1.21@263bdc679e1f62012db7b091796279b6d71cf36f4797a98ff1ace05835f201c8
+y
+5org.jetbrains.kotlin:kotlin-stdlib:jar:sources:2.1.21@c05e6ead31a9bc17a6fbd5029c4824307992a012546aafb3800f27d1c7ee42be
+f
+"org.jetbrains:annotations:jar:13.0@ace2a10dc8e2d5fd34925ecac03e4988b2c0f851650c94b8cef49ba1bd111478
+n
+*org.jetbrains:annotations:jar:sources:13.0@42a5e144b8e81d50d6913d1007b695e62e614705268d8cf9f13dbdc478c2c68e

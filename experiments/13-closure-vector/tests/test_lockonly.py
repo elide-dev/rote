@@ -1,5 +1,6 @@
 """Hand-computed expectations for lock-only establishment (no 00/12 inputs needed)."""
 
+import json
 import unittest
 
 from rote13 import cargo, jvm, npm
@@ -152,33 +153,17 @@ class Resolver(unittest.TestCase):
         self.assertEqual(a["features"], ["default"])
 
 
-VERIFY = """<?xml version="1.0" encoding="UTF-8"?>
-<verification-metadata xmlns="https://schema.gradle.org/dependency-verification">
- <components>
-  <component group="g" name="lib-jvm" version="1.0">
-   <artifact name="lib-jvm.jar"><sha256 value="j1" origin="x"/></artifact>
-   <artifact name="lib-jvm-sources.jar"><sha256 value="s1" origin="x"/></artifact>
-   <artifact name="lib-jvm-1.0.module"><sha256 value="m1" origin="x"/></artifact>
-  </component>
-  <component group="g" name="lib" version="1.0">
-   <artifact name="lib-1.0.module"><sha256 value="m2" origin="x"/></artifact>
-  </component>
-  <component group="g" name="dep" version="2.0">
-   <artifact name="dep-2.0.jar"><sha256 value="j2" origin="x"/></artifact>
-  </component>
- </components>
-</verification-metadata>
-"""
-
-
 class Jvm(unittest.TestCase):
-    def test_lock_and_verification(self):
-        lock = "# comment\ng:lib-jvm:1.0=rote\ng:lib:1.0=rote\ng:dep:2.0=rote\nempty=\n"
-        self.assertEqual(jvm.parse_gradle_lock(lock), ["g:dep:2.0", "g:lib-jvm:1.0", "g:lib:1.0"])
-        comps = jvm.lock_components({"gradle.lockfile": lock, "verification-metadata.xml": VERIFY})
-        self.assertEqual(comps["g:lib-jvm:1.0"], ("j1", "s1"))   # versionless Gradle module file names
-        self.assertEqual(comps["g:lib:1.0"], (None, None))       # KMP root: metadata only
-        self.assertEqual(comps["g:dep:2.0"], ("j2", None))
+    def test_maven_and_elide_locks(self):
+        lock = json.dumps({"components": {
+            "g:lib:1.0": {"lib-1.0.jar": "j1", "lib-1.0-sources.jar": "s1"},
+            "g:bom:1.0": {},
+            "g:dep:2.0": {"dep-2.0.jar": "j2"}}})
+        for name in ("maven-lock.json", "elide-lock.json"):
+            comps = jvm.lock_components({name: lock})
+            self.assertEqual(comps["g:lib:1.0"], ("j1", "s1"))
+            self.assertEqual(comps["g:bom:1.0"], (None, None))      # BOM / POM only: no classes
+            self.assertEqual(comps["g:dep:2.0"], ("j2", None))
 
     def test_mr_select_and_closure(self):
         rec = {"multi_release": True, "mr_versions": [9, 11]}

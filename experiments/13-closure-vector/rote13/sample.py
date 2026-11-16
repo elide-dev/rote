@@ -3,8 +3,8 @@
 Hosts, all HTTPS, `build` only: static.crates.io (.crate files, verified
 against the sparse-index cksum pinned in the corpus), index.crates.io (sparse
 index files for every package the sample's Cargo.lock files name: registry
-metadata, the same rows Cargo fetches), raw.githubusercontent.com (npm and
-Gradle lockfiles at pinned commits, verified by sha256). Nothing else.
+metadata, the same rows Cargo fetches), raw.githubusercontent.com (npm
+lockfiles at pinned commits, verified by sha256). Nothing else.
 
 Analysis per ecosystem:
   Rust   lock-only establishment (host target, default features) from the
@@ -20,9 +20,8 @@ Analysis per ecosystem:
          release keyed with its resolved lock edges). No producer tables
          exist for these releases, so the type-import program graph used for
          00's corpus is not available.
-  Gradle releases only: a gradle.lockfile records no edges or checksums
-         (one repository also commits verification metadata), so a node is
-         a release and node sharing equals release sharing.
+  The Gradle lockfile sample of revision 1 was removed with Gradle (decision,
+         2026-11-16); Maven has no committed lockfile to sample.
 Store misses: releases with no facts in the store (12's paged store over
 00's producer backfill), counted separately from sharing.
 """
@@ -86,7 +85,7 @@ def fetch(log=print):
     for e in c.get("rust", []):
         jobs.append((f"https://static.crates.io/crates/{e['name']}/{e['name']}-{e['version']}.crate",
                      base / "rust" / f"{e['name']}-{e['version']}.crate", e["cksum"]))
-    for kind in ("npm", "gradle"):
+    for kind in ("npm",):
         for e in c.get(kind, []):
             owner = e["repo"].replace("/", "__")
             jobs.append((f"https://raw.githubusercontent.com/{e['repo']}/{e['commit']}/{e['path']}",
@@ -223,20 +222,6 @@ def analyze(log=print):
     out["npm"] = summarize(locks, {"cyclic_components_total": sum(x["cyclic"] for x in locks)},
                            warm["npm"])
     log(f"sample npm: {len(locks)} locks")
-    # Gradle
-    jtab = common.zload(common.TABLES / "jvm" / "releases.json.zst")
-    from . import jvm  # noqa: PLC0415
-    locks = []
-    for e in c.get("gradle", []):
-        p = common.SAMPLE / "gradle" / e["repo"].replace("/", "__") / os.path.basename(e["path"])
-        coords = set(jvm.parse_gradle_lock(p.read_text()))
-        locks.append({"id": e["repo"], "project": e["repo"],
-                      "lock_key": closure.lock_key("jvm", p.read_bytes(), {}),
-                      "keys": {closure._h("release", r) for r in coords}, "releases": coords,
-                      "store_hits": len(coords & set(jtab))})
-    out["gradle"] = summarize(locks, {"note": "releases only: gradle.lockfile has no edges"},
-                              warm["gradle"])
-    log(f"sample gradle: {len(locks)} locks")
     return out
 
 
@@ -259,7 +244,7 @@ def summarize(locks, extra, warm=None):
 def corpus_nodes(log=print):
     """Node keys of 00's corpus locks under the sample's keying (cache warmed by the corpus)."""
     from . import build, jvm  # noqa: PLC0415
-    out = {"rust": set(), "npm": set(), "gradle": set()}
+    out = {"rust": set(), "npm": set()}
     for cdir in build.clients("rust"):
         cfg = json.loads((build.CONFIGS / "rust" / f"{cdir.name}.json").read_text())
         if cfg["target"] != cargo.HOST:
@@ -278,8 +263,4 @@ def corpus_nodes(log=print):
         seen.add(p.read_bytes())
         keys, _ = closure.node_keys(closure.lock_graph_npm(json.loads(p.read_text()), lockfile, policy))
         out["npm"] |= set(keys.values())
-    for cdir in build.clients("jvm"):
-        p = cdir / "gradle.lockfile"
-        if p.is_file():
-            out["gradle"] |= {closure._h("release", r) for r in jvm.parse_gradle_lock(p.read_text())}
     return out

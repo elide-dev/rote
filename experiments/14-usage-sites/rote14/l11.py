@@ -37,7 +37,7 @@ from pathlib import Path
 
 from . import common
 
-PIN = "783a196c2ef30779737d0e13d28db79cd9cc8f4e"  # JVM variant pairings; was 7be9959 (Rust/TS unverified here)
+PIN = "131bce064036c9da93bac1e08ba9abfa66e4e855"  # JVM: --release declarations, local taint; was 7be9959 (Rust/TS unverified at this pin)
 PIN_PATHS = ("experiments/11-link-binding/rote11", "experiments/11-link-binding/config",
              "experiments/11-link-binding/pyproject.toml")
 PATCH = ("EXPERIMENTS = HERE.parent\n",
@@ -354,7 +354,6 @@ class JvmLink:
         self.m = mods["jvm"]
         self.b = self.m.Binder(client, use_tables=use_tables)
         self.state = {}
-        self.shard_name = {}
         self.table_fetches = Counter()
         self.table_bytes = 0
         self._tables = {}
@@ -362,8 +361,7 @@ class JvmLink:
             self.state[u["key"]] = self._link(u)
 
     def units(self):
-        """unit key -> outbound shard id: the jar's, or its variant pairing's (`<jar>~<sources>`)."""
-        return {u["key"]: self.shard_name.get(u["key"], u["sha"]) for u in self.b.units()}
+        return {u["key"]: u["sha"] for u in self.b.units()}
 
     # -- 11 `Binder.bind_unit` (unit-level causes) and `bind_refs` (context), verbatim rules
     def _link(self, u):
@@ -372,12 +370,7 @@ class JvmLink:
         if sh is None:
             return {"cause": "release not produced"}
         if u["sources"] != sh["sources"]:
-            # 11: the producer's shard for a Gradle variant pairing, else unbound.
-            name = m.paired_name(u["sha"], u["sources"])
-            sh = b.shard(name)
-            if sh is None:
-                return {"cause": "sources jar is not the release's own"}
-            self.shard_name[u["key"]] = name
+            return {"cause": "sources jar is not the release's own"}
         mr = str(u["mr_selected"])
         if mr not in sh["iface"]:
             return {"cause": "multi-release selection not produced"}
@@ -504,10 +497,9 @@ class JvmLink:
         got, cause, blames = self._bind_targets(st, targets, st["base"])
         if cause and len(blames) == 1 and None not in blames:
             d_sha = next(iter(blames))
-            r_name = self.shard_name.get(st["u"]["key"], st["u"]["sha"])
-            tab = self._table((r_name, int(st["n"]), d_sha))
+            tab = self._table((st["u"]["sha"], int(st["n"]), d_sha))
             if tab is not None and site not in set(tab["removed"]):
-                ck = (r_name, int(st["n"]), d_sha)
+                ck = (st["u"]["sha"], int(st["n"]), d_sha)
                 if ck not in st["ctx_cache"]:
                     st["ctx_cache"][ck] = st["make_ctx"](tab["classpath"])
                 got2, cause2, _ = self._bind_targets(st, tab["delta"].get(site, targets),

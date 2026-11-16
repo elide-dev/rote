@@ -33,7 +33,7 @@ narrow, redesign or stop. A modest TS result is reported as such (plan risk 6).
 [inputs]
 # Read-only.
 exp00 = "experiments/00-useful-coverage/{build,jvm/build,ts/build}: corpora, local facts (ground truth), installed dependency trees and caches for the baselines"
-exp11_binder = "experiments/14-usage-sites/build/l11: experiment 11 at 783a196c2ef3 (was 7be9959667e5; code + producer outputs, as 14 built its usage shards from it)"
+exp11_binder = "experiments/14-usage-sites/build/l11: experiment 11 at 131bce064036 (was 7be9959667e5; code + producer outputs, as 14 built its usage shards from it)"
 exp11_interface = "experiments/11-link-binding/interface at 783a196c2ef3 (was b65a8604cf14; git archive into build/l11i; producer side re-run there)"
 exp12 = "experiments/12-shard-layout/build/{store,workload}"
 exp13 = "experiments/13-closure-vector/build/{tables,clients,manifests,releases,configs}"
@@ -44,15 +44,15 @@ exp14 = "experiments/14-usage-sites/build/{store,truth}"
 # default one), a representative subset of 00's 18 / 24 / 30 configurations.
 rust = ["bat-0.26.1/host", "du-dust-1.2.7/host", "eza-0.23.5/host", "fd-find-10.5.2/host",
         "hyperfine-2.0.0/host", "just-1.59.0/host", "ripgrep-15.2.0/host", "tokei-15.0.0/host"]
-jvm = ["google-java-format-1.37.0/gradle-jvm21", "jib-core-0.28.2/gradle-jvm21",
-       "retrofit-3.0.0/gradle-jvm21", "swagger-parser-v3-2.1.48/gradle-jvm21"]
-# Added with 00's JVM corpus revision 2 (used when 00's build holds corpus v2):
-# the same default configuration of every Java project of that revision.
-jvm_v2 = ["google-java-format-1.37.0/gradle-jvm21", "jib-core-0.28.2/gradle-jvm21",
-          "retrofit-3.0.0/gradle-jvm21", "swagger-parser-v3-2.1.48/gradle-jvm21",
-          "hibernate-core-7.4.16.Final/gradle-jvm21", "s3-transfer-manager-2.58.0/gradle-jvm21",
-          "spring-boot-4.1.2/gradle-jvm21", "springdoc-openapi-starter-webmvc-api-3.1.1/gradle-jvm21",
-          "grpc-netty-1.85.1/gradle-jvm21"]
+# JVM: 00's corpus v3 (Maven and Elide; Gradle was removed by decision on
+# 2026-11-16 and the first run's gradle-jvm21 configurations with it): the
+# elide-jvm21 configuration of every Java project. The first four are the
+# projects of the first run.
+jvm = ["google-java-format-1.37.0/elide-jvm21", "jib-core-0.28.2/elide-jvm21",
+       "retrofit-3.0.0/elide-jvm21", "swagger-parser-v3-2.1.48/elide-jvm21",
+       "hibernate-core-7.4.16.Final/elide-jvm21", "s3-transfer-manager-2.58.0/elide-jvm21",
+       "spring-boot-4.1.2/elide-jvm21", "springdoc-openapi-starter-webmvc-api-3.1.1/elide-jvm21",
+       "grpc-netty-1.85.1/elide-jvm21"]
 ts = ["cache/repo", "checkout/repo", "class-validator/repo", "ioredis/repo", "octokit/repo",
       "probot/repo", "setup-node/repo", "upload-artifact/repo"]
 
@@ -83,7 +83,7 @@ headline_profile = "broadband"
 # closure manifest (1), link inputs + outbound manifests + interface artifacts
 # (1), query pages (1, plus 1 when a route witness or pairwise table is needed).
 # Baselines: Cargo resolves the sparse index level by level (one round trip per
-# dependency depth of Cargo.lock, then 1 for the crate downloads); Gradle/Maven
+# dependency depth of Cargo.lock, then 1 for the crate downloads); Maven/Elide
 # resolve POMs level by level (one per depth of the resolved graph, then 1 for
 # jars and sources jars); npm with a lockfile fetches every tarball in 1.
 parallel_downloads = "unbounded (HTTP/2): bytes / bandwidth plus the round trips above"

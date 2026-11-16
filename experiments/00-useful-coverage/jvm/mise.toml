@@ -5,5 +5,5 @@
 # The harness verifies these exact versions at `make build` and refuses others.
 [tools]
 java = "corretto-25.0.4.8.1"
-gradle = "9.8.2"
+"github:elide-dev/elide" = "1.6.3+20261111"   # elide-* resolution (same pin as the repository root)
 maven = "3.9.16"

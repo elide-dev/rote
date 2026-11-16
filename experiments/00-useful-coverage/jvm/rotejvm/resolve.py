@@ -120,11 +120,72 @@ def _elide(tc, project, config, mode, out_json):
     return result
 
 
+POM_NS = "{http://maven.apache.org/POM/4.0.0}"
+
+
+def pom_edges(group, module, version, repo):
+    """group:artifact[:classifier] of a POM's compile and runtime, non-optional dependencies.
+
+    Elide reports classpaths, not a graph, but it resolved them from these POMs (they are in
+    its local repository). Group ids written as properties are expanded from the POM and its
+    parents; scopes may come from a parent's dependencyManagement. Versions are not needed: an
+    edge goes to whatever version of the module the configuration's classpath holds."""
+    import xml.etree.ElementTree as ET
+    chain, g, a, v = [], group, module, version
+    while g and len(chain) < 12:
+        f = repo.joinpath(*g.split("."), a, v, f"{a}-{v}.pom")
+        if not f.is_file():
+            break
+        root = ET.parse(f).getroot()
+        chain.append(root)
+        par = root.find(f"{POM_NS}parent")
+        if par is None:
+            break
+        g, a, v = (par.findtext(f"{POM_NS}{t}", "").strip() for t in ("groupId", "artifactId", "version"))
+    if not chain:
+        return None
+    props = {}
+    for node in reversed(chain):
+        for p in node.findall(f"{POM_NS}properties/*"):
+            props[p.tag.replace(POM_NS, "")] = (p.text or "").strip()
+    props.update({"project.groupId": group, "pom.groupId": group, "groupId": group,
+                  "project.version": version, "project.artifactId": module})
+    managed = {}
+    for node in reversed(chain):
+        for d in node.findall(f"{POM_NS}dependencyManagement/{POM_NS}dependencies/{POM_NS}dependency"):
+            key = (d.findtext(f"{POM_NS}groupId", ""), d.findtext(f"{POM_NS}artifactId", ""))
+            if d.findtext(f"{POM_NS}scope"):
+                managed[key] = d.findtext(f"{POM_NS}scope").strip()
+
+    def expand(text):
+        text = (text or "").strip()
+        for _ in range(5):
+            if "${" not in text:
+                break
+            i = text.index("${")
+            j = text.index("}", i)
+            text = text[:i] + props.get(text[i + 2:j], "") + text[j + 1:]
+        return text
+    out = set()
+    for d in chain[0].findall(f"{POM_NS}dependencies/{POM_NS}dependency"):
+        dg, da = expand(d.findtext(f"{POM_NS}groupId")), expand(d.findtext(f"{POM_NS}artifactId"))
+        scope = (d.findtext(f"{POM_NS}scope") or managed.get((d.findtext(f"{POM_NS}groupId", ""),
+                                                            d.findtext(f"{POM_NS}artifactId", ""))) or
+                 "compile").strip()
+        if scope not in ("compile", "runtime") or (d.findtext(f"{POM_NS}optional") or "").strip() == "true":
+            continue
+        cl = expand(d.findtext(f"{POM_NS}classifier"))
+        out.add(f"{dg}:{da}" + (f":{cl}" if cl else ""))
+    return out
+
+
 def _normalize_elide(raw, root):
     """Components from Elide's classpath (Maven layout under build/elide-m2).
 
-    Elide publishes no dependency graph, so each unit's closure is the rest of the
-    configuration's classpath (what Elide's own javac sees); edges are not POM edges."""
+    Elide publishes no dependency graph. Edges are read from the POMs it resolved (pom_edges)
+    and mapped to the classpath's version of each module, so a unit's closure is its POM
+    closure, as under Maven. A component whose POM cannot be read keeps the rest of the
+    classpath as its closure (counted in `edges_from`)."""
     comps = {}
     base = os.path.realpath(paths.ELIDE_M2)
     for entry in raw["classpath"]:
@@ -154,8 +215,18 @@ def _normalize_elide(raw, root):
                       "variant": {"name": f"elide:{raw['usage']}", "attributes": {}},
                       "deps": [], "unresolved": [], "artifacts": [{"file": real}],
                       "sources": {"file": src, "via": "classifier"} if os.path.isfile(src) else None}
+    by_ga = {}
+    for cid in comps:
+        p = cid.split(":")
+        by_ga[":".join(p[:2] + p[3:])] = cid
     for cid, c in comps.items():
-        c["deps"] = sorted(x for x in comps if x != cid)
+        edges = pom_edges(c["group"], c["module"], c["version"], paths.ELIDE_M2)
+        if edges is None:
+            c["deps"] = sorted(x for x in comps if x != cid)
+            c["variant"]["edges_from"] = "classpath (no POM)"
+        else:
+            c["deps"] = sorted({by_ga[e] for e in edges if e in by_ga} - {cid})
+            c["variant"]["edges_from"] = "pom"
     g, a, v = root.split(":")
     root_deps = sorted(x for x in comps if x.split(":")[:3] == [g, a, v])
     return comps, root_deps
@@ -349,7 +420,7 @@ def resolve(tc, project, config, mode, out_dir):
     if mode != "lock":
         # Producer-published linkage facts (linkage-v1): code-free releases lead to their code.
         from . import linkage
-        record["linkage_added"] = linkage.apply(comps, linkage.load(), all_classpath=config.resolver == "elide")
+        record["linkage_added"] = linkage.apply(comps, linkage.load())
     resolution = {"project": project.id, "config": config.id, "resolver": config.resolver,
                   "root": project.root, "root_deps": root_deps, "components": comps}
     (out_dir / "resolution.json").write_text(json.dumps(resolution, indent=1, sort_keys=True))

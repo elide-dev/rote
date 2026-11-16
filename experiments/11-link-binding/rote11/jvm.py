@@ -614,6 +614,7 @@ def tool_env(java_home):
     return env
 
 
+PAIRWISE_WORKERS = 6
 ELIDE_PIN = "github:elide-dev/elide@1.6.3+20261111"  # the repository's and 00/jvm's pin
 
 
@@ -708,6 +709,20 @@ def _target_of(occ, origins, self_key, jar_keys):
     return f"other|{origin}|{symbol}"
 
 
+def _run_wait4(cmd, env, cwd):
+    """(exit, stdout+stderr, CPU of the process and its waited children): exact per process
+    even when several tables are built at once."""
+    import subprocess
+    import tempfile
+    with tempfile.TemporaryFile() as fo:
+        proc = subprocess.Popen(cmd, env=env, cwd=cwd, stdin=subprocess.DEVNULL, stdout=fo,
+                                stderr=subprocess.STDOUT)
+        _, status, ru = os.wait4(proc.pid, 0)
+        fo.seek(0)
+        text = fo.read().decode("utf-8", "replace")
+    return os.waitstatus_to_exitcode(status), text, ru.ru_utime + ru.ru_stime
+
+
 def pairwise_key(r_sha, n, d_sha):
     return f"{r_sha}-r{n}-{d_sha}"
 
@@ -759,15 +774,13 @@ def build_pairwise_table(r_sha, n, d_sha, home, files_by_sha, by_sha):
                 "-XDshould-stop.ifError=FLOW", "-XDshould-stop.ifNoError=FLOW",
                 "-cp", ":".join([r_jar, *cp]), "-d", str(out / "classes"), f"@{out / 'files.txt'}"]
     t0 = time.time()
-    r0 = os.times()
-    p = subprocess.run(cmd("UTF-8"), env=env, capture_output=True, text=True, cwd=out)
-    if "unmappable character" in p.stdout + p.stderr:
-        p = subprocess.run(cmd("ISO-8859-1"), env=env, capture_output=True, text=True, cwd=out)
-    r1 = os.times()
-    cpu = (r1.children_user - r0.children_user) + (r1.children_system - r0.children_system)
+    code, text, cpu = _run_wait4(cmd("UTF-8"), env, out)
+    if "unmappable character" in text:
+        code, text, cpu2 = _run_wait4(cmd("ISO-8859-1"), env, out)
+        cpu += cpu2
     index_path = out / "index.json"
     if not index_path.is_file():
-        return {"status": f"javac produced no index (exit {p.returncode})", "cpu_s": cpu}
+        return {"status": f"javac produced no index (exit {code})", "cpu_s": cpu}
     index = json.loads(index_path.read_text())
     jar_keys = {os.path.realpath(f): f"rel:{s}" for s, f in files_by_sha.items()}
     rec = {"jar_sha256": jar_sha}
@@ -784,7 +797,7 @@ def build_pairwise_table(r_sha, n, d_sha, home, files_by_sha, by_sha):
     removed = sorted(s for s in base if s not in sites)
     shutil.rmtree(out, ignore_errors=True)
     table = {"release": sh["release"], "n": n, "dependency": d_coords, "classpath": cp_coords,
-             "delta": delta, "removed": removed, "javac_exit": p.returncode, "cpu_s": cpu,
+             "delta": delta, "removed": removed, "javac_exit": code, "cpu_s": cpu,
              "wall_s": time.time() - t0}
     size = common.zsave(PAIRWISE / f"{pairwise_key(r_sha, n, d_sha)}.json.zst", table, level=19)
     return {"status": "built", "cpu_s": cpu, "wall_s": table["wall_s"], "bytes": size,
@@ -824,13 +837,20 @@ def build_pairwise(log=print):
     home = java_home()
     files = jar_files()
     stats = []
-    for i, ((r_sha, n, d_sha), edges) in enumerate(sorted(demand.items()), 1):
+    import concurrent.futures as cf
+
+    def one(item):
+        (r_sha, n, d_sha), edges = item
         st = build_pairwise_table(r_sha, n, d_sha, home, files, by_sha)
         st.update({"release": by_sha.get(r_sha), "n": n, "dependency": by_sha.get(d_sha),
                    "edges_waiting": edges})
-        stats.append(st)
-        log(f"jvm pairwise {i}/{len(demand)}: {st['release']} r{n} with {st['dependency']}: "
-            f"{st['status']} {st.get('cpu_s', 0):.1f} CPU-s")
+        return st
+    # Independent javac runs (one work directory each); CPU is per process (wait4).
+    with cf.ThreadPoolExecutor(max_workers=PAIRWISE_WORKERS) as pool:
+        for i, st in enumerate(pool.map(one, sorted(demand.items())), 1):
+            stats.append(st)
+            log(f"jvm pairwise {i}/{len(demand)}: {st['release']} r{st['n']} with {st['dependency']}: "
+                f"{st['status']} {st.get('cpu_s', 0):.1f} CPU-s")
     built = [s for s in stats if s["status"] == "built"]
     enum = pairwise_enumeration(prod, by_sha)
     mean_cpu = sum(s.get("cpu_s", 0) for s in built) / len(built) if built else None

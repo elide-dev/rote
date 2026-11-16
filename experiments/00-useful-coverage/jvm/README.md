@@ -147,12 +147,30 @@ probe of okhttp 5.5.1, guava 33.6.0-android and spring-boot 4.1.2 at target
    harness copies such files into `build/elide-m2` at their Maven path and
    admits them by sha256 like any other file.
 
-**No dependency graph from Elide.** Elide reports classpaths, not edges. A
-unit's closure under Elide is therefore the rest of the configuration's
-classpath, which is what Elide's own `javac` sees. Under Maven it is the POM
-edge closure. Producer variants keep the POM closure of the release, so Elide
-configurations have more classpath-mismatched pairs for 11's witnesses to
-handle.
+**No dependency graph from Elide.** Elide reports classpaths, not edges. The
+harness reads each component's POM from Elide's local repository: its compile
+and runtime, non-optional dependencies, with group ids expanded from
+properties and the parent chain. These edges are mapped to the classpath's
+version of each module, so a unit's closure is its POM closure, as under Maven.
+- On 5 projects these edges equal Maven's verbose-tree edges for 120 of 126
+  shared modules. Maven applies exclusions this reader ignores.
+- A component whose POM is absent keeps the rest of the classpath as its
+  closure (`edges_from`).
+
+An earlier attempt is a finding. With **the whole classpath as every unit's
+closure**, 11 measured 611 bound-but-different declarations and references
+bound at 0.36 under Elide. Under Maven, on the same releases, it measured 0
+differences and 0.995. The cause is how doc comments are joined. The doclet
+names a member by its parameter types, and javadoc can name a parameter type
+only when the type is on the classpath. Take spring-context's
+`setValidator(jakarta.validation.Validator)`:
+- On the whole classpath the optional jakarta.validation jar was present, so
+  the member got its doc comment.
+- On the POM closure (the producer's, and the consumer's under Maven) the jar
+  is absent, so the member is undocumented.
+
+So declarations depend on which optional dependencies the classpath holds, not
+only on the jar, its sources and `--release` (see 11, "Round 4").
 
 **Locks.** JVM artifacts ship no lockfile. `make lock` resolved every
 configuration from empty caches and committed the result under

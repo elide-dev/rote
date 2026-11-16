@@ -1,0 +1,11 @@
+# Experiment 14 harness (outbound reference shards, target filters, closure-wide
+# references through 11's binder rules). Stdlib-only (compression.zstd and
+# tomllib need Python 3.14).
+[project]
+name = "rote-experiment-14"
+version = "0"
+requires-python = ">=3.14"
+dependencies = []
+
+[tool.uv]
+package = false

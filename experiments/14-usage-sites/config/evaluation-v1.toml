@@ -1,0 +1,88 @@
+# Experiment 14 evaluation contract, revision 1.
+#
+# DRAFT. Every report produced against this file says UNSCORED. Thresholds are
+# proposals for the experiment owner to revise and freeze. Each says whether it
+# was written before or after the first run. Changing a threshold after
+# freezing needs a new revision file (evaluation-v2.toml), not an edit here.
+
+revision = "evaluation-v1"
+status = "draft"
+plan = "experiments/PLAN-consumer-impact.md#2.3 and #5 (14 - cross-library usage sites)"
+
+[hypothesis]
+statement = """
+Per-release outbound reference shards, partitioned by target (dependency slot,
+then a hash prefix of the symbolic target) and published with a compact
+per-release filter of target hashes, answer "where is D::f used across my
+closure" from producer data alone: take the releases that reach D in the lock
+graph, skip those whose filter excludes the target, fetch one page from each
+remainder in one round trip, and keep the edges that bind to the consumer's
+resolved D under experiment 11's binder rules. Answers equal the consumer's
+local ground truth wherever edges bind (bound-but-wrong = 0), unbound edges are
+reported with their cause, no dependency is re-indexed on the client, and the
+pages fetched scale with the releases that actually use the symbol, not with
+the closure.
+"""
+negative_result = """
+Any answered occurrence that is not in the consumer's ground truth fails the
+design (it is a binding error, not a coverage gap). Unbound occurrences are
+counted by cause, never guessed. If pages fetched track the closure rather than
+the using releases, record whether filter false positives, coarse slots or
+whole-release fan-out (D's own release, env units) cause it, and recommend
+narrow (per-symbol filters, inbound postings), redesign or stop.
+"""
+
+[inputs]
+# Read-only.
+l11 = "experiments/11-link-binding at the commit pinned in rote14/l11.py (code re-run into build/l11)"
+truth = "experiments/00-useful-coverage/{build,jvm/build,ts/build}/facts (consumer local facts, unit graphs)"
+workload = "experiments/12-shard-layout/build/workload/<eco>.json.zst (00's sampled references queries)"
+layout = "experiments/12-shard-layout/rote12/layout.py (entry lists, cuts, Merkle tree)"
+manifests = "experiments/13-closure-vector/build/manifests (closure manifest sizes, network model)"
+own_code = "experiments/11-link-binding/interface/build (consumer own-code truth and client references)"
+
+[workload]
+# Written before the first run.
+seed = 20261113
+popular_auto = 3          # releases with the most dependent units, per configuration
+popular_top = 10          # most-used targets per popular release
+popular_random = 5        # further targets per popular release, drawn with the seed
+# The Rust `popular-url` kind (documentation-link targets into each popular
+# release, ranked and drawn with the same two numbers) was added after the first
+# run (2026-11-16), when rustdoc's URL form was found to carry most cross-crate
+# references.
+popular_named.rust = ["serde", "serde_json", "serde_core", "libc", "log", "regex", "memchr", "anyhow"]
+popular_named.jvm = ["com.google.guava:guava", "com.fasterxml.jackson.core:jackson-databind",
+                     "com.fasterxml.jackson.core:jackson-core", "com.squareup.okhttp3:okhttp",
+                     "com.squareup.okio:okio-jvm", "org.jetbrains.kotlin:kotlin-stdlib"]
+popular_named.ts = ["@types/node", "undici-types", "tslib", "@octokit/types", "@actions/core"]
+timed_repetitions = 1     # each query is answered cold (empty page cache) then warm
+
+[network_model]
+# Modeled, not measured: 13's three profiles.
+profiles = [
+  { name = "lan", rtt_ms = 1.0, mbit_s = 1000.0 },
+  { name = "broadband", rtt_ms = 20.0, mbit_s = 100.0 },
+  { name = "far", rtt_ms = 80.0, mbit_s = 50.0 },
+]
+
+[gates]
+# Written before the first run, from PLAN-consumer-impact.md section 5 (item 14)
+# and section 4 (wrong answers 0, dependency units re-indexed 0).
+max_wrong_occurrences = 0           # answered (unit, site) not in the ground truth
+max_dependency_files_opened = 0     # audit while answering (and building link state)
+max_filter_false_negatives = 0      # a release holding the target but skipped
+# "Pages fetched proportional to using releases": pages fetched per query
+# <= using releases (producer edges under the query keys) + filter false
+# positives + D's own release (fetched unfiltered), for every query.
+max_pages_over_using_plus_fp = 0
+
+[budgets]
+# Added before the first run; proposals, not plan gates.
+max_filter_fp_rate = 0.01           # xor8: 2^-8 expected
+max_filter_bytes_per_key = 1.5      # xor8 ext filter, including headers
+max_cold_p95_ms_broadband = 50.0    # cached closure manifest, 13's model
+
+[filters]
+# Written before the first run.
+synthetic_trials_per_release = 1000   # random non-member hashes per release and filter kind

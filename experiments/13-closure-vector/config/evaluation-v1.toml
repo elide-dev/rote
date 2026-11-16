@@ -1,0 +1,73 @@
+# Experiment 13 evaluation contract, revision 1.
+#
+# DRAFT. Every report produced against this file says UNSCORED. Thresholds are
+# proposals for the experiment owner to revise and freeze. Each says whether it
+# was written before or after the first run. Changing a threshold after
+# freezing needs a new revision file (evaluation-v2.toml), not an edit here.
+
+revision = "evaluation-v1"
+status = "draft"
+
+[hypothesis]
+statement = """
+A consumer's dependency context can be established from its lockfile and its
+own manifests plus published per-release tables alone (no Cargo/Gradle/Maven/npm
+planning, no build scripts, no dependency files), for at most 0.1 of 00's
+baseline CPU; the resulting resolution maps to a closure manifest (instance
+table, slot bindings, link tables, merged exported-name index, embedded page
+directories) that is a pure function of public shards plus the lock,
+verifiable against signed release roots, and assembled by a client from
+per-release manifests (tier 3) for at most 1 CPU-s per 500 releases; a cold
+query then needs one round trip after the manifest, meeting p95 <= 50 ms at
+tier 3 and <= 20 ms with a cached manifest including a modeled network; and
+answers equal 00's expected answers. Subtree nodes keyed by (release,
+conditions, bound dependency subtrees) are shared across unrelated real
+lockfiles enough that a cache serves part of a never-seen lock.
+"""
+negative_result = """
+If a gate misses, record which ecosystem / operation / network profile misses
+it, by how much and why (round trips, bytes, local work, assembly), and
+recommend narrow (e.g. prefetch, a different gate per profile), redesign or
+stop. Any answer that differs from 00's expected answer, any dependency file or
+tool touched during lock-only establishment, any tampered embedded release
+manifest or page that verifies, or a manifest whose recomputation from the lock
+differs fails the design regardless of speed. Lock-only configurations that
+differ from 00's planner output are reported per field and cause; they are not
+hidden.
+"""
+
+[workload]
+ecosystems = ["rust", "jvm", "ts"]
+# 00's sampled queries as captured by 12 (seed 20261113); correctness on all of
+# them, timing on the first `timed_per_op_per_config` per operation (as 12).
+timed_per_op_per_config = 25
+establish_repetitions = 5
+manifest_repetitions = 5
+
+[network_model]
+# Modeled, not measured. lan and broadband are 12's profiles; far was added
+# before the first run (the brief's 80 ms RTT example).
+profiles = [
+  { name = "lan", rtt_ms = 1.0, mbit_s = 1000.0 },
+  { name = "broadband", rtt_ms = 20.0, mbit_s = 100.0 },
+  { name = "far", rtt_ms = 80.0, mbit_s = 50.0 },
+]
+# Gates are evaluated at these profiles.
+gate_profiles = ["broadband", "far"]
+
+[gates]
+# Written before the first run, from PLAN-consumer-impact.md section 5 (item 13)
+# and section 4.
+max_context_establishment_share = 0.1        # lock-only CPU / 00 baseline CPU, per configuration
+max_tier3_cpu_s_per_500_releases = 1.0       # client assembly from per-release manifests
+max_cold_p95_ms_tier3 = 50.0                 # per ecosystem and operation, gate profiles
+max_cold_p95_ms_cached_manifest = 20.0
+max_answer_mismatches = 0                    # against 00's expected answers (via 12's capture)
+max_dependency_files_opened = 0              # audit during lock-only establishment
+max_tamper_accepted = 0
+
+[budgets]
+# Added before the first run; proposals, not plan gates.
+max_closure_manifest_bytes = 1048576         # per configuration, embedded release manifests included
+min_configurations_exact = 0.9               # lock-only configuration equal to 00's planner, per ecosystem
+max_store_miss_fraction_reported = 1.0       # reported only (no threshold): sample releases without facts

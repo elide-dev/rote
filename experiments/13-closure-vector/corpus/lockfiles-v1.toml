@@ -1,0 +1,985 @@
+# Experiment 13 (closure vector): sample of real public lockfiles, revision 1.
+# Collected 2026-11-15. Used to measure dependency-subtree sharing across unrelated
+# projects. Every entry is pinned by content hash; `make build` downloads each one and
+# fails on any sha256 mismatch. Build-time hosts: static.crates.io, index.crates.io,
+# raw.githubusercontent.com. All hashes below were verified by downloading the bytes.
+#
+# Disjoint from experiment 00: its Rust roots (ripgrep, fd-find, bat, hyperfine, tokei,
+# du-dust, eza, just), its npm repos (ts/corpus/projects-v1.toml, including every
+# actions/* repo) and its JVM artifacts (jvm/corpus/projects-v1.toml) are excluded.
+#
+# [[rust]] (60 entries). Policy: crates.io category `command-line-utilities`,
+# sorted by all-time downloads (API sort=downloads, first 300 listed), walked in order;
+# version = the crate's max_stable_version, required present and not yanked in the sparse
+# index; kept only if that version's crates.io metadata lists a binary target (bin_names
+# non-empty), the .crate contains <name>-<version>/Cargo.lock, and every [[package]]
+# source in that lock is registry+https://github.com/rust-lang/crates.io-index. Stopped at
+# 60 accepted (download rank 112). Skipped: 46 library-only crates and the 6 experiment-00
+# crates in that range; no candidate was dropped for a missing Cargo.lock or a git/path source.
+# Fetch https://static.crates.io/crates/<name>/<name>-<version>.crate; sha256 == cksum (the
+# sparse index cksum). lock_sha256 / lock_packages describe the Cargo.lock inside it.
+#
+# [[npm]] (40 entries). Policy: GitHub repository search
+# `language:typescript stars:>3000 archived:false`, sorted by stars (top 500), walked in
+# order; commit = default-branch head; kept only if the root has package-lock.json with
+# lockfileVersion 2 or 3 and size <= 5 MB, at most one repo per owner. Stopped at 40
+# (star rank 162). Skipped: 121 repos without a root package-lock.json (mostly pnpm/yarn/bun
+# users), 1 repeat owner. tsconfig_path / tsconfig_sha256 present only when a root
+# tsconfig.json exists. URL: https://raw.githubusercontent.com/<repo>/<commit>/<path>.
+#
+# [[gradle]] (20 entries). Policy: GitHub code search `filename:gradle.lockfile`
+# (API caps at 1000 results; first 500 taken: 500 files in 305 repos). Only non-fork repos
+# with a ROOT gradle.lockfile (52 repos), ranked by stars, archived skipped, at most one repo
+# per owner (15 skipped as repeat owners, most of them nebula-plugins/* and embulk/*), stopped
+# at 20; commit = default-branch head. Scarcity notes: Gradle dependency locking is rare and
+# concentrated (Netflix nebula plugins, embulk, SonarSource); only 52 repos in the search
+# sample lock at the root, most popular one has ~3.9k stars, and many lockfiles are small
+# (a root project with few configurations; real closures often live in per-subproject
+# lockfiles, not sampled here). Only 1 of 20 also commits gradle/verification-metadata.xml
+# (verification_path / verification_sha256 when present).
+
+revision = "lockfiles-v1"
+
+[[rust]]
+name = "inferno"
+version = "0.12.8"
+cksum = "0c460d4fa06223667240720ab69a8045133755ae6dfbe100cf481b95e3a014f1"
+lock_sha256 = "2007624458af1c16455cff841f583230beff205146f182f19225bb81075adb51"
+lock_packages = 137
+
+[[rust]]
+name = "names"
+version = "0.14.0"
+cksum = "7bddcd3bf5144b6392de80e04c347cd7fab2508f6df16a85fc496ecd5cec39bc"
+lock_sha256 = "e2b89fa139d29155b27551fd6ac1b58121cca01e7d42e7d9bb309b599c4e80bb"
+lock_packages = 52
+
+[[rust]]
+name = "serde-saphyr"
+version = "2.1.1"
+cksum = "d43fb82d550b07e6f929a58d7d0935182602f48ddead875f5ee313c41c8f07fe"
+lock_sha256 = "54a73a252ec4b001afde73faf662a4ce0374259e3e84a561d28e260c7496e608"
+lock_packages = 184
+
+[[rust]]
+name = "crc64fast-nvme"
+version = "1.2.1"
+cksum = "38fe9239af6a04e140c7424d36d1615f37f1804700c17d5339af162add9022e0"
+lock_sha256 = "706959da15b9c776a2d4e163ff862e147e6bf85974eea2652fcfe258083d8f4e"
+lock_packages = 116
+
+[[rust]]
+name = "comrak"
+version = "0.59.0"
+cksum = "3adf553d37681e21753316065ad5a763d9513f81c910e250576c572114a8eb06"
+lock_sha256 = "f92744924823477e777c8d20693200a5d639f826a9466bf024f1e4e047b72ac9"
+lock_packages = 170
+
+[[rust]]
+name = "any_ascii"
+version = "0.3.3"
+cksum = "90c6333e01ba7235575b6ab53e5af10f1c327927fd97c36462917e289557ea64"
+lock_sha256 = "ddf2ec855db1c59e882dbc97a2ff6abbe0aa2e7d5a9b3c5dd83e8cf37af743f5"
+lock_packages = 1
+
+[[rust]]
+name = "cargo-llvm-cov"
+version = "0.9.1"
+cksum = "5e00647cc92940c4dd82249c480fe08fd3809767e89f056bcec46d8a7962ea5b"
+lock_sha256 = "a2aa3c30f8038a315ea325abeed4a8535c820c23ef983391b6cd6f302b196377"
+lock_packages = 60
+
+[[rust]]
+name = "sqlx-cli"
+version = "0.9.0"
+cksum = "93ef3857a4a0b48fcbf536b77a9122a35c7631686f2ccfbc75e616335771e8d0"
+lock_sha256 = "cd0ccad1a0afca077dab5064fa0f69b74492cff5eeaf0d7c3c8a720fa7abe2f0"
+lock_packages = 301
+
+[[rust]]
+name = "honggfuzz"
+version = "0.5.62"
+cksum = "378465388ac845720910efa26a6f46f93d744debe65710b82f0e5310058c6703"
+lock_sha256 = "17c1868a421a039a8d4b88214982a57c32ae7a3edd801b1b15e1520d42ecbe0b"
+lock_packages = 22
+
+[[rust]]
+name = "cargo-chef"
+version = "0.1.78"
+cksum = "ada7988681f22918824509059546e0f7bc937eef4f857e30e23d871fa2ef76fc"
+lock_sha256 = "522a6b9c23e9b7526c373c9d019fd2e369417f20eb89fbba30d9f7cb53ff7c3d"
+lock_packages = 147
+
+[[rust]]
+name = "xwin"
+version = "0.10.0"
+cksum = "e3ae2ef8d627ac8d97b3aeb67e4b711520154edca5cc80fbec551415c7b671ef"
+lock_sha256 = "e09d88c4ed0f917d8ad40ac05333a662fcc677180b37c8d372acda1c607d298c"
+lock_packages = 197
+
+[[rust]]
+name = "cargo-ndk"
+version = "4.1.2"
+cksum = "903cc87cda6ab7a2ff82a74065e1c2ae5baa869546b32eb4aacabcc6ed5a670f"
+lock_sha256 = "94c8fd9b0269546b838bc75bc62308d8cdc51e8b8dbfc652b12c84615a54984e"
+lock_packages = 134
+
+[[rust]]
+name = "hayagriva"
+version = "0.10.1"
+cksum = "7b6c185c5c72546d50b25b70187f01ab9a1a2fa21c4db8691e2426fa5fce805c"
+lock_sha256 = "77303b9701bde458dd0ea4a828cd1702b2ab8eff0ee37e551262160e1571ba33"
+lock_packages = 103
+
+[[rust]]
+name = "human_name"
+version = "2.0.4"
+cksum = "fbd70ad9620f3a33a270cedfa47114c9566660c28ff8d0b3772b5c8dc1dac085"
+lock_sha256 = "fbfb6e4ef7a732971c3b1e6281ffb6a3926fa12acd91d3172800fcfc0be4b2cb"
+lock_packages = 36
+
+[[rust]]
+name = "build-fs-tree"
+version = "0.8.1"
+cksum = "e498c7ccbdde9f82e90826b8ffa37853d63c25ae75435a26ffcdb6ea8b9922ea"
+lock_sha256 = "a6d0cf1ee6391d7f19a8289985d2f84ed2f34349db5f68acd7edbbd407b3ccec"
+lock_packages = 48
+
+[[rust]]
+name = "cargo-make"
+version = "0.37.24"
+cksum = "7f304f6f709b5dbbc0efe9c84af1f42af22e0636e625c54799a60ec3d6efb64f"
+lock_sha256 = "07bae7a0e5a4e6953a8aae47a3093f620e4f75aef760e159e42984ed2f944ed5"
+lock_packages = 238
+
+[[rust]]
+name = "syd"
+version = "3.59.0"
+cksum = "0bfa105505d7c770d31b6358f96ee3e9dabea4dfb8848656bfeaa00b376320b7"
+lock_sha256 = "f7b82a19e70453fafe321b700aa831d02200e7e21e6cfe29d42948e7b621fa6b"
+lock_packages = 250
+
+[[rust]]
+name = "kopium"
+version = "0.24.1"
+cksum = "15cc3a0ffd281ea6e36696c9a2d3a6a7a9e6ea1cf0d35b5dab54c021dade6fc9"
+lock_sha256 = "d584fab301876147103a02e8177dd4408f6a9897cc36f84de104c9929ad6beb0"
+lock_packages = 293
+
+[[rust]]
+name = "cargo-binutils"
+version = "0.4.0"
+cksum = "1656b16634e00e0b9f55bebc83f2c6f021cead99cb08aec52a7b9395563674b8"
+lock_sha256 = "e69b9644813b39acd465a97029d25b674be14328e2a39724a738d4bd8014c5c7"
+lock_packages = 70
+
+[[rust]]
+name = "cargo-cache"
+version = "0.8.3"
+cksum = "dda8ccd9c073a39ccab7624ef6603b7bbf1bba22eb74921760b4379beacf2fc1"
+lock_sha256 = "7a565f473a53f0b643a1b78c13a266f58ad098ae9a56ab5fa29747ab68b2ddd3"
+lock_packages = 108
+
+[[rust]]
+name = "grass"
+version = "0.13.4"
+cksum = "f7a68216437ef68f0738e48d6c7bb9e6e6a92237e001b03d838314b068f33c94"
+lock_sha256 = "46085d9362a225af1dc22b9142c129cfb9e680b03c14be9366b5a4707c9e94f4"
+lock_packages = 66
+
+[[rust]]
+name = "petname"
+version = "3.2.0"
+cksum = "bfb4653a82ec48e6d324c788597aadf46449bfc7b8e76d2a03b513a944325c88"
+lock_sha256 = "4e22dd9230866aecde78b14f47b8e8dab822fc14164ffb7e487f3c7c6ab27c9b"
+lock_packages = 40
+
+[[rust]]
+name = "grcov"
+version = "0.10.8"
+cksum = "60c65598daee33db9e56346b70c3725ecc1e85d2d496ef5d9bc792e54bec8a1a"
+lock_sha256 = "1bf7fdc5a2e0212415d3a935cd233e91fdc3a8ce8868e673bce11d7c0ae868d0"
+lock_packages = 203
+
+[[rust]]
+name = "cargo-deb"
+version = "3.8.0"
+cksum = "201780f7056812fe4d8078b2772c1a222c56fa924cd2aafa1aaf74ff2777e188"
+lock_sha256 = "e3e706a700181b0bb7502c42e74497006a2850126df9288b851da586bffb0e89"
+lock_packages = 95
+
+[[rust]]
+name = "oxipng"
+version = "10.2.1"
+cksum = "52a88e3e5c2ad82e691b219e2b45a90eb5a51d26a434c7e191563e957a48e07a"
+lock_sha256 = "22f3f5ee510e8af2e78194091197d1a223c171381aab9bb3479f32379033f6bb"
+lock_packages = 76
+
+[[rust]]
+name = "cargo-cyclonedx"
+version = "0.5.10"
+cksum = "705522d9b1837be5dfdd3829791140a85cbba18f64b9af577c932bbbe5dbdba7"
+lock_sha256 = "27c3a649a8455b338fab623f00ee2f4dc7a98084e1c1dfc7ef9e468ef753eafa"
+lock_packages = 180
+
+[[rust]]
+name = "taplo-cli"
+version = "0.10.0"
+cksum = "105c88e872aef8af352663aaf71b9d5311372fef237bed8de0a6d04857c7983f"
+lock_sha256 = "2c46783eee1c69654a5f54e932b50b5127afffc8c661c3bc2d824c6047b52a37"
+lock_packages = 275
+
+[[rust]]
+name = "dify"
+version = "0.8.0"
+cksum = "90ce0fb972943b4e88cd03b8f92953df0c71bb05e0bde8e5b684895d808013cc"
+lock_sha256 = "a5b0015b93fb0478292a7cf87d40d6891f3933faf0b68c40a5f7293a57d41fdc"
+lock_packages = 195
+
+[[rust]]
+name = "cargo-watch"
+version = "8.5.3"
+cksum = "6fee2a949f4d075f1d2ff3bc49feba865145eae3367f331596ecb47477903a16"
+lock_sha256 = "038b4f2883f25660e40cff3c2ffa529fa8d88f46bf977d51b7ac2b7fe7e5cf7a"
+lock_packages = 254
+
+[[rust]]
+name = "cargo-hack"
+version = "0.6.46"
+cksum = "610b45cb5e6170800c3cf7cedc020af3b8008dc1596633761f75436aa38cd051"
+lock_sha256 = "715c72b11600fe5206e44dc98c6427391a155c5b8c5574be4af8749728962b02"
+lock_packages = 48
+
+[[rust]]
+name = "cargo-pgrx"
+version = "0.20.0"
+cksum = "a68590a9ba15291b8a06d177a1f0ed1eb5c7fb7c888174877b8a2078c85a1a00"
+lock_sha256 = "10cb6ad33b3403980cf0bfb42aaf74854612b7d2605408c6cfcfd9fac15e54c3"
+lock_packages = 283
+
+[[rust]]
+name = "spider_cli"
+version = "2.53.9"
+cksum = "bc25ae89df2472723dd93fe5b941a05c423c4b3741cfe7f2b7d4301b8f45e4b0"
+lock_sha256 = "8ee9d23afb7d06d83408c1e99011223c805158190f974fdbf21c3bb3b62a9e26"
+lock_packages = 506
+
+[[rust]]
+name = "dicom-dump"
+version = "0.10.1"
+cksum = "eb8d301c20ac6e2037eb87e47ed45b855906808885ced636a5eed37530801ad0"
+lock_sha256 = "bee14250e64281b07495683a76174a11de94e64671392a73f5674c2f7dfc7006"
+lock_packages = 104
+
+[[rust]]
+name = "sccache"
+version = "0.19.0"
+cksum = "2c73f2a91ac28f4dd75250a693ae62eec64ab0f932df54c7c4a652853aa0dbe6"
+lock_sha256 = "d3e754d6c7d962a3f8277c9ff21e390bdb0e5550f4a103fb0defb02c4b9d8374"
+lock_packages = 536
+
+[[rust]]
+name = "sarif-fmt"
+version = "0.8.0"
+cksum = "6b321c640131597cc816b62d334b79dd86753e5a0145dfac50dae430b2834a64"
+lock_sha256 = "5bb6845b5d5c20293548eb42c5f75c6669f6294d6c9b472f15c0da645790fe52"
+lock_packages = 91
+
+[[rust]]
+name = "clippy-sarif"
+version = "0.8.0"
+cksum = "596c5b6c39c8395a7cc71e77ad8e89c48f4f6fa1e65a509c10bc79eaa03c7191"
+lock_sha256 = "e90e8479ea07b5ddcdd2797ab32219b52745f7cf17704b3f7eb6a6dcdc4fb369"
+lock_packages = 81
+
+[[rust]]
+name = "rust-script"
+version = "0.36.0"
+cksum = "23e059746299df5ffc93ef9178c90ec6d1e82097ca7352fbaef87b2761cd801f"
+lock_sha256 = "490ef83683c41e138f71ec23e71c6e51502e1e65af1dc1e2dda0874ed93bce25"
+lock_packages = 107
+
+[[rust]]
+name = "espflash"
+version = "4.7.0"
+cksum = "470053a0b1671c0d2c47b69000daceb8d79cedf0ad0b13990bf137ef8ddbe5cb"
+lock_sha256 = "e84f061fd7fd6a74d137b76a2ba05632b71eb73c48eebb0b63991815bf00c351"
+lock_packages = 354
+
+[[rust]]
+name = "trunk"
+version = "0.22.1"
+cksum = "5c78467f3bbfb1814616da5fb05cdff9b3c01afd4c08543b2ab51e29bf7a3a17"
+lock_sha256 = "3903d816f1d45b9d3a361a8d18f7b1cc6d0b6f0fc7e692fbf1c509aaa2d4269d"
+lock_packages = 593
+
+[[rust]]
+name = "uu_cp"
+version = "0.12.0"
+cksum = "eb4c15f0ba298a490b66abac0fefc3a44ff1b8004c38cf140d27c027f1f80784"
+lock_sha256 = "6c519eb3d01119f09b2236ea8683dc593c9fcc9b58e9e3d7d158f99e9feed13c"
+lock_packages = 171
+
+[[rust]]
+name = "uu_mkdir"
+version = "0.12.0"
+cksum = "665e031110e8de62ebe483eb50b21c19f57c6f02c571e3c57cfb6cf344209370"
+lock_sha256 = "e34d55cc19c89a4d6d528e3059eb8057ded2c98c222881ea5e116b6cf33fb774"
+lock_packages = 102
+
+[[rust]]
+name = "uu_mktemp"
+version = "0.12.0"
+cksum = "71146f15c55f02214362b2357630e0b8078e249657b234b52f25469dbbead79b"
+lock_sha256 = "40cfd63490f8110f39c3480949cce960b7a2a392c68e712f31aa9420470dee93"
+lock_packages = 75
+
+[[rust]]
+name = "cargo-c"
+version = "0.10.26+cargo-0.100.0"
+cksum = "5ff6e05531e58286d3c02ec0adb7f254e5d532a8d4b667f30b9942d802e1db25"
+lock_sha256 = "d3cb865d40625de197b71fa591f1f24c0593b5a24b46b7c126eae7fecf7be315"
+lock_packages = 411
+
+[[rust]]
+name = "uu_whoami"
+version = "0.12.0"
+cksum = "c1267f81972136719195877c21cefd2fb1bc821c8fb692d16f8b0ce4b717108c"
+lock_sha256 = "518f0ef0e8ba68aee9fc16d93ee16e04dd29b0f5ec4890d4a9e4665d051f2af3"
+lock_packages = 67
+
+[[rust]]
+name = "maturin"
+version = "1.16.0"
+cksum = "a43a8ce22bc9ae6a9bfefae5fc0701f4f23ecf4b5238203cd52617d766cc9648"
+lock_sha256 = "6dc9001ac3a0f4c608db8843cc6d02f8a783fb0079c23ed4cba4f25be37b0dbd"
+lock_packages = 475
+
+[[rust]]
+name = "sark0y_tam_rst"
+version = "13.11.739"
+cksum = "0ed14e461b4edbafa6f0931d0ae4241d72f416a906331dafe104dc9268a30eee"
+lock_sha256 = "6450b80830d2aa1fc80d431bca484b6067947751eb3d4743c4eadf3e54f24bb3"
+lock_packages = 229
+
+[[rust]]
+name = "uu_mv"
+version = "0.12.0"
+cksum = "5108b8ea076d2d45f2aa4e546c0fa2cecd25fb2f5b44aa56a95c15d59c9da7c8"
+lock_sha256 = "95eff1f546259c98a910647fba4426b97c18c806d7f5880d4205cff0b2be7e48"
+lock_packages = 170
+
+[[rust]]
+name = "mdbook-i18n-helpers"
+version = "0.4.0"
+cksum = "82a64b6c27dc99a20968cc85a89dcfe0d36f82e2c9bc3b4342a2ffc55158822f"
+lock_sha256 = "b463719f31287f9571c8adabb69676df3db2c600a866925df969167ecdcafa32"
+lock_packages = 162
+
+[[rust]]
+name = "flamegraph"
+version = "0.6.15"
+cksum = "01f9046ffa03dc0cf9fd2b68489efdd3f0cbc391f1968d8c3f3f1efbbaef6d85"
+lock_sha256 = "63e4cd0aef2bb8adeb210558e153e3e3bf9ae5fcc79337f57a5ca2c8574d5cce"
+lock_packages = 250
+
+[[rust]]
+name = "pelite"
+version = "0.10.0"
+cksum = "88dccf4bd32294364aeb7bd55d749604450e9db54605887551f21baea7617685"
+lock_sha256 = "d94b7449b7d7962207d9f96faa574c8b6cc12d480655bc3ce0b46a27f45b2f72"
+lock_packages = 27
+
+[[rust]]
+name = "passt"
+version = "0.4.0"
+cksum = "7f57a5f92c02318c4e7a86aebd5934c667cc2a3f93af5d501864c453966ad32d"
+lock_sha256 = "369a992fa0afb1cf55fc6b1a32a742804e80b70d22267e3810b923b8b0b0be92"
+lock_packages = 1
+
+[[rust]]
+name = "rmesg"
+version = "1.0.26"
+cksum = "f0e2ffd856ac021b06f993514235b82dc6ee778edf7c9175e1127bd282e64f5d"
+lock_sha256 = "b5ddfbf657a714a1602338415bf23d15f949b4ae30321514e7946293c4fc4ddc"
+lock_packages = 108
+
+[[rust]]
+name = "uu_uname"
+version = "0.12.0"
+cksum = "53566dcd5e385c71e1fb277f1ebd5db0d3f04795fa07b58ccb038a440e28c906"
+lock_sha256 = "318598244af474612d225d2284ba506489830e9832f63440718efe02288614de"
+lock_packages = 67
+
+[[rust]]
+name = "protofetch"
+version = "0.1.22"
+cksum = "f3290a5f001c806a65a5b08818efb8fc960062ed0e086995b903e927cb339f5b"
+lock_sha256 = "444ff3469df42936b2b0abea4e89c591dcd029ee6d88e6f1bad5a39dd7e070fe"
+lock_packages = 179
+
+[[rust]]
+name = "tree-sitter-cli"
+version = "0.27.2"
+cksum = "d81cd9b073d90002025fe3d36b21cf5fd4240b333d18455db916af7bee5687a0"
+lock_sha256 = "fc261279b5fe918bffec1e44a2edbc148258e37f97397757af20030f92c064b9"
+lock_packages = 279
+
+[[rust]]
+name = "diskus"
+version = "0.9.0"
+cksum = "ec07379c016f78e7ddcd953663b9ed17928ff384928d34d824ed7e463bd3d908"
+lock_sha256 = "ad0e3dfd214c1c5b02db67fce1f69c490232b49e9bc6bba23e5fcacfeb5ba596"
+lock_packages = 56
+
+[[rust]]
+name = "uu_touch"
+version = "0.12.0"
+cksum = "1784987c9ae4beeb3153c173e5866e1907752180289f6d219cc6c1223ae7a5f0"
+lock_sha256 = "2cfa70956fa5a08b2ee974248e00c54b1a33ec5dac78765ba9146b17584733c9"
+lock_packages = 128
+
+[[rust]]
+name = "starship"
+version = "1.27.0"
+cksum = "34cf67d88d9f637a5e235f11e2cd3678350e20fa840cf2559fc72c4e025cb8a9"
+lock_sha256 = "80b54ed2371469e647c0accd70ee32f0e0e1489c4b33925aad99f9833ee4e4c9"
+lock_packages = 418
+
+[[rust]]
+name = "tzf-rs"
+version = "2.3.0"
+cksum = "4fdf8262c938adb6613ceb1871ce43857cabd26d74d4c38313c20f9223459eda"
+lock_sha256 = "fbfcbe04615a4766c901f3c8c9273f5ac582dac24058697718dfc8982c3c7858"
+lock_packages = 151
+
+[[rust]]
+name = "cargo-semver-checks"
+version = "0.51.0"
+cksum = "484e65e62077aed1a119d04ab414038d20b9013302b7353487ff69a461842bf8"
+lock_sha256 = "1befa21e028c75a61bf9b149689b02c7394e115b4ab9d081b480b54c7fcad8b9"
+lock_packages = 416
+
+[[npm]]
+repo = "morluto/rea"
+commit = "f14e9a1d282a7155c32f260730f5881d2c3e6c83"
+path = "package-lock.json"
+sha256 = "3cbce8c78e6fa4ab69618dcf9a27ea1f34670bc1664ea777fd7993901e08a163"
+bytes = 488149
+lockfile_version = 3
+tsconfig_path = "tsconfig.json"
+tsconfig_sha256 = "ac39cdc71c49c5ca028024fef61fdaab8b4b5cfcf43c4d0766d327ed52906e3c"
+
+[[npm]]
+repo = "iptv-org/iptv"
+commit = "0325368f49e811753e37bb019b2cefe508ede5af"
+path = "package-lock.json"
+sha256 = "321061b120568ef28189334a00aad43518c28b3ab5131c1a976dd4c1ac95e124"
+bytes = 178810
+lockfile_version = 3
+tsconfig_path = "tsconfig.json"
+tsconfig_sha256 = "3c44d5f85105e3ab6f72bd14e8d8bcc24ee9978343ffc2af1e77a20943874e5d"
+
+[[npm]]
+repo = "earendil-works/pi"
+commit = "22fc026b872b4a7df22ffa94e8fa00b873128054"
+path = "package-lock.json"
+sha256 = "b59e7bf5e6f6e86aa1024954281ef795486e913658ae0ce25a2420f457bafe01"
+bytes = 206900
+lockfile_version = 3
+tsconfig_path = "tsconfig.json"
+tsconfig_sha256 = "0eb6ccfcbcbb97bf55c9845596d467ac99caa8990a57584cf89d2d0c28f7fb29"
+
+[[npm]]
+repo = "google-gemini/gemini-cli"
+commit = "4ed06ed0ddc523a6d356a4ad35ddfea331041888"
+path = "package-lock.json"
+sha256 = "36de9ef8232899b3bd241634b5095f55bece08cde5fb1b3168fa83c3843b7fea"
+bytes = 743293
+lockfile_version = 3
+tsconfig_path = "tsconfig.json"
+tsconfig_sha256 = "fa2544019e914993b9a7757489f3b58c8575edd435ac3f05314ae98ea0dbe974"
+
+[[npm]]
+repo = "microsoft/playwright"
+commit = "b4d016aadc5cbd2b898a284307975fe73e05483d"
+path = "package-lock.json"
+sha256 = "055d5a1df0fc85632a28f4f57c5ba9cc57e28b2957cda3f34da6fd6dcef61c4f"
+bytes = 346896
+lockfile_version = 3
+tsconfig_path = "tsconfig.json"
+tsconfig_sha256 = "a7f96e890610681237289de72716e723f2791848ea6b04086e837e8f870c74d6"
+
+[[npm]]
+repo = "puppeteer/puppeteer"
+commit = "12348e4e06f4b0d5e216be768226afc9903d2be2"
+path = "package-lock.json"
+sha256 = "6864620579f506c91a0c2970b88168e95dc015cf4523a311b627d3944983d3d9"
+bytes = 1403611
+lockfile_version = 3
+
+[[npm]]
+repo = "OpenHands/OpenHands"
+commit = "2914e63bc8af5bcb58debb5dc869c73e292433df"
+path = "package-lock.json"
+sha256 = "360061cf6ef10da149c79b19f97a1fe87ba4f024a6222dddb72b5e8122c8c08b"
+bytes = 732964
+lockfile_version = 3
+tsconfig_path = "tsconfig.json"
+tsconfig_sha256 = "f5d3023678781f1d793e9d29e60ba9701e92a07d4363c2bf5f31640fdf0f9f46"
+
+[[npm]]
+repo = "modelcontextprotocol/servers"
+commit = "e1dc4b18dbb948921da37f3d4224a628730b43b0"
+path = "package-lock.json"
+sha256 = "1f281a71c3c18ded30626448bfe9c3760409602a2a7d104b541dfec0ce335c7d"
+bytes = 187229
+lockfile_version = 3
+tsconfig_path = "tsconfig.json"
+tsconfig_sha256 = "6650a8a11aa9e7f72a2be6c88ff1dddee72e43ee4f96e1c2435c1cf07e7349d4"
+
+[[npm]]
+repo = "koala73/worldmonitor"
+commit = "94cc17418da890bd18733b76995cbbdbac1c99fa"
+path = "package-lock.json"
+sha256 = "41e298f6e18b20f4fdb882ec6b32303afb6b229c808f436580a42fb24efd84ee"
+bytes = 912594
+lockfile_version = 3
+tsconfig_path = "tsconfig.json"
+tsconfig_sha256 = "fcca3c61351719f30293f266ee1046c3aa992f3d90452efcfbceda585353cafb"
+
+[[npm]]
+repo = "cheaper-inference/OmniRoute"
+commit = "225bedf8b5e20a8b2e650b21cbbc91a94bac89ca"
+path = "package-lock.json"
+sha256 = "4f645c9292135731b7d00c8ac6aea86f857e882812fce66aa461115554659016"
+bytes = 1369133
+lockfile_version = 3
+tsconfig_path = "tsconfig.json"
+tsconfig_sha256 = "626e1129c3d3f0ca3d1e3b3abafcc5b2db0c036a4b2854b9465339d10dbdaf41"
+
+[[npm]]
+repo = "ruvnet/ruflo"
+commit = "3a1479883b55b7f786ef0bf3141478e4dfb9444f"
+path = "package-lock.json"
+sha256 = "12bd07f58700e043375db1867ea13ca55a3faea8b466dd8503d976ef6aa79e03"
+bytes = 568889
+lockfile_version = 3
+tsconfig_path = "tsconfig.json"
+tsconfig_sha256 = "38dbd84b45911ecaee036d4d7740efefd2751a7053ed5976825ab5b9dabd4122"
+
+[[npm]]
+repo = "coder/code-server"
+commit = "dda09f22fa51926c6c9c8a9fc26a6ad00759b2dc"
+path = "package-lock.json"
+sha256 = "af1412e281ba2f9d29342545833c572bb438f01261343ef72c85fe365b7768b3"
+bytes = 244828
+lockfile_version = 3
+tsconfig_path = "tsconfig.json"
+tsconfig_sha256 = "850ead3a1bb3026762575a1adfd4fedaa96e58b1012eec26817138e30c10b6b9"
+
+[[npm]]
+repo = "colbymchenry/codegraph"
+commit = "329dd12f7adcf5c6d5e68acb217496ac0123f7ee"
+path = "package-lock.json"
+sha256 = "839e9254dfa9b846760305aaebde2ac4e227288df4703fe6e13f2e95d93913e0"
+bytes = 106603
+lockfile_version = 3
+tsconfig_path = "tsconfig.json"
+tsconfig_sha256 = "95e9368d71bfebc92e1adc07ebc5b0f01084fa8b4d7af9c2f34679c9f7e9d23c"
+
+[[npm]]
+repo = "nestjs/nest"
+commit = "4410584e4ebd1cc6203fe3af0a994e6fd1399648"
+path = "package-lock.json"
+sha256 = "a609330dbbf669cf311a44ac628dbbc7823744eb7fe105d7c94daa97e9dd1c28"
+bytes = 784580
+lockfile_version = 3
+tsconfig_path = "tsconfig.json"
+tsconfig_sha256 = "f91bd1d15beaa97de20a06809d996103261591fb677ce2fd923ccd67f7a563a6"
+
+[[npm]]
+repo = "apache/echarts"
+commit = "34f4d927eafe251f26f63afd3aeefa30f2feba30"
+path = "package-lock.json"
+sha256 = "36f0789821c0a22ced8a7efb9109b67a73c2b84f2b54d59b569f5dc6fd67d163"
+bytes = 795768
+lockfile_version = 2
+tsconfig_path = "tsconfig.json"
+tsconfig_sha256 = "1e25c7b5ab626d7848730c37220ec4068289d35c0132c00af29e5584215694b7"
+
+[[npm]]
+repo = "socketio/socket.io"
+commit = "f97d51a810d4f266122eb99bb6c083cd383638f0"
+path = "package-lock.json"
+sha256 = "57e698508d7e52071620c7c66f1a4f9e05711bc97480188aaf1aff99870cf911"
+bytes = 714076
+lockfile_version = 3
+
+[[npm]]
+repo = "appwrite/appwrite"
+commit = "4cea96d8b01208d3571e1e90f312eadc393f050b"
+path = "package-lock.json"
+sha256 = "d731352e8716b3e6e7556d01605104d90c7e453477371cc52f2cbb87e462307f"
+bytes = 722
+lockfile_version = 3
+
+[[npm]]
+repo = "ChromeDevTools/chrome-devtools-mcp"
+commit = "8ba2ac945ebaf1adb92208c29f3a30e73a920956"
+path = "package-lock.json"
+sha256 = "efb7c3d03bdc11a64586163fcd96adb6435e2f84a4c501461f2e021ba939442d"
+bytes = 248086
+lockfile_version = 3
+tsconfig_path = "tsconfig.json"
+tsconfig_sha256 = "a09009565ed74c48f4d24b7fc9b0c138d43d3409a5f575e333601b1611612cb9"
+
+[[npm]]
+repo = "lyswhut/lx-music-desktop"
+commit = "323e4bac505da428adae8db6b58039fb2b36b86d"
+path = "package-lock.json"
+sha256 = "b274e72c66aa7f4bed594a2542fdfc77e3393ae1564c3b23513d18a2fbd28913"
+bytes = 574180
+lockfile_version = 3
+tsconfig_path = "tsconfig.json"
+tsconfig_sha256 = "3350da50c98339838a1199e8f0a5846fe7fc61cadaf4670c2898d6b738cf2ce8"
+
+[[npm]]
+repo = "tashfeenahmed/freellmapi"
+commit = "bce469c3994f460b97cbf0e2b32fc2e47fcd4e88"
+path = "package-lock.json"
+sha256 = "8bf4c43b72685f0db3e7adcab2856173de7047c07c424d1f472052f6421c63e2"
+bytes = 447369
+lockfile_version = 3
+
+[[npm]]
+repo = "ionic-team/ionic-framework"
+commit = "a79e1a130b0213637c80910f2537b54d6b74b70d"
+path = "package-lock.json"
+sha256 = "feb10282202dfbd6e5b6690f7249399301f939adfa4bc7956ec6de5a05591f2e"
+bytes = 522336
+lockfile_version = 2
+
+[[npm]]
+repo = "upscayl/upscayl"
+commit = "a00d55fee90e0f9435d5eaa86e76700df8199af8"
+path = "package-lock.json"
+sha256 = "ec342ac6e8bcc7888492a66406ab0c0e415f2b358345b841b85dfe7518e6415e"
+bytes = 499311
+lockfile_version = 3
+tsconfig_path = "tsconfig.json"
+tsconfig_sha256 = "384b5d0ca2d4ef8179f72d30125a5190d63550e82a718c90791f1375946b82b1"
+
+[[npm]]
+repo = "justjavac/wechat-miniapp-radar"
+commit = "45c6c43cd97947b09201a05b45a424d65a0ef805"
+path = "package-lock.json"
+sha256 = "c58ecb3f8a8d5bd3ade90848fd33f486bd2a020e0dc2996465d8a15186eedfc6"
+bytes = 123321
+lockfile_version = 3
+tsconfig_path = "tsconfig.json"
+tsconfig_sha256 = "7eba951c1c94e45553503490c222df78986427e6df87362aca84330c40e10565"
+
+[[npm]]
+repo = "pixijs/pixijs"
+commit = "1e707686d00a2a8cd6432b047e56034fc7e7a909"
+path = "package-lock.json"
+sha256 = "ac165cedb4c1bba79c32305477b354fe4a3c63aa97a7e7b3d0ac6a2636c6ccb0"
+bytes = 1252187
+lockfile_version = 2
+tsconfig_path = "tsconfig.json"
+tsconfig_sha256 = "a078d91214412fbc7573a7b61c3d7b27182ceede01bf1a3844c3e10b1a4d7267"
+
+[[npm]]
+repo = "abhigyanpatwari/GitNexus"
+commit = "160c630134bbf266fe914db9666bb825ee3708a7"
+path = "package-lock.json"
+sha256 = "dba7afe3b61db7edcac5a3b0fe7190f4f69f8c21adbf2a7402a70ef79d2311ea"
+bytes = 101906
+lockfile_version = 3
+
+[[npm]]
+repo = "slab/quill"
+commit = "539cbffd0a13b18e9c65eb84dd35e6596e403158"
+path = "package-lock.json"
+sha256 = "b21872913ed37ad4b62bc06c813225d40f7b3f10f3e0e11724714262f76383ef"
+bytes = 747406
+lockfile_version = 3
+tsconfig_path = "tsconfig.json"
+tsconfig_sha256 = "72becb804c7219d8dcb37dc0ac57e3b9b1bcc02df5bacffe1a52eb0ff64d7330"
+
+[[npm]]
+repo = "LibreChat-AI/LibreChat"
+commit = "9363db541ecd4e23ab6a41dca47ca48ee2bd418e"
+path = "package-lock.json"
+sha256 = "4f8fb6af141ba9979abf438b33a871f696430cd8c151c82e2bdad4f1ef4d3718"
+bytes = 1732535
+lockfile_version = 3
+
+[[npm]]
+repo = "HeyPuter/puter"
+commit = "f9e25c27545b53f11c84961fe7abd1bd0f920f8d"
+path = "package-lock.json"
+sha256 = "3b428a77bc0d14adab1e6572cc8c0ab2591238f4513565ef750ea59613feddfa"
+bytes = 679442
+lockfile_version = 3
+tsconfig_path = "tsconfig.json"
+tsconfig_sha256 = "d3fb389281fa9ecb2270e60992b582925085bf70a7ca0e5712da61fe6c8fbd63"
+
+[[npm]]
+repo = "Crosstalk-Solutions/project-nomad"
+commit = "c903da48c97bc02f5cdfeff2ebcde00a82dfec8e"
+path = "package-lock.json"
+sha256 = "b5cffd177d2397ed6d871989a07f97a0c1ce18278d1e6f01880092ae97d07758"
+bytes = 232
+lockfile_version = 3
+
+[[npm]]
+repo = "nolimits4web/swiper"
+commit = "82cb393aaf3793c92bd31ae23006215c813ab984"
+path = "package-lock.json"
+sha256 = "7848b9e6e7cc5e78c434bdddadfe4335092cf38d0bcd0da7c19797ca3de7c31d"
+bytes = 275330
+lockfile_version = 3
+tsconfig_path = "tsconfig.json"
+tsconfig_sha256 = "1e4d74c89d205b22fe0012ff62af1648596a72edccab3bc80d98e98e886de94b"
+
+[[npm]]
+repo = "hexojs/hexo"
+commit = "36e6a73058cef7502291a69171f052b83eae42dd"
+path = "package-lock.json"
+sha256 = "bc31761d69e8bba976ef6c31719d2650d35ba94cbd7efd18850c484d3e7b8ea1"
+bytes = 315714
+lockfile_version = 3
+tsconfig_path = "tsconfig.json"
+tsconfig_sha256 = "90ea06cc371125dbe54b4dd64b4ff287121100bb8d9ac2ee30549e13b41d2640"
+
+[[npm]]
+repo = "Yeachan-Heo/oh-my-claudecode"
+commit = "dec7e4188c0e3de6b92fb3d734ee5c95326021ed"
+path = "package-lock.json"
+sha256 = "c8f4041b13943e4593e12c5c77c2ddea8cc4c535bf6551a0e2219efff56875c7"
+bytes = 209790
+lockfile_version = 3
+tsconfig_path = "tsconfig.json"
+tsconfig_sha256 = "6aa3732c2efafc0a38a551667328835f91336b52a96a730cb8fcd788c9748d9b"
+
+[[npm]]
+repo = "Kong/insomnia"
+commit = "24b457c57c94aad1e7b5ad77ba0e1d88ad23c744"
+path = "package-lock.json"
+sha256 = "8ff7b35ffa661a00026d29a7785ef40b560a1aec2ca14105247c6a00bd0721bd"
+bytes = 1038362
+lockfile_version = 3
+
+[[npm]]
+repo = "JCodesMore/ai-website-cloner-template"
+commit = "5426e0e2ec35dbc173a7a18f47a3dfe2a765313e"
+path = "package-lock.json"
+sha256 = "50d082a76e8227d6f4c64369c47caa7a323357ea1b0b9dcd08ec0fd4cec79ba3"
+bytes = 351980
+lockfile_version = 3
+tsconfig_path = "tsconfig.json"
+tsconfig_sha256 = "5c51df4c59f4510d8c7dadf07a5c32132228826a3b331da5e286207b4df7ef9c"
+
+[[npm]]
+repo = "ant-design/ant-design-pro"
+commit = "42f2cb1d303380909ea04c73b5e60679d09c321a"
+path = "package-lock.json"
+sha256 = "8be66d6437c8aeddf0f2bc0506cefd837a0fbdf07945c8e9002169d4a31daf5a"
+bytes = 1130288
+lockfile_version = 3
+tsconfig_path = "tsconfig.json"
+tsconfig_sha256 = "673c94fe3f03bd76accafef25751228ae27fa079f29030c627942993c3304b53"
+
+[[npm]]
+repo = "musistudio/claude-code-router"
+commit = "0bfc2bf510ed2fffa1b75751ab4c16f1b71a2859"
+path = "package-lock.json"
+sha256 = "3b6184d28aba6e9958149052c0ae6687908b49df4765d78c15a440f6d74c6990"
+bytes = 322547
+lockfile_version = 3
+tsconfig_path = "tsconfig.json"
+tsconfig_sha256 = "2c23dcad3679597ff81b721db6e4a11c592a35a3f972cdfc9ab573fbdde76b87"
+
+[[npm]]
+repo = "markedjs/marked"
+commit = "9a26ae9ceeb26f79f35a03ec910f996147087ef8"
+path = "package-lock.json"
+sha256 = "387bf7d1c1a0bd8f7a244770ce1b9d426edd7fd097c78d03a591b3b13cb58368"
+bytes = 297465
+lockfile_version = 3
+tsconfig_path = "tsconfig.json"
+tsconfig_sha256 = "156700f7e4ee26f5b4d03c567c147025a21903eb79788f4204d96434f4a6cda7"
+
+[[npm]]
+repo = "DayuanJiang/next-ai-draw-io"
+commit = "9534a668e3bd53f9c08aa5b8d2d77f409ccd09d4"
+path = "package-lock.json"
+sha256 = "a1fde6205e589cda83eccf0bd1dea59810ef88971e4b6da05e2cfab3aedd1029"
+bytes = 737450
+lockfile_version = 3
+tsconfig_path = "tsconfig.json"
+tsconfig_sha256 = "718de31867f4c689b370d7cbbf1a866a1f1d6ee93dd9050228ac5e324705e70d"
+
+[[npm]]
+repo = "webadderallorg/Recordly"
+commit = "20e9490fb3b1739cb777fa1dd56c43021114521b"
+path = "package-lock.json"
+sha256 = "80bde081dda3960304fe0fe4f95383e2df7e1b98a806ac45eb5c827e9473340f"
+bytes = 272151
+lockfile_version = 3
+tsconfig_path = "tsconfig.json"
+tsconfig_sha256 = "7c26172632cfabd959cb6efd0509ab0cb026793da33a8234ec28412833410081"
+
+[[npm]]
+repo = "continuedev/continue"
+commit = "5522c6f44ca0ac3528b37244818fbfa39b5af470"
+path = "package-lock.json"
+sha256 = "54c9f8a3e35e73b02290060586495e9e007f585abe2ac8ef0db30f53df0dfa53"
+bytes = 165183
+lockfile_version = 3
+tsconfig_path = "tsconfig.json"
+tsconfig_sha256 = "ca3d163bab055381827226140568f3bef7eaac187cebd76878e0b63e9e442356"
+
+[[gradle]]
+repo = "Netflix/maestro"
+commit = "4af9a659b4cbf3012025b4b7d57a4238db43a7b3"
+path = "gradle.lockfile"
+sha256 = "427cf371fc595aacc9e2753b024e7e51bf54c4b2a2fbb669c5a8ffa0cef823c5"
+bytes = 3480
+
+[[gradle]]
+repo = "embulk/embulk"
+commit = "74a2f1518cf4976164e99cad506ce8a068b10a3c"
+path = "gradle.lockfile"
+sha256 = "1b2b23a00d1743f2daa2ebbe95fe670172970916b92337bc5d91678223086705"
+bytes = 7086
+
+[[gradle]]
+repo = "gameyfin/gameyfin"
+commit = "5fa081f9d56997ed2afbbd9586fa067ce3229112"
+path = "gradle.lockfile"
+sha256 = "9722ac0500c384e01eebb748b69141b96769d5c36763c3bf81229ead73e694da"
+bytes = 4053
+
+[[gradle]]
+repo = "nebula-plugins/gradle-lint-plugin"
+commit = "cb05d32ad8be049191246986d2ad4ef1c9b08b0b"
+path = "gradle.lockfile"
+sha256 = "0d4ca320d2b12bede046e3ad097f69dd33abeb0da2cc9afb1faeccd5b021e82c"
+bytes = 8896
+
+[[gradle]]
+repo = "SonarSource/sonar-php"
+commit = "bef42c3d25e60050594938be4760ab7be5d76778"
+path = "gradle.lockfile"
+sha256 = "9d641dd0e7fb62f1ea25f2764665ca1dc323d94001cfbd5a3be47098824a6989"
+bytes = 369
+
+[[gradle]]
+repo = "Camelcade/Perl5-IDEA"
+commit = "5b4693e317baf5d0d52350626c2fcf034ea2c8b0"
+path = "gradle.lockfile"
+sha256 = "79bbd183798b898e774005d5b7a077121161ac9d4947a7a58a415f06f3bf51f1"
+bytes = 161327
+
+[[gradle]]
+repo = "MovingBlocks/TerasologyLauncher"
+commit = "597fd829dd9c6ed5d872a4a2a9a381610f17403a"
+path = "gradle.lockfile"
+sha256 = "10429e8a8bb9e6d09d653dbdca9ab9e2f234ecbf32169d06a920ecbf430326c9"
+bytes = 23197
+
+[[gradle]]
+repo = "matt-ramotar/meeseeks"
+commit = "171c1a1301f7486b53b881cdcfaac6767c273276"
+path = "gradle.lockfile"
+sha256 = "ce6ee65fad9d5c75379d3948cbb11dea4bbf1f1489281cf36e997b8ede0f1be5"
+bytes = 963
+verification_path = "gradle/verification-metadata.xml"
+verification_sha256 = "7d9786bfcce8958d1e2a619abd25071d8e486f3c9f92bcff6176d8e4de04d3bc"
+
+[[gradle]]
+repo = "urbanairship/android-library"
+commit = "b2b0541fdc9ecd9ef3f8895dfd9afbc443a0a549"
+path = "gradle.lockfile"
+sha256 = "0e7e4ee2a1cd74fc15697b751ff052f790cc618775572c3ce148e6723873b5fd"
+bytes = 4945
+
+[[gradle]]
+repo = "yontrack/yontrack"
+commit = "da6bf1546aa095c5d6aae7ea055d02033cdcb231"
+path = "gradle.lockfile"
+sha256 = "f557ae9571303900351af41b1fae1e2a55fed704f52421f269fef3ded2a4646c"
+bytes = 3643
+
+[[gradle]]
+repo = "bwaldvogel/base91"
+commit = "26d6fc6207936f769200296ee133679813302855"
+path = "gradle.lockfile"
+sha256 = "6be55921c6e7eaf55a98de07dba9cb1fef4b5231b5d9cfbcd96d000ed3d588c2"
+bytes = 970
+
+[[gradle]]
+repo = "datastax/fallout"
+commit = "122049ea15c0c465a5b0ffa285ea4797db9b52e3"
+path = "gradle.lockfile"
+sha256 = "fbe7816a2e58cbc1a8e0270c150e3365a688244fd94738394b6d72a45655ab3b"
+bytes = 60760
+
+[[gradle]]
+repo = "wolfiabot/Wolfia"
+commit = "075dbf87787d8614e047d881968a72c801f0834b"
+path = "gradle.lockfile"
+sha256 = "bc476963fa0e784caa57d76c6543204f7f2b4b469f03e9c263d90ac1f4cd284a"
+bytes = 44531
+
+[[gradle]]
+repo = "zcash/kotlin-bip39"
+commit = "8d9df22ae52dbb821f3de2ee1f7a67ae07a713a8"
+path = "gradle.lockfile"
+sha256 = "644e9d8b0eb9b55732210fae099b797327c5ba4dd3ce4022b1bea79f0b6180d9"
+bytes = 6037
+
+[[gradle]]
+repo = "cronn/jira-sync"
+commit = "575366b46acc5432bb2edeea743518cd9e54d768"
+path = "gradle.lockfile"
+sha256 = "ed481f1dc8049f4cfb31f9c5a674d3b4c4c1b5f84d1194bbd331bb1b50baa7f0"
+bytes = 7109
+
+[[gradle]]
+repo = "mbeddr/mbeddr.formal"
+commit = "231075314d6682985f173d25289c65c45785788f"
+path = "gradle.lockfile"
+sha256 = "1040b0e9a65102c8c73ef3d1e1cd605cddbc5e7ace4f3c0505abd67be5e8590d"
+bytes = 6507
+
+[[gradle]]
+repo = "denzilferreira/aware-micro"
+commit = "10cd6e49c29ebedfbe77a6ad5b290a006e33ebe4"
+path = "gradle.lockfile"
+sha256 = "ff342b5027158a30a2e8b59b00ed2e04db6487a26f988c9908fae30e84ef0b0d"
+bytes = 3906
+
+[[gradle]]
+repo = "DataBiosphere/terra-cli"
+commit = "a0fd41200403c3f3aa3c8e33f98e41f5588d956c"
+path = "gradle.lockfile"
+sha256 = "5e2487bdec54998666d284a72dd00b3ff4e98adbbb807c3bd1fbadfa1206fd76"
+bytes = 34754
+
+[[gradle]]
+repo = "atlassian/aws-infrastructure"
+commit = "c66c2036363ef0db6f623fd280327e46f454bd34"
+path = "gradle.lockfile"
+sha256 = "8f095d8b316c8f0d2d6d84daf7cd99caf547c2d011e631b98e0ef8cc44f7206a"
+bytes = 20043
+
+[[gradle]]
+repo = "CubeX-MC/RuleGems"
+commit = "5770392229b7edec18c25417abb2d25d7df67948"
+path = "gradle.lockfile"
+sha256 = "d9449208e39dd3957d58aad8fb4ec9b5ff0139b6c51e18f49bc7f05320822089"
+bytes = 14575

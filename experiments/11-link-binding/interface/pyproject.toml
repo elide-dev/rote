@@ -1,0 +1,10 @@
+# Experiment 11 interface proof harness. Stdlib-only (compression.zstd needs
+# Python 3.14). Ecosystem tools: jvm/ (Java), ts/ (Node), rust-analyzer.
+[project]
+name = "rote-experiment-11-interface"
+version = "0"
+requires-python = ">=3.14"
+dependencies = []
+
+[tool.uv]
+package = false

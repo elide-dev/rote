@@ -1,0 +1,43 @@
+# sha256 of each TS consumer's GitHub tarball at experiment 00's pinned commit.
+# Written by the first `make build` (maintainer lock step); verified on every later build.
+# Source: https://codeload.github.com/<repo>/tar.gz/<commit>
+
+[cache]
+repo = "actions/cache"
+commit = "3edfce9056124e459a23f683a21433670d47daca"
+sha256 = "b49bee4e461c93f627e4312580fcc0afe4e5351ef58adcdacc45cffb10dec4eb"
+
+[checkout]
+repo = "actions/checkout"
+commit = "f548e57e544e1ff5a4c46bf1e1b8685f8e4a348a"
+sha256 = "35170cc4456b78bc0faf8f8dd9c997424069c89f0a9da6c125257806efc41e12"
+
+[class-validator]
+repo = "typestack/class-validator"
+commit = "2e1a5c27dbd65b80e27fe96b49bd6e6641fa3603"
+sha256 = "b80d3fc220755f770a1d015046719aef2fe233567b173fb7bf591817de53ff4a"
+
+[ioredis]
+repo = "redis/ioredis"
+commit = "2f4f09d8a1e9a86b58b55790b344e893e3a81792"
+sha256 = "80c3aad9ad66d64f8889f757e12c21192caab3e4eb4eeafdb2d13cde2941826c"
+
+[octokit]
+repo = "octokit/octokit.js"
+commit = "bc34deaf357486594c41f167c05921d16e6aabe9"
+sha256 = "bb8a525646d73898518c1b799719ef173db04b38cc5a171d2813e56112da1032"
+
+[probot]
+repo = "probot/probot"
+commit = "7682a9ae49fca9ae8b1f7df06f4a201815be1e69"
+sha256 = "99964287ec7262c96e5ca287e6ad0c02507bd6789d3ce1f136c00703e573bd22"
+
+[setup-node]
+repo = "actions/setup-node"
+commit = "436c65619b12c9e37ff20a4700145cc387898a7d"
+sha256 = "07cf99683911bcc2e17de3646ea7624c4cd7f41d1463f44452f5caa36c5beff9"
+
+[upload-artifact]
+repo = "actions/upload-artifact"
+commit = "cf430e030ddbb5b0abf93d22962f4752f3646cd9"
+sha256 = "082ff3f390265f902386d7fc59c52d91fdd8e9d36d4bb5fdc94f44a70ec04b75"

@@ -1,0 +1,53 @@
+# Experiment 11, risk 0: analyzer-consumable interface proof.
+# DRAFT contract. Every run under it is UNSCORED until it is frozen.
+#
+# Question: can a consumer's own code be indexed using only producer-published
+# interface artifacts, with zero dependency parsing/compiling/extraction on the
+# client, and how close is the result to a full local baseline?
+# (experiments/PLAN-consumer-impact.md, section 7, risk 0.)
+
+revision = "interface-v1"
+status = "draft"
+
+[definitions]
+allowed_on_client = [
+  "read the consumer's lockfiles and manifests (Cargo.lock/Cargo.toml and Cargo's unit graph; package-lock.json/tsconfig.json; the resolved Gradle/Maven closure)",
+  "fetch and load producer-published interface artifacts: compact, pre-resolved, verified by sha256 against the producer's manifest",
+  "analyze the consumer's own source files",
+  "use the analyzer's own toolchain (rust-src/std of the pinned rustc, the JDK's ct.sym/jrt, TypeScript's lib.*.d.ts); reported separately",
+]
+forbidden_on_client = [
+  "parsing or compiling any dependency source file or dependency .d.ts from the registry artifact",
+  "running dependency build scripts, proc macros or annotation processors locally",
+  "running dependency extractors (rustdoc, javadoc, ClassFacts, the TS extractor) on dependencies",
+]
+# Loading a producer-published interface artifact is allowed. Where that
+# artifact is itself source text the client parses (Rust stub crates, TS
+# declaration bundles), the report states it and measures its parse cost
+# separately: it is producer-generated interface text, not the registry
+# artifact, but it is still parsing.
+proc_macros = "dependency proc-macro (Rust) and annotation-processor (JVM) expansions are either producer-published or unsupported; unsupported expansions are measured and their references count as unbound"
+dependency_files_opened = "every client process runs under sandbox-exec with reads of all dependency locations denied, and with audit/openlog.c logging every open/stat; any logged path under a dependency location (attempted or successful) fails the run"
+
+[ground_truth]
+rust = "rustdoc --generate-link-to-definition over the consumer's own (private) root crate with all dependencies compiled, as experiment 00 recorded it; targets (release, rustdoc item URL)"
+jvm = "javac + 00's RoteIndex plugin over the consumer's own sources jar with its full resolved classpath (the real jars); targets (release, binary symbol, kind)"
+ts = "TypeScript compiler API over the consumer's own files with its real node_modules, @types and lib; targets (release, file in package, declaration name path, kind)"
+
+[facts]
+declarations = "the consumer's own declarations: name path, kind, file and position"
+references = "every reference occurrence in the consumer's own files whose ground-truth target is inside a dependency release (bound/unbound/wrong); references to the consumer's own code and to the toolchain are reported separately"
+bound = "client target equals the ground-truth target, and the target is an item of the producer's interface table for that release"
+unbound = "client reports no target (or an explicitly unresolved one)"
+wrong = "client reports a target different from ground truth"
+
+# Proposed gates (section 4 of the plan, adapted). Draft: not frozen.
+[thresholds]
+dependency_files_opened = 0
+wrong_references = 0
+declaration_equality_min = 0.99
+bound_dependency_references_min = { jvm = 0.95, ts = 0.95, rust = 0.90 }
+
+[run]
+nice = 10
+workers = 1   # client and baseline timings are taken sequentially, one at a time

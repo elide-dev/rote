@@ -1,0 +1,150 @@
+# 11 / interface — analyzer-consumable interface proof (risk 0)
+
+This is risk 0 of [PLAN-consumer-impact.md](../../PLAN-consumer-impact.md) §7, the precondition for the plan's hard gate. The question: **can a consumer
+index its own code using only producer-published interface artifacts, with no
+dependency parsing, compiling or extraction on the client? And how close does
+that get to a full local baseline?** The binder in the rest of experiment 11 is
+separate; this directory reads nothing from it and writes nothing outside
+`interface/`.
+
+**Status: draft contract ([`config/interface-v1.toml`](config/interface-v1.toml)), every run is UNSCORED.**
+
+```sh
+(cd experiments/11-link-binding/interface && mise trust && mise install)   # once
+make -C experiments/11-link-binding/interface build check run   # ECOSYSTEMS=jvm,ts,rust
+```
+
+Requirements:
+- `mise.toml` pins Corretto 25.0.4.8.1, Node 24.22.1 and uv; Python is 3.14.
+- Rust uses the rustup toolchain `nightly-2026-10-09` (00's pin) with `rust-src` and `rust-analyzer`.
+- macOS: `sandbox-exec` and `/usr/bin/cc` for the audit shim.
+
+Inputs are read-only. They come from experiment 00's three harnesses, which
+must have run `build run`: the Rust producer backfill, `jvm/` and `ts/`. When an
+input is missing, `build` names the 00 target to run.
+
+What each target does:
+- `build` regenerates the producer side: stub jars, declaration bundles and stub
+  crates. Its only network use is fetching the TS consumers' own sources from
+  `codeload.github.com`. Their sha256 values were pinned on first fetch in
+  [`corpus/ts-consumer-sources.toml`](corpus/ts-consumer-sources.toml) and are
+  verified on every later build.
+- `run` is offline, sequential and niced. Every tool runs with an allowlisted
+  environment (`rote11i/harness.py`, mirroring `rote00/fetch.py`), and no
+  credentials are recorded.
+- A full `build check run` takes about 15 minutes on an 18-core M5 Max.
+
+## Definitions (from the config)
+
+- **Allowed on the client:**
+  - reading the consumer's lockfiles and manifests (including Cargo's unit graph and the resolved Gradle/Maven closure);
+  - fetching and loading producer-published interface artifacts, sha256-verified against the producer's manifest;
+  - analyzing the consumer's own files;
+  - the analyzer's own toolchain (rust-src/std, the JDK's `ct.sym`, TypeScript's `lib.*.d.ts`), reported separately.
+- **Forbidden:**
+  - parsing or compiling any dependency source or registry `.d.ts`;
+  - running dependency build scripts, proc macros or annotation processors;
+  - running dependency extractors.
+- **When an artifact is itself source text** the client parses (Rust stub crates, TS declaration bundles), the report says so and measures that parse separately. It is producer-generated interface text, not the registry artifact, but it is still parsing.
+- **Dependency files opened** is enforced and counted (`rote11i/harness.py`, `audit/openlog.c`):
+  - *Enforced:* every client process runs under `sandbox-exec`, with `file-read*` denied on every dependency location on the machine and on the producer's work trees.
+  - *Counted:* a DYLD interposer logs every `open`/`openat`/`fopen`/`opendir`/`scandir`/`stat` call, including denied attempts.
+  - Any path under a dependency root fails the gate.
+  - A run whose log shows that the shim did not load is refused, so a silent 0 is impossible.
+  - `make check` proves the mechanism: a client that does read a denied dependency file is caught, in all three ecosystems.
+- **Ground truth:** a full local baseline over the consumer's *own* code, with all dependencies present. 00 excluded this code as private.
+  - Rust: rustdoc `--generate-link-to-definition` of the root crate, as 00 recorded it.
+  - JVM: `javac` with 00's `RoteIndex` over the root's sources jar and the real jars.
+  - TS: the compiler API over the project's files with its real `node_modules`.
+- **Reference verdicts:**
+  - *bound*: the client's target equals the truth target (release, symbolic item), and the item exists in the producer's interface table;
+  - *bound_no_item*: equal, but the item is not in that table;
+  - *unbound*: no target;
+  - *wrong*: a different target. Wrong must be 0.
+
+## Routes chosen
+
+| Ecosystem | Producer artifact | Client | Parses interface text? |
+| --- | --- | --- | --- |
+| JVM | **ABI stub jar** per release: JDK class-file API; `Code` and `SourceDebugExtension` stripped; signatures, constants, annotations (incl. `@kotlin.Metadata`), `InnerClasses`, multi-release entries and `module-info` kept | stock `javac` + `RoteIndex` + `OwnDecls` plugin, classpath = verified stubs only | no: class files are binary interfaces, and javac decodes only the entries it needs |
+| TS | **declaration bundle** per release (zstd JSON): every `.d.ts`/`.d.mts`/`.d.cts` + `package.json`, plus an item table | stock `tsc`; a CompilerHost serves an in-memory `node_modules` built from the bundles the lockfile names | **yes**: the checker parses the bundle text |
+| Rust | **stub crate** per release and profile, from the producer's rustdoc JSON: definition-path module tree, public signatures, impls, `macro_rules!` text, proc-macro declarations, `loop {}` bodies; plus an item → rustdoc URL table | `rust-analyzer scip` over a `rust-project.json` built from Cargo's unit graph, deps = verified stubs | **yes**: rust-analyzer parses stub text |
+
+Alternatives not taken:
+- **JVM:** compiling against the real jars is already allowed (they are interfaces). Stubs are cheaper to fetch and prove that bodies are not needed. Kotlin consumers would need a pinned `kotlinc` (unmeasured).
+- **TS:** a reached-only bundle, pruned to files reachable from the entry points, was measured and is unsafe: 186 references unbound, from deep imports in class-validator. The non-parsing form (a bound symbol table per release plus a global merge table per (TS version, lib, ambient packages)) needs a modified checker. It is proposed, not measured.
+- **Rust (a), producer-published rmeta:** analysed. It needs the same rustc commit, the exact compile inputs of the crate and of its whole extern closure, and the same Cargo `-C metadata`. Proc-macro crates are host code. **0 of 18** configurations could compile their root crate from producer rmeta; the median match is 37% of direct externs and 58% of the closure. (b) is the prototype.
+
+## Results (run `results/20261116T035019Z-2d6e4bda`, dirty tree on `2d6e4bd`, unscored)
+
+| | JVM (4 Java projects × 3) | TS (8 TS projects × 3) | Rust (8 crates, 18 configs) |
+| --- | ---: | ---: | ---: |
+| own declarations equal / truth | 16,152 / 16,152 | 8,265 / 8,265 | 9,718 / 9,784 |
+| dependency references (truth) | 30,132 | 19,380 | 7,993 |
+| bound (in producer table) | 28,383 | 19,380 | 7,888 |
+| equal to truth, no producer-table item | 1,749 | 0 | 0 |
+| unbound | 0 | 0 | 105 |
+| **wrong** | **0** | **0** | **0** (37 more if multi-namespace imports must name one target) |
+| bound fraction (proposed gate) | 0.942 (≥ 0.95: **fail**) | 1.000 (pass) | 0.987 (≥ 0.90: pass) |
+| client CPU / wall s (median) | 1.58 / 1.04 | 1.39 / 0.69 | 3.67 / 1.66 |
+| ... of which interface text parsed | 0 (class files) | 0.68 | 2.62 (stubs + std; std alone ~1.4) |
+| baseline CPU s (median; dependency part) | 3.52 (2.34) | 1.41 (0.62) | 47.3 (46.4) |
+| interface bytes fetched (median) | 1.8 MiB stubs (3.8% of class entries actually read) | 829 KiB (vs 8.9 MiB node_modules type inputs) | 568 KiB |
+| producer: releases, CPU per release (median) | 66, 0.014 s | 368, 0.001 s | 426, 0.013 s (+ 00's rustdoc JSON run, 0.14 s) |
+| **dependency files opened / probed** | **0 / 0** | **0 / 0** | **0 / 0** |
+
+Notes:
+- **JVM.** The baseline is javac over the real jars plus 00's ClassFacts over every closure jar, which stands in for IntelliJ-style jar indexing. 00's full dependency extraction (36.8 CPU s median) and resolution (8.9 s) are listed per row in the report and not charged to either side.
+- **JVM, references with no table item.** 1,437 are Java references into Kotlin-only okhttp 4.12.0: 00's shard has only Kotlin-level names for it. Another 306 are class literals and 6 have a missing owner class.
+- **JVM, javac errors** are identical on the truth and client sides. They come from compile-only inputs absent from 00's runtime closures.
+- **Rust, by kind.** Every path, type, trait, variant and `macro_rules!` reference binds. The unbound ones are mostly method calls and associated functions that are type-dependent:
+  - impls generated by derives (proc macros are never expanded);
+  - impls bounded by private traits that rustdoc JSON omits (anyhow's `.context()`);
+  - releases with no producer artifact (yanked, or the producer build failed).
+- **Rust, comparison rules.** Imports of a name that exists in several namespaces (`use serde::Serialize`) are answered with every same-named item in the producer's re-export table, by a client-only rule. Wrong bindings for links whose truth target is own code or std are also 0; they are reported as `wrong_nondep`.
+
+Proc macros (Rust):
+- 15 of 18 configurations have a dependency proc-macro crate in the closure.
+- 262 truth links are own-code uses of dependency derive or attribute macros.
+- The client never expands them. Uses of derive-generated impls (e.g. `Parser::parse`) appear as unbound method calls.
+- How many references bind only after expansion is **unmeasured**: 00 deleted its target directories, so no proc-macro dylibs exist for a probe.
+
+Annotation processors (JVM): both sides run with `-proc:none`, as 00 does. No processor-shaped unresolved names were found.
+
+## What this implies
+
+- **Spec / data model.** The plan's "analyzer-consumable interface artifact" is needed, and it has to be per-release and per-condition, not per-consumer:
+  - JVM: the published jar already is one; a stub jar is a cheaper form of it.
+  - TS: the release's own declaration text, plus `package.json`, verified.
+  - Rust: a stub-crate / def-map export of the rustdoc-visible interface.
+
+  Interface tables must name **JVM binary names for Kotlin releases**. Without them, 1,437 Java→okhttp references bind correctly but have no table item, which is why the JVM bound fraction is 0.942. Class literals need an item form too (306).
+- **Rust rmeta is not a viable published interface.** Exact context equality across the whole closure never held in this corpus.
+- **Experiment 15 (headline).** The client side is a *modified analyzer configuration*, not a stock IDE session: a custom javac file manager, a TS CompilerHost, and a rust-project.json over stubs. 15 must state that.
+  - Own-code indexing is cheap everywhere. Rust is where it pays: 3.6 CPU s for the client against a 47 CPU s baseline, 46 s of which is dependency work.
+  - For TS, CPU is a wash (the checker re-parses interface text). The gain is bytes and never touching registry artifacts. That matches the plan's warning that the TS CPU claim is weak.
+  - Proc-macro expansion is Rust's open coverage hole.
+- **Unmeasured:**
+  - Kotlin consumers (kotlinc);
+  - JS consumers (winston, node-red);
+  - Rust references needing proc-macro expansion;
+  - rust-analyzer over the real dependency sources, which would separate stub losses from rust-analyzer-vs-rustc disagreement;
+  - IntelliJ's real jar indexing (00's ClassFacts CPU stands in for it);
+  - the non-parsing TS form;
+  - build-script-generated own code (tokei, 15 references);
+  - repeated timings: every number is a single run on a shared machine.
+
+## Layout
+
+```
+config/interface-v1.toml    draft contract: definitions, ground truth, verdicts, proposed gates
+corpus/ts-consumer-sources.toml   sha256 of the TS consumers' source tarballs (pinned on first fetch)
+audit/openlog.c             DYLD open/stat interposer (dependency-file audit)
+rote11i/harness.py          allowlisted env, measured runs, sandbox profile, open-log classifier
+rote11i/report.py           results/<utc>-<commit>/{summary.json,report.md,<eco>.json}
+rote11i/jvm.py   jvm/src/rote11/jvm/{StubJar,OwnDecls}.java
+rote11i/ts*.py   ts/indexer.cjs (truth, client and producer modes), ts/fixtures/
+rote11i/rust*.py (plan, stubs, scip decoder, truth parser, rmeta analysis), rust/fixture/
+tests/                      unit tests (hand-computed expectations)
+build/  results/            ignored (see .gitignore)
+```

@@ -1,0 +1,5 @@
+# Regenerable outputs (the repository's experiment ignore rules match only
+# experiments/<NN>-*/build/, not this nested directory).
+build/
+results/
+__pycache__/

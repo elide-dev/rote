@@ -1,0 +1,14 @@
+# Toolchain for experiment 11's analyzer-consumable interface proof. See README.md.
+#
+#   mise trust && mise install      (from this directory)
+#
+# Same pins as experiment 00's harnesses (jvm/mise.toml, ts/mise.toml). Rust is
+# the rustup toolchain nightly-2026-10-09 with rust-src and rust-analyzer (00's
+# pin); the harness verifies every version at `make build` and refuses others.
+[tools]
+java = "corretto-25.0.4.8.1"
+node = "24.22.1"
+uv = "0.13.7"
+
+[env]
+UV_PYTHON = "3.14"

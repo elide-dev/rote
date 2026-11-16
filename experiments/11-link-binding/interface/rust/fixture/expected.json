@@ -1,0 +1,17 @@
+{
+ "1:Ext": "dep/trait.Ext.html",
+ "1:Mode": "dep/enum.Mode.html",
+ "1:Point": "dep/struct.Point.html",
+ "1:WalkBuilder": "dep/walk/struct.WalkBuilder.html",
+ "1:dep": "dep/index.html",
+ "3:WalkBuilder": "dep/walk/struct.WalkBuilder.html",
+ "3:new": "dep/walk/struct.WalkBuilder.html#method.new",
+ "4:threads": "dep/walk/struct.WalkBuilder.html#method.threads",
+ "5:ext": "dep/trait.Ext.html#method.ext",
+ "6:req": "dep/trait.Ext.html#method.req",
+ "7:Point": "dep/struct.Point.html",
+ "7:x": "dep/struct.Point.html#structfield.x",
+ "8:x": "dep/struct.Point.html#structfield.x",
+ "9:Fast": "dep/enum.Mode.html#variant.Fast",
+ "9:Mode": "dep/enum.Mode.html"
+}

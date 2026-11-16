@@ -163,7 +163,8 @@ def render_v2(result, ev):
     env = result["environment"]
     runs = result["runs"]
     ok = [r for r in runs if r["status"] == "ok"]
-    names = list(ev["candidates"])
+    names = [n for n, c in ev["candidates"].items()
+             if c.get("store", "leave-one-project-out") == "leave-one-project-out"]
     lines = []
     add = lines.append
     add("# Experiment 00 — evaluation-v2 candidates report")

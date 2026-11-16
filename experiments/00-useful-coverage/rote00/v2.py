@@ -20,6 +20,13 @@ from . import analyze, buildscripts, facts as factsmod, manifest, paths, project
 OPS = analyze.OPS
 
 
+def loo_candidates(ev):
+    """Candidates over the leave-one-project-out store (the producer-backfill
+    candidates of the same contract are evaluated by rote00/backfill.py)."""
+    return {n: c for n, c in ev["candidates"].items()
+            if c.get("store", "leave-one-project-out") == "leave-one-project-out"}
+
+
 # ------------------------------------------------------------------ loading
 
 def timing_units(run_dir):
@@ -191,7 +198,7 @@ def analyze_v2(corpus, ev, v1_result):
                                                       if len(g["exact"]) > 1),
                   "conflicts": proj_conflicts}
 
-    cands = ev["candidates"]
+    cands = loo_candidates(ev)
     qcfg = ev["queries"]
     per_run = []
     mismatches = defaultdict(list)
@@ -551,7 +558,7 @@ def run(corpus, v1_result, out_dir):
                                  config_sha256=hashlib.sha256(manifest.EVALUATION_V2.read_bytes())
                                  .hexdigest())
     result["toolchain"] = v1_result.get("toolchain")
-    result["verdicts"] = {name: verdict(result, ev, name) for name in ev["candidates"]}
+    result["verdicts"] = {name: verdict(result, ev, name) for name in loo_candidates(ev)}
     (out_dir / "v2-summary.json").write_text(json.dumps(result, indent=1, sort_keys=True,
                                                         default=list))
     from . import report

@@ -5,7 +5,7 @@ import sys
 
 def main():
     if len(sys.argv) < 2:
-        raise SystemExit("usage: python -m rote00 {toolchain,fetch,extract,facts,analyze} [only...]")
+        raise SystemExit("usage: python -m rote00 {toolchain,fetch,producer-plan,extract,facts,produce,analyze} [only...]")
     stage, only = sys.argv[1], sys.argv[2:]
     if stage == "toolchain":
         from . import toolchain
@@ -14,6 +14,12 @@ def main():
     elif stage == "fetch":
         from . import fetch
         fetch.main()
+    elif stage == "producer-plan":
+        from . import producer
+        producer.plan_main()
+    elif stage == "produce":
+        from . import producer
+        producer.produce_main(only)
     elif stage == "extract":
         from . import extract
         extract.main(only)

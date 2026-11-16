@@ -14,6 +14,16 @@
 #
 # `make run` still produces the v1 scored report unchanged in method. The v2
 # report is written next to it as v2-report.md and v2-summary.json.
+#
+# Primary model (added 2026-11-16, before any backfill run): the
+# producer-backfill store. Rote's facts are produced by the package
+# distribution system (crates.io / docs.rs-style infrastructure) or by package
+# authors, for every published release, without seeing any consumer. The
+# leave-one-project-out store above measures reuse between consumers, which is
+# not what Rote proposes. The `backfill` candidates below are the primary
+# model and are reported in backfill-report.md and backfill-summary.json; the
+# leave-one-project-out candidates stay, unchanged, as a secondary comparison.
+# The backfill candidates use the same thresholds, queries and baselines.
 
 revision = "evaluation-v2"
 status = "draft"
@@ -71,7 +81,8 @@ prefix_min_len = 2
 prefix_max_len = 5
 
 [simulation]
-mode = "leave-one-project-out"
+mode = "producer-backfill"
+secondary = "leave-one-project-out (the exact, partial, projection, build-scripts and combined candidates)"
 repetitions = 5
 
 [completeness]
@@ -103,12 +114,14 @@ key_computation = "measured: parse recorded invocations + compute keys"
 # under v2 accounting, so each candidate's effect can be read against it.
 
 [candidates.exact]
+store = "leave-one-project-out"
 partial_answers = false
 projection = false
 build_script_outputs = false
 description = "v1 exact-context reuse, all-or-nothing answers, v2 accounting"
 
 [candidates.partial]
+store = "leave-one-project-out"
 partial_answers = true
 projection = false
 build_script_outputs = false
@@ -125,6 +138,7 @@ one-unit scope, so they stay all-or-nothing.
 """
 
 [candidates.projection]
+store = "leave-one-project-out"
 partial_answers = false
 projection = true
 build_script_outputs = false
@@ -154,6 +168,7 @@ Unit coverage for this candidate counts declaration/export facets.
 """
 
 [candidates.build-scripts]
+store = "leave-one-project-out"
 partial_answers = false
 projection = false
 build_script_outputs = true
@@ -178,10 +193,121 @@ a correctness failure of this candidate.
 """
 
 [candidates.combined]
+store = "leave-one-project-out"
 partial_answers = true
 projection = true
 build_script_outputs = true
 description = "partial answers + interface projection + published build-script outputs"
+
+# ---------------------------------------------------------------- producer
+#
+# cargo-producer-v1 (rote00/producer.py). For each release R = name@version
+# in the corpus closures (every registry package that some corpus
+# configuration documents, from `cargo doc --unit-graph`):
+#
+#   * admission: R's .crate checksum must equal the sparse-index `cksum`
+#     (Cargo verifies every download against the lockfile, whose checksums
+#     come from the index). Same rule as the consumers.
+#   * resolution policy publish-time-max-v1: a synthetic root package whose
+#     only dependency is `R = "=<version>"` (with the profile's features) is
+#     resolved by `cargo generate-lockfile --publish-time <R's pubtime>`:
+#     Cargo's own resolver, restricted to versions published at or before R
+#     (the sparse index carries `pubtime` for every version), never selecting
+#     yanked versions. Why: the result is a pure function of R and the
+#     registry's append-only history, so a job at publish time and a backfill
+#     later agree, and no consumer input is used. R is a dependency of the
+#     root, not the root itself, so its compiler invocations are the ones a
+#     consumer's Cargo makes for a registry dependency (registry source path,
+#     capped lints); docs.rs builds R as the root, which differs from this only
+#     in key-ignored arguments and in that R's dev-dependencies take part in
+#     resolution. Network is used only in `make build` (index.crates.io,
+#     static.crates.io); production is offline.
+#   * profiles: feature modes {default, all} x targets {aarch64-apple-darwin,
+#     x86_64-unknown-linux-gnu}. `all` lists every explicit feature and every
+#     optional dependency's implicit feature (cargo's --all-features). A
+#     profile that fails to resolve or build is recorded as failed, not
+#     dropped (cross builds whose build scripts need a C cross toolchain fail
+#     on this host).
+#   * production: a cold `cargo doc -p R --lib --no-deps --target <t>` through
+#     the consumers' wrappers (pinned toolchain; build scripts run on the
+#     producer); facts for R's unit only, named by release identity
+#     (release-identity-v1: every exact key in a fact is replaced by the
+#     keyed unit's name@version). No `--cfg docsrs`, no docs.rs metadata.
+#   * producer key: digest of scheme, release (name, version, checksum),
+#     profile (feature mode and list, target), policy and publish time,
+#     toolchain, and the resolved lockfile's registry rows.
+#   * manifest (published next to the facts): producer key, status, R's exact
+#     key (invocation-closure-v1) and interface-projected key
+#     (interface-projection-v1), and the facts digest and size. Producer
+#     build-script runs are published under build-script-run-v1 keys.
+[producer]
+scheme = "cargo-producer-v1"
+policy = "publish-time-max-v1"
+facts_naming = "release-identity-v1"
+feature_modes = ["default", "all"]
+targets = ["aarch64-apple-darwin", "x86_64-unknown-linux-gnu"]
+
+# ---------------------------------------------------------------- applicability
+#
+# cargo-producer-apply-v1 (rote00/backfill.py). A consumer dependency unit U
+# of release R may use producer facts P (R under some profile) when U's
+# interface-projected key equals P's published one. The client computes its
+# key over its own plan (Cargo's unit graph, its build-script outputs, fetched
+# where a producer build-script run has an equal key); no check reads U's
+# facts. Equal projected keys mean every check below holds:
+#
+#   A1 identity: same name, version and checksum (registry-admitted).
+#   A2 toolchain: same pinned rustc.
+#   A3 own inputs: crate name and types, edition, semantic flags, sources,
+#      Cargo-set environment; and the same env reads (env!/option_env!, e.g.
+#      MACOSX_DEPLOYMENT_TARGET).
+#   A4 features: the same enabled features (after the consumer's unification).
+#   A5 build-script outputs: the same non-feature cfgs, rustc-env variables
+#      and OUT_DIR content digest.
+#   A6 target: the same observed target cfgs (interface-projection-v1: the
+#      target cfgs R's library sources name, plus pointer width and
+#      endianness; the full triple when OUT_DIR is non-empty).
+#   A7 dependencies: every --extern names the same release (versions), and
+#      each extern satisfies A1-A7 recursively (contexts).
+#
+# Exact-key equality (A6 on the full triple) is reported beside it. A looser
+# `shallow` rule (A1-A6 and A7 versions, not A7 contexts) is reported for
+# its measured soundness only; it is not a candidate.
+#
+# Soundness is measured, not assumed: every admitted dependency unit of every
+# configuration is compared with the producer's facts for its release under
+# every profile that produced them, per part (declarations, exports,
+# unresolved_exports, references), both named by release identity. Any
+# difference where the rule holds is a correctness failure (counted in
+# required_answer_mismatches), as is a producer build-script output reused
+# under an equal key that differs from the consumer's.
+[applicability]
+definition = "cargo-producer-apply-v1"
+key = "interface-projection-v1 projected key"
+
+[candidates.backfill]
+store = "producer-backfill"
+partial_answers = false
+description = """
+Producer facts for every release; a unit is covered where
+cargo-producer-apply-v1 holds under some profile. Unit coverage counts covered
+units over every dependency documentation unit (refused, inapplicable, failed
+and unproduced ones stay in the denominator). Context establishment charges
+planning, exact and projected key computation, the applicability check,
+SHA-256 verification of every fetched byte, and compiling and running every
+build script without a producer run of equal build-script-run-v1 key. Fetched
+bytes: the manifests of every profile of every admitted release, covered
+facts, and fetched OUT_DIR content.
+"""
+
+[candidates.backfill-partial]
+store = "producer-backfill"
+partial_answers = true
+description = """
+backfill plus partial answers: a query's uncovered scope units are extracted
+locally (v1 cost model) and merged; every merged answer is compared with the
+fully local answer. Query coverage is the mean served share of scope work.
+"""
 
 [budgets]
 # Copied verbatim from evaluation-v1 (frozen). No budget was added or changed.
@@ -195,7 +321,7 @@ max_warm_query_p95_ms = 5.0
 max_cold_query_p95_ms = 250.0
 max_fetched_bytes_per_run_mib = 64.0
 max_failed_run_share = 0.25
-required_answer_mismatches = 0        # includes projection and build-script key conflicts
+required_answer_mismatches = 0        # includes projection, build-script and backfill soundness failures
 
 [reported_metrics]
 # Reported per candidate without a threshold (no budget added before the
@@ -206,4 +332,8 @@ metrics = [
   "projected keys per exact key, projected-key conflicts, ambiguous mappings",
   "build-script run coverage, build-script key conflicts, OUT_DIR bytes fetched",
   "context establishment components: build scripts, planning, key computation, verification",
+  "backfill: per fact part applicable-equal / applicable-different (failure) / inapplicable-equal / inapplicable-different, for the apply, exact and shallow rules",
+  "backfill: first failing check per inapplicable unit; causes of producer/consumer differences (involved, sole)",
+  "backfill: producer CPU and bytes per release and profile; every published version of the closure crates",
+  "backfill: client context establishment components, fetched manifest / facts / OUT_DIR bytes, latency",
 ]

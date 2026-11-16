@@ -592,5 +592,9 @@ def main():
     print((out / "report.md").read_text())
     # evaluation-v2 candidates, from the same extraction and store.
     from . import v2
-    v2.run(corpus, result, out)
+    v2_result = v2.run(corpus, result, out)
     print((out / "v2-report.md").read_text())
+    # evaluation-v2 producer-backfill store (primary model), same queries.
+    from . import backfill
+    backfill.run(corpus, result, v2_result, out)
+    print((out / "backfill-report.md").read_text())

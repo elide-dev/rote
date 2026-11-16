@@ -66,18 +66,24 @@ def _base_env(tc):
     return env
 
 
-def normalization(tc, project, target_dir, run_dir):
+def normalization(tc, project, target_dir, run_dir, src=None):
     """Machine-specific prefixes and their placeholders, longest first."""
     sysroot = subprocess.run([tc.rustc, "--print", "sysroot"], capture_output=True, text=True,
                              check=True).stdout.strip()
     registry_src = paths.CARGO_HOME / "registry" / "src"
     pairs = [(str(target_dir), "$TARGET"), (str(run_dir), "$RUN"),
-             (str(paths.PROJECTS / project.id), "$PROJECT"), (str(registry_src), "$REGISTRY"),
+             (str(src or paths.PROJECTS / project.id), "$PROJECT"),
+             (str(registry_src), "$REGISTRY"),
              (str(paths.CARGO_HOME), "$CARGO_HOME"), (sysroot, "$SYSROOT")]
     return sorted(pairs, key=lambda p: len(p[0]), reverse=True)
 
 
-def run_rustdoc(tc, shims, project, config, run_dir):
+def run_rustdoc(tc, shims, project, config, run_dir, src=None, doc_args=()):
+    """One cold `cargo doc` of `src` (default: the project) through the wrappers.
+
+    `doc_args` are added to the `cargo doc` and unit-graph commands only (the
+    producer passes `-p <release> --no-deps`); consumers pass none.
+    """
     target_dir = run_dir / "target-doc"
     log_dir = run_dir / "invocations"
     doc_out = run_dir / "rustdoc-json"
@@ -96,17 +102,17 @@ def run_rustdoc(tc, shims, project, config, run_dir):
         "ROTE00_DOC_OUT": str(doc_out),
         "ROTE00_REFS_OUT": str(refs_out),
         "ROTE00_REAL_RUSTDOC": tc.rustdoc,
-        "ROTE00_NORMALIZE": json.dumps(normalization(tc, project, target_dir, run_dir)),
+        "ROTE00_NORMALIZE": json.dumps(normalization(tc, project, target_dir, run_dir, src)),
     })
-    src = paths.PROJECTS / project.id
+    src = src or paths.PROJECTS / project.id
     # Cargo's unit graph: resolution and invocation planning without building.
     # Timed because evaluation-v2 charges a client for planning its build.
     graph_out = run_dir / "unit-graph.json"
     planning = _timed([tc.cargo, "-Zunstable-options", "doc", "--locked", "--offline",
-                       "--unit-graph", *config.cargo_args()], src, _base_env(tc), graph_out,
+                       "--unit-graph", *doc_args, *config.cargo_args()], src, _base_env(tc), graph_out,
                       run_dir / "unit-graph.log")
     result = _timed([tc.cargo, "doc", "--locked", "--offline", "--timings",
-                     *config.cargo_args()], src, env, run_dir / "cargo-doc.log")
+                     *doc_args, *config.cargo_args()], src, env, run_dir / "cargo-doc.log")
     # Cargo runs build scripts itself (not through the wrapper); its timing
     # report is the only record of their execution time.
     timing = sorted(target_dir.rglob("cargo-timing*.html"))
@@ -119,6 +125,8 @@ def run_rustdoc(tc, shims, project, config, run_dir):
     # rustc records env vars read through env!/option_env! as `# env-dep:` lines.
     env_deps = {}
     for dep_info in target_dir.rglob("*.d"):
+        if not dep_info.is_file():
+            continue  # e.g. a `.ctags.d` directory inside a vendored C build
         lines = [l[len("# env-dep:"):] for l in dep_info.read_text(errors="replace").splitlines()
                  if l.startswith("# env-dep:")]
         if lines:

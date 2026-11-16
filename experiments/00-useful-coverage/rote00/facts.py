@@ -24,6 +24,7 @@ from compression import zstd
 from . import keys, manifest, paths, projection
 
 FACTS = paths.BUILD / "facts"
+RELEASE_SCHEME = "release-identity-v1"
 ANCHOR = re.compile(r'<a href=#\d+ id=\d+ data-nosnippet>\d+</a>')
 TOKEN = re.compile(r'<a href="([^"]*)">|</a>|<[^>]+>|[^<]+')
 LOCAL_LINK = re.compile(r'^(?P<file>[^#]*\.html)?#(?P<a>\d+)(?:-(?P<b>\d+))?$')
@@ -309,15 +310,23 @@ def _read_json_zst(path):
 
 
 def load_run(project, config):
-    run_dir = paths.RUNS / project.id / config.id
+    return load_run_dir(paths.RUNS / project.id / config.id, paths.PROJECTS / project.id,
+                        project.id)
+
+
+def load_run_dir(run_dir, project_dir, project_id):
+    """Parse and key one extracted run (a consumer configuration or a producer run)."""
     run = json.loads((run_dir / "run.json").read_text())
     base_env = run["rustdoc"]["base_env"]
     pairs = json.loads(base_env.get("ROTE00_NORMALIZE", "[]"))
     norm = keys.normalizer([(a, b) for a, b in pairs])
-    checksums = keys.lock_checksums(str(paths.PROJECTS / project.id))
+    checksums = keys.lock_checksums(str(project_dir))
     host = "aarch64-apple-darwin"
-    records = [json.load(open(f)) for f in sorted(glob.glob(str(run_dir / "invocations" / "*.json")))]
-    units = [keys.parse(r, norm, checksums, project.id, host, base_env) for r in records]
+    records = []
+    for f in sorted(glob.glob(str(run_dir / "invocations" / "*.json"))):
+        with open(f) as handle:
+            records.append(json.load(handle))
+    units = [keys.parse(r, norm, checksums, project_id, host, base_env) for r in records]
     units = [u for u in units if u.crate_name and u.crate_name != "___"]
     env_deps = json.loads((run_dir / "env-deps.json").read_text())
     unmatched = keys.attach_env_deps(units, env_deps, norm)
@@ -354,11 +363,44 @@ def package_dir_of(units):
     return lambda package: dirs.get((package.get("name"), package.get("version")))
 
 
+def release_identity(package, crate):
+    """Name of a unit that does not depend on any context: its release identity.
+
+    Registry packages are `name@version` (crates.io versions are immutable and
+    the checksum is checked at admission). Everything else is labeled by kind.
+    """
+    if package.get("kind") == "registry":
+        return f"{package['name']}@{package['version']}"
+    return f"{package.get('kind')}:{crate}"
+
+
+def release_parts(data, unit_norm, abs_ident, occ, key_ident):
+    """Facts with every exact key replaced by the keyed unit's release identity.
+
+    Declarations and exports are re-derived from the rustdoc JSON (so hashed
+    member names hash identity-named types); references are rewritten token by
+    token. evaluation-v2's producer-backfill store names units this way.
+    """
+    idoc = Doc(data, unit_norm, abs_ident)
+    names, unresolved = exports(idoc)
+    return {"declarations": declarations(idoc), "exports": names,
+            "unresolved_exports": unresolved,
+            "references": None if occ is None else projection.rewrite(occ, key_ident)}
+
+
 def extract_run(project, config):
-    run_dir, run, norm, units, producers, unmatched = load_run(project, config)
+    return extract_run_dir(paths.RUNS / project.id / config.id, paths.PROJECTS / project.id,
+                           project.id, config.id, config.target,
+                           FACTS / project.id / config.id)
+
+
+def extract_run_dir(run_dir, project_dir, project_id, config_id, target, out_dir):
+    run_dir, run, norm, units, producers, unmatched = load_run_dir(run_dir, project_dir,
+                                                                   project_id)
     artifact_keys = {os.path.basename(p): u.key for p, u in producers.items()}
     abs_keys = dict((p, u.key) for p, u in producers.items())
-    out_dir = FACTS / project.id / config.id
+    abs_ident = {p: release_identity(u.package, u.crate_name) for p, u in producers.items()}
+    key_ident = {u.key: release_identity(u.package, u.crate_name) for u in units}
     out_dir.mkdir(parents=True, exist_ok=True)
     rows = []
     rustc_by_ident = {}
@@ -405,8 +447,13 @@ def extract_run(project, config):
                        if {abs_keys.get(p, p) for _, p in m.externs if p} == ext]
             if len(matches) != 1 and u.package.get("kind") == "private":
                 matches = [u]  # consumer binaries have no rustc check unit; never looked up
+            if not matches:
+                # A producer documents its release with --no-deps, so no rustc
+                # unit compiles it; its doc key names its local targets. Only
+                # release-identity facts of such units are compared.
+                matches = [u]
             if len({m.key for m in matches}) != 1:
-                raise SystemExit(f"{project.id}/{config.id}: {u.crate_name} matches "
+                raise SystemExit(f"{project_id}/{config_id}: {u.crate_name} matches "
                                  f"{len(matches)} rustc units; cannot name local targets")
             self_key = matches[0].key
             # Generated files live in this unit's OUT_DIR, whose path embeds
@@ -451,8 +498,19 @@ def extract_run(project, config):
             row["projected_facts"] = pname
             row["projected_part_digests"] = {k: digest(v) for k, v in pfacts.items()}
             row["projected_zst_bytes"] = (out_dir / pname).stat().st_size
+            # Release-identity facts (evaluation-v2 producer backfill).
+            rfacts = release_parts(data, unit_norm, abs_ident, facts["references"], key_ident)
+            rblob = canonical_bytes(rfacts)
+            rname = f"{u.key}.release.json.zst"
+            (out_dir / rname).write_bytes(zstd.compress(rblob, level=19))
+            row["release_scheme"] = RELEASE_SCHEME
+            row["release_identity"] = release_identity(u.package, u.crate_name)
+            row["release_facts"] = rname
+            row["release_digest"] = hashlib.sha256(rblob).hexdigest()
+            row["release_part_digests"] = {k: digest(v) for k, v in rfacts.items()}
+            row["release_zst_bytes"] = (out_dir / rname).stat().st_size
     audit = env_dep_audit(unmatched, norm)
-    summary = {"project": project.id, "config": config.id, "target": config.target,
+    summary = {"project": project_id, "config": config_id, "target": target,
                "cargo": {k: run["rustdoc"][k] for k in ("exit", "wall_s", "user_s", "sys_s",
                                                        "maxrss_bytes")},
                "projection_scheme": projection.SCHEME,

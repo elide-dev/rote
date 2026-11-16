@@ -1,10 +1,15 @@
 # Experiment 00 — useful coverage. See README.md.
 #
 #   build  verify the pinned Rust toolchain, fetch and verify the corpus (network:
-#          crates.io only), and prefetch every locked dependency closure
+#          crates.io only), prefetch every locked dependency closure, and plan
+#          the producer backfill: sparse-index files of the closure crates, one
+#          publish-time lockfile per release and feature mode, and their crates
 #   check  unit tests against hand-computed expectations (no network, no builds)
 #   run    cold baseline extraction for every configuration, fact derivation,
-#          leave-one-project-out analysis; writes results/<run-id>/
+#          cold producer backfill of every planned release under every producer
+#          profile (ROTE_PRODUCE_WORKERS, default 6, cargo -j ROTE_PRODUCE_JOBS,
+#          default 3), then the v1, v2 and producer-backfill analyses; writes
+#          results/<run-id>/
 #   clean  remove build/ (downloads, Cargo state, extracted runs, facts)
 #
 # Each target then runs the same target in jvm/ (Java/Kotlin) and ts/
@@ -25,6 +30,7 @@ ECOSYSTEMS ?= jvm ts
 build:
 	$(PY) toolchain
 	$(PY) fetch
+	$(PY) producer-plan
 	$(foreach e,$(ECOSYSTEMS),$(MAKE) -C $(e) build &&) true
 
 check:
@@ -33,10 +39,11 @@ check:
 
 run:
 ifneq ($(RESUME),1)
-	rm -rf build/runs build/facts
+	rm -rf build/runs build/facts build/producer/runs build/producer/facts
 endif
 	$(PY) extract
 	$(PY) facts
+	ROTE_RESUME=$(RESUME) $(PY) produce
 	$(PY) analyze
 	$(foreach e,$(ECOSYSTEMS),$(MAKE) -C $(e) run &&) true
 

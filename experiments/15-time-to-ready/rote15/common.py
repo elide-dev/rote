@@ -108,8 +108,21 @@ def load_json(path):
     return json.loads(Path(path).read_text())
 
 
+def jvm_corpus_revision():
+    """The JVM corpus revision 00's build tree holds (00 `make build CORPUS=...`; v1 by default)."""
+    rec = EXP00 / "jvm" / "build" / "corpus-revision"
+    return rec.read_text().strip() if rec.is_file() else "v1"
+
+
 def config():
-    return tomllib.loads(CONFIG.read_text())
+    """The contract, with the JVM configuration list of the corpus revision 00 built
+    (`corpus.jvm` for v1, `corpus.jvm_v2` for v2)."""
+    cfg = tomllib.loads(CONFIG.read_text())
+    rev = jvm_corpus_revision()
+    if rev != "v1":
+        cfg["corpus"]["jvm"] = cfg["corpus"][f"jvm_{rev}"]
+    cfg["corpus"]["jvm_revision"] = rev
+    return cfg
 
 
 def require(paths_, target):

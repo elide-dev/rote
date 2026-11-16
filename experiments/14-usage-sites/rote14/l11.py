@@ -37,7 +37,7 @@ from pathlib import Path
 
 from . import common
 
-PIN = "7be9959667e5f1797b41576ea8e2ae408984c54e"
+PIN = "783a196c2ef30779737d0e13d28db79cd9cc8f4e"  # JVM variant pairings; was 7be9959 (Rust/TS unverified here)
 PIN_PATHS = ("experiments/11-link-binding/rote11", "experiments/11-link-binding/config",
              "experiments/11-link-binding/pyproject.toml")
 PATCH = ("EXPERIMENTS = HERE.parent\n",

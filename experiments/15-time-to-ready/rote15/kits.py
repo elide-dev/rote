@@ -58,7 +58,9 @@ def jvm_kit(m, run, k):
     common.save_json(kd / "kit.json", {
         "eco": "jvm", "run": run, "jvm": cfg["jvm"],
         "jars": [{"release": j["release"], "sha256": j["sha256"]} for j in cfg["jars"]],
-        "files": rel_files})
+        "files": rel_files,
+        # 11/interface's published stub form the client fetches (config [client]).
+        "jvm_stub_scheme": common.config().get("client", {}).get("jvm_stub_scheme", "jvm-abi-stub-v1")})
     # Own-code truth: javac + RoteIndex over the real closure jars (11/interface's truth).
     tdir = OWNTRUTH / "jvm" / run.replace("/", "__") / "javac"
     tr = ij.run_javac(tc, [j["file"] for j in cfg["jars"]], files, tdir, root_dir, cfg["jvm"])

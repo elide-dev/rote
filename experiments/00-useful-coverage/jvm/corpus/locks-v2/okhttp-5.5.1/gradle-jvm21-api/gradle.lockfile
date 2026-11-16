@@ -1,0 +1,11 @@
+# This is a Gradle generated file for dependency locking.
+# Manual edits can break the build and are not advised.
+# This file is expected to be part of source control.
+# To regenerate this file, run: ./gradlew :dependencies --write-locks
+com.squareup.okhttp3:okhttp-jvm:5.5.1=rote
+com.squareup.okhttp3:okhttp:5.5.1=rote
+com.squareup.okio:okio-jvm:3.18.1=rote
+com.squareup.okio:okio:3.18.1=rote
+org.jetbrains.kotlin:kotlin-stdlib:2.2.21=rote
+org.jetbrains:annotations:13.0=rote
+empty=

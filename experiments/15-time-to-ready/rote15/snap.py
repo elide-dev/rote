@@ -22,12 +22,12 @@ from pathlib import Path
 
 from . import common
 
-IFACE_PIN = "b65a8604cf14f40135ade6fd0dbc29d507bb4ced"  # HEAD when 15 was written; interface/ unchanged since cd0d1e1
+IFACE_PIN = "783a196c2ef30779737d0e13d28db79cd9cc8f4e"  # round 2: abi-v2 stubz + lazy pages (was b65a8604)
 IFACE_PATH = "experiments/11-link-binding/interface"
 IFACE_PATCH = ("EXP11 = HERE.parent\nEXPERIMENTS = EXP11.parent\n",
                "EXPERIMENTS = HERE.parents[2]  # rote15 snapshot: build/l11i -> experiments\n"
                "EXP11 = EXPERIMENTS / \"11-link-binding\"\n")
-L11_PIN = "7be9959667e5f1797b41576ea8e2ae408984c54e"
+L11_PIN = "783a196c2ef30779737d0e13d28db79cd9cc8f4e"
 
 
 def _git(*args):

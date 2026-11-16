@@ -1,0 +1,33 @@
+# This is a Gradle generated file for dependency locking.
+# Manual edits can break the build and are not advised.
+# This file is expected to be part of source control.
+# To regenerate this file, run: ./gradlew :dependencies --write-locks
+com.google.android:annotations:4.1.1.4=rote
+com.google.code.findbugs:jsr305:3.0.2=rote
+com.google.code.gson:gson:2.14.0=rote
+com.google.errorprone:error_prone_annotations:2.50.0=rote
+com.google.guava:failureaccess:1.0.3=rote
+com.google.guava:guava:33.6.0-android=rote
+com.google.guava:listenablefuture:9999.0-empty-to-avoid-conflict-with-guava=rote
+com.google.j2objc:j2objc-annotations:3.1=rote
+io.grpc:grpc-api:1.85.1=rote
+io.grpc:grpc-context:1.85.1=rote
+io.grpc:grpc-core:1.85.1=rote
+io.grpc:grpc-netty:1.85.1=rote
+io.grpc:grpc-util:1.85.1=rote
+io.netty:netty-buffer:4.2.17.Final=rote
+io.netty:netty-codec-base:4.2.17.Final=rote
+io.netty:netty-codec-compression:4.2.17.Final=rote
+io.netty:netty-codec-http2:4.2.17.Final=rote
+io.netty:netty-codec-http:4.2.17.Final=rote
+io.netty:netty-codec-socks:4.2.17.Final=rote
+io.netty:netty-common:4.2.17.Final=rote
+io.netty:netty-handler-proxy:4.2.17.Final=rote
+io.netty:netty-handler:4.2.17.Final=rote
+io.netty:netty-resolver:4.2.17.Final=rote
+io.netty:netty-transport-native-unix-common:4.2.17.Final=rote
+io.netty:netty-transport:4.2.17.Final=rote
+io.perfmark:perfmark-api:0.27.0=rote
+org.codehaus.mojo:animal-sniffer-annotations:1.27=rote
+org.jspecify:jspecify:1.0.0=rote
+empty=

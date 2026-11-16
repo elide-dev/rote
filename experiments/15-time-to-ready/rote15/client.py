@@ -92,8 +92,13 @@ def jvm_parts(b, u):
         res["unit_cause"] = "release not produced"
         return res
     if u["sources"] != sh["sources"]:
-        res["unit_cause"] = "sources jar is not the release's own"
-        return res
+        # 11: the producer's shard for a Gradle variant pairing (same jar, the sources jar the
+        # lock pairs it with), else unbound.
+        paired = getattr(sys.modules[type(b).__module__], "paired_name", None)
+        sh = b.shard(paired(u["sha"], u["sources"])) if paired else None
+        if sh is None:
+            res["unit_cause"] = "sources jar is not the release's own"
+            return res
     mr = str(u["mr_selected"])
     if mr not in sh["iface"]:
         res["unit_cause"] = "multi-release selection not produced"
@@ -129,15 +134,21 @@ def leaf(path):
 def own_jvm(i, kit, work, clone, rec):
     ij = i["jvm"]
     tc = ij.toolchain()
-    manifest = json.loads(ij.MANIFEST.read_text())
     cache = work / "cache"
-    cp, nbytes, fetch_cost = ij.fetch({"jars": kit["jars"]}, manifest, cache)
+    scheme = kit.get("jvm_stub_scheme", "jvm-abi-stub-v1")
+    if scheme == "jvm-abi-stub-v2":
+        # Round 2 of 11/interface: abi-v2 stubs as zstd frames, unpacked into stored jars.
+        manifest = json.loads(ij.MANIFEST_V2.read_text())
+        cp, nbytes, fetch_cost = ij.fetch_v2({"jars": kit["jars"]}, manifest, cache)
+    else:
+        manifest = json.loads(ij.MANIFEST.read_text())
+        cp, nbytes, fetch_cost = ij.fetch({"jars": kit["jars"]}, manifest, cache)
     files = [str(clone / f) for f in kit["files"]]
     r = ij.run_javac(tc, cp, files, work / "own-out", clone, kit["jvm"], audit=True,
                      log=work / "own.open.log")
     rec["own_tool"] = {"cpu_s": r["cpu_s"], "wall_s": r["wall_s"], "errors": r["errors"],
                        "artifact_bytes": nbytes, "artifacts": len(cp), "fetch_verify_cpu_s": fetch_cost["cpu_s"],
-                       "interface_text_parsed_cpu_s": 0.0}
+                       "interface_text_parsed_cpu_s": 0.0, "stub_scheme": scheme}
     cmap = {os.path.realpath(x): j["release"] for x, j in zip(cp, kit["jars"])}
     occ, _ = ij.targets(work / "own-out" / "index.json", cmap)
     by_t = {}

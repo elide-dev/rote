@@ -3,7 +3,7 @@
 import json
 import sys
 
-STAGES = ("toolchain", "revision", "tools", "lock", "fetch", "extract", "facts", "analyze",
+STAGES = ("toolchain", "revision", "tools", "lock", "amend", "fetch", "extract", "facts", "analyze",
           "producer-lock", "producer-modules-lock", "producer-fetch", "producer")
 
 
@@ -25,7 +25,7 @@ def main():
     elif stage == "tools":
         from . import toolenv, tools
         tools.build(toolenv.require())
-    elif stage in ("lock", "fetch"):
+    elif stage in ("lock", "amend", "fetch"):
         from . import resolve
         resolve.main(stage, only)
     elif stage == "extract":

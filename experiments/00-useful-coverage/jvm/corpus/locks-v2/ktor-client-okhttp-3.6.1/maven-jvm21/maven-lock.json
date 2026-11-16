@@ -1,0 +1,26 @@
+{
+ "components": {
+  "io.ktor:ktor-client-okhttp:3.6.1": {
+   "ktor-client-okhttp-3.6.1-sources.jar": "c6deada2fac53b8ea6523dbda77597b128006674616f140f04df23264c6d1aa3",
+   "ktor-client-okhttp-3.6.1.jar": "089e24417bf9f6c34eec5720eebb2cbcc82ea2855ecef90133eb17e1079d5868"
+  },
+  "org.jetbrains.kotlin:kotlin-stdlib:2.3.21": {
+   "kotlin-stdlib-2.3.21-sources.jar": "8693386ae174f7e4a91eb82c5c632d169d236704da24f78b9c8c84d87af2fd64",
+   "kotlin-stdlib-2.3.21.jar": "6f64eac736db9434dd6925b4a518b9d1d17177652320c37916cf9ba3ce7d7d7a"
+  },
+  "org.jetbrains.kotlinx:kotlinx-coroutines-core-jvm:1.11.0": {
+   "kotlinx-coroutines-core-jvm-1.11.0-sources.jar": "3e0847c0b463965404d5b6fe5d6868000a220b050180dec68501801e9439976a",
+   "kotlinx-coroutines-core-jvm-1.11.0.jar": "d1d75aa01dffbb4d1c520e67e4c4e7f5f6174718e7cb4632412503f2f0e604fa"
+  },
+  "org.jetbrains.kotlinx:kotlinx-coroutines-core:1.11.0": {
+   "kotlinx-coroutines-core-1.11.0-sources.jar": "42b1e26bc792fc3d8ba702ef5bd166adcd6c8350f377f639fb7d2e01b3366e3e",
+   "kotlinx-coroutines-core-1.11.0.jar": "04e7737fb15cf5f3aed83a91141a5303a0b2acd886f5bbc35cdbe791ad63dfee"
+  },
+  "org.jetbrains:annotations:13.0": {
+   "annotations-13.0-sources.jar": "42a5e144b8e81d50d6913d1007b695e62e614705268d8cf9f13dbdc478c2c68e",
+   "annotations-13.0.jar": "ace2a10dc8e2d5fd34925ecac03e4988b2c0f851650c94b8cef49ba1bd111478"
+  }
+ },
+ "plugin": "3.9.0",
+ "root": "io.ktor:ktor-client-okhttp:3.6.1"
+}

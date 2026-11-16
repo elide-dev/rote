@@ -1,0 +1,34 @@
+{
+ "components": {
+  "com.github.ajalt.clikt:clikt-core:5.1.0": {
+   "clikt-core-5.1.0-sources.jar": "108132c1b49e126a846abe7a944d90e1d3bf91c38bf654397b512c67b0ffb366",
+   "clikt-core-5.1.0.jar": "2eff59eb6f9ff5acd635246d66737d2586995b932a9eaad7e70b271122e37c04"
+  },
+  "com.github.ajalt.clikt:clikt:5.1.0": {
+   "clikt-5.1.0-sources.jar": "02aac599b18946b19c07746781d3ccef1c31f65915e416d46e280e64b1c8e278",
+   "clikt-5.1.0.jar": "fa84a8d57b909921a1fd6719cf1714e4da85f143d478f623476bb361cc21abdc"
+  },
+  "com.github.ajalt.colormath:colormath:3.6.0": {
+   "colormath-3.6.0-sources.jar": "cd4baaaa928f21ec45b0cbf78f7071a94be9830bf0e3ed8f320e851f47b32864",
+   "colormath-3.6.0.jar": "e3da31d04a895e535f5d08764ccf5f38341c42bf7d68da96ea1f0009f72599d6"
+  },
+  "com.github.ajalt.mordant:mordant-core:3.0.2": {
+   "mordant-core-3.0.2-sources.jar": "b3b48f118098f98faef47ab6a395aa974090d8383cfaffaafaa0fe2773f1d4cd",
+   "mordant-core-3.0.2.jar": "472a955acc054592eeb74ea562615a689c674e63d26d12e8be8da7a85e1bb37c"
+  },
+  "com.github.ajalt.mordant:mordant:3.0.2": {
+   "mordant-3.0.2-sources.jar": "3aa71b91497d7a6e10947949ee91039186c181fda3cc5418e49ccd5cbee98b62",
+   "mordant-3.0.2.jar": "090984d202692ffef447e88dfe2c63693a5de29670da0831b863bc284da147e2"
+  },
+  "org.jetbrains.kotlin:kotlin-stdlib:2.3.0": {
+   "kotlin-stdlib-2.3.0-sources.jar": "326423198a2ad721c9c075e20db7537ad655f21bfe342a5241d874987e434531",
+   "kotlin-stdlib-2.3.0.jar": "887587c91713250ad52fe14ad9166d042c33835049890e9437f355ffc5a195b1"
+  },
+  "org.jetbrains:annotations:13.0": {
+   "annotations-13.0-sources.jar": "42a5e144b8e81d50d6913d1007b695e62e614705268d8cf9f13dbdc478c2c68e",
+   "annotations-13.0.jar": "ace2a10dc8e2d5fd34925ecac03e4988b2c0f851650c94b8cef49ba1bd111478"
+  }
+ },
+ "plugin": "3.9.0",
+ "root": "com.github.ajalt.clikt:clikt:5.1.0"
+}

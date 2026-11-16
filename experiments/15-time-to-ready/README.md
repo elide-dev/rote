@@ -34,7 +34,7 @@ read or recorded. Everything is niced (10) and sequential.
 ## Inputs (read-only)
 
 - **00**: corpora, consumer local facts (ground truth), Cargo registry and
-  index caches, Gradle caches and resolutions, installed `node_modules`, run
+  index caches, Maven and Elide repositories and resolutions, installed `node_modules`, run
   records (`../00-useful-coverage/{build,jvm/build,ts/build}`).
 - **11's binder** at `7be9959667e5`, the pin 14 built its usage shards from:
   `../14-usage-sites/build/l11` (code and producer outputs). `build` refuses
@@ -53,7 +53,7 @@ read or recorded. Everything is niced (10) and sequential.
 
 One configuration per project, the project's default one (a representative
 subset of 00's 18 / 24 / 30): Rust `host` of the 8 CLI tools; JVM
-`gradle-jvm21` of the 4 Java projects 11/interface indexes (Kotlin consumers
+`elide-jvm21` of the 9 Java projects of 00's corpus v3 (the first run: `gradle-jvm21` of 4; Gradle was removed by decision on 2026-11-16) (Kotlin consumers
 are unmeasured there); TypeScript `repo` of the 8 TypeScript projects.
 
 Per configuration ([`select.py`](rote15/select.py), [`kits.py`](rote15/kits.py)),
@@ -121,7 +121,7 @@ any subset.
 | Ecosystem | Analyzer (pinned) | Session |
 | --- | --- | --- |
 | Rust | rust-analyzer 1.101.0-nightly (a30aa9064), 00's toolchain, over LSP | fresh copy of the crate; `CARGO_HOME` with 00's index and `.crate` cache (copy-on-write clones) and an empty `registry/src` (cold: `cargo metadata` unpacks every crate) or the cold session's (warm); fresh target dir; build scripts and proc macros through rust-analyzer's own `cargo check`; dependency symbols searched (`workspace.symbol.search.scope = workspace_and_dependencies`, `all_symbols`); cache priming and check-on-save off; `cargo.sysrootQueryMetadata = none` (std's own dependencies are not in the offline registry) |
-| JVM | Eclipse JDT LS 1.63.0 over LSP | an Eclipse project (`.project`/`.classpath`) whose classpath is 00's resolved closure, each jar with its sources jar attached; Gradle/Maven import off; fresh workspace each session. Gradle resolution is 00's recorded cost (wall in TTR, CPU in CPU) |
+| JVM | Eclipse JDT LS 1.63.0 over LSP | an Eclipse project (`.project`/`.classpath`) whose classpath is 00's resolved closure, each jar with its sources jar attached; JDT LS's Gradle and Maven import off; fresh workspace each session. The resolution is 00's recorded cost for the configuration (wall in TTR, CPU in CPU): Elide's for the `elide-jvm21` configurations (the first run: Gradle's) |
 | TS | tsserver 5.9.3 / 6.0.3 (00's) | a `tsconfig.json` with the configuration's compiler options over the own files, 00's installed `node_modules`; ATA off |
 
 **IntelliJ IDEA headless is unmeasured.** It has no headless query interface
@@ -135,7 +135,7 @@ reported for reference (`reference_00` in `summary.json`).
 - Rust: the lock's `.crate` files plus Cargo's cached index entries, a proxy
   for sparse-index responses that overstates them (uncompressed). One round
   trip per Cargo.lock dependency depth, plus 1 for the downloads.
-- JVM: jars, sources jars, POMs and Gradle module files. One round trip per
+- JVM: jars, sources jars and POMs (first run: plus Gradle module files). One round trip per
   resolved-graph depth, plus 1.
 - TS: the lockfile's tarballs, 1 round trip.
 

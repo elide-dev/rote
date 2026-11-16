@@ -20,6 +20,7 @@ import os
 import re
 import shutil
 import sys
+import threading
 import zipfile
 
 from . import manifest, paths, resolve, toolenv, tools
@@ -32,8 +33,19 @@ def safe_id(unit_id):
     return re.sub(r"[^A-Za-z0-9._-]+", "_", unit_id)
 
 
+_UNPACK = threading.Lock()
+
+
 def unpack_sources(sources):
-    """Unpack a sources jar once per digest (outside timing: like 00's crate unpack)."""
+    """Unpack a sources jar once per digest (outside timing: like 00's crate unpack).
+
+    Serialized: two units of one configuration can share a sources jar (since linkage-v1, a
+    code-free root and its target's closure may name the same release)."""
+    with _UNPACK:
+        return _unpack_sources(sources)
+
+
+def _unpack_sources(sources):
     dest = paths.SOURCES / sources["sha256"]
     if (dest / ".complete").is_file():
         return dest

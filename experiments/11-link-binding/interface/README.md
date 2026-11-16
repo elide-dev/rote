@@ -111,6 +111,59 @@ Proc macros (Rust):
 
 Annotation processors (JVM): both sides run with `-proc:none`, as 00 does. No processor-shaped unresolved names were found.
 
+## Round 2: cheaper JVM interface artifacts (2026-11-16, UNSCORED)
+
+15 found the JVM stub jars to be 1.8 of the client's 2.3 MiB, 0.31 of the
+baseline's download against a 0.25 gate. Yet javac read 3.8% of their class
+entries. Round 2 publishes two more forms of the same interface, and every run
+measures them beside v1 on every configuration:
+
+| Form | Producer | Client |
+| --- | --- | --- |
+| `jvm-abi-stub-v1` (round 1) | StubJar `abi-v1`, deflated zip | javac over the jars |
+| `jvm-abi-stub-v2` (`.stubz`) | StubJar `abi-v2`: v1 minus private and synthetic members, local and anonymous classes, and `SourceFile`; the stub's entries sorted into one zstd-19 frame | verify the sha256, decompress, write a stored jar into the cache, then run javac |
+| `jvm-abi-pages-v1` | the same entries cut per package into pages of at most 64 KiB, each compressed with one shared zstd dictionary, plus a directory per release | `PagedJavac`: stock javac via `javax.tools`, behind a file manager that opens a page only when javac reads a class in it |
+
+How `PagedJavac` fetches:
+- Round 1 is the dictionary, every directory, and the pages that hold the
+  classes the own code imports. The imports are read syntactically from the
+  consumer's own files.
+- Each later miss is one sequential round trip. The child asks its parent
+  (`FETCH`); the parent copies the page out of the published store, verifies
+  it and decompresses it.
+
+Every client runs under the same sandbox and open-file audit.
+
+**Corpus revision 1 (`results/20261116T190952Z-93a41fff`, the 12 Java
+configurations of round 1).** Medians per configuration:
+
+| | Bytes fetched | Round trips | References and declarations vs v1 | Wrong | Dependency files opened |
+| --- | ---: | ---: | --- | ---: | ---: |
+| v1 stub jars | 1.82 MiB | 1 | (reference) | 0 | 0 |
+| v2 `.stubz` | **0.38 MiB (0.187 of v1)** | 1 | equal in 12 of 12 | 0 | 0 |
+| lazy pages | 0.28 MiB (0.26 of it in round 1) | **10 (max 21)** | equal in 12 of 12 | 0 | 0 |
+
+- **Stripping and solid compression together cut the bytes 5.3×** with no
+  change in any answer. The abi-v2 stripping removed 4.4k local and
+  anonymous classes and 76k private or synthetic members from 20k classes. On
+  a v1-sized sample, solid zstd alone gave 4× and abi-v2 a further 1.3×. A
+  shared dictionary does not help whole-stub frames.
+- **Lazy pages save little and cost round trips.** Half of their bytes are the
+  112 KiB shared dictionary. Each miss costs a sequential round trip, because
+  javac's reads depend on what it attributed before. Ten round trips at 20 ms
+  is 0.2 s, more than the 0.1 MiB saved is worth at 100 Mbit/s (8 ms).
+  `.stubz` is the form 15 uses; pages stay a measured alternative.
+- Producer: 2.1 MiB of `.stubz` for 66 releases, 6.4 CPU s in total (StubJar
+  plus packing).
+
+Since then, Gradle was removed from the experiments by decision (2026-11-16),
+and this harness's `javac` (truth and clients) became `elide javac` (Elide
+1.6.3's embedded JDK 25 compiler). It loads RoteIndex and OwnDecls, gives
+identical occurrences on the fixture, and loads the open-audit shim. The JDK
+pin stays for `java` (StubJar, PagedJavac) and the fixture library's own build.
+Elide reads the account's `~/.m2` and `~/.elide` whatever `HOME` says, so every
+javac run denies both.
+
 ## What this implies
 
 - **Spec / data model.** The plan's "analyzer-consumable interface artifact" is needed, and it has to be per-release and per-condition, not per-consumer:

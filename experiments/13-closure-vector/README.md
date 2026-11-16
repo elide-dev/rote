@@ -51,13 +51,15 @@ sha256-verified, index files are recorded in `build/sample/index-digests.json`.
 ## Lock-only context establishment
 
 The client computes its configuration from its lockfile and own manifests
-plus table lookups. No Cargo, rustc, build script, Gradle, Maven, npm or
-TypeScript planner runs, and no dependency file is read.
+plus table lookups. No Cargo, rustc, build script, Maven, Elide, npm or
+TypeScript planner runs, and no dependency file is read. (Gradle was removed
+from the experiments by decision on 2026-11-16; the JVM figures below that
+mention it come from 00's corpus revision 1.)
 
 | | Client reads | Published tables | Output |
 | --- | --- | --- | --- |
 | Rust ([`cargo.py`](rote13/cargo.py)) | Cargo.toml, Cargo.lock, target, features | release rows (index row: deps with kind/target/optional/default-features/features/rename, features + features2; lib name, proc-macro, build script from the release's published Cargo.toml); `rustc --print cfg` per triple; build-script outputs per (release, platform, features) from 00's producer runs | units (release, platform, host/target, features), `--extern` slots, build-script outputs or a counted miss |
-| JVM ([`jvm.py`](rote13/jvm.py)) | gradle.lockfile + verification-metadata.xml, or maven-lock.json; target JVM | per release: jar/sources sha256, direct dependency modules (compile/runtime, non-optional, from the producer's Maven tree of that release), multi-release versions | jar units (sha256, sources, `--release`, multi-release selection), per-unit closure by a transitive walk at locked versions |
+| JVM ([`jvm.py`](rote13/jvm.py)) | maven-lock.json, or Elide's lock as elide-lock.json; target JVM (corpus revision 1 used gradle.lockfile + verification-metadata.xml) | per release: jar/sources sha256, direct dependency modules (compile/runtime, non-optional, from the producer's Maven tree of that release), multi-release versions, and for code-free releases the producer's linkage target and its closure (00's linkage-v1) | jar units (sha256, sources, `--release`, multi-release selection), per-unit closure by a transitive walk at locked versions |
 | TypeScript ([`npm.py`](rote13/npm.py)) | package.json, package-lock.json, compiler options | per release: typed, per profile entries and import labels (plus specifiers the producer's tree left open), globals/augmentations, `/// <reference lib>`; per compiler: lib reference graph and lib map | compiler, resolution and modes (option defaulting), program units (roots, automatic `@types`, label walk via Node's lookup with the `@types` fallback), entries, slots, lib files, environment, merge key |
 
 Feature resolution is Cargo's resolver 2 (resolver 1 for edition-2018 roots:
@@ -229,7 +231,7 @@ already cached when it arrives.
 | --- | ---: | ---: | --- | ---: | ---: | --- | ---: |
 | Rust sample | 60 | 67 | 0.49 (0.25–0.89) | 0.80 | 0.33 | 21 / 34 / 5 | 0.69 |
 | npm sample | 40 | 55 | 0.51 (0.00–0.71) | 0.56 | 0.35 | 12 / 19 / 9 | 0.91 |
-| Gradle sample (releases only) | 20 | 73 | 0.25 (0.08–0.63) | 0.25 | 0.12 | 2 / 17 / 1 | 0.96 |
+| Gradle sample (releases only; removed with Gradle) | 20 | 73 | 0.25 (0.08–0.63) | 0.25 | 0.12 | 2 / 17 / 1 | 0.96 |
 | 00 corpus Rust / JVM / TS | 18 / 24 / 30 | 88 / 8 / 24 | 0.29 / 0.12 / 0.31 | 0.45 / 0.15 / 0.48 | 0.47 / 0.25 / 0.10 | | |
 
 - Rust sample: lock-only resolution succeeded for 60 of 60 crates (6,896
@@ -238,7 +240,8 @@ already cached when it arrives.
 - npm sample: 7 of 40 locks are workspaces whose root declares no
   dependencies, so 00's roots policy selects nothing.
 - Gradle lockfiles record neither edges nor checksums, so a node is just a
-  release.
+  release. The Gradle sample was removed with Gradle (its 20 pins are in git
+  history, 2593bbe); Maven projects commit no lockfile to sample.
 - Store misses count releases with no facts in the store (12's store over 00's
   producer backfill). They are counted separately from sharing.
 
@@ -300,17 +303,15 @@ already cached when it arrives.
 - Consumer-own build scripts: they are the consumer's code, and none are run
   here.
 - Rust `env!` reads.
-- Gradle module-metadata variants beyond the POM tree.
 - Node10 entry profiles.
 - npm workspaces; pnpm and yarn lockfiles.
-- Gradle edges and checksums for the sample.
 - crates.io-wide or npm-wide sharing.
 
 ## Layout
 
 ```
 config/evaluation-v1.toml   draft contract: gates (plan) and budgets
-corpus/lockfiles-v1.toml    pinned real-lockfile sample (60 Rust, 40 npm, 20 Gradle)
+corpus/lockfiles-v1.toml    pinned real-lockfile sample (60 Rust, 40 npm; the 20 Gradle pins were removed)
 rote13/cargo.py             Cargo.lock/Cargo.toml parsing, cfg and semver, resolver 1/2
 rote13/rust_inputs.py       Rust tables, clients, ground truth (00)
 rote13/jvm.py npm.py        JVM and TypeScript lock-only establishment, tables, truth

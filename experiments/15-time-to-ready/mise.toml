@@ -1,0 +1,15 @@
+# Toolchain for experiment 15 (time to ready). See README.md.
+#
+#   mise trust && mise install      (from this directory)
+#
+# The same pins as experiments 00, 11 and 11/interface. Rust is the rustup
+# toolchain nightly-2026-10-09 (00's pin) with rust-src and rust-analyzer; the
+# Eclipse JDT Language Server is downloaded by `make build` at a pinned
+# version and sha256 (config/evaluation-v1.toml [tools]).
+[tools]
+java = "corretto-25.0.4.8.1"
+node = "24.22.1"
+uv = "0.13.7"
+
+[env]
+UV_PYTHON = "3.14"

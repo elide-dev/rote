@@ -1,0 +1,11 @@
+# Experiment 15 harness (time to ready: the Rote client path assembled from
+# experiments 11-14 against rust-analyzer, Eclipse JDT LS and tsserver).
+# Stdlib-only (compression.zstd and tomllib need Python 3.14).
+[project]
+name = "rote-experiment-15"
+version = "0"
+requires-python = ">=3.14"
+dependencies = []
+
+[tool.uv]
+package = false

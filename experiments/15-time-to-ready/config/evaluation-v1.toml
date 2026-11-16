@@ -1,0 +1,111 @@
+# Experiment 15 evaluation contract, revision 1.
+#
+# DRAFT. Every report produced against this file says UNSCORED. Thresholds are
+# proposals for the experiment owner to revise and freeze. Each says whether it
+# was written before or after the first run. Changing a threshold after
+# freezing needs a new revision file (evaluation-v2.toml), not an edit here.
+
+revision = "evaluation-v1"
+status = "draft"
+plan = "experiments/PLAN-consumer-impact.md#4 (headline metrics) and #5 (15 - headline run); risks 0 and 6"
+
+[hypothesis]
+statement = """
+A consumer that indexes only its own code reaches "ready" (a fixed closure-wide
+query set answered completely and correctly: declaration/doc lookup,
+exported-name prefix, closure-wide references, and references from its own
+code) faster, with less CPU and fewer bytes, than a stock analyzer that
+downloads and analyses its dependencies, when it composes lock-only context
+establishment and closure manifests (13), the link step (11's binder, split per
+edge by 14), own-code indexing against producer-published interface
+artifacts (11/interface) and paged/usage shards (12, 14). No dependency unit is
+parsed, compiled or extracted on the client.
+"""
+negative_result = """
+Any dependency file opened by the Rote client fails the run, however fast it
+is. Any answered-but-wrong query fails the design. If the Rote client is not
+faster than the baselines on the queries both answer, or answers too small a
+fraction of the set to be called ready, record which stage (round trips,
+binder CPU, own-code indexing, unbound coverage) is responsible and recommend
+narrow, redesign or stop. A modest TS result is reported as such (plan risk 6).
+"""
+
+[inputs]
+# Read-only.
+exp00 = "experiments/00-useful-coverage/{build,jvm/build,ts/build}: corpora, local facts (ground truth), installed dependency trees and caches for the baselines"
+exp11_binder = "experiments/14-usage-sites/build/l11: experiment 11 at 7be9959667e5 (code + producer outputs, as 14 built its usage shards from it)"
+exp11_interface = "experiments/11-link-binding/interface at HEAD b65a8604cf14 (git archive into build/l11i; producer side re-run there)"
+exp12 = "experiments/12-shard-layout/build/{store,workload}"
+exp13 = "experiments/13-closure-vector/build/{tables,clients,manifests,releases,configs}"
+exp14 = "experiments/14-usage-sites/build/{store,truth}"
+
+[corpus]
+# Written before the first run: one configuration per project (the project's
+# default one), a representative subset of 00's 18 / 24 / 30 configurations.
+rust = ["bat-0.26.1/host", "du-dust-1.2.7/host", "eza-0.23.5/host", "fd-find-10.5.2/host",
+        "hyperfine-2.0.0/host", "just-1.59.0/host", "ripgrep-15.2.0/host", "tokei-15.0.0/host"]
+jvm = ["google-java-format-1.37.0/gradle-jvm21", "jib-core-0.28.2/gradle-jvm21",
+       "retrofit-3.0.0/gradle-jvm21", "swagger-parser-v3-2.1.48/gradle-jvm21"]
+ts = ["cache/repo", "checkout/repo", "class-validator/repo", "ioredis/repo", "octokit/repo",
+      "probot/repo", "setup-node/repo", "upload-artifact/repo"]
+
+[queries]
+# Written before the first run: per configuration, first N per operation in
+# 00's sampled order (12's capture, seed 20261113).
+declaration = 10
+prefix = 5
+references = 5
+own = 5          # own-code references: the dependency targets the consumer's own code uses most
+
+[network_model]
+# Modeled, not measured: 13's and 14's profiles. The plan asks for two
+# network profiles; "lan" is reported for reference only.
+profiles = [
+  { name = "broadband", rtt_ms = 20.0, mbit_s = 100.0 },
+  { name = "far", rtt_ms = 80.0, mbit_s = 50.0 },
+  { name = "lan", rtt_ms = 1.0, mbit_s = 1000.0 },
+]
+headline_profile = "broadband"
+# Round trips on the critical path. Rote (sequential, conservative): tables (1),
+# closure manifest (1), link inputs + outbound manifests + interface artifacts
+# (1), query pages (1, plus 1 when a route witness or pairwise table is needed).
+# Baselines: Cargo resolves the sparse index level by level (one round trip per
+# dependency depth of Cargo.lock, then 1 for the crate downloads); Gradle/Maven
+# resolve POMs level by level (one per depth of the resolved graph, then 1 for
+# jars and sources jars); npm with a lockfile fetches every tarball in 1.
+parallel_downloads = "unbounded (HTTP/2): bytes / bandwidth plus the round trips above"
+
+[run]
+# Written before the first run.
+repetitions = 2          # each measured path is run cold then warm; repeated `repetitions` times
+nice = 10
+lsp_timeout_s = 900      # per baseline session
+quiet_s = 3.0            # a baseline is re-queried after this long without server activity
+
+[tools]
+# Pinned. `make build` downloads JDT LS from download.eclipse.org and verifies it.
+rust_toolchain = "nightly-2026-10-09"           # rust-analyzer 1.101.0-nightly (a30aa9064), 00's pin
+typescript = { "5.9" = "5.9.3", "6.0" = "6.0.3" } # 00's ts/tools (npm-installed, tsserver.js)
+java = "corretto-25.0.4.8.1"
+jdtls_version = "1.63.0-202610191322"
+jdtls_url = "https://download.eclipse.org/jdtls/milestones/1.63.0/jdt-language-server-1.63.0-202610191322.tar.gz"
+jdtls_sha256 = "b1f2abe0b3cccb462cf64fb4a5587c7d09df60cf8be7748b152cbd89d018bdc4"
+intellij = "unmeasured: no headless query interface without a plugin, a ~1 GiB download and IDE license terms; see README"
+
+[gates]
+# Written before the first run, from PLAN-consumer-impact.md section 4.
+max_dependency_units_analysed = 0      # dependency files opened or probed by the Rote client (audit)
+max_wrong_answers = 0                  # answered (claimed complete) but not equal to local truth
+declaration_coverage_min = 0.99        # fraction of declaration+prefix queries answered (plan: of closure units)
+bound_references_min = { rust = 0.90, jvm = 0.95, ts = 0.95 }   # answered fraction of reference queries
+dependency_cpu_ratio_min = { rust = 10.0, jvm = 10.0 }          # baseline / Rote dependency-portion CPU
+ttr_wall_ratio_min = { rust = 5.0, jvm = 5.0 }                  # baseline / Rote TTR wall, broadband
+ts_first_dependency_answer_ratio_min = 3.0                      # baseline / Rote time to first answered dependency query
+ts_bytes_below_node_modules_type_inputs = true
+cold_p95_ms_tier3_max = 50.0
+cold_p95_ms_cached_manifest_max = 20.0
+bytes_fetched_max_fraction_of_baseline = 0.25
+
+[budgets]
+# Proposals, not plan gates. Added before the first run.
+rote_client_cpu_s_max = 30.0           # whole Rote client per configuration, cold

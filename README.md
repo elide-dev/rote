@@ -5,7 +5,7 @@ facts about code once, compose them under exact dependency bindings and
 context, and retrieve only the verified information a tool needs.
 
 This repository holds the Rote specification, written in
-[Bikeshed](https://speced.github.io/bikeshed/). Draft 0.13 changes the model after the first experiment wave ([experiments/README.md](experiments/README.md)). Draft 0.12 rewrote
+[Bikeshed](https://speced.github.io/bikeshed/). Draft 0.14 adds the JVM language profile, written from the one implementation that works end to end. Draft 0.13 changed the model after the first experiment wave ([experiments/README.md](experiments/README.md)). Draft 0.12 rewrote
 [specification 0.11](https://github.com/elide-dev/rote/blob/b5f2df388261244ee7442fd623d537994caffc4b/spec/index.bs)
 in plain language, merges overlapping requirements, and adds figures. It
 changes no wire layout or canonical rule.
@@ -18,7 +18,8 @@ registration claim.
 
 ## Revision history
 
-- **0.13:** [Current specification](spec/index.bs). Changes the model after the first experiment wave and the 0.12 review: unit identity without consumer context, symbolic edges and witnesses, a link step with bound, unbound and not-produced outcomes, closure manifests from lockfiles, demand-addressed pages, per-root status, and conformance classes. In progress: see the spec's "Changes in 0.13".
+- **0.14:** [Current specification](spec/index.bs). Adds the JVM language profile of the pilot (units, conditions, producer context, closure establishment, witnesses, binding tables, facet keys, stub jars, own-code indexing), corrects the completeness rule for references, and adds evaluation rules and pilot gates from the JVM runs. See the spec's "Changes in 0.14".
+- **0.13:** [Pinned specification](https://github.com/elide-dev/rote/blob/5ab75d3425900f11ce42ede6f57f5157ad3566fc/spec/index.bs). Changes the model after the first experiment wave and the 0.12 review: unit identity without consumer context, symbolic edges and witnesses, a link step with bound, unbound and not-produced outcomes, closure manifests from lockfiles, demand-addressed pages, per-root status, and conformance classes.
 - **0.12:** Rewritten in plain language with overlapping requirements merged; no wire or rule change.
 - **0.11:** [Pinned specification](https://github.com/elide-dev/rote/blob/b5f2df388261244ee7442fd623d537994caffc4b/spec/index.bs) and [content revision](https://github.com/elide-dev/rote/commit/b5f2df388261244ee7442fd623d537994caffc4b), defining extended primitive semantics, schema refinements, and shared conformance evidence within the upstream Bebop wire layout.
 - **0.10:** [Pinned specification](https://github.com/elide-dev/rote/blob/5c132861eaa8293c67fb9be8bbe6f64de98f367f/spec/index.bs) and [content revision](https://github.com/elide-dev/rote/commit/dde26385e74cb096da90d8fc60b69e063c59b360), narrowing the launch profile, staging formal assurance and layout selection, and defining a numbered experiment program.
@@ -52,7 +53,7 @@ mise run dev      # rebuild on change and serve http://localhost:8080
 
 ## Experiments
 
-[Seventeen experiments (00–16)](experiments/README.md) test the costly assumptions behind the design. Experiment 00's first run is scored; the rest have draft contracts and unscored runs, and no result is accepted. Their findings and the spec changes they support are summarized in the experiments README and absorbed into draft 0.13.
+[Seventeen experiments (00–16)](experiments/README.md) test the costly assumptions behind the design. Experiment 00's first run is scored; the rest have draft contracts and unscored runs, and no result is accepted. Their findings and the spec changes they support are summarized in the experiments README and absorbed into drafts 0.13 and 0.14.
 
 ```sh
 mise run experiments-list      # show planned versus implemented experiments

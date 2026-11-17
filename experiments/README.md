@@ -55,8 +55,9 @@ wrong model: scored, it gave 29% unit coverage and 16% avoided work.
   JVM v2 analysis from 7 correctness failures to 0.
 - **Producers should publish tables for every classpath jar.** Class and
   member lists for the 22 producer classpath jars that are not produced
-  releases (9.9 CPU s, 0.9 MB) raised Kotlin reference coverage from 0.770 to
-  0.946 and bound every declaration and export
+  releases (9.9 CPU s, 0.9 MB), together with the two Elide closure fixes,
+  raised Kotlin reference coverage from 0.770 to 0.946 and bound every
+  declaration and export
   ([11](11-link-binding/README.md)).
 - **Code-free releases need linkage facts.** Maven and Elide resolve a Kotlin
   Multiplatform root to a jar without classes. Linkage facts read from the
@@ -119,7 +120,11 @@ wrong model: scored, it gave 29% unit coverage and 16% avoided work.
 ### Proposed spec feedback for the next version
 
 Spec 0.13 adopts items 1–13 as requirements and records items 14–21 as
-proposed additions ("Proposed additions" in the spec). The IDs below are 0.12's.
+proposed additions ("Proposed additions" in the spec). Spec 0.14 adds the JVM
+language profile (JVM-1 to JVM-15), written from the JVM runs of 00, 11 and
+13–16, and corrects item 10: the false-complete answers came from edges stored
+under another key, which a per-target count does not reveal. The IDs below are
+0.12's.
 
 IDs are from [spec/index.bs](../spec/index.bs). "New" means no requirement
 covers it today. [PLAN-consumer-impact.md](PLAN-consumer-impact.md) §6 lists
@@ -134,11 +139,11 @@ the same changes by spec section.
 | 3 | New data-model kinds: symbolic edge, condition predicate, witness, interface table, binding (pairwise) table, keyed on witnessed items, not whole interfaces. | 10: 237 Rust versions give 212 whole-interface digests. 11: pairwise tables lift Rust declaration units 0.599 → 0.693 and TS 0.67 → 0.83. | MODEL-1, FLOW-1; new |
 | 4 | Store a conditional item once with its predicate (cfg, feature, target, resolution condition), not once per context profile. | 10: Rust items 24.5% → 93.2% invariant, TS 81.8% → 98.3%. 11: 1.1M Rust references in unproduced condition classes. | FLOW-1, PUB-4; new |
 | 5 | Require a per-release, per-condition interface artifact that a stock compiler can read. For Kotlin it names both the Kotlin key and JVM binary names, has class-literal items and keeps `*.kotlin_builtins`. | 11/interface: 0 wrong, 0 files opened; stubs 0.51 MiB against 3.50; 1,437 Java→okhttp references had no item before `jvm_names`. | MODEL-1, publisher-shipped index data; new |
-| 6 | A producer publishes a class and member table for every jar on the classpath it compiled against, produced release or not. | 11: Kotlin 0.770 → 0.946; declarations 915,413 → 931,108 of 931,108. | Public indexing pipeline; new |
+| 6 | A producer publishes a class and member table for every jar on the classpath it compiled against, produced release or not. | 11: Kotlin 0.770 → 0.946; declarations 915,413 → 931,108 of 931,108 (same run as the two closure fixes). | Public indexing pipeline; new |
 | 7 | A declaration's condition records the classpath entries it depended on, checked per type at bind time. | 611, then 1,185 + 643 bound-but-different → 0; 00 JVM v2 7 → 0 failures. | FLOW-1, FLOW-3 |
 | 8 | Linkage facts for code-free releases (KMP roots), followed by table lookup. | 3 Maven KMP roots were not JVM units; all 10 Kotlin configurations index with linkage-v1. | FLOW-4; new |
 | 9 | Define the published release object as demand-addressed, independently verified pages keyed by class, member, name, site and target. Fold the directory into the closure manifest to cut round trips. | 12: 5–35× faster cold p95, 90–98% fewer bytes. 16: RSS 1.5–2.6 GiB → 60–120 MiB, 0 of 14.26M sites differ. | STORE-3, STORE-4, STORE-10, STORE-11, STORE-14, sparse-read verification, DEC-3 |
-| 10 | Publish per-target edge counts per release, and forbid a "complete" answer when a contributing unit's facts were never produced or are unbound. | 15 first run: 2 false-complete answers each in Rust and TS. 04, 09: empty "complete" answers in 00 and 06. | SEL-11; new |
+| 10 | Publish per-target edge counts per release, and forbid a "complete" answer when a contributing unit's facts were never produced or are unbound. | 15 first run: 1 false-complete answer in each of Rust and TS, from an occurrence stored under another key. 04, 09: empty "complete" answers in 00 and 06. | SEL-11; new |
 | 11 | State cold latency as a number of sequential round trips plus a local budget, not a wall-clock figure. | 12: local p95 ≤ 7.3 ms. 13: 20.8–30.1 ms at 20 ms RTT. 15: Java 87–141 ms. | PERF-4, LAUNCH-2, freeze evidence; plan §4 gates |
 | 12 | Lock-only context establishment with a closure manifest treated as an untrusted, verifiable derivation. | 13: ≤ 0.0043 of baseline CPU; 432 of 432 tamperings rejected. | FLOW-4, FLOW-5, trust model; new |
 | 13 | Close the gaps found in 01–09: enforce dictionary rules (neither codec does); count-only cuts cannot keep leaves under 256 KiB (signatures reach 135 KiB); rehash strands sha256 links; "compatible variant" for which client; INTEROP-3 is cited but absent; discovery records force a re-issue per status renewal. | 01, 02, 05, 08. See [OPEN-QUESTIONS.md](OPEN-QUESTIONS.md), "Spec gaps and ambiguities". | ENC-11, range and size invariants, EVOLVE-6, FRESH-2, INTEROP, status records |

@@ -1,5 +1,5 @@
 <pre class="metadata">
-Title: Rote 0.13: Distributed Software Indexing
+Title: Rote 0.14: Distributed Software Indexing
 Shortname: rote
 Level: none
 Status: LD
@@ -25,7 +25,7 @@ path: theme.include
 </pre>
 
 <p class="draft-status">
-  Rote 0.13 is a design proposal. Its model follows a first wave of experiments, of which one run is scored; no profile is frozen and no result is accepted.
+  Rote 0.14 is a design proposal. Its model follows a first wave of experiments, of which one run is scored, and its JVM profile is written from the one implementation that works end to end; no profile is frozen and no result is accepted.
 </p>
 
 # Purpose and architecture # {#scope-and-revision}
@@ -101,10 +101,29 @@ Objects are served and verified whole over HTTP.
 Compression and packs change the bytes on the wire, not object identities.
 Private data, identifiers, queries, and metadata derived from them stay private, including when they refer to public objects.
 
-## Changes in 0.13 ## {#changes}
+## Changes in 0.14 ## {#changes}
 
 <em>This summary is non-normative.</em>
-Draft 0.13 changes the model, not only the wording.
+Draft 0.14 writes down the JVM model that works end to end, and tightens the general rules that model showed to be loose or wrong.
+It changes no decision of 0.13.
+
+- A new section, [[#jvm-profile]], is the language profile of the pilot ecosystem (<a href="#req-jvm-1">JVM-1</a> to <a href="#req-jvm-15">JVM-15</a>).
+  It gives the JVM's conditions, symbolic targets, interface tables, closure establishment, witnesses, wider unbound scopes, declaration rule, binding tables, facet keys, stub jars, and own-code indexing, with the failures each rule came from and the places where the first-wave implementation falls short of it.
+- The producer context of a JVM unit is defined (<a href="#req-jvm-3">JVM-3</a>): the release's own POM closure as Maven resolves it.
+  This answers which dependency versions a public unit is indexed against.
+- References completeness is corrected (<a href="#req-model-7">MODEL-7</a>, <a href="#req-flow-11">FLOW-11</a>).
+  The false "complete" answers of the first wave came from edges stored under another key, which a count per target does not reveal; the mechanism is an open issue.
+- An interface artifact may be one object per unit and supports analysis only (<a href="#req-model-40">MODEL-40</a>, <a href="#req-store-36">STORE-36</a>).
+- A served closure manifest should embed directories and filters (<a href="#req-closure-2">CLOSURE-2</a>), and a binding table is read once (<a href="#req-link-5">LINK-5</a>).
+- Evaluation rules: an independent truth whose scope covers every language of the platform (<a href="#req-link-4">LINK-4</a>), lockfiles that resolve from an empty cache (<a href="#req-flow-2">FLOW-2</a>), and a stated analyzer configuration with ratios over commonly answered queries (<a href="#req-launch-2">LAUNCH-2</a>).
+- <a href="#table-pilot-gates">The pilot gates</a> gain round trips, closure establishment, and binding CPU; <a href="#table-proposed-additions">the proposed additions</a> gain JDK platform tables, a lazy classpath, and batch fetches.
+- [[#first-wave-evidence]] states where the JVM run uses stand-ins.
+- The reference list links the same pinned revisions as the bibliography.
+
+## Changes in 0.13 ## {#changes-0-13}
+
+<em>This summary is non-normative.</em>
+Draft 0.13 changed the model, not only the wording.
 It follows the first experiment wave ([[#first-wave-evidence]]) and the review of draft 0.12.
 
 **Model**
@@ -160,6 +179,7 @@ It follows the first experiment wave ([[#first-wave-evidence]]) and the review o
 
 - **Understand the model:** start with [[#data-model-and-identity]], then [[#closures-and-binding]] and the [[#worked-project-workflow]].
 - **Write a language profile:** follow [[#conditions]], [[#edges-and-witnesses]], [[#binding-rules]], and [[#useful-coverage-and-launch-profiles]].
+- **Implement the pilot ecosystem:** read [[#jvm-profile]] with [[#closures-and-binding]].
 - **Implement a consumer:** follow [[#closure-establishment]], [[#trust-policy-and-verification-order]], [[#verification-bootstrap]], and [[#ordered-checks]].
 - **Publish or operate a realm:** read [[#public-indexing]] or [[#private-realms]], together with [[#lifecycle]].
 - **Maintain public coverage and search:** follow [[#backfill-and-incremental-maintenance]], [[#evolving-analysis-support]], and [[#search-projections]].
@@ -385,7 +405,7 @@ A deployment implements only the roles it advertises, and a requirement binds on
   <tbody>
     <tr><td>Core</td><td>Object identity, encoding, the Merkle hierarchy, storage, delivery, bootstrap, and safe consumption</td><td>Every role that reads or writes Rote objects</td></tr>
     <tr><td>Trust and lifecycle</td><td>Records, acceptance order, status, freshness, and the Rote log</td><td>Operator, realm, and consumer</td></tr>
-    <tr><td>Language profile</td><td>What a profile for one ecosystem defines: conditions, slots, edges, witnesses, tables, and the binder</td><td>Producers and consumers of that ecosystem</td></tr>
+    <tr><td>Language profile</td><td>What a profile for one ecosystem defines: conditions, slots, edges, witnesses, tables, and the binder. [[#jvm-profile]] is the profile of the pilot ecosystem</td><td>Producers and consumers of that ecosystem</td></tr>
     <tr><td>Operator policy</td><td>Admission, production, backfill, and renewal for one public index</td><td>The operator of that index</td></tr>
     <tr><td>Capability</td><td>Optional behavior with its own rules: normalization, search, batch query access, solver integration, native artifacts, and accelerators</td><td>Only an implementation that advertises the capability</td></tr>
   </tbody>
@@ -406,6 +426,7 @@ A deployment implements only the roles it advertises, and a requirement binds on
     <tr><td>CONF, LAUNCH</td><td>Core</td><td>All</td><td></td></tr>
     <tr><td>MODEL, FLOW</td><td>Core; language profile for MODEL-32 to MODEL-40 and FLOW-1, FLOW-2, FLOW-10</td><td>All</td><td>Agent-class layers (parts of MODEL-22, MODEL-24)</td></tr>
     <tr><td>CLOSURE, LINK</td><td>Language profile</td><td>All</td><td></td></tr>
+    <tr><td>JVM</td><td>Language profile, for the pilot ecosystem</td><td>All</td><td></td></tr>
     <tr><td>MERKLE</td><td>Core</td><td>MERKLE-1 to MERKLE-8, MERKLE-12, MERKLE-13</td><td>Normalizer reuse and projection (MERKLE-9 to MERKLE-11)</td></tr>
     <tr><td>ENC, ASSURE, TYPE</td><td>Core</td><td>All of ENC and ASSURE; TYPE-1, TYPE-2, TYPE-5, TYPE-8, TYPE-9 for the admitted subset</td><td>Primitives the launch encoding profile does not admit (TYPE-3, TYPE-4, TYPE-6)</td></tr>
     <tr><td>STORE, ROUTE</td><td>Core</td><td>All but the optional accelerators</td><td>STORE-28, STORE-30, STORE-32, STORE-33, STORE-35</td></tr>
@@ -838,6 +859,7 @@ A <dfn>discovery lookup</dfn> reads what already exists and never starts product
   A fact whose applicability cannot be shown MUST stay unbound or not produced.
   An authorized realm producer MAY compute missing facts for its own closure, and a consumer MUST then report them as realm-produced, not as public coverage.
 - <strong id="req-flow-2">FLOW-2</strong> Before claiming support for an ecosystem, the project MUST publish a reproducible coverage evaluation over representative dependency closures and real build configurations, stating its corpus and configuration assumptions.
+  Every lockfile of the corpus MUST resolve to the same artifacts from an empty cache.
   It MUST report each of the following separately:
   - artifact admission, per match rule, with refusals;
   - condition coverage: consumer instances whose condition assignment lies in a produced domain;
@@ -1048,6 +1070,8 @@ A Merkle hierarchy commits to the resulting objects, their scope, and their cove
   An occurrence outside any published declaration, such as a top-level statement, a file-level import, a comment, or code inside a private item, MUST be owned by its file's anchor.
 - <strong id="req-model-7">MODEL-7</strong> A unit MUST publish a usage-site facet: every outbound edge it stores, under every condition, keyed by import slot and then by symbolic target, with the sites that hold the edge and the condition of each.
   The unit MUST also publish, for each target, the number of edges it stores per condition set, so that a consumer can tell a full answer from one with an edge missing.
+  Some edges can denote a different item in another closure, such as an edge without a resolved target or one through an alias of a module specifier, and such an edge is stored under a key that a lookup for that item does not read.
+  A language profile MUST say which of its edges are of this kind, and a unit MUST publish how many of them it stores per import slot and condition set (<a href="#req-flow-11">FLOW-11</a>).
   A symbol's references in a closure are the bound edges among the matching entries of every instance that can reach the symbol's instance.
 - <strong id="req-model-8">MODEL-8</strong> A unit MUST reference a dependency only through an import slot and a symbolic target (<a href="#req-model-33">MODEL-33</a>), which the link step binds through the closure (<a href="#req-link-2">LINK-2</a>).
 - <strong id="req-model-9">MODEL-9</strong> An object MUST NOT contain its own digest.
@@ -1072,7 +1096,7 @@ A Merkle hierarchy commits to the resulting objects, their scope, and their cove
     <tr><td>Usage sites</td><td>Import slot, then symbolic target</td><td>References to one item across a closure (<a href="#req-model-7">MODEL-7</a>)</td></tr>
     <tr><td>Conditions and producer contexts</td><td>Condition-set index</td><td>Evaluating conditions and witnesses</td></tr>
     <tr><td>Linkage</td><td>None; one record</td><td>Forwarding a release without code (<a href="#req-model-39">MODEL-39</a>)</td></tr>
-    <tr><td>Interface artifact</td><td>Package or module</td><td>Analyzing a consumer's own code (<a href="#req-model-40">MODEL-40</a>)</td></tr>
+    <tr><td>Interface artifact</td><td>None, or package or module</td><td>Analyzing a consumer's own code (<a href="#req-model-40">MODEL-40</a>)</td></tr>
     <tr><td>Body and analysis; ABI and debug; evidence</td><td>Profile-defined</td><td>Optional operations</td></tr>
   </tbody>
 </table>
@@ -1207,9 +1231,11 @@ When a release's feature predicates are monotone, a fact that is equal under the
 </table>
 </div>
 
+The JVM rows summarize [[#jvm-profile]], which is normative for the pilot; the Rust and TypeScript rows describe first-wave prototypes.
+
 <p class="note" role="note">Evidence note (experiment 11): with these rules no bound fact differed from a local analysis in any of the three ecosystems.
 JVM references bind at 0.983 (Java 0.996, Kotlin 0.946) and every JVM declaration and export binds; TypeScript references bind at 0.995; Rust references bind at 0.651.
-Tables for the 22 producer-context jars without units raised Kotlin reference coverage from 0.770 to 0.946.
+Tables for the 22 producer-context jars without units, together with two fixes to closure establishment, raised Kotlin reference coverage from 0.770 to 0.946.
 Before <a href="#req-model-37">MODEL-37</a>'s rule, 1,185 references and 643 declarations were bound but different.
 Binding tables raised Rust declaration units from 0.599 to 0.693 and TypeScript from 0.67 to 0.83.</p>
 
@@ -1220,7 +1246,8 @@ If it reads the dependency artifacts to get them, it is indexing dependencies.
 
 - <strong id="req-model-40">MODEL-40</strong> For each unit and condition class, a producer MUST publish an interface artifact: a form of the release's interface that a stock compiler or language server for the ecosystem can load in place of the dependency.
   It MUST be committed under the unit root and MUST be fetched and verified like any other object.
-  It MUST keep what the analyzer needs to resolve names and types in code that uses the release, and need not keep bodies.
+  A language profile states whether it is one object per unit and condition class, pages cut by package or module, or both.
+  It MUST keep what the analyzer needs to resolve names and types in code that uses the release; it need not keep bodies, and it need not support code generation.
   A consumer MUST NOT execute code from an interface artifact.
   An interface artifact is subject to the publication gate (<a href="#req-pub-13">PUB-13</a>), since it reproduces part of the release.
 
@@ -1240,6 +1267,7 @@ If it reads the dependency artifacts to get them, it is indexing dependencies.
 
 <p class="note" role="note">Evidence note (experiment 11, interface harness): consumers that compiled their own code over stub jars bound 226,884 of 226,907 Java and 11,970 of 11,972 Kotlin dependency references, with none wrong and no dependency file opened.
 Stub jars were 0.51 MiB per configuration against 3.50 MiB for unstripped ones.
+On an older corpus, stub jars fetched whole cost 0.38 MiB and one round trip per configuration; the same stubs as package pages cost 0.28 MiB and 10 sequential round trips, because each read depends on what the compiler attributed before.
 Without JVM binary names in the tables, 1,437 Java references into a Kotlin release bound but had no item.
 Compiler metadata is not a usable interface artifact for Rust: none of 18 configurations could compile its root crate from producer-published metadata ([[#rejected-compiler-metadata]]).</p>
 
@@ -1405,8 +1433,9 @@ It was exact in 15 of 18 Rust, 22 of 24 JVM, and 19 of 30 TypeScript configurati
   - references to the binding tables the closure uses; and
   - the language profile's link tables, such as the order in which a JVM closure's jars are searched for a class, or a TypeScript closure's global merge key.
 
-  It MAY embed each selected unit's root bundle and facet directories with their authentication paths, and a merged exported-name index over the closure.
-  <span class="rationale">Embedding the directories removes a round trip from every cold lookup.</span>
+  A manifest that a manifest service serves SHOULD embed each selected unit's root bundle and facet directories with their authentication paths, including the usage-site directory and any filter (<a href="#req-store-30">STORE-30</a>).
+  It MAY embed a merged exported-name index over the closure.
+  <span class="rationale">Embedding the directories removes a round trip from every cold lookup: with directories fetched separately, cold Java queries took 87 to 141 ms at a 20 ms round trip (experiment 15).</span>
 - <strong id="req-closure-3">CLOSURE-3</strong> A closure manifest is a derivation from a lockfile and published objects, and carries no authority of its own.
   Any party MAY build and cache one, and a manifest needs no signature.
   A consumer MUST verify every embedded root bundle and directory against a <code>[=UnitRoot=]</code> it accepted under <a href="#req-trust-30">TRUST-30</a>, and MUST check the instance table and slot bindings against its own closure (<a href="#req-closure-1">CLOSURE-1</a>).
@@ -1451,11 +1480,14 @@ How often real lockfiles hit tiers 1 and 2 is unmeasured.</p>
   A consumer MUST NOT guess a target for an unbound edge, substitute the target the producer resolved, or drop the edge without reporting it.
 - <strong id="req-link-4">LINK-4</strong> A language profile's binder MUST be sound: a bound fact MUST equal the fact that a full local analysis of the consumer's closure produces.
   Before a profile is claimed, it MUST show this by replay against local analysis over its evaluation corpus (<a href="#req-flow-2">FLOW-2</a>).
+  The local analysis MUST be independent of the binder, and the replay's scope MUST include every unit the profile produces facts for, in every language of the platform.
   A bound fact that differs is a defect of the profile that blocks its release.
   The defect MUST be fixed by a narrower binding rule, never by removing the case from the corpus.
 - <strong id="req-link-5">LINK-5</strong> The link step MUST be evaluable on demand.
   Binding one site, declaration, or target MUST need only the root bundles of the instances involved and a bounded number of pages per instance (<a href="#req-store-36">STORE-36</a>).
   A consumer MUST NOT need to fetch a whole unit, or to build a table over every instance of its closure, before it binds one fact.
+  A consumer SHOULD read a binding table at most once per session, and a language profile MAY publish a table as pages keyed by site.
+  <span class="rationale">The first-wave demand binder read a table again for each site it blamed on a jar: 541 fetches where the whole-unit binder made 6 (experiment 14).</span>
 - <strong id="req-link-6">LINK-6</strong> A consumer indexes its own code with its ecosystem's analyzer over interface artifacts (<a href="#req-model-40">MODEL-40</a>) in place of dependency artifacts.
   A reference from its own code into a dependency is bound when its target is an item of the bound instance's interface table.
   A consumer MUST report a reference whose target is not such an item as bound without an item, not as an error and not as a different target.
@@ -1498,17 +1530,193 @@ None is a requirement.
     <tr><th>Addition</th><th>Evidence so far</th><th>Would change</th></tr>
   </thead>
   <tbody>
-    <tr><td>A producer record of how a release was compiled: compiler arguments, plugins, and the Kotlin source-set graph</td><td>The Kotlin compiler reports errors in 126 of 180 producer variants because flags have to be reconstructed</td><td><a href="#req-flow-3">FLOW-3</a>, <a href="#req-pub-30">PUB-30</a></td></tr>
+    <tr><td>A producer record of how a release was compiled: compiler arguments, plugins, the Kotlin source-set graph, and its compile-only and provided dependencies</td><td>The Kotlin compiler reports errors in 126 of 180 producer variants because flags have to be reconstructed</td><td><a href="#req-flow-3">FLOW-3</a>, <a href="#req-pub-30">PUB-30</a>, <a href="#req-jvm-3">JVM-3</a></td></tr>
     <tr><td>Toolchain facts as their own target class: Kotlin built-ins depend on the compiler version, not on the standard library's</td><td>Seen in the Kotlin rounds of experiments 00 and 11; not counted</td><td><a href="#req-model-33">MODEL-33</a></td></tr>
-    <tr><td>Per-file import sets, to narrow the Kotlin name witness; a taint scope finer than a file</td><td>The name witness alone left 12% of Kotlin references unbound; file taint holds back 128,654 sites</td><td><a href="#req-model-34">MODEL-34</a>, <a href="#req-link-2">LINK-2</a></td></tr>
+    <tr><td>Per-file import sets, to narrow the Kotlin name witness; a taint scope finer than a file</td><td>The name witness alone left 12% of Kotlin references unbound; file taint holds back 128,654 sites</td><td><a href="#req-jvm-9">JVM-9</a>, <a href="#req-jvm-10">JVM-10</a></td></tr>
     <tr><td>Rust: published build-script outputs and facts for generated code, conditions read from source across profiles, and macro provenance</td><td>192 of 267 build-script units equal, 68 missing, 7 differ only in an output path (experiment 13); 81,000 references lost to macro provenance (experiment 11)</td><td><a href="#req-model-32">MODEL-32</a>, <a href="#req-pub-30">PUB-30</a></td></tr>
     <tr><td>TypeScript: peer-slot profiles, exact ambient modules, and a rule for augmentation in the consumer's program</td><td>References rose from 0.893 to 0.995 (experiment 11); 37,900 occurrences still missed to augmentation (experiment 14)</td><td><a href="#req-model-34">MODEL-34</a></td></tr>
-    <tr><td>Usage-site filters with a size budget (<a href="#req-store-30">STORE-30</a>)</td><td>No false negatives, false positives at most 0.75%; the size budget was missed at 2.1 to 3.5 bytes per key (experiment 14)</td><td><a href="#req-store-30">STORE-30</a></td></tr>
+    <tr><td>Usage-site filters with a size budget; one filter merged per closure, or none for a unit without edges into other releases</td><td>No false negatives, false positives at most 0.75%; the size budget of 1.5 bytes per key was missed at 2.1 to 3.5, because a fixed header dominates small filters (experiment 14)</td><td><a href="#req-store-30">STORE-30</a></td></tr>
     <tr><td>A page size and dictionary rule that meets the store-size budget</td><td>Paged stores are 1.41 to 1.66 times the whole objects against a budget of 1.25; a shared dictionary saves 6 to 7% (experiment 12)</td><td><a href="#req-store-3">STORE-3</a>, <a href="#req-store-8">STORE-8</a></td></tr>
+    <tr><td>Platform tables of the JDK per target release, so that a consumer on a release no producer built can bind</td><td>Every first-wave consumer used a release a producer had built, so none was needed</td><td><a href="#req-jvm-2">JVM-2</a></td></tr>
+    <tr><td>Interface artifacts opened on demand through a verified lazy classpath</td><td>javac read 3.8% of the class entries of its stub jars; the Kotlin compiler opens 10 to 32% of stub classes over directories and maps whole jars otherwise (experiments 11 and 16)</td><td><a href="#req-model-40">MODEL-40</a>, <a href="#req-jvm-14">JVM-14</a></td></tr>
+    <tr><td>Fetching a facet's pages in one batch when a consumer binds most of a unit</td><td>Demand cost reaches whole-unit cost only when a consumer binds the whole release; sampled sites touch every page of a unit from about 1,000 sites (experiment 16)</td><td><a href="#req-link-5">LINK-5</a></td></tr>
     <tr><td>Rules for merging a complete layer with a partial one, and for a client that loses its state after a withdrawal</td><td>No failing run; the behavior is undefined today (experiments 03 and 05)</td><td><a href="#req-sel-2">SEL-2</a>, <a href="#req-life-10">LIFE-10</a></td></tr>
   </tbody>
 </table>
 </div>
+
+# JVM language profile # {#jvm-profile}
+
+This section is the language profile of the pilot ecosystem ([[#bounded-launch-profile]]): Java and Kotlin releases published as jars and resolved with Maven or Elide.
+It states what [[#data-model-and-identity]] and [[#closures-and-binding]] leave to a language profile.
+Its rules are those of the first-wave JVM implementation (experiments 00, 11, 13, 14, 15, and 16), and each binding rule was needed to reach no bound-but-different fact on that corpus.
+The profile is a draft: its schemas are not written, and its evidence is unscored.
+
+Gradle variant selection is outside this profile.
+A consumer resolved by Maven or Elide gets one artifact for a coordinate, and a classifier names a different artifact, not a condition.
+
+## Units, conditions, and producer context ## {#jvm-units}
+
+- <strong id="req-jvm-1">JVM-1</strong> A unit is the index of one jar.
+  Its intrinsic inputs (<a href="#req-flow-3">FLOW-3</a>) are the jar, the sources artifact the release publishes for it, and the recipe, each by content identity.
+  A consumer whose lock pins a different sources artifact for the jar has no unit for that pair, and the release is not produced for it (<a href="#req-link-3">LINK-3</a>).
+  A unit MUST carry the facts of every language its sources use, so that a release written only in Kotlin has references as a Java release has.
+- <strong id="req-jvm-2">JVM-2</strong> The condition vocabulary (<a href="#req-flow-10">FLOW-10</a>) has two inputs: the target JVM release, which is the compiler's `--release` value, and the multi-release selection, which is the highest `META-INF/versions/N` directory not above the target release, or none.
+  A declaration or an export holds under a set of multi-release selections, and an edge holds under a set of target releases (<a href="#req-model-32">MODEL-32</a>).
+  A revision of this profile MUST list the target releases of public production, and a producer builds each listed release that is at or above the class-file level of the jar.
+  A consumer whose target release lies outside a unit's produced domain MUST report the unit's facts as not produced (<a href="#req-link-2">LINK-2</a>).
+  The resolver, the kind of classpath a consumer uses the jar on, and the consumer's scope are not conditions.
+- <strong id="req-jvm-3">JVM-3</strong> The producer context of a unit (<a href="#req-pub-4">PUB-4</a>) is the classpath that Maven's resolution gives the release when the release is the only dependency of an empty module: nearest-first mediation, compile and runtime scopes, optional dependencies left out, and dependency management and imported BOMs as the release publishes them.
+  The classpath lists the unit's own jar first and then its dependencies in resolved order.
+  A producer MUST record it per target release, each entry by artifact identity (<a href="#req-model-33">MODEL-33</a>).
+  <span class="rationale">This is the release's own POM closure at a recorded registry state. It is not the classpath the release was compiled against, which no release publishes.</span>
+- <strong id="req-jvm-4">JVM-4</strong> An edge has one of four target owners: the unit's own jar; another jar, through the one implicit import slot of this profile; the toolchain, for platform classes of the JDK and for Kotlin built-ins; or none, for a name the producer could not resolve.
+  A symbolic target (<a href="#req-model-33">MODEL-33</a>) names a Java class by its binary name, a Java member by its class, name, and erased parameter types, and a Kotlin declaration by its Kotlin-level key: a class, a type alias, or a callable with its receiver and parameter types, in a class or at package level.
+  A class literal is a target of its class.
+  A target local to a file, such as a local variable, is named by its source position.
+  The jar in which the producer resolved a target is producer-context data and MUST NOT be part of the edge.
+- <strong id="req-jvm-5">JVM-5</strong> An interface table (<a href="#req-model-35">MODEL-35</a>) is published per jar and multi-release selection, and holds:
+  - each class with its superclass and interfaces;
+  - each member under its simple name, with its class, its key, and a digest of its kind, signature, attributes, and deprecation;
+  - each Kotlin class and type alias with the supertypes of its Kotlin signature, and each package-level Kotlin member;
+  - for each Kotlin class and member that the JVM can see, its JVM binary name mapped to the Kotlin declaration it implements; and
+  - enum entries, synthesized members, and an item for each class literal.
+
+  A table for a producer-context jar that has no unit (<a href="#req-model-36">MODEL-36</a>) holds the same lists and no facts.
+
+## Closure establishment and linkage ## {#jvm-closure}
+
+- <strong id="req-jvm-6">JVM-6</strong> A consumer establishes its closure (<a href="#req-closure-1">CLOSURE-1</a>) from its target JVM release and a lock that pins every artifact by digest.
+  The lock is an Elide lock, or the record of one Maven resolution, since Maven has no lockfile.
+  For each release a producer MUST publish these rows: the digests of the jar and of its sources artifact; its direct dependencies of compile and runtime scope that are not optional, read from its POM with the parent chain applied as Maven applies it; its multi-release versions; and its linkage target (<a href="#req-jvm-7">JVM-7</a>).
+  A dependency declaration is identified by group, artifact, type, and classifier, and a child's declaration overrides its parent's.
+  The rows MUST carry the exclusions a declaration states, and the walk MUST apply them as the consumer's build tool does.
+  An instance is one jar with a target release and a multi-release selection.
+  Its closure is the transitive walk over the published rows at the versions the lock pins, and its classpath is its own jar followed by that closure in the consumer's resolved order.
+  The classpath order is part of the instance's slot bindings (<a href="#req-flow-4">FLOW-4</a>), because a class that several jars define binds to the first of them.
+  A consumer MUST NOT put its own root artifact in the closure of a dependency.
+  It MUST report an instance whose rows are missing as not established, and MUST NOT give such an instance the rest of the classpath.
+- <strong id="req-jvm-7">JVM-7</strong> A release whose jar holds no class files, and whose published metadata names the JVM artifact that carries its code, as a Kotlin Multiplatform root does, MUST be published with a linkage fact (<a href="#req-model-39">MODEL-39</a>): the target coordinate, the target's artifact identity, and the target's dependency rows, read from the release's POM and module metadata.
+  A consumer follows the fact when it establishes its closure.
+  A producer MUST NOT build a binding table for a jar that has no unit, which includes a consumer's own artifact reached through linkage.
+  The semantics of a forwarded closure are open ([[#decision-dec-12]]).
+
+## Binding rules ## {#jvm-binding}
+
+These rules are the binder of <a href="#req-link-2">LINK-2</a> for this profile.
+A <dfn>changed jar</dfn> is a jar of an instance's classpath whose bytes are not in the unit's producer context.
+
+- <strong id="req-jvm-8">JVM-8</strong> A class target binds to the first jar in the instance's classpath order whose interface table defines the class.
+  A member target binds only when the bound class declares the member.
+  A package-level Kotlin member binds to the first jar in classpath order that declares exactly that member, since a package can span jars and a class cannot.
+  A site is bound once, from the edge stored for the instance's target release.
+  An edge without a resolved target binds, as unresolved, only when the instance's classpath equals the producer context jar for jar.
+- <strong id="req-jvm-9">JVM-9</strong> A member edge at a Java site binds only when the name-family witness holds (<a href="#req-model-34">MODEL-34</a>).
+  For every [=changed jar=], the members of the target's name that the jar declares in the target's hierarchy MUST equal, key for key and digest for digest, those that the producer-context jar of the same module declares there; a changed jar with no counterpart in the producer context MUST declare none.
+  The hierarchy of a class is the class, its subtypes in the closure, and every supertype of those.
+  An edge at a Kotlin site binds only when the Kotlin name witness holds: the same comparison over every class and callable that has the target's simple name or its `get`, `set`, or `is` accessor spelling, in any class or package.
+  A changed jar without an interface table makes either witness undecidable.
+  <span class="rationale">javac chooses a member from the receiver's static type, which an edge does not record. Kotlin resolution also sees extensions from imported packages, implicit receivers, and synthetic properties, so any declaration of the name can change the choice.</span>
+- <strong id="req-jvm-10">JVM-10</strong> A binder MUST apply two wider scopes (<a href="#req-link-2">LINK-2</a>).
+  When a jar of the producer context has no jar of the same module in the instance's classpath, the binder MUST leave unbound every site of each file that reaches the missing jar: a file with an edge into that jar, an edge without a resolved target, or an edge to a class whose supertypes reach a class of that jar.
+  Where the missing jar has no interface table, a class whose supertypes leave the closure counts as reaching it.
+  When the instance's classpath differs from the producer context, the binder MUST leave unbound every edge to a file-local target in a file that has any unbound site.
+  <span class="rationale">Where a compiler cannot attribute part of a file, it may not attribute the rest as the producer's compiler did.</span>
+- <strong id="req-jvm-11">JVM-11</strong> A declaration or an export whose content was joined from documentation binds when the instance's classpath equals the producer context, or when every type it names resolves in the instance's classpath exactly when it resolved in the producer context (<a href="#req-model-37">MODEL-37</a>).
+  The types it names are those of its parameters, its descriptor, and its generic signature, including return and thrown types; the supertypes and outer classes of its class; and the same for every overload of its name.
+  A type that a jar without an interface table could define is undetermined, and the declaration stays unbound.
+- <strong id="req-jvm-12">JVM-12</strong> A binding table (<a href="#req-model-38">MODEL-38</a>) is the unit's edges recomputed for one target release with one dependency jar replaced.
+  It stores the edges that differ from the unit's, the sites it could not attribute, and the classpath it was computed on.
+  A binder consults a table only for a site whose failed witness names exactly one [=changed jar=], and MUST check every rule of this section again against the table's classpath before it binds from the table.
+
+<div class="table-scroll" role="region" aria-label="JVM unbound causes" tabindex="0">
+<table class="data" id="table-jvm-causes">
+  <caption>What the JVM binder reports, by cause of <a href="#table-unbound-causes">the cause table</a></caption>
+  <thead>
+    <tr><th>Rule</th><th>Outcome</th><th>Cause</th></tr>
+  </thead>
+  <tbody>
+    <tr><td>The name-family or Kotlin name witness finds a new or changed declaration (<a href="#req-jvm-9">JVM-9</a>); the bound class does not declare the member (<a href="#req-jvm-8">JVM-8</a>)</td><td>Unbound</td><td>Witness failed</td></tr>
+    <tr><td>A changed jar, or a jar that could define a named type, has no interface table (<a href="#req-jvm-9">JVM-9</a>, <a href="#req-jvm-11">JVM-11</a>)</td><td>Unbound</td><td>Witness undecidable</td></tr>
+    <tr><td>A producer-context jar has no jar of its module in the closure; the target's class is in no jar of the closure (<a href="#req-jvm-10">JVM-10</a>, <a href="#req-jvm-8">JVM-8</a>)</td><td>Unbound</td><td>Dependency absent</td></tr>
+    <tr><td>An edge without a resolved target on a different classpath (<a href="#req-jvm-8">JVM-8</a>)</td><td>Unbound</td><td>Unresolved by the producer</td></tr>
+    <tr><td>A file-local target in a file with an unbound site (<a href="#req-jvm-10">JVM-10</a>)</td><td>Unbound</td><td>Tainted scope</td></tr>
+    <tr><td>The jar has an interface table and no unit; the sources artifact differs (<a href="#req-jvm-1">JVM-1</a>)</td><td>Not produced</td><td>No unit or facet</td></tr>
+    <tr><td>The target release is outside the produced domain (<a href="#req-jvm-2">JVM-2</a>)</td><td>Not produced</td><td>Condition not produced</td></tr>
+  </tbody>
+</table>
+</div>
+
+## Facets and references ## {#jvm-facets}
+
+- <strong id="req-jvm-13">JVM-13</strong> A unit's facets (<a href="#req-model-5">MODEL-5</a>) have the keys of <a href="#table-jvm-keys">the JVM key table</a>, so that every rule of [[#jvm-binding]] is decided from the pages one lookup reads (<a href="#req-link-5">LINK-5</a>).
+  The link table of a closure manifest (<a href="#req-closure-2">CLOSURE-2</a>) is each instance's classpath order; a binder finds the jar of a class by a class-key lookup in that order and needs no table of every class in the closure.
+  A references query for an item of release D reads, in D's own unit, the usage-site entries under the item's own-jar key, and, in each instance whose closure contains D, the entries under its other-jar key (<a href="#req-model-7">MODEL-7</a>).
+  A usage-site filter (<a href="#req-store-30">STORE-30</a>) covers only keys into other jars; a consumer reads D's own unit without a filter.
+
+<div class="table-scroll" role="region" aria-label="JVM facet keys" tabindex="0">
+<table class="data" id="table-jvm-keys">
+  <caption>JVM facet keys, with the section names of the first-wave store (informative)</caption>
+  <thead>
+    <tr><th>Facet</th><th>Key</th><th>Read by</th></tr>
+  </thead>
+  <tbody>
+    <tr><td>Interface</td><td>Class (<code>c</code>); supertype, giving subtypes (<code>s</code>); member simple name (<code>m</code>); member key (<code>k</code>); simple name of any class or callable (<code>w</code>)</td><td>Class lookup and hierarchy; the name-family witness; the member check; the Kotlin name witness</td></tr>
+    <tr><td>Declarations</td><td>Item key (<code>d</code>); the overloads of one name are one key range</td><td>Declaration lookup; <a href="#req-jvm-11">JVM-11</a></td></tr>
+    <tr><td>Exports</td><td>Exported item key (<code>e</code>); exported name (<code>n</code>)</td><td>Export checks; prefix lookup</td></tr>
+    <tr><td>Reference sites</td><td>File, then position (<code>r</code>); one file is one key range</td><td>Binding the unit's own sites; the file-wide rules of <a href="#req-jvm-10">JVM-10</a></td></tr>
+    <tr><td>Usage sites</td><td>Target owner, then symbolic target (<code>o</code>)</td><td>References across a closure</td></tr>
+  </tbody>
+</table>
+</div>
+
+## Interface artifact and own code ## {#jvm-interface}
+
+- <strong id="req-jvm-14">JVM-14</strong> The interface artifact (<a href="#req-model-40">MODEL-40</a>) is a stub jar: the release's class files without method bodies and debug attributes, and without private and synthetic members and local and anonymous classes.
+  It MUST keep signatures, constants, annotations including Kotlin metadata, inner-class and module attributes, multi-release entries, and the <code>*.kotlin_builtins</code> and <code>*.kotlin_module</code> files.
+  It is published as one object per unit, which serves every condition class because it keeps the multi-release entries, and a producer MAY also publish it as pages cut by package.
+  It supports analysis only: a compiler cannot generate code against it, because Kotlin inlining reads method bodies.
+- <strong id="req-jvm-15">JVM-15</strong> A consumer indexes its own code (<a href="#req-link-6">LINK-6</a>) with the stock Java and Kotlin compilers and an indexing plugin, used for analysis only, over a classpath that holds verified stub jars and no dependency artifact.
+  The compilers, their indexing plugins, and the platform signatures of the JDK are the consumer's analyzer toolchain: they are pinned by digest, and their cost is reported apart from dependency cost.
+  Neither a producer nor a consumer runs annotation processors or third-party compiler plugins.
+  A name that only such a processor or plugin would generate stays unresolved (<a href="#req-model-3">MODEL-3</a>).
+
+<p class="note" role="note">Evidence note (unscored; 35 Maven and Elide configurations of the current corpus): with these rules no bound fact differed from a local analysis.
+References bound at 0.983 (Java 0.996, Kotlin 0.946, units with both 0.953), and all 931,108 declarations and 673,384 exports bound (experiment 11).
+A binder that reads pages on demand bound all 14,257,982 sites as the whole-unit binder did (experiments 14 and 16).
+Of 249,068 unbound reference sites, 128,654 fall under the file-local rule of <a href="#req-jvm-10">JVM-10</a>, 60,526 have no resolved target on a different classpath, 57,068 follow a producer-context jar missing from the closure, and 2,820 have other causes.
+Consumers that indexed their own code over stub jars bound 226,884 of 226,907 Java and 11,970 of 11,972 Kotlin dependency references, none wrong, and opened no dependency file.</p>
+
+<div class="table-scroll" role="region" aria-label="JVM failures that became rules" tabindex="0">
+<table class="data" id="table-jvm-failures">
+  <caption>First-wave failures and the rules they became (informative)</caption>
+  <thead>
+    <tr><th>Failure</th><th>Rule</th></tr>
+  </thead>
+  <tbody>
+    <tr><td>A producer-context jar was missing from a consumer's closure, so the consumer's compiler left code unattributed that the producer's had attributed: 1,185 references and 575 declarations bound but different</td><td><a href="#req-jvm-10">JVM-10</a></td></tr>
+    <tr><td>An optional jar was present for the consumer and absent for the producer, so documentation joined to other members: 68 declarations bound but different</td><td><a href="#req-jvm-11">JVM-11</a></td></tr>
+    <tr><td>A jar without a POM got the whole classpath as its closure, root included, which caused 46% of Kotlin witness rejections; and a parent POM's dependencies were not inherited</td><td><a href="#req-jvm-6">JVM-6</a></td></tr>
+    <tr><td>Dependency declarations were identified by group and artifact only, so a test-scoped <code>test-jar</code> hid a compile jar</td><td><a href="#req-jvm-6">JVM-6</a></td></tr>
+    <tr><td>Producer-context jars that are not produced releases had no tables: Kotlin references bound at 0.770, and at 0.946 once 22 such jars had tables and the two closure defects above were fixed</td><td><a href="#req-model-36">MODEL-36</a>, <a href="#req-jvm-5">JVM-5</a></td></tr>
+    <tr><td>1,437 Java references into a Kotlin release, and 306 class literals, bound but had no item</td><td><a href="#req-jvm-5">JVM-5</a></td></tr>
+    <tr><td>Without <code>*.kotlin_builtins</code> the Kotlin compiler reported every built-in type as inaccessible: 13,365 errors against 272</td><td><a href="#req-jvm-14">JVM-14</a></td></tr>
+    <tr><td>Maven and Elide resolve a Kotlin Multiplatform root to a jar without classes</td><td><a href="#req-jvm-7">JVM-7</a></td></tr>
+    <tr><td>The replay's truth counted only units with Java classes, so 681 correct occurrences in Kotlin-only libraries were reported wrong</td><td><a href="#req-link-4">LINK-4</a></td></tr>
+  </tbody>
+</table>
+</div>
+
+**Where the first-wave implementation falls short of this profile, and what is not measured**
+
+- The store keeps references once per target release, not once with a condition (<a href="#req-model-32">MODEL-32</a>); the demand-addressed store is 8 times the size of the whole-unit one.
+- Binding tables are keyed by the digest of the replacing jar, not by witness class (<a href="#req-model-38">MODEL-38</a>); 91 dependency versions would collapse to 60 witness classes (experiment 10).
+- The dependency rows ignore Maven exclusions; their edges matched Maven's own for 120 of 126 shared modules.
+- Lock-only establishment (experiment 13) is timed but is not yet the binder's input in the time-to-ready run, and has not been rebuilt on the current corpus.
+- Elide's lock format is not published; the first wave read a JSON export of it.
+- Every consumer used a target release that a producer had built, so platform tables of the JDK across releases were not needed and do not exist.
+- Not measured: Kotlin compiler plugins and annotation processors in a consumer's build; on-demand import shadowing; documentation links; a release's compile-only and provided dependencies; the effect of linkage on the coverage of Kotlin Multiplatform consumers.
+- Every artifact was admitted because its digest equalled the lock's, which is the registry-attested rule ([[#decision-dec-8]]).
 
 # Canonical encoding # {#canonical-encoding}
 
@@ -1861,6 +2069,7 @@ The page cap and dictionary scope are open ([[#decision-dec-3]]).</p>
   Every lookup that a supported operation or the link step makes MUST be answerable from the root bundle, the routing nodes on one path, and the pages that hold the looked-up keys.
   The number of objects read per lookup MUST be bounded by the routing depth of <a href="#req-store-11">STORE-11</a> and MUST NOT otherwise grow with the unit's size.
   A consumer MUST NOT need to fetch or decode a whole facet or unit to answer a lookup.
+  An interface artifact is the exception: an analyzer loads it, and a language profile MAY publish it as one object (<a href="#req-model-40">MODEL-40</a>).
 - <strong id="req-store-37">STORE-37</strong> A root bundle MUST be bounded in size independently of its unit (<a href="#req-perf-4">PERF-4</a>).
   A unit whose facets fit under the bundle cap MAY be carried whole in its root bundle, and its routing nodes are then omitted under <a href="#req-merkle-3">MERKLE-3</a>'s rule for unnecessary levels.
 - <strong id="req-store-38">STORE-38</strong> A store MUST serve every canonical object it publishes, including routing nodes and delivery-directory nodes, in uncompressed canonical form at a URL derived only from the store's base URL and the object's algorithm-tagged <code>[=ObjectId=]</code>; the bootstrap profile fixes the derivation.
@@ -2111,11 +2320,14 @@ These rules apply when an implementation offers query or live-edit operations; a
 
 - <strong id="req-flow-11">FLOW-11</strong> A response MUST NOT claim a complete answer for a scope when any of the following holds:
   - an instance in the scope has no unit, or its unit lacks the facet the operation needs;
-  - a fact in the scope is unbound or not produced; or
-  - for a references operation, the edges returned from a unit for a target number fewer than the unit's published count for that target under the instance's conditions (<a href="#req-model-7">MODEL-7</a>).
+  - a fact in the scope is unbound or not produced;
+  - for a references operation, the edges returned from a unit for a target number fewer than the unit's published count for that target under the instance's conditions (<a href="#req-model-7">MODEL-7</a>); or
+  - for a references operation, a unit in the scope stores edges that can denote a different item in another closure (<a href="#req-model-7">MODEL-7</a>), and the consumer has not shown, for each such edge that is unbound in this closure, that it cannot denote the target.
 
   An answer drawn from a unit whose facet was never produced MUST be reported as not produced, never as complete and empty.
-  <span class="rationale">In the first wave, two engines returned an empty "complete" answer where references had never been produced, and one run claimed a references answer complete with an occurrence missing in each of two ecosystems.</span>
+  <span class="rationale">In the first wave, two engines returned an empty "complete" answer where references had never been produced. One run claimed a references answer complete with an occurrence missing in each of two ecosystems: the producer had stored the occurrence under another key, so no edge the consumer read was unbound.</span>
+
+<p class="issue" id="issue-reference-completeness">No run has yet used a signal for edges stored under another key. Experiment 15 proposes a count of edges per unit and import slot, or a mark on each site whose key is ambiguous. For the JVM such edges are those without a resolved target, and a lookup of unresolved names equal to the target's simple name would find them. Which mechanism should a language profile require?</p>
 
 - <strong id="req-flow-7">FLOW-7</strong> A live overlay MUST identify its base snapshot, revision, and the source or declaration domains it replaces or deletes.
   Replacement MUST suppress the superseded facts in that domain, and deletion MUST remove their facts and invalidate dependent answers under the language profile; an implementation MAY invalidate more.
@@ -2721,7 +2933,7 @@ A JetBrains IDE can be served three ways: reuse of native `.ijx` artifacts with 
 ## Public on-demand activity disclosure ## {#additional-disclosure-awaiting-an-author-decision}
 
 With on-demand public indexing and an enumerable log (<a href="#req-life-15">LIFE-15</a>), anyone reading the log can learn that a package was requested and roughly when; the log does not name the requester, but rare coordinates and outside timing data can allow correlation.
-Decision D3 in [[#adopted-decisions-and-implementation-scope]] covers only the fetch patterns seen by serving infrastructure.
+Adopted decision D3, that the operator observes public fetch patterns ([[#adopted-decisions-and-implementation-scope]]), covers only the fetch patterns seen by serving infrastructure.
 
 - <strong id="req-priv-6">PRIV-6</strong> Before launching on-demand public indexing in production, the operator MUST either document that it accepts this disclosure or adopt a reviewed publication design that reduces it while keeping the stated transparency and freshness guarantees ([[#decision-dec-9]]).
   The operator MUST NOT describe the disclosure as covered by D3 or promise requester anonymity from the log alone.
@@ -2746,6 +2958,7 @@ Optional capabilities have correctness rules here but are not prerequisites.
     <tr><td><a href="#closures-and-binding">Indexing once per release</a></td><td>A unit is produced from the release alone, by a registry or author. A consumer indexes only its own code and binds published facts by the link step; re-indexing a dependency on the client is a failure.</td></tr>
     <tr><td><a href="#context-instance-and-view-construction">Intrinsic identity and binding context</a></td><td>No consumer context in a unit's identity; conditions, symbolic edges, and witnesses; bound, unbound, or not produced, never guessed.</td></tr>
     <tr><td><a href="#closure-manifests">Closure manifests</a></td><td>Established from a lockfile; unsigned and checkable; shared by subtree.</td></tr>
+    <tr><td><a href="#jvm-profile">JVM language profile</a></td><td>The profile of the pilot ecosystem, written from the first-wave implementation. A draft: unscored, and its schemas are not written.</td></tr>
     <tr><td><a href="#canonical-encoding">Canonical encoding</a></td><td>Strict canonical Bebop on the pinned Bebop 2026 indexed format, exact schemas, linked typed extension, explicit operation compatibility and batched annotations.</td></tr>
     <tr><td><a href="#assurance">Assurance</a></td><td>Executable references, vectors, and differential checks; staged machine-checked proofs.</td></tr>
     <tr><td><a href="#merkle-hierarchy">Merkle hierarchy and client composition</a></td><td>Independently verifiable subtrees, transport-independent identities, separate selected and normalized results.</td></tr>
@@ -2776,6 +2989,7 @@ Optional capabilities have correctness rules here but are not prerequisites.
 ## Bounded launch profile ## {#bounded-launch-profile}
 
 The first milestone is a useful end-to-end pilot on the JVM, for Java and Kotlin projects resolved with Maven or Elide.
+Its language profile is [[#jvm-profile]].
 Rust and TypeScript follow under the same model once their coverage limits are addressed ([[#first-wave-evidence]]).
 The pilot has four operations: declaration lookup with documentation, exported-name prefix lookup, references across the closure, and indexing of the consumer's own code over interface artifacts.
 It uses admitted immutable objects, closure manifests, the link step, selected views, whole-object validation, scalar column access, and conservative invalidation.
@@ -2790,6 +3004,8 @@ It uses no eager normalization, embeddings, native IDE artifacts, SIMD, or gener
   Acceptance MUST compare, on the same machine and projects, against the ecosystem's language tool with cold and with warm dependency caches, and against a simple precomputed index of whole artifacts.
   It MUST use real dependency closures and configurations (<a href="#req-flow-2">FLOW-2</a>), including releases that are refused or unmatched, condition classes that were not produced, and generated inputs.
   It MUST measure the whole cold path: discovery, log evidence, manifest, routing, pages, validation, binding, and any fallback.
+  It MUST state the analyzer and its configuration on each side, including any change made to load interface artifacts and whether annotation processors or compiler plugins ran.
+  It MUST compute each ratio over the queries that both sides answer, and report the queries that only one side answers separately.
   It MUST report wrong answers, which MUST be zero, the fractions of facts bound, unbound, and not produced, public coverage apart from realm-produced facts, and the distribution of unit sizes.
   Refused artifacts, missing condition classes, unbound facts, and realm fallback work MUST count in the denominator and the costs.
   If the pilot misses its declared usefulness or cost thresholds, the project MUST document a narrowing, redesign, or stop, not claim success by package count.
@@ -2819,6 +3035,9 @@ It uses no eager normalization, embeddings, native IDE artifacts, SIMD, or gener
     <tr><td>Cold time to ready against the baseline, at broadband</td><td>At least 5 times faster</td><td>4.8 times against JDT LS: misses</td></tr>
     <tr><td>Dependency CPU against the baseline</td><td>At least 10 times lower</td><td>182 times lower</td></tr>
     <tr><td>Bytes fetched against the baseline's downloads</td><td>At most 0.25</td><td>0.07</td></tr>
+    <tr><td>Sequential round trips before a first cold answer</td><td>1 with a cached manifest, 2 without (<a href="#table-round-trips">the round-trip table</a>)</td><td>1 for all but 14 of 5,985 reference queries, which read a binding table (older corpus)</td></tr>
+    <tr><td>Closure establishment CPU against the baseline</td><td>At most 0.1</td><td>At most 0.00004 (older corpus; not rebuilt on the current one)</td></tr>
+    <tr><td>Binding CPU per configuration</td><td>At most 2 s</td><td>Whole-unit binder: median 1.25 s, 6.0 s at the largest, which misses. Demand binder: at most 0.01 s of link state, with binding charged to each query</td></tr>
     <tr><td>Store size against whole objects</td><td>At most 1.25 times</td><td>1.41 to 1.66 times: misses</td></tr>
   </tbody>
 </table>
@@ -2863,14 +3082,14 @@ Only experiment 00's first Rust run is scored; no result is accepted.
 
 <em>Non-normative.</em>
 The first wave replaced the 0.12 plan of running experiment 00 and then building toward experiment 09.
-Next, in order: rerun experiment 15 for Rust and TypeScript on the current binder; freeze and score the contracts of experiments 10 to 16 on one corpus revision; and close the JVM gaps of [[#bounded-launch-profile]].
+Next, in order: rerun experiment 15 for Rust and TypeScript on the current binder; freeze and score the contracts of experiments 10 to 16 on one corpus revision; and close the JVM gaps of [[#bounded-launch-profile]] and [[#jvm-profile]].
 Then build what the pilot needs: the primitive and schema subset, the reference codec, byte-bounded pages, closure manifests, the JVM binder, selected views, and scalar readers.
 Settle the applicable open decisions and [[#freeze-evidence]], and freeze the profile.
 Add normalization, SIMD or materialization, search modalities, native adapters, or stronger formal-assurance claims afterwards, one at a time, each with its experiment, evidence, and maintenance owner.
 
 # Rejected proposals # {#rejected-proposals}
 
-D6 proposed the first two optimizations below, and both are rejected for the baseline.
+An earlier draft proposed the first two optimizations below as one decision, D6, and both are rejected for the baseline.
 The other three were tried or analyzed in the first experiment wave.
 
 ## Observed-input action keys ## {#observed-input-action-keys}
@@ -3193,6 +3412,12 @@ In every run the consumer opened no dependency file.
 Not measured anywhere: producer signing, publication, and discovery; admission under <a href="#req-trust-19">TRUST-19</a>; an IntelliJ baseline; repeated timings.
 No candidate trust policy kept 0.99 of views fresh through a log or witness outage (experiment 05), so offline and witness policy are open ([[#decision-dec-5]], [[#decision-dec-6]]).
 
+The JVM run is end to end with stand-ins at three seams.
+The time-to-ready run gives the binder the closures of the corpus planner, not those of lock-only establishment, which is timed beside it (experiment 15).
+Its declaration and prefix transfers are charged from an earlier page store that predates two closure fixes, so some of those queries carry no transfer charge.
+Closure manifests bind that earlier store's objects, not the binder's units, and have not been rebuilt on the current corpus (experiment 13).
+The page-layout gates of experiment 12 and the scaling figures of experiment 16 were measured on the older corpus.
+
 # Source references # {#source-references}
 
 Sources describe existing formats and mechanisms, not an implementation or benchmark of Rote.
@@ -3200,10 +3425,10 @@ The pinned Bebop 2026 indexed format [[BEBOP-WIRE]] is the wire-format evidence;
 
 <p class="issue" id="issue-briefing-versions">The last entry links design briefing 0.6 as the earlier briefing. Confirm that this is the intended document.</p>
 
-- **[[SCIP]] SCIP schema:** [scip-code/scip, scip.proto](https://github.com/scip-code/scip/blob/main/scip.proto). Symbol identities, occurrences, documentation, signatures, relationships, and position encodings.
+- **[[SCIP]] SCIP schema:** [scip-code/scip, scip.proto](https://github.com/scip-code/scip/blob/be1d9f769a02a11be3b3ec5485231e2531a78a1c/scip.proto). Symbol identities, occurrences, documentation, signatures, relationships, and position encodings.
 - **[[GLEAN-INCREMENTALITY]] Glean, Incrementality:** [Implementation documentation](https://glean.software/docs/implementation/incrementality/). Unit ownership, visibility, and derived-fact ownership.
 - **[[SKYFRAME]] Bazel, Skyframe:** [Bazel documentation](https://bazel.build/reference/skyframe). Explicit dependencies, deterministic evaluation, invalidation, and change pruning.
-- **[[REMOTE-EXECUTION]] Bazel Remote Execution API:** [remote_execution.proto](https://github.com/bazelbuild/remote-apis/blob/main/build/bazel/remote/execution/v2/remote_execution.proto). Separate action cache and content-addressable storage concepts.
+- **[[REMOTE-EXECUTION]] Bazel Remote Execution API:** [remote_execution.proto](https://github.com/bazelbuild/remote-apis/blob/e0c0554bfc8a37abf336c3e78070684367738e1d/build/bazel/remote/execution/v2/remote_execution.proto). Separate action cache and content-addressable storage concepts.
 - **[[CAPNP-ENCODING]] Cap'n Proto, Encoding Spec:** [Canonicalization and layout](https://capnproto.org/encoding.html#canonicalization).
 - **[[RFC8878]] RFC 8878, Zstandard Compression:** [Zstd format and dictionaries](https://www.rfc-editor.org/rfc/rfc8878.html).
 - **[[RFC9842]] RFC 9842, Compression Dictionary Transport:** [Dictionary-aware HTTP compression](https://www.rfc-editor.org/rfc/rfc9842.html).
@@ -3211,26 +3436,26 @@ The pinned Bebop 2026 indexed format [[BEBOP-WIRE]] is the wire-format evidence;
 - **[[RFC9110]] RFC 9110, HTTP Semantics:** [Strong validators](https://www.rfc-editor.org/rfc/rfc9110.html#section-8.8.3.3) and [byte ranges](https://www.rfc-editor.org/rfc/rfc9110.html#section-14.1.2).
 - **[[RFC8441]] RFC 8441, Bootstrapping WebSockets with HTTP/2:** [Extended CONNECT](https://www.rfc-editor.org/rfc/rfc8441.html).
 - **[[RFC9220]] RFC 9220, Bootstrapping WebSockets with HTTP/3:** [HTTP/3 adaptation](https://www.rfc-editor.org/rfc/rfc9220.html).
-- **[[IN-TOTO-STATEMENT]] in-toto Attestation Framework:** [Statement specification](https://github.com/in-toto/attestation/blob/main/spec/v1/statement.md).
+- **[[IN-TOTO-STATEMENT]] in-toto Attestation Framework:** [Statement specification](https://github.com/in-toto/attestation/blob/50bf01716982189898823e90586075f37cd9bb7d/spec/v1/statement.md).
 - **[[SLSA-PROVENANCE]] SLSA, Provenance:** [SLSA v1.2 provenance](https://slsa.dev/spec/v1.2/provenance).
-- **[[PURL]] Package URL specification:** [package-url/purl-spec](https://github.com/package-url/purl-spec). Package components, qualifiers, and package-relative subpaths.
+- **[[PURL]] Package URL specification:** [package-url/purl-spec](https://github.com/package-url/purl-spec/tree/87134c51315e2594f7b6173d33b607a93be1e9fe). Package components, qualifiers, and package-relative subpaths.
 - **[[CYCLONEDX-BOMLINK]] CycloneDX, BOM-Link:** [External BOM and component identifiers](https://cyclonedx.org/capabilities/bomlink/).
 - **[[SPDX-EXTERNAL-ID]] SPDX 3.0.1, ExternalIdentifierType:** [External identifier vocabulary](https://spdx.github.io/spdx-spec/v3.0.1/model/Core/Vocabularies/ExternalIdentifierType/).
 - **[[DWARF5]] DWARF Version 5:** [Standard overview and normative specification link](https://dwarfstd.org/dwarf5std.html).
 - **[[REPRODUCIBLE-BUILDS]] Reproducible Builds, Definitions:** [Reproducibility boundary](https://reproducible-builds.org/docs/definition/). Specified source, environment, instructions, and expected artifacts.
-- **[[SCIP-DESIGN]] SCIP design rationale:** [SCIP design rationale](https://github.com/scip-code/scip/blob/main/docs/DESIGN.md). Producer-oriented transmission, streaming and parallel indexing goals.
+- **[[SCIP-DESIGN]] SCIP design rationale:** [SCIP design rationale](https://github.com/scip-code/scip/blob/be1d9f769a02a11be3b3ec5485231e2531a78a1c/docs/DESIGN.md). Producer-oriented transmission, streaming and parallel indexing goals.
 - **[[SEMANTICDB]] SemanticDB specification:** [SemanticDB specification](https://scalameta.org/docs/semanticdb/specification). Structured types, symbols, scopes and producer conventions.
 - **[[SEMANTICDB-SCHEMA]] SemanticDB pinned schema:** [SemanticDB pinned schema](https://github.com/scalameta/scalameta/blob/dae6167bd1cd5eac39960bd9127910d4b9109a8b/semanticdb/semanticdb/shared/src/main/proto/semanticdb.proto). Current type/signature fields, build-target data and unknown-field setting.
 - **[[BEBOP-PAPER]] Sampson, Saito and Chan, Simplicity Scales:** [Sampson, Saito and Chan, Simplicity Scales](https://arxiv.org/html/2604.09591v1). The supplied Bebop paper; benchmark scope and paper-era layout.
-- **[[BEBOP-WIRE]] Bebop 2026 indexed wire specification:** [Bebop 2026 indexed wire specification](https://github.com/6over3/bebop-next/blob/2026.0.0-alpha.6/docs/WIRE.md). Pinned prerelease message boundaries, tag directories and canonical directory rules.
+- **[[BEBOP-WIRE]] Bebop 2026 indexed wire specification:** [Bebop 2026 indexed wire specification](https://github.com/6over3/bebop-next/blob/f73e40a1b118aff6d29d91a00ed3fdb7b4fe5e8c/docs/WIRE.md). Pinned prerelease message boundaries, tag directories and canonical directory rules.
 - **[[BEBOP-RELEASE]] Bebop 2026 alpha.6 release:** [Bebop 2026 alpha.6 release](https://github.com/6over3/bebop-next/releases/tag/2026.0.0-alpha.6). Prerelease identity and release artifacts.
-- **[[BEBOP-TS-RUNTIME]] Bebop TypeScript wire runtime:** [Bebop TypeScript wire runtime](https://github.com/6over3/bebop-next/blob/2026.0.0-alpha.6/plugins/typescript/packages/runtime/src/wire.ts). Map writing follows supplied iteration order; primitive and collection handling.
+- **[[BEBOP-TS-RUNTIME]] Bebop TypeScript wire runtime:** [Bebop TypeScript wire runtime](https://github.com/6over3/bebop-next/blob/f73e40a1b118aff6d29d91a00ed3fdb7b4fe5e8c/plugins/typescript/packages/runtime/src/wire.ts). Map writing follows supplied iteration order; primitive and collection handling.
 - **[[IJX-ZIP]] JetBrains reproducible-build comparison: ZIP handling of .ijx:** [Primary source](https://github.com/JetBrains/intellij-community/blob/749d2c8d52957f56bd8c131d116214ad43aaa87b/tools/reproducibleBuilds.diff/src/FileTreeContentComparison.kt).
 - **[[IJ-STUB-SERIALIZATION]] IntelliJ StubSerializationHelper: serializer identifier remapping:** [Primary source](https://github.com/JetBrains/intellij-community/blob/749d2c8d52957f56bd8c131d116214ad43aaa87b/platform/indexing-impl/src/com/intellij/psi/stubs/StubSerializationHelper.java).
 - **[[CLANGD-COMPILE-COMMANDS]] clangd compile commands:** [clangd compile commands](https://clangd.llvm.org/design/compile-commands). Compiler flags, include paths, target and language mode affect interpreted source and index applicability.
 - **[[SIGSTORE-OVERVIEW]] Sigstore overview: signing flow:** [Sigstore overview: signing flow](https://docs.sigstore.dev/about/overview/). Public signing flow persists artifact digest, signature and certificate in Rekor, with identity supplied through OIDC/Fulcio.
 - **[[BLAKE3]] BLAKE3 project:** [BLAKE3 project](https://github.com/BLAKE3-team/BLAKE3). BLAKE3 cryptographic tree hash; candidate rather than frozen choice.
-- **[[BAO]] Bao specification:** [Bao specification](https://github.com/oconnor663/bao/blob/master/docs/spec.md). Proof encodings and authenticated range/length considerations for within-object verified streaming and slices.
+- **[[BAO]] Bao specification:** [Bao specification](https://github.com/oconnor663/bao/blob/3466bb34287f10f746d29d899d92429b81cf4302/docs/spec.md). Proof encodings and authenticated range/length considerations for within-object verified streaming and slices.
 - **[[SLSA-VERIFYING]] SLSA v1.2: Verifying artifacts:** [SLSA v1.2: Verifying artifacts](https://slsa.dev/spec/v1.2/verifying-artifacts). Trusted signer/builder roots, exact artifact digest and source/build expectation checks.
 - **[[TUF-ROOT-UPDATE]] The Update Framework specification 1.0.37, root update:** [The Update Framework specification 1.0.37, root update](https://theupdateframework.github.io/specification/v1.0.37/#update-root). Authenticated sequential root transitions, old/new authority thresholds and persistent trusted state; Rote adopts these principles rather than the full TUF protocol.
 - **[[RFC9162]] RFC 9162: Certificate Transparency Version 2.0, Merkle proofs:** [RFC 9162: Certificate Transparency Version 2.0, Merkle proofs](https://www.rfc-editor.org/rfc/rfc9162.html#section-2.1). Distinction between inclusion proofs and append-only consistency proofs; Rote-specific lifecycle policy is a design choice.

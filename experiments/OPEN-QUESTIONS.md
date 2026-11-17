@@ -224,8 +224,9 @@ consumers now resolve with Maven or Elide 1.6.3 (00's corpus revision 3; see
 
 ## First run on the merged JVM code (2026-11-17, UNSCORED)
 
-Clean 00/jvm rebuild on corpus revision 3, then 11 (JVM). 11/interface, 12's
-JVM store and 16's build ran; 13, 14, 15 and 16's run did not fit the time box.
+Clean 00/jvm rebuild on corpus revision 3, then 11 (JVM) and 12's JVM store.
+00's analysis, 11/interface's run and 16's build were still running at the time
+box; 13, 14, 15 and 16's run were not started.
 11: results/20261117T005423Z-c6b646b7.
 
 - **Kotlin binding regressed on Maven/Elide closures.** Kotlin references bind

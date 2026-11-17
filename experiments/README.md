@@ -100,8 +100,10 @@ wrong model: scored, it gave 29% unit coverage and 16% avoided work.
 
 - **IntelliJ with shared indexes** (the JVM prior art): not run yet. Sam
   decided on 2026-11-17 to accept the JetBrains terms and add it as a
-  baseline, with Kythe as a second comparison. JDT LS is still the only
-  measured JVM baseline, and there is no Kotlin baseline.
+  baseline, with Kythe as a second comparison. Both now exist as unscored
+  drafts in 15, with a first Kotlin baseline from IntelliJ; see
+  [the comparison](15-time-to-ready/baselines/COMPARISON.md). JDT LS is still
+  the only baseline in 15's report.
 - **05 trust and freshness:** no candidate meets 0.99 freshness during log or
   witness outages. Offline and witness policy are undecided.
 - **Rust and TS headline runs are stale:** 15 has not been rerun for them on
@@ -220,7 +222,8 @@ Proto validation method (at encoding freeze).
    blocks only the first public deployment.
 4. **Baselines: add IntelliJ IDEA with shared indexes and a comparison with
    Kythe** to [15](15-time-to-ready/README.md). The JetBrains terms are
-   accepted for this. Neither is implemented yet.
+   accepted for this. Both are implemented as unscored drafts
+   ([comparison](15-time-to-ready/baselines/COMPARISON.md)).
 5. **Draft gates:** time to ready at least 4× (was 5×; the Java median of 4.8×
    passes), and store size at most 1.4× (was 1.25×; the JVM's 1.66× still
    misses).

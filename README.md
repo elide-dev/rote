@@ -16,9 +16,53 @@ storage, query, and interchange tradeoffs behind these choices.
 It is a design proposal, with no implementation, benchmark, conformance, or
 registration claim.
 
+## How it compares
+
+A first, unscored comparison with existing tools on two Java projects
+([details](experiments/15-time-to-ready/baselines/COMPARISON.md)):
+
+| | Rote | IntelliJ (JetBrains shared indexes on) | JDT LS | Kythe |
+| --- | ---: | ---: | ---: | ---: |
+| **google-java-format** | | | | |
+| Time to ready, cold | 🟢 **1.71 s** | 11.85 s | 7.27 s | 27.6 s (64.5 s without precomputed entries) |
+| Time to ready, warm | 🟢 **1.56 s** | 6.66 s | 6.55 s | not measured |
+| Queries answered, of 25 | 25 | 25 (24 warm) | 18 | 17 |
+| Client CPU | 🟢 **1.45 s** (0.17 s for dependencies) | 119.8 s | 33.8 s | 42.6 s |
+| Bytes fetched | 🟢 **0.61 MiB** | 5.74 MiB | 5.74 MiB | 33.2 MiB |
+| **jib-core** | | | | |
+| Time to ready, cold | 🟢 **2.05 s** | 12.58 s | 9.32 s | 80.5 s (253.9 s without precomputed entries) |
+| Time to ready, warm | 🟢 **1.83 s** | 6.93 s | 7.54 s | not measured |
+| Queries answered, of 25 | 25 | 25 | 18 | 20 |
+| Client CPU | 🟢 **1.59 s** (0.21 s for dependencies) | 104.2 s | 38.2 s | 101.6 s |
+| Bytes fetched | 🟢 **1.44 MiB** | 19.93 MiB | 19.93 MiB | 121.5 MiB |
+| **Both** | | | | |
+| Wrong answers | 0 | none reported | 0 | 0 (it never claims an answer is complete) |
+| Exported-name prefix lookup | yes | yes | types only | no equivalent |
+| Kotlin | yes | yes | no | no |
+| Work before the first query | 🟢 **own code only** | indexes every dependency jar | indexes every dependency jar | builds serving tables for the whole closure (1.0 and 3.5 GiB) |
+| Dependency versions differ from the producer's | bound by witness, or reported unbound | not applicable: it indexes the consumer's own jars | not applicable: it indexes the consumer's own jars | references go missing with no signal |
+
+Single runs on a shared machine, unscored, on two Java consumers. Time to ready
+is cold, at the broadband profile. Bold marks a clear winner.
+
+- **Not gate figures:** the ratios are not computed over commonly answered
+  queries.
+- **Kythe** is run with each dependency's entries produced ahead of time, once
+  per release. jib-core's Kythe run overlapped another job using up to 12
+  cores.
+- **IntelliJ:** "shared indexes on" bought only the index bundled for the IDE's
+  own runtime. Nothing was downloadable for the project's JDK, and the
+  Maven-library index server refused access, so it still indexed every
+  dependency jar.
+- **JDT LS** may be under-scored by a tab-column bug in the shared baseline
+  helper, which is not yet fixed.
+- The IntelliJ and Kythe baselines are drafts and are not yet wired into
+  experiment 15's report.
+
 ## Revision history
 
-- **0.16:** [Current specification](spec/index.bs). Adopts the registry-attested match rule as a default, records Sigstore as the direction for operator signing, sets the draft pilot gates at 4 times for time to ready and 1.4 times for store size, and names IntelliJ with shared indexes and Kythe as JVM baselines. See the spec's "Changes in 0.16".
+- **0.17:** [Current specification](spec/index.bs). Adds a first comparison with IntelliJ, JDT LS and Kythe on two Java consumers to the evidence section; the IntelliJ and Kythe baselines exist as unscored drafts.
+- **0.16:** [Pinned specification](https://github.com/elide-dev/rote/blob/cfd7942/spec/index.bs). Adopts the registry-attested match rule as a default, records Sigstore as the direction for operator signing, sets the draft pilot gates at 4 times for time to ready and 1.4 times for store size, and names IntelliJ with shared indexes and Kythe as JVM baselines. See the spec's "Changes in 0.16".
 - **0.15:** [Pinned specification](https://github.com/elide-dev/rote/blob/b0b3432/spec/index.bs). Decides the binding-record statement layout, the launch content hash, dictionary scope, linkage semantics, and the pilot's scope; defers production trust policy; and closes all but one inline issue. See the spec's "Changes in 0.15".
 - **0.14:** [Pinned specification](https://github.com/elide-dev/rote/blob/d8fe04ff811a12491083abc0242b8f71b0784e3e/spec/index.bs). Adds the JVM language profile of the pilot (units, conditions, producer context, closure establishment, witnesses, binding tables, facet keys, stub jars, own-code indexing), corrects the completeness rule for references, and adds evaluation rules and pilot gates from the JVM runs. See the spec's "Changes in 0.14".
 - **0.13:** [Pinned specification](https://github.com/elide-dev/rote/blob/5ab75d3425900f11ce42ede6f57f5157ad3566fc/spec/index.bs). Changes the model after the first experiment wave and the 0.12 review: unit identity without consumer context, symbolic edges and witnesses, a link step with bound, unbound and not-produced outcomes, closure manifests from lockfiles, demand-addressed pages, per-root status, and conformance classes.
@@ -55,7 +99,7 @@ mise run dev      # rebuild on change and serve http://localhost:8080
 
 ## Experiments
 
-[Seventeen experiments (00–16)](experiments/README.md) test the costly assumptions behind the design. Experiment 00's first run is scored; the rest have draft contracts and unscored runs, and no result is accepted. Their findings and the spec changes they support are summarized in the experiments README and absorbed into drafts 0.13 to 0.16.
+[Seventeen experiments (00–16)](experiments/README.md) test the costly assumptions behind the design. Experiment 00's first run is scored; the rest have draft contracts and unscored runs, and no result is accepted. Their findings and the spec changes they support are summarized in the experiments README and absorbed into drafts 0.13 to 0.17.
 
 ```sh
 mise run experiments-list      # show planned versus implemented experiments

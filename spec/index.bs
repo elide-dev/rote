@@ -1,5 +1,5 @@
 <pre class="metadata">
-Title: Rote 0.16: Distributed Software Indexing
+Title: Rote 0.17: Distributed Software Indexing
 Shortname: rote
 Level: none
 Status: LD
@@ -25,7 +25,7 @@ path: theme.include
 </pre>
 
 <p class="draft-status">
-  Rote 0.16 is a design proposal. Its model follows a first wave of experiments, of which one run is scored, and its JVM profile is written from the one implementation that works end to end; no profile is frozen and no result is accepted.
+  Rote 0.17 is a design proposal. Its model follows a first wave of experiments, of which one run is scored, and its JVM profile is written from the one implementation that works end to end; no profile is frozen and no result is accepted.
 </p>
 
 # Purpose and architecture # {#scope-and-revision}
@@ -101,7 +101,16 @@ Objects are served and verified whole over HTTP.
 Compression and packs change the bytes on the wire, not object identities.
 Private data, identifiers, queries, and metadata derived from them stay private, including when they refer to public objects.
 
-## Changes in 0.16 ## {#changes}
+## Changes in 0.17 ## {#changes}
+
+<em>This summary is non-normative.</em>
+Draft 0.17 adds a first comparison with existing tools and changes no requirement.
+
+- [[#first-wave-evidence]] gains <a href="#table-tool-comparison">a comparison</a> of Rote with IntelliJ IDEA, Eclipse JDT LS, and Kythe on two Java consumers.
+  It is unscored, and its ratios are not yet over commonly answered queries.
+- The IntelliJ and Kythe baselines now exist as drafts in experiment 15; they are not yet part of its report.
+
+## Changes in 0.16 ## {#changes-0-16}
 
 <em>This summary is non-normative.</em>
 Draft 0.16 records the owner's decisions on the questions 0.15 left open.
@@ -3031,7 +3040,7 @@ Optional capabilities have correctness rules here but are not prerequisites.
 The first milestone is a useful end-to-end pilot on the JVM, for Java and Kotlin projects resolved with Maven or Elide.
 Its language profile is [[#jvm-profile]].
 Its baselines (<a href="#req-launch-2">LAUNCH-2</a>) are IntelliJ IDEA with JetBrains shared indexes, which is the existing practice of publishing indexes for dependencies; Eclipse JDT LS; and Kythe, as an existing precomputed cross-reference index.
-The first wave measured JDT LS only.
+The first wave measured JDT LS only; draft runs of the other two followed (<a href="#table-tool-comparison">the tool comparison</a>).
 Rust and TypeScript follow under the same model once their coverage limits are addressed ([[#first-wave-evidence]]).
 The pilot has four operations: declaration lookup with documentation, exported-name prefix lookup, references across the closure, and indexing of the consumer's own code over interface artifacts.
 It uses admitted immutable objects, closure manifests, the link step, selected views, whole-object validation, scalar column access, and conservative invalidation.
@@ -3074,7 +3083,7 @@ It uses no eager normalization, embeddings, native IDE artifacts, SIMD, or gener
     <tr><td>Wrong answers; bound-but-different facts</td><td>0</td><td>0</td></tr>
     <tr><td>Declarations and exports bound</td><td>At least 0.99 of closure units</td><td>All bound</td></tr>
     <tr><td>References bound</td><td>At least 0.95</td><td>0.983</td></tr>
-    <tr><td>Cold time to ready against the baseline, at broadband</td><td>At least 4 times faster</td><td>4.8 times against JDT LS at the median, 1.9 to 8.1 across configurations: passes. IntelliJ with shared indexes and Kythe are not measured</td></tr>
+    <tr><td>Cold time to ready against the baseline, at broadband</td><td>At least 4 times faster</td><td>4.8 times against JDT LS at the median, 1.9 to 8.1 across configurations: passes. Draft runs against IntelliJ and Kythe are in <a href="#table-tool-comparison">the tool comparison</a></td></tr>
     <tr><td>Dependency CPU against the baseline</td><td>At least 10 times lower</td><td>182 times lower</td></tr>
     <tr><td>Bytes fetched against the baseline's downloads</td><td>At most 0.25</td><td>0.07</td></tr>
     <tr><td>Sequential round trips before a first cold answer</td><td>1 with a cached manifest, 2 without (<a href="#table-round-trips">the round-trip table</a>)</td><td>1 for all but 14 of 5,985 reference queries, which read a binding table (older corpus)</td></tr>
@@ -3494,14 +3503,14 @@ In every run the consumer opened no dependency file.
     <tr><th>Ecosystem</th><th>State</th><th>Newest figures</th><th>Limit</th></tr>
   </thead>
   <tbody>
-    <tr><td>JVM (Java and Kotlin), resolved with Maven or Elide</td><td>Works end to end</td><td>References bound 0.983, declarations and exports fully bound, none bound but different. 8 Java and 4 Kotlin consumers answered every query, none wrong. Java cold time to ready 4.8 times faster than JDT LS at broadband, against a draft gate of 4</td><td>File taint and real classpath differences; no Kotlin baseline; the consumer's own compile sets time to ready for large projects</td></tr>
+    <tr><td>JVM (Java and Kotlin), resolved with Maven or Elide</td><td>Works end to end</td><td>References bound 0.983, declarations and exports fully bound, none bound but different. 8 Java and 4 Kotlin consumers answered every query, none wrong. Java cold time to ready 4.8 times faster than JDT LS at broadband, against a draft gate of 4</td><td>File taint and real classpath differences; no scored Kotlin baseline; the consumer's own compile sets time to ready for large projects</td></tr>
     <tr><td>Rust</td><td>Sound, low coverage</td><td>References bound 0.651, declaration units 0.693, none bound but different. 0.47 of queries answered against rust-analyzer's 0.89, on an older binder</td><td>Feature and configuration classes no producer built; build-script outputs; macro provenance; type-dependent edges</td></tr>
     <tr><td>TypeScript and JavaScript</td><td>Sound, references bind, small gain</td><td>References bound 0.995, declaration units 0.830, none bound but different. 0.80 of queries answered against tsserver's 0.92, on an older binder</td><td>Peer dependencies, augmentation in the consumer's program, ambient globals; tsserver is already fast; JavaScript consumers unmeasured</td></tr>
   </tbody>
 </table>
 </div>
 
-Not measured anywhere: producer signing, publication, and discovery; admission with a signed record or under a publisher-signature rule (<a href="#req-trust-19">TRUST-19</a>); the IntelliJ and Kythe baselines, which are planned; repeated timings.
+Not measured anywhere: producer signing, publication, and discovery; admission with a signed record or under a publisher-signature rule (<a href="#req-trust-19">TRUST-19</a>); scored IntelliJ and Kythe baselines, of which only draft runs exist; repeated timings.
 No candidate trust policy kept 0.99 of views fresh through a log or witness outage (experiment 05), so offline and witness policy are not yet decided ([[#decision-dec-5]], [[#decision-dec-6]]).
 
 The JVM run is end to end with stand-ins at three seams.
@@ -3509,6 +3518,45 @@ The time-to-ready run gives the binder the closures of the corpus planner, not t
 Its declaration and prefix transfers are charged from an earlier page store that predates two closure fixes, so some of those queries carry no transfer charge.
 Closure manifests bind that earlier store's objects, not the binder's units, and have not been rebuilt on the current corpus (experiment 13).
 The page-layout gates of experiment 12 and the scaling figures of experiment 16 were measured on the older corpus.
+
+After the first wave, two Java consumers were run against three existing tools: IntelliJ IDEA 2026.3 with JetBrains shared indexes on, Eclipse JDT LS, and Kythe 0.0.76 with each dependency's entries produced ahead of time.
+The runs are single, unscored, and on a shared machine, and their ratios are not computed over commonly answered queries (<a href="#req-launch-2">LAUNCH-2</a>), so none is a gate figure.
+Time to ready is cold, at the broadband profile, and bold marks a clear winner.
+
+<div class="table-scroll" role="region" aria-label="Rote against existing tools on two Java consumers" tabindex="0">
+<table class="data" id="table-tool-comparison">
+  <caption>Rote against existing tools on two Java consumers (unscored, single runs)</caption>
+  <thead>
+    <tr><th></th><th>Rote</th><th>IntelliJ, shared indexes on</th><th>JDT LS</th><th>Kythe</th></tr>
+  </thead>
+  <tbody>
+    <tr><th scope="row" colspan="5">google-java-format</th></tr>
+    <tr><td>Time to ready, cold</td><td><strong>1.71 s</strong></td><td>11.85 s</td><td>7.27 s</td><td>27.6 s (64.5 s without precomputed entries)</td></tr>
+    <tr><td>Time to ready, warm</td><td><strong>1.56 s</strong></td><td>6.66 s</td><td>6.55 s</td><td>not measured</td></tr>
+    <tr><td>Queries answered, of 25</td><td>25</td><td>25 (24 warm)</td><td>18</td><td>17</td></tr>
+    <tr><td>Client CPU</td><td><strong>1.45 s</strong> (0.17 s for dependencies)</td><td>119.8 s</td><td>33.8 s</td><td>42.6 s</td></tr>
+    <tr><td>Bytes fetched</td><td><strong>0.61 MiB</strong></td><td>5.74 MiB</td><td>5.74 MiB</td><td>33.2 MiB</td></tr>
+    <tr><th scope="row" colspan="5">jib-core</th></tr>
+    <tr><td>Time to ready, cold</td><td><strong>2.05 s</strong></td><td>12.58 s</td><td>9.32 s</td><td>80.5 s (253.9 s without precomputed entries)</td></tr>
+    <tr><td>Time to ready, warm</td><td><strong>1.83 s</strong></td><td>6.93 s</td><td>7.54 s</td><td>not measured</td></tr>
+    <tr><td>Queries answered, of 25</td><td>25</td><td>25</td><td>18</td><td>20</td></tr>
+    <tr><td>Client CPU</td><td><strong>1.59 s</strong> (0.21 s for dependencies)</td><td>104.2 s</td><td>38.2 s</td><td>101.6 s</td></tr>
+    <tr><td>Bytes fetched</td><td><strong>1.44 MiB</strong></td><td>19.93 MiB</td><td>19.93 MiB</td><td>121.5 MiB</td></tr>
+    <tr><th scope="row" colspan="5">Both</th></tr>
+    <tr><td>Wrong answers</td><td>0</td><td>none reported</td><td>0</td><td>0 (it never claims an answer is complete)</td></tr>
+    <tr><td>Exported-name prefix lookup</td><td>yes</td><td>yes</td><td>types only</td><td>no equivalent</td></tr>
+    <tr><td>Kotlin</td><td>yes</td><td>yes</td><td>no</td><td>no</td></tr>
+    <tr><td>Work before the first query</td><td><strong>own code only</strong></td><td>indexes every dependency jar</td><td>indexes every dependency jar</td><td>builds serving tables for the whole closure (1.0 and 3.5 GiB)</td></tr>
+    <tr><td>Dependency versions differ from the producer's</td><td>bound by witness, or reported unbound</td><td>not applicable: it indexes the consumer's own jars</td><td>not applicable: it indexes the consumer's own jars</td><td>references go missing with no signal</td></tr>
+  </tbody>
+</table>
+</div>
+
+Three things qualify the table.
+With shared indexes on, IntelliJ used only the index bundled for its own runtime: nothing was downloadable for the project's JDK and the Maven-library index server refused access, so it indexed every dependency jar itself.
+The JDT LS score may be low because of a tab-column defect in the baseline harness, which is not yet fixed.
+Kythe's entries name each dependency with its version, so a reference into a dependency whose version differs in the consumer's closure hangs off a name the consumer does not have: 4,061 references from one library to an annotation were returned when everything was indexed together, and none from precomputed entries, with nothing to tell the consumer.
+This is the case the link step reports as bound or unbound (<a href="#req-link-3">LINK-3</a>).
 
 # Source references # {#source-references}
 

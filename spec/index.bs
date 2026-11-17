@@ -2704,12 +2704,15 @@ A JetBrains IDE can be served three ways: reuse of native `.ijx` artifacts with 
   </thead>
   <tbody>
     <tr><td>Fetch patterns disclose dependencies and working focus</td><td>Fetching packages already discloses dependencies; no protocol machinery is added</td><td>Private cloud account or in-firewall mirror; prefetch root bundles or surface packs</td></tr>
-    <tr><td>The operator is a single root of trust for the public index</td><td>Inherent to operator-produced indexing</td><td>Rote log and witnesses; reproducible extraction; private indexing</td></tr>
+    <tr><td>The operator is a single root of trust for the public index</td><td>Inherent to operator-produced indexing</td><td>Rote log and witnesses; private indexing. Extraction is reproducible only by a party that can run the recipe, and no record kind yet carries an independent reproduction</td></tr>
+    <tr><td>A client that loses its rollback state accepts a still-valid record that predates a withdrawal</td><td>The exposure equals a new client's: at most one validity period</td><td>Short status validity; [[#aggregate-freshness]]</td></tr>
+    <tr><td>A consumer with no reachable store has no facts for its dependencies</td><td>Local re-indexing of dependencies is what this design removes</td><td>Mirrors and offline snapshots (<a href="#req-realm-20">REALM-20</a>); stale use within policy (<a href="#req-life-8">LIFE-8</a>)</td></tr>
+    <tr><td>Some facts stay unbound in a closure the producer never saw</td><td>Guessing would give wrong answers</td><td>Binding tables; wider producer condition coverage; explicit reporting (<a href="#req-flow-11">FLOW-11</a>)</td></tr>
     <tr><td>An operator-hosted realm exposes private data to the operator</td><td>Convenience option</td><td>The other deployments of [[#deployment]]</td></tr>
     <tr><td>Published bytes cannot be recalled</td><td>Inherent to immutable public distribution</td><td>Publication gate (<a href="#req-pub-13">PUB-13</a>); status records; purge lists</td></tr>
     <tr><td>A verified package can be malicious; an extractor can be wrong</td><td>Signatures establish origin, not quality</td><td>Sandbox, untrusted-text rules, supersession</td></tr>
     <tr><td>The public index covers only verifiable packages</td><td>An unverifiable index is worse than none</td><td>Realm indexing</td></tr>
-    <tr><td>Edit locality is bounded in expectation only</td><td>Price of history-independent ordered partitioning</td><td>Clamps (<a href="#req-store-3">STORE-3</a>)</td></tr>
+    <tr><td>Edit locality is bounded in expectation only</td><td>Price of history-independent ordered partitioning</td><td>Byte bounds and measured edit amplification (<a href="#req-store-4">STORE-4</a>)</td></tr>
     <tr><td>A schema change is a new <code>[=SpecId=]</code>, opaque to older clients</td><td>Price of exact schemas and provable canonicality</td><td>Extension by linked objects (<a href="#req-model-28">MODEL-28</a>)</td></tr>
   </tbody>
 </table>
@@ -2717,8 +2720,8 @@ A JetBrains IDE can be served three ways: reuse of native `.ijx` artifacts with 
 
 ## Public on-demand activity disclosure ## {#additional-disclosure-awaiting-an-author-decision}
 
-With on-demand public indexing and publicly enumerable admissions, anyone reading the log can learn that a package was requested and roughly when; the log does not name the requester, but rare coordinates and outside timing data can allow correlation.
-D3 covers only the fetch patterns seen by serving infrastructure.
+With on-demand public indexing and an enumerable log (<a href="#req-life-15">LIFE-15</a>), anyone reading the log can learn that a package was requested and roughly when; the log does not name the requester, but rare coordinates and outside timing data can allow correlation.
+Decision D3 in [[#adopted-decisions-and-implementation-scope]] covers only the fetch patterns seen by serving infrastructure.
 
 - <strong id="req-priv-6">PRIV-6</strong> Before launching on-demand public indexing in production, the operator MUST either document that it accepts this disclosure or adopt a reviewed publication design that reduces it while keeping the stated transparency and freshness guarantees ([[#decision-dec-9]]).
   The operator MUST NOT describe the disclosure as covered by D3 or promise requester anonymity from the log alone.
@@ -2740,10 +2743,13 @@ Optional capabilities have correctness rules here but are not prerequisites.
     <tr><td><a href="#additional-disclosure-awaiting-an-author-decision">D3: the operator observes public fetch patterns</a></td><td>Public on-demand log activity is open ([[#decision-dec-9]]).</td></tr>
     <tr><td><a href="#lifecycle">D4: lifecycle controls and a fuzzed, safe parser</a></td><td>Includes stale-use, derivation invalidation, purge, and bounded verification rules.</td></tr>
     <tr><td><a href="#signatures">D5: existing signing ecosystems</a></td><td>No new signature primitive; signing and bootstrap profiles are not frozen.</td></tr>
+    <tr><td><a href="#closures-and-binding">Indexing once per release</a></td><td>A unit is produced from the release alone, by a registry or author. A consumer indexes only its own code and binds published facts by the link step; re-indexing a dependency on the client is a failure.</td></tr>
+    <tr><td><a href="#context-instance-and-view-construction">Intrinsic identity and binding context</a></td><td>No consumer context in a unit's identity; conditions, symbolic edges, and witnesses; bound, unbound, or not produced, never guessed.</td></tr>
+    <tr><td><a href="#closure-manifests">Closure manifests</a></td><td>Established from a lockfile; unsigned and checkable; shared by subtree.</td></tr>
     <tr><td><a href="#canonical-encoding">Canonical encoding</a></td><td>Strict canonical Bebop on the pinned Bebop 2026 indexed format, exact schemas, linked typed extension, explicit operation compatibility and batched annotations.</td></tr>
     <tr><td><a href="#assurance">Assurance</a></td><td>Executable references, vectors, and differential checks; staged machine-checked proofs.</td></tr>
     <tr><td><a href="#merkle-hierarchy">Merkle hierarchy and client composition</a></td><td>Independently verifiable subtrees, transport-independent identities, separate selected and normalized results.</td></tr>
-    <tr><td><a href="#bounded-hierarchical-lookup">Storage routing</a></td><td>Bounded authenticated range inventories; layout open ([[#decision-dec-3]]).</td></tr>
+    <tr><td><a href="#bounded-hierarchical-lookup">Storage routing</a></td><td>Demand-addressed facets in byte-bounded pages with bounded authenticated range inventories; page cap and dictionaries open ([[#decision-dec-3]]).</td></tr>
     <tr><td><a href="#trust-policy-and-verification-order">Trust before normalization</a></td><td>Local composition and matching hashes grant no authority; acceptance is per subject and operation, with no whole-graph I/O barrier.</td></tr>
     <tr><td><a href="#pipelined-graph-resolution-and-retrieval">Pipelined graph resolution</a></td><td>Required for solver-integrated retrieval; static hosts need no solver or duplex protocol.</td></tr>
     <tr><td><a href="#backfill-and-incremental-maintenance">Backfill and incremental maintenance</a></td><td>Explicit operator campaigns over exact trusted artifact inventories; admission rules unchanged.</td></tr>
@@ -2760,7 +2766,7 @@ Optional capabilities have correctness rules here but are not prerequisites.
     <tr><th>Scope</th><th>Contents</th></tr>
   </thead>
   <tbody>
-    <tr><td>Baseline</td><td>Trusted bootstrap; canonical known-schema interpretation; opaque byte relay; authenticated whole-object and Merkle delivery, including whole-leaf derivation of projected canonical objects; explicit scope, context, and coverage; conservative reuse; public operator publication; private authorization and lifecycle checks. A deployment implements only the producer, relay, consumer, or realm roles it advertises.</td></tr>
+    <tr><td>Baseline</td><td>Trusted bootstrap; canonical known-schema interpretation; opaque byte relay; authenticated whole-object and Merkle delivery, including whole-page derivation of projected canonical objects; closure establishment from a lockfile, closure manifests, and the link step; explicit scope, conditions, binding, and coverage; conservative reuse; public operator publication; private authorization and lifecycle checks. A deployment implements only the producer, relay, consumer, or realm roles it advertises.</td></tr>
     <tr><td>Optional</td><td>Materialized history-independent normalization, fine-grained incrementality, normalization memo exchange, exported-name filters, compression dictionaries, surface and delta packs, duplex sessions, edge execution, live editor service, campaign scheduling, public search hosting, SIMD, derived compute buffers, specialized native materialization, independently hashed column groups, and sub-object proof formats. Each brings its own safety and semantic rules and needs none of the others.</td></tr>
     <tr><td>Future consideration</td><td>Separate contributor submissions, nominated-builder attestations, and consumer-selected quorum acceptance. No contributor tier, self-nomination, or consensus-based public write authority is enabled.</td></tr>
   </tbody>
@@ -2864,8 +2870,8 @@ Add normalization, SIMD or materialization, search modalities, native adapters, 
 
 # Rejected proposals # {#rejected-proposals}
 
-D6 proposed the two optimizations below.
-Both are rejected for the baseline.
+D6 proposed the first two optimizations below, and both are rejected for the baseline.
+The other three were tried or analyzed in the first experiment wave.
 
 ## Observed-input action keys ## {#observed-input-action-keys}
 
@@ -2874,6 +2880,10 @@ That needs complete read tracking, including absent files and environment reads;
 Keys over complete declared inputs and the exact context are already sound, and the public cache's write policy does not depend on this.
 Conservative invalidation is conforming, and language-profile projections and candidate-set dependencies are allowed where their correctness is specified.
 Reconsidering needs measured benefit, a sound tracking contract, and a new design decision.
+
+Witnesses (<a href="#req-model-34">MODEL-34</a>) are not this proposal.
+They record dependencies at the level of language interface items, with explicit negative entries, and they decide binding, not cache keys.
+A witness that fails leaves a fact unbound; it never causes reuse of a wrong result.
 
 ## Keyed private identifiers ## {#keyed-private-identifiers}
 
@@ -2918,7 +2928,9 @@ Experimental implementations may parameterize the affected behavior, but a produ
 
 <div class="issue decision" id="issue-dec-2">
   <p>Recommended: benchmark BLAKE3 as the leading candidate, weighing throughput, proof support, and platform and compliance constraints; freeze a cryptographic digest size suited to the threat model; keep independently tagged references for migration.
-  Blocks the initial identity and profile freeze, not the Merkle architecture.</p>
+  Blocks the initial identity and profile freeze, not the Merkle architecture.
+  Since verification is per whole page, a tree hash is no longer required (<a href="#req-model-15">MODEL-15</a>), so SHA-256 with hardware support is a candidate beside BLAKE3; the first wave used SHA-256.
+  Also to decide: whether an authenticated delivery entry may replace the second hash of a compressed page (<a href="#issue-one-hash-per-page">the open issue</a>).</p>
 </div>
 
 ## DEC-3 — Storage layout and projection granularity ## {#decision-dec-3}
@@ -2927,7 +2939,9 @@ Experimental implementations may parameterize the affected behavior, but a produ
   <p>Aligned declaration ranges or simple independent facet partitions: smaller reads and more reuse cost descriptors, dictionaries, alignment checks, and rewrite work.
   Recommended: start with whole-object verification and lazy selected views, then choose the smallest bounded layout that meets the pilot's lookup and update budgets.
   Materialized projections and independently hashed column groups each need measured benefit; sub-object proofs are separate work.
-  Decided by experiment 02; the frozen partitioning profile fixes grouping, bounds, dictionary scope, and empty-range rules.</p>
+  Decided by experiment 02; the frozen partitioning profile fixes grouping, bounds, dictionary scope, and empty-range rules.
+  Evidence so far favors independent facets, byte-bounded pages of 32 to 64 KiB, and page-local dictionaries (<a href="#req-store-3">STORE-3</a>, <a href="#req-store-4">STORE-4</a>).
+  Still open: the page cap and dictionary scope, since paged stores are 1.41 to 1.66 times the whole objects against a budget of 1.25.</p>
 </div>
 
 ## DEC-4 — Operator signing and anchor recovery ## {#decision-dec-4}
@@ -2945,7 +2959,8 @@ Experimental implementations may parameterize the affected behavior, but a produ
   Recommended: an existing compatible log and witness implementation where it meets the requirements, with a named log identity, independent witnesses, thresholds, and migration policy.
   The split-view guarantee rests on the witness assumptions; inclusion proofs alone cannot provide it.
   Decided by experiment 05 before public rollout.
-  A narrower simulated policy can measure costs but does not meet the omitted public requirements, which change only by a later profile decision.</p>
+  A narrower simulated policy can measure costs but does not meet the omitted public requirements, which change only by a later profile decision.
+  To choose from experiment 05: a threshold of 2 of 3 or 3 of 3 witnesses, and whether a new client or one that lost its state needs extra evidence before first acceptance.</p>
 </div>
 
 ## DEC-6 — Freshness and offline behavior ## {#decision-dec-6}
@@ -2953,7 +2968,9 @@ Experimental implementations may parameterize the affected behavior, but a produ
 <div class="issue decision" id="issue-dec-6">
   <p>Short validity windows speed withdrawal but add signing, traffic, and offline failures.
   Recommended: set the validity and bounded stale grace of status, discovery, checkpoints, and anchors from measured renewal cost and an explicitly accepted withdrawal window; stale grace never overrides known adverse status.
-  Blocks production: concrete time and clock bounds, none chosen yet.</p>
+  Blocks production: concrete time and clock bounds, none chosen yet.
+  To choose from experiment 05: a withdrawal window of 24 or 6 hours; whether offline clients count toward availability; whether a retained view needs a current checkpoint (<a href="#req-life-8">LIFE-8</a>) or only first acceptance does; and whether to adopt [[#aggregate-freshness]].
+  A consumer has no local fallback for dependencies, so this decision also sets what a client does when no store is reachable.</p>
 </div>
 
 ## DEC-7 — Compatibility support contract ## {#decision-dec-7}
@@ -2961,7 +2978,8 @@ Experimental implementations may parameterize the affected behavior, but a produ
 <div class="issue decision" id="issue-dec-7">
   <p>Longer support costs storage, testing, and producer work; shorter support forces client upgrades.
   Recommended: name the initial base schemas and operations and keep compatible predecessors for a declared deprecation window.
-  Open: the exact support windows and the mandatory client feature set.</p>
+  Open: the exact support windows and the mandatory client feature set.
+  In experiment 08 no proposed expansion had a named consumer, so each is rejected under <a href="#req-launch-5">LAUNCH-5</a> until one is named.</p>
 </div>
 
 ## DEC-8 — Initial ecosystem and context scope, and publisher onboarding ## {#decision-dec-8}
@@ -2969,7 +2987,8 @@ Experimental implementations may parameterize the affected behavior, but a produ
 <div class="issue decision" id="issue-dec-8">
   <p>Breadth and onboarding speed trade against usable exact-context coverage and verifiable authority.
   Recommended: launch with the single ecosystem and bounded support matrix of [[#bounded-launch-profile]], a small measured set of verification and language profiles, and useful portable surfaces; fill exact-context gaps in realms; activate publisher bundles only where package matching, distribution, and admission fixtures are complete; keep continuity-bound matching disabled unless an ecosystem profile approves it.
-  Decided by experiment 00 and representative-project measurements.</p>
+  Decided so far: the pilot ecosystem is the JVM ([[#bounded-launch-profile]]).
+  Still open: whether the default trust policy accepts the registry-attested match rule ([[#verified-and-fully-matched]]), which is the only rule the first wave exercised, and the admission rate per ecosystem under each rule (<a href="#req-flow-2">FLOW-2</a>).</p>
 </div>
 
 ## DEC-9 — Public on-demand activity disclosure ## {#decision-dec-9}
@@ -2986,7 +3005,8 @@ Experimental implementations may parameterize the affected behavior, but a produ
 <div class="issue decision" id="issue-dec-10">
   <p>Useful documentation, body, and navigation coverage trades against redistribution limits and irreversible disclosure.
   Recommended: before enabling source-reproducing facets publicly, define ecosystem-specific eligibility for them and the handling of restricted or credential-bearing content.
-  The policy needs review; artifact signatures and secret scanning do not supply it.</p>
+  The policy needs review; artifact signatures and secret scanning do not supply it.
+  Interface artifacts reproduce part of a release, such as declaration text and macro definitions, so they fall under this decision (<a href="#req-model-40">MODEL-40</a>).</p>
 </div>
 
 ## DEC-11 — Initial search and backfill profile ## {#decision-dec-11}
@@ -3006,6 +3026,14 @@ Experimental implementations may parameterize the affected behavior, but a produ
   Also open: who publishes an interface table for an artifact that only a consumer's closure contains (<a href="#req-model-36">MODEL-36</a> covers producer contexts only).</p>
 </div>
 
+## DEC-13 — Licence and public access to the evidence ## {#decision-dec-13}
+
+<div class="issue decision" id="issue-dec-13">
+  <p>The specification has no licence, and external implementers such as publishers, mirrors, and realms need one.
+  The repository is private while the rendered specification is public, so a reader cannot open the experiment briefings or the issue tracker.
+  To choose: a licence, and whether to publish the briefings and evidence beside the specification or open the repository.</p>
+</div>
+
 ## Evidence required before profile freeze ## {#freeze-evidence}
 
 A profile freezes for its declared capabilities once the applicable decisions above are made and its implemented capabilities have their evidence: experiment results, the assurance inventory of <a href="#req-proof-7">PROOF-7</a>, and the items below.
@@ -3019,7 +3047,8 @@ A missing required comparator is an evidence gap; an unavailable optional strate
     <tr><th>Item</th><th>Completion criterion</th></tr>
   </thead>
   <tbody>
-    <tr><td>Wire schemas</td><td>Exact supported Bebop 2026 types, canonical primitive and temporal rules, bootstrap objects, and routing and compatibility descriptors, with cross-language positive and negative vectors.</td></tr>
+    <tr><td>Wire schemas</td><td>The complete wire rules of the admitted subset stated in this specification (<a href="#req-enc-22">ENC-22</a>); exact supported types, canonical primitive and temporal rules, bootstrap objects, and routing and compatibility descriptors, with cross-language positive and negative vectors.</td></tr>
+    <tr><td>Binding</td><td>For each language profile: frozen and scored contracts for the binding, layout, closure, usage-site, time-to-ready, and demand experiments on one corpus revision, with no bound-but-different fact (<a href="#req-link-4">LINK-4</a>).</td></tr>
     <tr><td>Batch query access</td><td>Bounded column views, presence and dictionary contracts, backing-storage lifetimes, and operation semantics; scalar and bulk differential checks; the experiment 06 comparisons of [[#batch-query-evidence]]. No SIMD instruction set or new wire padding is required.</td></tr>
     <tr><td>Solver and fetch integration</td><td>Demand and readiness semantics of the local adapter, revision reconciliation under backtracking and saturation, per-object authentication for any streaming pack, and measured speculation and concurrency budgets. Budgets and optional bundle layouts are engineering work, not a trust-tier decision.</td></tr>
     <tr><td>End-to-end performance</td><td>Cold and warm lookup, metadata and proof bytes, references, projections, composition, incremental edits, verification and decompression allocation, browser and WASM behavior, optional-feature break-even points, and <a href="#req-pipe-12">PIPE-12</a> solver and fetch overlap and head-of-line barriers.</td></tr>

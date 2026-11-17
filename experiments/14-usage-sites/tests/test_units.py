@@ -5,7 +5,7 @@ import struct
 import types
 import unittest
 
-from rote14 import filters, l11, outbound, query
+from rote14 import evaluate, filters, l11, outbound, query, truth
 
 
 class Filters(unittest.TestCase):
@@ -141,6 +141,24 @@ class Pick(unittest.TestCase):
                          (None, "condition-dependent fact (consumer features between profiles)"))
         self.assertEqual(pick(None, {"pids": frozenset({"z"}), "sandwich": False}, variants),
                          (None, None))
+
+
+class Truth(unittest.TestCase):
+    def test_jvm_indexed_counts_kotlin_only_units(self):
+        self.assertTrue(truth.indexed({"counts": {"classes_indexed": 3}}))
+        self.assertTrue(truth.indexed({"counts": {"classes_indexed": 0, "kotlin_files_indexed": 77}}))
+        self.assertFalse(truth.indexed({"counts": {"classes_indexed": 0, "kotlin_files_indexed": 0}}))
+        self.assertFalse(truth.indexed({}))
+
+    def test_local_has_compares_unit_and_site(self):
+        unit = {"key": "u", "facts": "f"}
+        graph = types.SimpleNamespace(
+            by_key={"u": unit},
+            facts=lambda u: {"references": [{"target": "t", "file": "a.kt", "line": 1,
+                                             "col": 2, "len": 3}]})
+        self.assertTrue(evaluate.local_has(graph, "u", "t", "a.kt:1:2:3", {}))
+        self.assertFalse(evaluate.local_has(graph, "u", "t", "a.kt:1:2:4", {}))
+        self.assertFalse(evaluate.local_has(graph, "v", "t", "a.kt:1:2:3", {}))
 
 
 if __name__ == "__main__":

@@ -131,14 +131,16 @@ tables and the Python installation, and any process launch, as a violation.
 Ground truth is 00's references answer from each configuration's **local**
 facts (the consumer's own extraction of every dependency), with 00's scope
 rule: Rust rustdoc units whose rustc extern closure contains `D` (or are
-`D`), JVM indexed units with `D` in `closure_keys`, TypeScript doc units whose
+`D`), JVM indexed units (Java or Kotlin index; see the 2026-11-17 truth fix
+below) with `D` in `closure_keys`, TypeScript doc units whose
 tsc closure plus the ambient environment's contains `D`. An occurrence is
 `(unit, file, line, col, len)`. The comparison per query:
 
 - **equal**: answered and in the truth;
 - **wrong**: answered, not in the truth, and not in that unit's local facts;
 - **outside 00 scope, in local facts**: answered from a unit 00's scope rule
-  leaves out but whose local facts have it (0 here);
+  leaves out but whose local facts have it (0; until 2026-11-17 this check
+  compared a `(unit, site)` pair with a bare site string and could never fire);
 - **redirected duplicate install** (TypeScript): answered under an install of a
   release that TypeScript redirects to another install of the same release
   (local facts an empty stub; 10 and 11 set these units aside), while the
@@ -407,7 +409,7 @@ Maven/Elide corpus v3, 35 configurations, 8,299 queries. Dirty tree on `9dd1884`
   **681 wrong** (gate fails). 93 queries; 75 of them in moshi-kotlin's three
   configurations, the rest in other Kotlin consumers and retrofit. Both links give
   them, so they come from 11's binding or 14's truth, not from the demand path
-  (open question).
+  (resolved below: 14's truth was wrong).
 - **Client, whole → demand.** Link-state CPU per configuration 0.73 s median /
   5.45 s max → 0.00 / 0.01. Query cold p95 1.12 → 3.46 ms, bytes p95 18.6 → 31.9
   KiB: the demand path charges the binding pages it fetches to the query, and it
@@ -417,6 +419,62 @@ Maven/Elide corpus v3, 35 configurations, 8,299 queries. Dirty tree on `9dd1884`
 - **Producer.** 11's JVM producer side at the pin re-ran in 488 s wall (6 pairwise
   workers as 11 configures; 107 pairwise tables).
 
+## Truth fix: Kotlin-only units were outside the JVM scope (2026-11-17, UNSCORED)
+
+Run `results/20261117T024543Z-43da4c8e` (demand link, JVM only, 35
+configurations). Dirty tree on `43da4c8` (this change). No binder change, so 11
+was not rerun.
+
+**Cause of the 681 wrong occurrences (93 queries).** Every one of them, 681 of
+681, is a site where the answering unit's own local facts (the consumer's
+extraction) hold exactly the query target at exactly that position. None is an
+unsound bind. One cause, in two places in 14's comparison:
+
+- **14's truth left out Kotlin-only dependency units (681).** 14 restates 00's
+  `dependents_scope`, which keeps "indexed" units by `classes_indexed > 0`.
+  That counter is javac's Java index only and predates 00's Kotlin index, so a
+  unit whose classes are all Kotlin (okio-jvm 3.6.0/3.7.0/3.18.x, ktor-*-jvm,
+  kotlinx-coroutines/serialization/io, okhttp 4.12.0, okhttp-jvm 5.5.1, clikt-core, mordant,
+  colormath) was never in scope, though it has Kotlin references facts
+  (okio-jvm 3.7.0: 0 Java classes indexed, 77 Kotlin files, 15,641
+  references). Rote answered those sites from the producer shards, correctly.
+  By configuration: ktor-client-okhttp 401, moshi-kotlin 207 (okio-jvm 3.7.0's
+  references to itself and to kotlin-stdlib 1.8.21), okhttp 37, clikt 32,
+  retrofit 4. By target release: kotlin-stdlib 500, okio-jvm 180, slf4j-api 1.
+- **The "outside 00 scope, in local facts" check never fired.** `local_has`
+  compared a `(unit, site)` tuple with the bare site string, so every answered
+  site outside the scope counted as wrong even when the unit's local facts
+  had it. With it fixed and the old truth, all 681 would have been reported in
+  that column, not as wrong.
+
+**Fix.** The JVM scope rule counts a unit as indexed when either index covered
+it (`classes_indexed > 0` or `kotlin_files_indexed > 0`,
+[`truth.indexed`](rote14/truth.py)); `local_has` compares the pair. Unit
+tests cover both. This adds occurrences to truth (the sites real local facts
+have), it does not drop any. The popular-release ranking uses the same unit
+set, so pure-Kotlin releases can now be popular: the workload went from 8,299
+to 8,524 queries (308 popular queries replaced, 533 added, 60 of them
+own-popular).
+
+| | before (022949Z) | after (024543Z) |
+| --- | ---: | ---: |
+| queries | 8,299 | 8,524 |
+| truth occurrences | 340,265 | 370,627 |
+| equal | 339,241 | 369,459 |
+| **wrong** | **681** (93 queries) | **0** |
+| missed | 1,024 | 1,168 |
+| bound fraction | 0.997 | 0.997 |
+
+On the 7,991 queries in both runs: truth 337,595 → 338,274, equal
+336,603 → 337,282 (the 679 formerly wrong sites in those queries, now in
+truth and equal), missed 992 in both. The new queries add 176 missed
+occurrences (150 "Kotlin name changed in a jar the producer did not have", the
+rest file taint and absent producer jars); they are honestly unbound.
+
+00 has the same rule (`rotejvm/analyze.py` `dependents_scope`), so 00's own
+references answers and 12's captured workload leave Kotlin-only units out too;
+not changed here (open question).
+
 ## Layout
 
 ```
@@ -424,7 +482,7 @@ config/evaluation-v1.toml   draft contract: gates (plan), budgets, workload, net
 rote14/l11.py               11 at the pin: snapshot, producer build, split binder (link state + per edge)
 rote14/outbound.py          outbound shards, manifests, filters, inbound index; store and client views
 rote14/filters.py           xor8 and Bloom filters
-rote14/truth.py             ground truth (00's local facts and scope rule) and workload
+rote14/truth.py             ground truth (00's local facts and scope rule, Kotlin units in) and workload
 rote14/own.py               consumer own-code references (11/interface, JVM)
 rote14/query.py             the client: candidates, keys, filter, fetch, bind; cost model
 rote14/evaluate.py          `run`: audited queries, comparison, diagnosis

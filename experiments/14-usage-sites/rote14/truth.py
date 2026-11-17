@@ -10,7 +10,8 @@ facts makes the answer refused, as in 00. The scope rules are 00's, restated:
 
 * Rust: rustdoc dependency units whose rustc extern closure contains `D`,
   or whose `self_key` is `D` (00 `v2.Closures`);
-* JVM: indexed dependency units with `D` in `closure_keys` or `self_key == D`;
+* JVM: indexed dependency units with `D` in `closure_keys` or `self_key == D`,
+  where indexed counts Kotlin-only units too (00's rule counts javac's index only);
 * TypeScript: dependency doc units with facts whose tsc closure, plus the
   ambient environment's closure, contains `D` (00 `rotets.analyze.RunGraph`).
 
@@ -52,6 +53,12 @@ FACTS = {"rust": common.EXP00 / "build" / "facts",
 WORKLOAD12 = common.EXP12 / "build" / "workload"
 
 
+def indexed(u):
+    """A JVM unit 00 indexed for references: Java (javac) or Kotlin (kotlinc) files."""
+    c = u.get("counts") or {}
+    return c.get("classes_indexed", 0) > 0 or c.get("kotlin_files_indexed", 0) > 0
+
+
 def _zjson(path):
     return json.loads(zstd.decompress(path.read_bytes()))
 
@@ -75,8 +82,12 @@ class Graph:
             self.deps = [u for u in self.units if u["tool"] == "rustdoc"
                          and u["package"].get("kind") in ("registry", "refused")]
         elif eco == "jvm":
+            # 00's "indexed" units, with Kotlin counted: 00's `dependents_scope` tests
+            # `classes_indexed` (javac's Java index) only, which predates 00's Kotlin index and
+            # drops pure-Kotlin libraries (okio-jvm, ktor-*, kotlinx-*) whose local facts carry
+            # Kotlin references to `D`. A unit indexed by either tool is in scope.
             self.deps = [u for u in self.units if u["package"]["kind"] in ("registry", "refused")
-                         and u.get("facts") and (u.get("counts") or {}).get("classes_indexed", 0) > 0]
+                         and u.get("facts") and indexed(u)]
         else:
             self.tsc = {u["key"]: u for u in self.units if u["tool"] == "tsc"}
             self.deps = [u for u in self.units if u["tool"] == "tsdoc"

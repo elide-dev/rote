@@ -312,10 +312,15 @@ to 90–161 MiB (whole → demand, 4 configurations). Java TTR is 4.8× JDT LS's
 broadband (the 5× gate fails).
 Open:
 
-- **14 reports 681 wrong occurrences (93 queries), mostly moshi-kotlin.** The
-  whole and demand links give them identically, so they come from 11's Kotlin binding
-  or 14's closure-wide truth. 11 measures 0 bound-but-different per unit. Which
-  side is wrong?
+- ~~**14 reports 681 wrong occurrences (93 queries), mostly moshi-kotlin.**~~
+  Resolved (14: results/20261117T024543Z-43da4c8e, UNSCORED): 14's truth was
+  wrong. All 681 sites hold exactly the query target in the answering unit's
+  local facts; the units were Kotlin-only libraries (okio-jvm, ktor-*,
+  kotlinx-*, okhttp, clikt) that 00's scope rule drops because it tests
+  `classes_indexed` (Java index) only. A second 14 bug, a tuple-vs-string
+  comparison, hid them from the "outside 00 scope, in local facts" column.
+  14's truth now counts Kotlin-indexed units: 0 wrong, 8,524 queries, bound
+  fraction 0.997. No binder change.
 - **Pairwise tables are re-read per blamed site on the demand path** (541 fetches
   against 6 in 14), which inflates query bytes (p95 18.6 → 31.9 KiB). Cache per
   session, or publish them as pages.
@@ -329,3 +334,12 @@ Open:
   broadband). Demand pages add a manifest → directory → leaf chain per release
   touched.
 
+### Kotlin-only units outside 00's JVM references scope (2026-11-17)
+
+- **00's `dependents_scope` (rotejvm/analyze.py) keeps only units with
+  `classes_indexed > 0`**, javac's Java index. Pure-Kotlin libraries
+  (okio-jvm, ktor-*, kotlinx-*) have Kotlin references facts but are never in
+  a references scope, so 00's references answers, its coverage, and 12's
+  captured workload all leave them out. 14 fixed its own restatement of the rule.
+  Should 00 count `kotlin_files_indexed` too? That needs 00's v2 analysis
+  and 12's capture rerun (over 10 min, about 25 GiB), then 13 and 15.

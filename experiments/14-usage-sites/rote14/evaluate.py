@@ -72,7 +72,7 @@ def local_has(graph, ukey, t, site, cache):
     if u is None:
         return False
     hits, _ = truthmod.answer(graph, [u], t, cache)
-    return any(_site(h) == site for h in hits)
+    return any(_site(h) == (ukey, site) for h in hits)
 
 
 def synthetic_fp(store, rng, n):

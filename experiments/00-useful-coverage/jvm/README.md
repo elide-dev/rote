@@ -560,6 +560,21 @@ will be rerun on the Maven/Elide corpus):
 - KDoc: 58,379 (Kotlin) and 149,215 (mixed) source declarations with spans,
   joined to Kotlin declarations.
 
+## Clean rebuild on the merged code (2026-11-17, UNSCORED, analysis pending)
+
+`make clean build run` on corpus revision 3 after the Kotlin and Gradle-removal
+merges (commit `3ed3553`). The producer step ran with 8 workers instead of
+`evaluation-v2`'s 4 (a temporary edit, reverted) to fit a time box.
+
+- Build: 35 configurations resolved, all checksums admitted; 21 code-free
+  releases with linkage, 10 targets verified.
+- Consumer extraction of 35 configurations: about 10 min wall on 6 workers.
+- Producer backfill: 243/243 releases, 1,081 variants, 3,486 CPU-s of
+  extraction, about 11 min wall on 8 workers.
+- `analyze` had not finished after 25 min (single process, 22 GiB RSS), so
+  this run has no v1/v2 report yet. 11 ran on its producer store (see 11's
+  README, results/20261117T005423Z-c6b646b7).
+
 ## Findings recorded while building the harness
 
 These are part of the result. Each one changed the harness instead of being

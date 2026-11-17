@@ -221,3 +221,29 @@ consumers now resolve with Maven or Elide 1.6.3 (00's corpus revision 3; see
    Open-Source Build Terms. Options: accept the terms for a benchmark
    machine, build from source without shared indexes, or keep JDT LS. See 15's
    README.
+
+## First run on the merged JVM code (2026-11-17, UNSCORED)
+
+Clean 00/jvm rebuild on corpus revision 3, then 11 (JVM). 11/interface, 12's
+JVM store and 16's build ran; 13, 14, 15 and 16's run did not fit the time box.
+11: results/20261117T005423Z-c6b646b7.
+
+- **Kotlin binding regressed on Maven/Elide closures.** Kotlin references bind
+  at 0.770 (0.995 on the Gradle corpus), with 0 different: 97,497 sites are
+  held back by the Kotlin name witness and 53,078 by file taint. Revision 3's
+  consumers resolve other kotlin-stdlib / kotlinx versions than the producers'
+  POM closures. Are kotlinc pairwise tables being demanded for these sites (only
+  50 of 191 demanded tables were consulted), or does the witness blame several
+  jars at once, so no single table applies? Per-file import sets would narrow it.
+- **Java bound-but-different is back: 1,185 references, 643 declarations.**
+  Examples are jackson-datatype-jsr310 (local `unresolved|PERIOD` where the
+  producer resolved the field) and springdoc-openapi-starter-common
+  declarations. Same shape as the optional-classpath question (JVM hardening,
+  item 4); the unit closures from POM edges did not remove all of it.
+- **Linkage reaches consumer-own components.** A pairwise table was blamed on
+  `ktor-client-okhttp-jvm`, the consumer's own `-jvm` artifact reached by
+  linkage from its KMP root; it has no producer facts. The build now skips such
+  tables. Should linkage forward a consumer's own root at all?
+- **Stale build trees break downstream.** 11's (and 14's and 16's snapshot)
+  `build/jvm/clients` kept Gradle-era client files; `run` read them. Builds
+  should remove client files for configurations no longer in the corpus.

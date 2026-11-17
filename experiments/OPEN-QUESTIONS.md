@@ -122,3 +122,48 @@ Next steps, in order:
    intrinsic identity and a binding context (FLOW-3/4), and add
    per-release, per-condition interface artifacts. Kotlin interface tables
    need JVM binary names.
+
+## JVM hardening (2026-11-16, Java worker's branch)
+
+Gradle was removed from the experiments by decision (Sam, 2026-11-16). JVM
+consumers now resolve with Maven or Elide 1.6.3 (00's corpus revision 3; see
+00/jvm's README). Questions this raised:
+
+1. **Revision 1's Gradle locks were not cold-reproducible.** Three
+   `gradle-jvm21` configurations needed POM and module checksums that a lock
+   taken on a warm cache never recorded. Revision 3's Maven and Elide locks
+   were taken from empty caches and verified by a second cold build. Should
+   every lock get a cold-build check before it is committed?
+2. **Elide isolation.**
+   - Elide reads the account's `~/.m2` and `~/.elide` whatever `HOME` says.
+     The harness denies both with `sandbox-exec`.
+   - Elide serves some coordinates from jars bundled with its own Kotlin
+     toolchain. The harness copies those only when their bytes match Central's.
+   - Should Elide gain an upstream flag to ignore user caches (or honour an
+     `ELIDE_HOME` / `user.home` override)?
+3. **Elide's lockfile is opaque.** `.dev/elide.lock.v2.bin` has no published
+   format, so 13's lock-only establishment reads `elide-lock.json`, which the
+   harness writes. Could Elide publish the format, or export the lock as JSON?
+   `elide project export` exports only the manifest today.
+4. **Declarations depend on optional classpath entries.**
+   - The doclet names a member by its parameter types, and javadoc can name a
+     type only when it is on the classpath. So a doc comment joins only when
+     optional parameter types are present.
+   - With the whole classpath as each Elide unit's closure, this made 611
+     declarations bound-but-different. Unit closures are now read from the
+     POMs Elide resolved.
+   - Should the declaration condition record the optional dependencies
+     present? Or should producers publish declarations from a fixed, documented
+     classpath that consumers accept as such?
+5. **Code-free releases.**
+   - Kotlin Multiplatform roots resolve to jars without classes under Maven
+     and Elide.
+   - The producer now publishes linkage facts read from the POM and `.module`
+     JSON (linkage-v1), and consumers follow them by table lookup.
+   - The result is a closure that Maven itself would not compile against. Is
+     that the intended semantics, or should linkage feed indexing only?
+6. **IntelliJ baseline.** Every route to JetBrains shared indexes needs
+   JetBrains terms accepted; even the open-source builds ship the JetBrains
+   Open-Source Build Terms. Options: accept the terms for a benchmark
+   machine, build from source without shared indexes, or keep JDT LS. See 15's
+   README.

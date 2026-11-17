@@ -11,7 +11,14 @@ differ from its own extraction:
   interface   same jar bytes, same sources bytes, same multi-release selection
               and same tools: declarations, exports and unresolved_exports
               apply (v1's interface projection, found sound between
-              consumers). References do not.
+              consumers). References do not. When the variant joined javadoc
+              (Java sources, so its declarations depend on the classpath),
+              every type a declaration or export names, and the supertypes and
+              outer classes of its class, must resolve on the consumer's
+              closure exactly when they resolved on the producer's classpath
+              (class lists from producer facts and producer classpath tables;
+              a jar with neither leaves the unit undetermined). Same check as
+              11's binder, applied per unit.
 
 Soundness is measured, not assumed: for every consumer unit of every run, each
 applied part is compared with the consumer's own local extraction (references
@@ -25,6 +32,7 @@ often and why they differ.
 import hashlib
 import json
 import random
+import re
 import statistics
 import time
 from collections import Counter, defaultdict
@@ -77,6 +85,139 @@ def choose_variants(cu, jvm, ckey, rec):
         iface = None
     status = "exact" if exact else ("interface" if iface else "multi-release selection not produced")
     return status, exact, iface, at_release
+
+
+TYPE_KINDS = {"class", "interface", "enum", "annotation", "record"}
+DESC_CLASS = re.compile(r"L([A-Za-z0-9_/$]+)[;<]")
+
+
+def class_table(decls, jvm_names):
+    """JVM classes of one jar: path -> [superclass, interfaces] (types from ClassFacts)."""
+    out = {}
+    for key, fact in decls.items():
+        path, _, kind = key.rpartition("|")
+        if kind in TYPE_KINDS and "#" not in path:
+            sig = fact.get("signature") or {}
+            out[path] = [sig.get("superclass"), sorted(sig.get("interfaces") or ())]
+    for key, v in (jvm_names or {}).items():
+        path = key.rpartition("|")[0]
+        if "#" not in path:
+            out.setdefault(path, [v.get("superclass"), sorted(v.get("interfaces") or ())])
+    return out
+
+
+class ClassTables:
+    """Class lists of jars by sha256 and multi-release selection: a produced release's own
+    facts, else the producer's classpath table (producer.tables_main), else unknown."""
+
+    def __init__(self, prod):
+        self.by_sha = {r["jar_sha256"]: r for r in prod["releases"] if r["status"] == "ok"}
+        idx = producer.TABLES / "index.json"
+        self.tables = set(json.loads(idx.read_text())["tables"]) if idx.is_file() else set()
+        lock = json.loads(paths.producer_lock().read_text())["releases"]
+        self.coords_sha = {}
+        for comps in lock.values():
+            for coords, files in comps.items():
+                for fname, sha in files.items():
+                    if fname.endswith(".jar") and not fname.endswith("-sources.jar"):
+                        self.coords_sha.setdefault(coords, sha)
+        self.cache, self.tcache = {}, {}
+
+    def _table(self, sha):
+        if sha not in self.tcache:
+            self.tcache[sha] = json.loads(zstd.decompress((producer.TABLES / f"{sha}.json.zst").read_bytes()))
+        return self.tcache[sha]
+
+    def mr_at(self, sha, release):
+        """Multi-release selection the producer used for this jar at --release `release`."""
+        rec = self.by_sha.get(sha)
+        if rec is not None:
+            v = next((v for v in rec["variants"] if v["profile_release"] == release), None) or \
+                next(iter(rec["variants"]), None)
+            return None if v is None else v["mr_selected"]
+        if sha in self.tables:
+            return self._table(sha)["variants"].get(str(release), "?")
+        return "?"
+
+    def classes(self, sha, mr):
+        key = (sha, str(mr))
+        if key not in self.cache:
+            out = None
+            rec = self.by_sha.get(sha)
+            if rec is not None:
+                v = next((v for v in rec["variants"] if v.get("iface") and v["mr_selected"] == mr), None)
+                if v is not None:
+                    f = producer.load_part(rec["release"], v["iface"])
+                    out = class_table(f["declarations"], f.get("jvm_names"))
+            elif sha in self.tables:
+                it = self._table(sha)["iface"].get(str(mr))
+                if it is not None:
+                    out = class_table(it["declarations"], it.get("jvm_names"))
+            self.cache[key] = out
+        return self.cache[key]
+
+
+def javadoc_classpath_ok(tables, cu, cunits, rec, iface, jvm):
+    """Whether a javadoc-joined variant's declarations and exports carry over to this consumer
+    (see the module docstring). Returns None when they do, else the reason."""
+    if iface["release"] is None:
+        return None  # class files only: no classpath dependence
+    cons = [(cunits[d]["artifact"]["sha256"], cunits[d].get("mr_selected")) for d in cu["closure"]
+            if cunits[d].get("artifact")]
+    pshas = [tables.coords_sha.get(c) for c in iface.get("classpath") or ()]
+    if None not in pshas and {s for s, _ in cons} == set(pshas):
+        return None  # byte-identical classpath
+    prod = [(s, tables.mr_at(s, iface["release"])) for s in pshas if s]
+    c_its = [tables.classes(s, m) for s, m in cons]
+    p_its = [tables.classes(s, m) for s, m in prod]
+    c_unknown = any(it is None for it in c_its)
+    p_unknown = any(it is None for it in p_its) or None in pshas
+    cset = set().union(*(it for it in c_its if it is not None))
+    pset = set().union(*(it for it in p_its if it is not None))
+    f = producer.load_part(rec["release"], iface["iface"])
+    own = class_table(f["declarations"], f.get("jvm_names"))
+    cache = {}
+
+    def same(t):
+        if t in own or t.startswith("java.") or "." not in t:
+            return True  # own class, JDK at the same --release, primitive or type variable
+        if t not in cache:
+            ic, ip = t in cset, t in pset
+            cache[t] = ic == ip and not (not ic and c_unknown) and not (not ip and p_unknown)
+        return cache[t]
+
+    def supers_ok(cls):
+        seen, stack = set(), [cls]
+        while stack:
+            c = stack.pop()
+            if c in seen:
+                continue
+            seen.add(c)
+            if not same(c):
+                return False
+            if c in own:
+                sup, ifs = own[c]
+                stack.extend(x for x in [sup, *ifs] if x)
+                if "$" in c:
+                    stack.append(c.rsplit("$", 1)[0])
+        return True
+
+    for part in ("declarations", "exports"):
+        for key, fact in (f.get(part) or {}).items():
+            path = key.rpartition("|")[0]
+            cls, _, mem = path.partition("#")
+            if not supers_ok(cls):
+                return f"{part}: {cls} or a supertype resolves differently"
+            types = []
+            if "(" in mem:
+                params = mem.split("(", 1)[1].rstrip(")")
+                types += [t.split("<", 1)[0].rstrip("[]. ") for t in params.split(",") if t]
+            sig = json.dumps((fact or {}).get("signature"))
+            types += [m.replace("/", ".") for m in DESC_CLASS.findall(sig)]
+            for t in types:
+                if not same(t):
+                    return f"{part}: {t} resolves differently"
+    return None
 
 
 def classify_ref_diffs(local, prod):
@@ -148,6 +289,8 @@ def analyze(corpus, evaluation, ev2, v1_result):
     if prod is None:
         return {"status": "unmeasured", "reason": "no producer facts (run `python -m rotejvm producer`)"}
     releases_by_sha = {r["jar_sha256"]: r for r in prod["releases"]}
+    tables = ClassTables(prod)
+    cp_type_reasons = Counter()
     runs = v1.load_runs(corpus)
     good = [r for r in runs if v1.ok(r)]
     qcfg = evaluation["queries"]
@@ -203,6 +346,11 @@ def analyze(corpus, evaluation, ev2, v1_result):
                 status, exact, iface, at_rel = "no local facts", None, None, None
             else:
                 status, exact, iface, at_rel = choose_variants(cu, jvm, ckeys[row["unit"]], rec)
+                if status == "interface":
+                    why = javadoc_classpath_ok(tables, cu, cunits, rec, iface, jvm)
+                    if why is not None:
+                        status, iface = "interface: a named type resolves differently on the classpath", None
+                        cp_type_reasons[why.split(":")[0]] += 1
             status_counts[status] += 1
             has_refs = bool(row.get("facts")) and local[row["key"]]["references"] is not None
             info = {"unit": row["unit"], "status": status, "has_refs": has_refs,
@@ -383,6 +531,7 @@ def analyze(corpus, evaluation, ev2, v1_result):
                 "parts": {p: dict(c) for p, c in part_checks.items()}, "failures": failures,
                 "declaration_difference_fields": dict(decl_diff_fields)},
             "applicability": dict(status_counts),
+            "interface_type_check_refusals": dict(cp_type_reasons),
             "references_at_consumer_release": {"units": dict(ref_units), "reasons": dict(ref_reasons.most_common()),
                                                "classpath": dict(cp_diffs)},
             "latency": latency, "producer": producer_summary(prod),

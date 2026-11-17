@@ -581,7 +581,87 @@ def run_main():
     total = sum(r.get("cpu_s", 0) for r in records)
     print(f"producer: {sum(1 for r in records if r['status'] == 'ok')}/{len(records)} releases, "
           f"{sum(len(r['variants']) for r in records)} variants, {total:.1f} CPU s extraction", flush=True)
+    tables_main(workers)
     sys.stdout.flush()
+
+
+TABLES = PFACTS / "tables"
+
+
+def _classpath_table(tc, evaluation, releases, sha, cid, jar):
+    """ClassFacts over one classpath jar at every multi-release selection the producer's
+    --release values use; declarations reduced to the interface fields (no docs, no spans)."""
+    mr, versions, _ = extract.jar_layout(jar)
+    by_sel = {}
+    for r in releases:
+        by_sel.setdefault(extract.mr_selection(mr, versions, r), []).append(r)
+    run_dir = PRUNS / "tables" / sha
+    if run_dir.exists():
+        shutil.rmtree(run_dir)
+    run_dir.mkdir(parents=True)
+    norm = extract.Normalizer(tc, run_dir)
+    env = toolenv.tool_env(tc)
+    rec = {"coords": cid, "sha": sha, "variants": {}, "iface": {}, "cpu_s": 0.0, "status": "ok"}
+    for sel, rs in sorted(by_sel.items(), key=lambda kv: str(kv[0])):
+        out = run_dir / f"mr{sel}"
+        out.mkdir()
+        inv = extract.run_classfacts(tc, evaluation, out, jar, rs[0], mr, norm, env)
+        rec["cpu_s"] += inv["user_s"] + inv["sys_s"]
+        cf_path = out / "classfacts.json"
+        if inv["exit"] != 0 or not cf_path.is_file():
+            rec["status"] = f"ClassFacts exit {inv['exit']}"
+            continue
+        classfacts = json.loads(cf_path.read_text())
+        rec["iface"][str(sel)] = {
+            "declarations": {k: {"kind": d["kind"], "signature": d["signature"], "attrs": d["attrs"],
+                                 "deprecation": bool(d["deprecated"])}
+                             for k, d in classfacts["declarations"].items()},
+            "jvm_names": classfacts.get("jvm_names") or {}}
+        for r in rs:
+            rec["variants"][str(r)] = str(sel)
+    shutil.rmtree(run_dir, ignore_errors=True)
+    b = factsmod.canonical_bytes(rec)
+    (TABLES / f"{sha}.json.zst").write_bytes(zstd.compress(b, level=19))
+    return {"coords": cid, "sha": sha, "status": rec["status"], "cpu_s": rec["cpu_s"],
+            "selections": len(rec["iface"]), "bytes": len(b),
+            "zst_bytes": (TABLES / f"{sha}.json.zst").stat().st_size}
+
+
+def tables_main(workers=None):
+    """Interface tables (classes, members) for every jar on any producer classpath that is not
+    itself a produced release: the producer compiled against it, so a consumer's binder needs
+    its class and member lists to compare classpaths (11's javadoc-join and name witnesses).
+    Offline; reads the producer reactor's resolutions."""
+    tc = toolenv.require()
+    evaluation = manifest.load_evaluation()
+    ev2 = evaluation_v2()
+    inventory = json.loads(paths.producer_inventory().read_text())
+    lock = json.loads(paths.producer_lock().read_text())["releases"]
+    prod = load_producer()
+    produced = {r["jar_sha256"] for r in prod["releases"] if r["status"] == "ok"}
+    jars = {}
+    for rid, res in module_resolutions(inventory).items():
+        if res is None:
+            continue
+        admit(lock, rid, res["components"])
+        for cid, c in res["components"].items():
+            for a in c["artifacts"]:
+                if a["file"].endswith(".jar") and a["admitted"] and a["sha256"] not in produced:
+                    jars.setdefault(a["sha256"], (cid, a["file"]))
+    if TABLES.exists():
+        shutil.rmtree(TABLES)
+    TABLES.mkdir(parents=True)
+    t0 = time.perf_counter()
+    workers = workers or ev2["producer"]["workers"]
+    with cf.ThreadPoolExecutor(max_workers=workers) as pool:
+        recs = list(pool.map(lambda kv: _classpath_table(tc, evaluation, ev2["producer"]["releases"],
+                                                         kv[0], *kv[1]), sorted(jars.items())))
+    out = {"profile": "jvm-classpath-table-v1", "wall_s": time.perf_counter() - t0, "workers": workers,
+           "tables": {r["sha"]: r for r in recs}}
+    (TABLES / "index.json").write_text(json.dumps(out, indent=1, sort_keys=True))
+    print(f"producer tables: {len(recs)} classpath jars without a produced release, "
+          f"{sum(1 for r in recs if r['status'] == 'ok')} ok, {sum(r['cpu_s'] for r in recs):.1f} CPU s, "
+          f"{sum(r['zst_bytes'] for r in recs)} bytes zst", flush=True)
 
 
 def load_producer():

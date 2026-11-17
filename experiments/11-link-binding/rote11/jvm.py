@@ -152,6 +152,29 @@ def build_release(rec, by_sha, pdir):
             "facts": {p: len(shard[p]) for p in common.PARTS}}
 
 
+def build_classpath_tables(pdir, produced):
+    """Interface-only shards for producer classpath jars that are not produced releases.
+
+    00's producer publishes their class and member lists (`producer/facts/tables/`,
+    ClassFacts over the jar, no facts). They let the binder compare classpaths where the
+    producer compiled against such a jar (javadoc joins, name and family witnesses); a
+    unit whose jar has only such a table is still "release not produced"."""
+    out = {}
+    for f in sorted((pdir / "tables").glob("*.json.zst")):
+        t = common.zload(f)
+        if t["sha"] in produced or not t["iface"]:
+            continue
+        shard = {"release": t["coords"], "sha": t["sha"], "sources": None, "table_only": True,
+                 "variants": {n: {"mr": sel, "refs": False, "classpath": []}
+                              for n, sel in t["variants"].items()},
+                 "iface": {sel: interface_table(it["declarations"], it.get("jvm_names"))
+                           for sel, it in t["iface"].items()}}
+        for part in common.PARTS:
+            shard.setdefault(part, {})
+        out[t["sha"]] = common.zsave(SHARDS / f"{t['sha']}.json.zst", shard)
+    return out
+
+
 def symbolic(target, rec, by_sha):
     m = REL.match(target)
     if not m:
@@ -224,10 +247,13 @@ def build(workers, log=print):
         stats[rec["release"]] = build_release(rec, by_sha, pdir)
         if i % 25 == 0:
             log(f"jvm shards {i}/{len(prod['releases'])}")
+    tables = build_classpath_tables(pdir, {r["jar_sha256"] for r in prod["releases"]
+                                           if r.get("status") == "ok"})
     common.zsave(OUT / "tables" / "jars.json.zst", by_sha)
     clients = build_clients(by_sha)
     out = {"shards": len(stats), "shard_bytes": sum(s["bytes"] for s in stats.values()),
-           "variants": sum(s["variants"] for s in stats.values()), "clients": clients}
+           "variants": sum(s["variants"] for s in stats.values()), "clients": clients,
+           "classpath_tables": len(tables), "classpath_table_bytes": sum(tables.values())}
     out.update(build_pairwise(log))
     return out
 
@@ -279,7 +305,7 @@ class Binder:
         res = {"release": f"{u['name']}@{u['version']}", "parts": {}, "unit_cause": None,
                "profile": None, "extra": {}}
         sh = self.shard(u["sha"])
-        if sh is None:
+        if sh is None or sh.get("table_only"):
             res["unit_cause"] = "release not produced"
             return res
         if u["sources"] != sh["sources"]:

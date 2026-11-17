@@ -128,13 +128,19 @@ def pom_edges(group, module, version, repo):
 
     Elide reports classpaths, not a graph, but it resolved them from these POMs (they are in
     its local repository). Group ids written as properties are expanded from the POM and its
-    parents; scopes may come from a parent's dependencyManagement. Versions are not needed: an
-    edge goes to whatever version of the module the configuration's classpath holds."""
+    parents; scopes may come from a parent's dependencyManagement. Dependencies declared in a
+    parent's <dependencies> are inherited (jackson-datatype-jsr310 gets jackson-core and
+    jackson-databind from jackson-modules-java8). Versions are not needed: an edge goes to
+    whatever version of the module the configuration's classpath holds. `repo` is one
+    repository or a list searched in order (Elide serves some jars from its own toolchain
+    without a POM; Maven's repository has the same Central POM)."""
     import xml.etree.ElementTree as ET
+    repos = repo if isinstance(repo, (list, tuple)) else [repo]
     chain, g, a, v = [], group, module, version
     while g and len(chain) < 12:
-        f = repo.joinpath(*g.split("."), a, v, f"{a}-{v}.pom")
-        if not f.is_file():
+        f = next((r.joinpath(*g.split("."), a, v, f"{a}-{v}.pom") for r in repos
+                  if r.joinpath(*g.split("."), a, v, f"{a}-{v}.pom").is_file()), None)
+        if f is None:
             break
         root = ET.parse(f).getroot()
         chain.append(root)
@@ -166,17 +172,17 @@ def pom_edges(group, module, version, repo):
             j = text.index("}", i)
             text = text[:i] + props.get(text[i + 2:j], "") + text[j + 1:]
         return text
-    out = set()
-    for d in chain[0].findall(f"{POM_NS}dependencies/{POM_NS}dependency"):
-        dg, da = expand(d.findtext(f"{POM_NS}groupId")), expand(d.findtext(f"{POM_NS}artifactId"))
-        scope = (d.findtext(f"{POM_NS}scope") or managed.get((d.findtext(f"{POM_NS}groupId", ""),
-                                                            d.findtext(f"{POM_NS}artifactId", ""))) or
-                 "compile").strip()
-        if scope not in ("compile", "runtime") or (d.findtext(f"{POM_NS}optional") or "").strip() == "true":
-            continue
-        cl = expand(d.findtext(f"{POM_NS}classifier"))
-        out.add(f"{dg}:{da}" + (f":{cl}" if cl else ""))
-    return out
+    # Inherited dependencies first, so the child's own declaration of a module wins.
+    decl = {}
+    for node in reversed(chain):
+        for d in node.findall(f"{POM_NS}dependencies/{POM_NS}dependency"):
+            dg, da = expand(d.findtext(f"{POM_NS}groupId")), expand(d.findtext(f"{POM_NS}artifactId"))
+            cl = expand(d.findtext(f"{POM_NS}classifier"))
+            raw_key = (d.findtext(f"{POM_NS}groupId", ""), d.findtext(f"{POM_NS}artifactId", ""))
+            scope = (d.findtext(f"{POM_NS}scope") or managed.get(raw_key) or "compile").strip()
+            optional = (d.findtext(f"{POM_NS}optional") or "").strip() == "true"
+            decl[f"{dg}:{da}" + (f":{cl}" if cl else "")] = scope in ("compile", "runtime") and not optional
+    return {k for k, keep in decl.items() if keep}
 
 
 def _normalize_elide(raw, root):
@@ -184,8 +190,10 @@ def _normalize_elide(raw, root):
 
     Elide publishes no dependency graph. Edges are read from the POMs it resolved (pom_edges)
     and mapped to the classpath's version of each module, so a unit's closure is its POM
-    closure, as under Maven. A component whose POM cannot be read keeps the rest of the
-    classpath as its closure (counted in `edges_from`)."""
+    closure, as under Maven. POMs are read from Elide's repository, else Maven's (the same
+    Central file). A component whose POM cannot be read keeps the rest of the classpath,
+    except the configuration's root, as its closure (counted in `edges_from`): a dependency
+    never depends on the configuration that depends on it."""
     comps = {}
     base = os.path.realpath(paths.ELIDE_M2)
     for entry in raw["classpath"]:
@@ -219,16 +227,16 @@ def _normalize_elide(raw, root):
     for cid in comps:
         p = cid.split(":")
         by_ga[":".join(p[:2] + p[3:])] = cid
+    g, a, v = root.split(":")
+    root_deps = sorted(x for x in comps if x.split(":")[:3] == [g, a, v])
     for cid, c in comps.items():
-        edges = pom_edges(c["group"], c["module"], c["version"], paths.ELIDE_M2)
+        edges = pom_edges(c["group"], c["module"], c["version"], [paths.ELIDE_M2, paths.M2])
         if edges is None:
-            c["deps"] = sorted(x for x in comps if x != cid)
+            c["deps"] = sorted(x for x in comps if x != cid and (cid in root_deps or x not in root_deps))
             c["variant"]["edges_from"] = "classpath (no POM)"
         else:
             c["deps"] = sorted({by_ga[e] for e in edges if e in by_ga} - {cid})
             c["variant"]["edges_from"] = "pom"
-    g, a, v = root.split(":")
-    root_deps = sorted(x for x in comps if x.split(":")[:3] == [g, a, v])
     return comps, root_deps
 
 # ------------------------------------------------------------------ Maven

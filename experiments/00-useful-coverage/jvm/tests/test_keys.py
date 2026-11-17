@@ -144,8 +144,50 @@ class Resolution(unittest.TestCase):
         self.assertEqual(root_deps, ["g:root:1"])
         self.assertTrue(comps["g:root:1"]["sources"]["file"].endswith("root-1-sources.jar"))
         self.assertIsNone(comps["g:a:2"]["sources"])
-        # No graph from Elide: a unit's closure is the rest of the classpath.
-        self.assertEqual(comps["g:a:2"]["deps"], ["g:n:3:linux-x86_64", "g:root:1"])
+        # No POM: a unit's closure is the rest of the classpath, never the root it serves.
+        self.assertEqual(comps["g:a:2"]["deps"], ["g:n:3:linux-x86_64"])
+        self.assertEqual(comps["g:root:1"]["deps"], ["g:a:2", "g:n:3:linux-x86_64"])
+
+    def write_pom(self, repo, g, a, v, deps=(), parent=None, managed=()):
+        def dep(dg, da, scope=None, optional=None):
+            return (f"<dependency><groupId>{dg}</groupId><artifactId>{da}</artifactId>"
+                    + (f"<scope>{scope}</scope>" if scope else "")
+                    + (f"<optional>{optional}</optional>" if optional else "") + "</dependency>")
+        par = (f"<parent><groupId>{parent[0]}</groupId><artifactId>{parent[1]}</artifactId>"
+               f"<version>{parent[2]}</version></parent>") if parent else ""
+        body = (f'<project xmlns="http://maven.apache.org/POM/4.0.0">{par}<groupId>{g}</groupId>'
+                f"<artifactId>{a}</artifactId><version>{v}</version>"
+                f"<dependencyManagement><dependencies>{''.join(dep(*m) for m in managed)}"
+                f"</dependencies></dependencyManagement>"
+                f"<dependencies>{''.join(dep(*d) for d in deps)}</dependencies></project>")
+        f = repo.joinpath(*g.split("."), a, v, f"{a}-{v}.pom")
+        f.parent.mkdir(parents=True, exist_ok=True)
+        f.write_text(body)
+
+    def test_pom_edges_inherit_parent_dependencies(self):
+        # jackson-datatype-jsr310 declares jackson-annotations itself and inherits
+        # jackson-core and jackson-databind from jackson-modules-java8's <dependencies>.
+        import tempfile
+        from pathlib import Path
+        with tempfile.TemporaryDirectory() as d:
+            repo = Path(d)
+            self.write_pom(repo, "m", "parent", "1",
+                           deps=[("c", "core"), ("c", "databind"), ("t", "junit", "test")])
+            self.write_pom(repo, "d", "jsr310", "1", parent=("m", "parent", "1"),
+                           deps=[("c", "annotations"), ("c", "databind", "test"), ("o", "opt", None, "true")])
+            edges = resolve.pom_edges("d", "jsr310", "1", repo)
+        # The child's own test-scoped databind overrides the inherited compile edge.
+        self.assertEqual(edges, {"c:annotations", "c:core"})
+
+    def test_pom_edges_second_repository(self):
+        import tempfile
+        from pathlib import Path
+        with tempfile.TemporaryDirectory() as d:
+            first, second = Path(d) / "elide", Path(d) / "maven"
+            first.mkdir()
+            self.write_pom(second, "k", "coroutines-jvm", "1", deps=[("k", "stdlib")])
+            self.assertIsNone(resolve.pom_edges("k", "coroutines-jvm", "1", first))
+            self.assertEqual(resolve.pom_edges("k", "coroutines-jvm", "1", [first, second]), {"k:stdlib"})
 
     def test_closure_passes_through_artifactless_components(self):
         res = {"components": {

@@ -196,5 +196,44 @@ class Soundness(unittest.TestCase):
                          ["query_coverage"]["references"], 0.5)
 
 
+class InterfaceTypeCheck(unittest.TestCase):
+    """The `interface` rule's per-type classpath check (javadoc-joined variants)."""
+
+    def setUp(self):
+        self.decls = {"a.B|class": {"signature": {"superclass": "a.A", "interfaces": []}},
+                      "a.B#m(x.T)|method": {"signature": {"descriptor": "(Lx/T;)V"}}}
+
+    def run_check(self, cons, prod, classpath=("x:t:1",)):
+        class T:
+            coords_sha = {"x:t:1": "p1"}
+
+            def mr_at(self, sha, release):
+                return None
+
+            def classes(self, sha, mr):
+                return {"c1": cons, "p1": prod}.get(sha)
+        cunits = {"d": {"artifact": {"sha256": "c1"}, "mr_selected": None}}
+        cu = {"closure": ["d"]}
+        iface = {"release": 17, "iface": "f", "classpath": list(classpath)}
+        with mock.patch.object(backfill.producer, "load_part",
+                               lambda rel, name: {"declarations": self.decls, "exports": {}}):
+            return backfill.javadoc_classpath_ok(T(), cu, cunits, {"release": "r"}, iface, 17)
+
+    def test_class_table(self):
+        t = backfill.class_table(self.decls, {"k.C|class": {"superclass": "java.lang.Object", "interfaces": []}})
+        self.assertEqual(t, {"a.B": ["a.A", []], "k.C": ["java.lang.Object", []]})
+
+    def test_same_resolution_applies(self):
+        both = {"x.T": [None, []], "a.A": [None, []]}
+        self.assertIsNone(self.run_check(both, dict(both)))
+
+    def test_type_missing_on_consumer_refuses(self):
+        # jackson-datatype-jsr310 without jackson-databind: a named type resolved only for the producer.
+        self.assertIsNotNone(self.run_check({"a.A": [None, []]}, {"x.T": [None, []], "a.A": [None, []]}))
+
+    def test_jar_without_table_is_undetermined(self):
+        self.assertIsNotNone(self.run_check({"x.T": [None, []], "a.A": [None, []]}, None))
+
+
 if __name__ == "__main__":
     unittest.main()

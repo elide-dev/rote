@@ -19,7 +19,7 @@ from pathlib import Path
 
 from . import common
 
-PIN = "43fe325bda2e899187fdab8ddae90e2320d0ded7"
+PIN = "c6b646b78d7aebb7440da84630f7793db7974332"  # Maven/Elide corpus v3 + pairwise skip (was 43fe325)
 PIN_PATHS = ("experiments/11-link-binding/rote11", "experiments/11-link-binding/config",
              "experiments/11-link-binding/pyproject.toml")
 PATCH = ("EXPERIMENTS = HERE.parent\n",

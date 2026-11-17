@@ -790,6 +790,45 @@ audit violations, declarations/exports unit coverage 0.996, references 0.971
 - 58 consumer units had a producer variant with another classpath; none differ
   after binding (1,170,502 of 1,176,846 references bound).
 
+## Corpus revision 3 (Maven/Elide; 2026-11-17, UNSCORED; results/20261117T005423Z-c6b646b7, JVM only)
+
+First run on the merged code: 00's corpus revision 3 (13 projects, 35
+Maven/Elide configurations, 243 producer releases), linkage-v1, Kotlin binder.
+
+- **Merge fix.** `build_pairwise` crashed on a table blamed on
+  `ktor-client-okhttp-jvm`, a consumer's own component reached through
+  linkage, which has no producer facts. Such demands are now skipped (no table;
+  the site stays unbound).
+- **Stale inputs.** `build/` was not cleaned, so `build/jvm/clients` still held
+  16 Gradle-era client files; `run` failed on them until they were removed.
+  The pairwise demand of this build (191 tables) was computed with them
+  present; it builds extra tables but cannot change a binding.
+
+| Language | Local references | Bound equal | Bound but different | Fact coverage | Declarations different |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Java | 10,195,693 | 10,137,484 | 1,185 | 0.994 | 575 of 642,382 |
+| Kotlin | 665,247 | 511,961 | 0 | 0.770 | 0 of 40,545 |
+| mixed | 3,689,454 | 3,521,998 | 0 | 0.955 | 68 of 237,819 |
+| all | 14,550,394 | 14,171,443 | 1,185 | 0.974 | 643 of 931,108 |
+
+- **Java bound-but-different (1,185 references, 575 declarations)**: the report's examples are
+  `jackson-datatype-jsr310` (jib-core, springdoc) and
+  `springdoc-openapi-starter-common`: the local fact is `unresolved|PERIOD`
+  where the producer resolved the field, and doclet declarations that differ
+  with optional classpath entries (OPEN-QUESTIONS, JVM hardening item 4).
+  Cause not yet isolated.
+- **Kotlin references fell from 0.995 to 0.770.** 97,497 sites are unbound by
+  the Kotlin name witness ("Kotlin name changed in a jar the producer did not
+  have") and 53,078 by file taint. Revision 3's consumers resolve other
+  kotlin-stdlib / kotlinx versions than the producers' POM closures; only 50 of
+  191 demanded pairwise tables were consulted. Still 0 different.
+- **Code-free KMP roots:** 24 `kotlin-metadata-root` units carry no
+  references; linkage forwards them to the `-jvm` units. The effect of linkage
+  on KMP consumers' coverage was not separated in this run.
+- Binder CPU per configuration: median 1.28 s, max 6.0 s (springdoc); client
+  file opens 1,058, audit violations 0. Producer side: 243 shards, 63.5 MiB,
+  1,448 CPU-s; pairwise tables 4,718 CPU-s.
+
 ## Published tables (for reuse, e.g. by `interface/`)
 
 | File | Content |

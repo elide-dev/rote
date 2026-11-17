@@ -13,6 +13,170 @@ Start with `00-useful-coverage`, build the smallest core needed for
 are in scope. Numbering is stable execution order, not a promise that all ten
 must be implemented before a pilot.
 
+## First wave (00–16): learnings and spec feedback
+
+Summary of the runs dated up to 2026-11-17. **Every number below is UNSCORED** unless marked:
+only 00's Rust v1 run has a frozen contract and a scored result. Most runs are
+single measurements on a shared machine. Where runs disagree, the newest is
+quoted and the older one named. Detail is in each experiment's README and in
+[OPEN-QUESTIONS.md](OPEN-QUESTIONS.md).
+
+**Premise.** A consumer indexes only its own code. Every dependency fact comes
+from metadata a registry or author produced for that release (producer
+backfill). Any dependency re-indexing on the client counts as failure.
+Reuse between consumers with identical contexts, which 00 v1 tested, was the
+wrong model: scored, it gave 29% unit coverage and 16% avoided work.
+
+### Where each ecosystem stands
+
+| | State | Newest figures | Limit |
+| --- | --- | --- | --- |
+| **JVM (Java + Kotlin)**, Maven and Elide (Gradle removed by decision) | Works end to end | [15](15-time-to-ready/README.md): 8 Java and 4 Kotlin consumers, every query answered, 0 wrong, 0 dependency files opened. Java cold time to ready 4.8× faster than JDT LS at broadband (range 1.9–8.1; the 5× gate fails at the median; the first run on 4 Gradle-era configurations gave 5.0×), dependency CPU 182× lower, bytes 0.07 of JDT LS's. [11](11-link-binding/README.md): references bound 0.983 (Java 0.996, Kotlin 0.946, mixed 0.953), declarations and exports fully bound, 0 bound-but-different. [14](14-usage-sites/README.md): 8,524 usage queries, 0 wrong, bound fraction 0.997. | File taint and real classpath differences (249,068 unbound sites). No Kotlin baseline. Own-code compile sets TTR for large consumers. |
+| **Rust** | Sound, low coverage | [11](11-link-binding/README.md) round 3: references bound 0.651, declaration units 0.693, 0 bound-but-different. [15](15-time-to-ready/README.md) first run (11 pinned before rounds 2–3): 0.47 of queries answered (rust-analyzer 0.89), TTR 2.0×, dependency CPU 37× lower. | Feature and cfg condition coverage: 1.1M of 1.4M unbound references sit in condition classes no producer profile built. Also build-script outputs, macro provenance, type-dependent edges. |
+| **TypeScript/JavaScript** | Sound, references bind, small gain | [11](11-link-binding/README.md) round 3: references 0.995, declaration units 0.830, 0 bound-but-different. [15](15-time-to-ready/README.md) first run (same old pin): 0.80 answered (tsserver 0.92), TTR 1.2×. | Peer dependencies, augmentations in the consumer's program (37.9k missed occurrences in [14](14-usage-sites/README.md)), `@types/node` and lib globals. tsserver is already fast, so the gain is bytes, not CPU. JS consumers unmeasured. |
+
+### Cross-cutting lessons
+
+- **Exact-context keys fragment.** Under an exact key, Rust admits 751 of
+  4,873 producer comparisons although 2,927 have equal declarations
+  ([00](00-useful-coverage/README.md)). Leave-one-out unit coverage is 0.290
+  (Rust), 0.208 (JVM) and 0.000 (TS).
+- **Split intrinsic facts from binding context.** Per identity, facts are
+  mostly invariant: JVM items 96.4% and edges 99.2%; Rust items 24.5% raw but
+  93.2% once presence is a predicate; TS 81.8% and 98.3%
+  ([10](10-context-factoring/README.md)). A different dependency release
+  almost never changes a fact. Binding then has to be a checked link step
+  with an explicit *unbound* state: 11 reached 0 bound-but-different in all
+  three ecosystems.
+- **Declarations depend on the classpath.** Javadoc joins and optional
+  parameter types made 611 declarations bound-but-different, and later 1,185
+  references and 643 declarations on the Maven/Elide corpus. A per-type
+  classpath check that leaves such facts unbound brought both to 0, and 00's
+  JVM v2 analysis from 7 correctness failures to 0.
+- **Producers should publish tables for every classpath jar.** Class and
+  member lists for the 22 producer classpath jars that are not produced
+  releases (9.9 CPU s, 0.9 MB) raised Kotlin reference coverage from 0.770 to
+  0.946 and bound every declaration and export
+  ([11](11-link-binding/README.md)).
+- **Code-free releases need linkage facts.** Maven and Elide resolve a Kotlin
+  Multiplatform root to a jar without classes. Linkage facts read from the
+  POM and `.module` file forward the root to its `-jvm` artifact; all 10
+  Kotlin configurations then index
+  ([11/interface](11-link-binding/interface/README.md)).
+- **An interface artifact per release is enough for own-code indexing.**
+  Consumers compiling over producer stubs bound 226,884 of 226,907 Java and
+  11,970 of 11,972 Kotlin dependency references, 0 wrong, 0 dependency files
+  opened. Kotlin needs JVM binary names, class-literal items and
+  `*.kotlin_builtins` kept in the stubs.
+- **Demand-addressed pages make consumer cost track use.** Same bindings
+  (14.26M sites, 0 different), cold p95 0.5–20 ms instead of 33–6,700 ms,
+  client peak RSS 90–161 MiB instead of 312–1,022 MiB in 15
+  ([16](16-demand-scaling/README.md), [12](12-shard-layout/README.md)). Page
+  count, not bytes, sets cold cost. Paged stores are 1.41–1.66× the whole
+  objects (the 1.25 budget fails).
+- **Completeness claims need per-target counts.** 15's first run claimed one
+  references answer complete with an occurrence missing in each of Rust and
+  TS. 00 and 06 return an empty "complete" answer when references were never
+  produced.
+- **The cold-latency gate is misstated.** 12 meets it locally (p95 0.2–7.3
+  ms), but 20 ms cannot be met at 20 ms RTT: 13 measured 20.8–30.1 ms with a
+  cached manifest, and 15's JVM run 87 ms (Java) and 32 ms (Kotlin). It
+  should be a round-trip count plus a local budget.
+- **Lock-only context establishment is nearly free.** At most 0.0043 of
+  baseline CPU, 0 dependency files opened, 432 of 432 tampering attempts
+  rejected; exact in 15/18 Rust, 22/24 JVM and 19/30 TS configurations
+  ([13](13-closure-vector/README.md); the JVM figures predate corpus
+  revision 3).
+- **Truth and scope bugs hide in the harness.** 14 reported 681 wrong
+  occurrences that were all correct: 00's scope rule tests the Java index
+  only and drops Kotlin-only units (okio, ktor, kotlinx). 14 is fixed; 00 and
+  12's captured workload are not. Two more were in 00's Elide closures (parent
+  POM dependencies not inherited; jars without a POM given the whole
+  classpath, root included).
+  Gradle-era lockfiles were not cold-reproducible.
+
+### Negative or unmeasured
+
+- **IntelliJ with shared indexes** (the JVM prior art): not run. Every route
+  requires accepting JetBrains terms. JDT LS is the only JVM baseline, and
+  there is no Kotlin baseline.
+- **05 trust and freshness:** no candidate meets 0.99 freshness during log or
+  witness outages. Offline and witness policy are undecided.
+- **Rust and TS headline runs are stale:** 15 has not been rerun for them on
+  the current binder or with the demand link step.
+- **JVM gaps:** hibernate-core not run (140 s own-code javac per client run);
+  13 not rebuilt on corpus revision 3; 12's JVM workload predates the closure
+  fixes; 16's size ladder ran on Gradle-era data.
+- **01–09 retain-baseline or narrow results:** 02 (declaration-range alignment
+  does not earn its cost), 03 (lazy views, no normalizer), 04 (store too small
+  to separate strategies), 06 (SIMD helps warm, large leaves only), 07
+  (doc-text MRR 0.47 against 0.50), 08 (0 wrong answers, but no expansion has
+  a named consumer), 09 (correct and cheap serving; coverage carries over
+  from 00). 01 favours strict Bebop (0.94× size), measured across runtimes.
+- **Not measured anywhere:** producer signing, publication and discovery;
+  Kotlin compiler plugins; Rust proc-macro expansion; repeated timings.
+
+### Proposed spec feedback for the next version
+
+IDs are from [spec/index.bs](../spec/index.bs). "New" means no requirement
+covers it today. [PLAN-consumer-impact.md](PLAN-consumer-impact.md) §6 lists
+the same changes by spec section.
+
+**Strongly supported by evidence**
+
+| # | Change | Evidence | Spec |
+| ---: | --- | --- | --- |
+| 1 | Split fact identity into an intrinsic identity and a binding context. Fact identity must not commit to exact dependency identities; the "sufficient projection" clause is too weak. Resolve the ActionKey issue by excluding the consumer context. | 00 (scored): 29% coverage. 00 Rust: exact key admits 751 of 4,873. 10: JVM 96.4% / 99.2% invariant. | FLOW-3, FLOW-4, issue `action-key-context`, REUSE-3 |
+| 2 | Add a link step and an *unbound* result state to the query contract. A fact that cannot be proven to bind is reported unbound, never guessed. | 11: 0 bound-but-different in Rust, JVM and TS; JVM references 0.983 bound. | FLOW-6, SEL-11, MODEL-3; new |
+| 3 | New data-model kinds: symbolic edge, condition predicate, witness, interface table, binding (pairwise) table, keyed on witnessed items, not whole interfaces. | 10: 237 Rust versions give 212 whole-interface digests. 11: pairwise tables lift Rust declaration units 0.599 → 0.693 and TS 0.67 → 0.83. | MODEL-1, FLOW-1; new |
+| 4 | Store a conditional item once with its predicate (cfg, feature, target, resolution condition), not once per context profile. | 10: Rust items 24.5% → 93.2% invariant, TS 81.8% → 98.3%. 11: 1.1M Rust references in unproduced condition classes. | FLOW-1, PUB-4; new |
+| 5 | Require a per-release, per-condition interface artifact that a stock compiler can read. For Kotlin it names both the Kotlin key and JVM binary names, has class-literal items and keeps `*.kotlin_builtins`. | 11/interface: 0 wrong, 0 files opened; stubs 0.51 MiB against 3.50; 1,437 Java→okhttp references had no item before `jvm_names`. | MODEL-1, publisher-shipped index data; new |
+| 6 | A producer publishes a class and member table for every jar on the classpath it compiled against, produced release or not. | 11: Kotlin 0.770 → 0.946; declarations 915,413 → 931,108 of 931,108. | Public indexing pipeline; new |
+| 7 | A declaration's condition records the classpath entries it depended on, checked per type at bind time. | 611, then 1,185 + 643 bound-but-different → 0; 00 JVM v2 7 → 0 failures. | FLOW-1, FLOW-3 |
+| 8 | Linkage facts for code-free releases (KMP roots), followed by table lookup. | 3 Maven KMP roots were not JVM units; all 10 Kotlin configurations index with linkage-v1. | FLOW-4; new |
+| 9 | Define the published release object as demand-addressed, independently verified pages keyed by class, member, name, site and target. Fold the directory into the closure manifest to cut round trips. | 12: 5–35× faster cold p95, 90–98% fewer bytes. 16: RSS 1.5–2.6 GiB → 60–120 MiB, 0 of 14.26M sites differ. | STORE-3, STORE-4, STORE-10, STORE-11, STORE-14, sparse-read verification, DEC-3 |
+| 10 | Publish per-target edge counts per release, and forbid a "complete" answer when a contributing unit's facts were never produced or are unbound. | 15 first run: 2 false-complete answers each in Rust and TS. 04, 09: empty "complete" answers in 00 and 06. | SEL-11; new |
+| 11 | State cold latency as a number of sequential round trips plus a local budget, not a wall-clock figure. | 12: local p95 ≤ 7.3 ms. 13: 20.8–30.1 ms at 20 ms RTT. 15: Java 87–141 ms. | PERF-4, LAUNCH-2, freeze evidence; plan §4 gates |
+| 12 | Lock-only context establishment with a closure manifest treated as an untrusted, verifiable derivation. | 13: ≤ 0.0043 of baseline CPU; 432 of 432 tamperings rejected. | FLOW-4, FLOW-5, trust model; new |
+| 13 | Close the gaps found in 01–09: enforce dictionary rules (neither codec does); count-only cuts cannot keep leaves under 256 KiB (signatures reach 135 KiB); rehash strands sha256 links; "compatible variant" for which client; INTEROP-3 is cited but absent; discovery records force a re-issue per status renewal. | 01, 02, 05, 08. See [OPEN-QUESTIONS.md](OPEN-QUESTIONS.md), "Spec gaps and ambiguities". | ENC-11, range and size invariants, EVOLVE-6, FRESH-2, INTEROP, status records |
+
+**Suggested, needs more evidence**
+
+| # | Change | Evidence so far | Spec |
+| ---: | --- | --- | --- |
+| 14 | A producer record publishes how the release was compiled: compiler arguments, plugins, Kotlin source-set graph. | kotlinc reports errors in 126 of 180 producer variants; flags are reconstructed. | FLOW-3; new |
+| 15 | Toolchain facts as their own target class (Kotlin built-ins depend on the compiler version, not kotlin-stdlib's). | Kotlin round of 00 and 11; no count. | MODEL-1; new |
+| 16 | Per-file import sets in shards to narrow the Kotlin witness; finer taint than per file. | Name witness alone left 12% of Kotlin references unbound; file taint holds back 128,654 sites. | new |
+| 17 | Rust: publish build-script outputs and generated-code facts, merged multi-profile extraction, macro provenance. | 13: 192 of 267 build-script units equal, 68 missing, 7 differ only in OUT_DIR. 11: 81k references lost to macro provenance. | Public indexing, backfill; new |
+| 18 | TS: peer-slot profiles, exact ambient modules, a global merge table, and a rule for consumer-side augmentation. | 11: references 0.893 → 0.995. 14: 37.9k occurrences still missed to augmentation. | FLOW-1; new |
+| 19 | Outbound usage-site shards with membership filters for closure-wide references. | 14: 0 filter false negatives, FP ≤ 0.75%; xor8 size budget missed (2.1–3.5 B/key). | Search projections, PERF-2; new |
+| 20 | Revisit page size and dictionaries: the store-size budget fails, and demand objects are 8× 11's shards. | 12: 1.41–1.66× against 1.25; dictionary saves 6–7%. | STORE-8, compression |
+| 21 | Rules for merging a complete layer with a partial one, withdrawal cascade to dependent units, and client state loss after withdrawal. | 03, 04, 05; no failing run, only undefined behaviour. | SEL-2, CHANGE-4, LIFE |
+
+**Decisions Sam must make**
+
+1. **IntelliJ baseline:** accept the JetBrains terms on a benchmark machine,
+   build from source without shared indexes, or keep JDT LS and report
+   IntelliJ as unmeasured ([15](15-time-to-ready/README.md)).
+2. **05 policy:** whether offline clients count toward availability, whether
+   a current checkpoint stays required for continued use, the withdrawal
+   window (24 h or 6 h) and the witness policy (2 of 3 or 3 of 3). Affects
+   LIFE-8, DEC-5 and DEC-6.
+3. **Freezing contracts:** which of 10–16 to freeze and score first, and at
+   which corpus revision. Nothing after 00's Rust v1 is frozen.
+4. **Linkage semantics:** a linkage-forwarded closure is one Maven itself
+   would not compile against. Is that intended, or should linkage feed
+   indexing only? Should it forward a consumer's own root?
+5. **00's Kotlin-only scope fix:** count `kotlin_files_indexed`, then rerun
+   00's v2 analysis, 12's capture, 13 and 15 (over 10 min and about 25 GiB for
+   the first step).
+6. **Who publishes a table for a jar only a consumer closure contains?**
+7. **Carried over from 01–09:** 01 same-runtime pairing, 03 cost model, 06
+   hashing boundary, 07 embeddings, 08 named consumers and support windows
+   (DEC-7), 09 tree encoding.
+8. **Elide upstream asks:** a flag to ignore user caches, and a published or
+   exportable lockfile format.
+
 ## Run from the repository root
 
 Use the repository's mise environment and pinned uv/Python tooling, plus GNU Make
@@ -73,7 +237,8 @@ benchmarks or treat skipped experiments as measurements.
 
 Experiments 10–15 implement [PLAN-consumer-impact.md](PLAN-consumer-impact.md):
 consumers index only their own code, and every dependency fact comes from
-producer metadata.
+producer metadata. Experiment 16 extends it with demand-addressed
+release objects.
 
 ## Contract for a future implementation
 

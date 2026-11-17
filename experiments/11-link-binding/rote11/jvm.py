@@ -65,6 +65,13 @@ def coords_to_ident(coords):
     return f"{g}:{a}@{v}"
 
 
+JDK_PREFIXES = ("java.", "javax.", "jdk.", "sun.", "com.sun.", "org.w3c.", "org.xml.",
+                "org.ietf.")
+
+
+DESC_CLASS = re.compile(r"L([A-Za-z0-9_/$]+)[;<]")
+
+
 def ga(coords):
     return ":".join(coords.split(":")[:2])
 
@@ -287,18 +294,122 @@ class Binder:
         if dc is None:
             res["unit_cause"] = "declarations not produced at this --release"
             return res
+        doc_ok = self.doc_check(u, sh) if "@" in dc else None
         for part in ("declarations", "exports"):
-            bound = {}
+            bound, unbound = {}, {}
             for key, vals in sh[part].items():
                 v = next((x for x, ms in vals if dc in ms), None)
-                if v is not None:
+                if v is None:
+                    continue
+                cause = doc_ok(key, v) if doc_ok else None
+                if cause:
+                    unbound[key] = cause
+                else:
                     bound[key] = v
-            res["parts"][part] = {"bound": bound, "unbound": {}, "complete": True}
+            res["parts"][part] = {"bound": bound, "unbound": unbound, "complete": not unbound}
         unr = next((x for x, ms in sh["unresolved_exports"].get("*", []) if dc in ms), [])
         res["parts"]["unresolved_exports"] = {"bound": {"*": Counter(unr)}, "unbound": {},
                                               "complete": True}
         res["parts"]["references"] = self.bind_refs(u, sh, res)
         return res
+
+    def doc_check(self, u, sh):
+        """Javadoc-joined declarations (Java sources) depend on the classpath.
+
+        Javadoc documents a member (doc comment, span) only when the types its
+        signature names, and the supertypes of its class, resolve. A
+        declaration binds when every such type resolves on the consumer's
+        closure exactly when it resolved on the producer's classpath (JDK types
+        resolve on neither table, at the same --release). Returns a function
+        from declaration key to an unbound cause or None."""
+        var = sh["variants"].get(str(u["release"]))
+        order = [self.by_key[k] for k in u["closure_keys"] if k in self.by_key]
+        if var is None:
+            return lambda key, v: "producer classpath of this --release unknown"
+        pshas = {self.sha_of.get(c) for c in var["classpath"]}
+        if None not in pshas and {j["sha"] for j in order} == pshas:
+            return None  # byte-identical classpath
+        own = self.iface(u) or {"classes": {}}
+
+        def classes(its):
+            out = set()
+            for it in its:
+                out.update(it["classes"])
+            return out
+        cons_its = [self.iface(j) for j in order]
+        prod_its = []
+        for c in var["classpath"]:
+            psh = self._shard_by_coords(c)
+            prod_its.append(None if psh is None else
+                            psh["iface"].get(self._prod_mr(psh, str(u["release"]))))
+        # A producer jar whose sha256 is on the consumer closure has that jar's table.
+        by_sha = {j["sha"]: it for j, it in zip(order, cons_its) if it is not None}
+        prod_its = [it if it is not None else by_sha.get(self.sha_of.get(c))
+                    for c, it in zip(var["classpath"], prod_its)]
+        c_unknown = any(it is None for it in cons_its)
+        p_unknown = any(it is None for it in prod_its)
+        cons = classes(it for it in cons_its if it is not None)
+        prod = classes(it for it in prod_its if it is not None)
+        mine = set(own["classes"])
+        cache = {}
+
+        def same(t):
+            if t in mine or t.startswith("java."):
+                return True
+            if t not in cache:
+                ic, ip = t in cons, t in prod
+                # Not found beside a jar with no table: undetermined.
+                cache[t] = ic == ip and not (not ic and c_unknown) and not (not ip and p_unknown)
+            return cache[t]
+
+        def supers_ok(cls):
+            seen, stack = set(), [cls]
+            while stack:
+                c = stack.pop()
+                if c in seen:
+                    continue
+                seen.add(c)
+                if not same(c):
+                    return False
+                if c in mine:
+                    sup, ifs = own["classes"][c]
+                    stack.extend(x for x in [sup, *ifs] if x)
+                    if "$" in c:
+                        stack.append(c.rsplit("$", 1)[0])
+            return True
+
+        # Javadoc's join of a member with its doc comment depends on the member's
+        # overloads too: one unresolvable overload leaves its siblings undocumented.
+        siblings = {}
+        for k, vals in sh["declarations"].items():
+            path = k.rpartition("|")[0]
+            if "#" in path:
+                siblings.setdefault(path.split("(", 1)[0], []).append((k, vals[0][0]))
+        one_cache = {}
+
+        def check(key, value):
+            path = key.rpartition("|")[0]
+            for k, v in siblings.get(path.split("(", 1)[0], [(key, value)]):
+                if k not in one_cache:
+                    one_cache[k] = check_one(k, v)
+                if one_cache[k]:
+                    return one_cache[k]
+            return check_one(key, value)
+
+        def check_one(key, value):
+            path = key.rpartition("|")[0]
+            cls, _, mem = path.partition("#")
+            types = [cls]
+            if "(" in mem:
+                params = mem.split("(", 1)[1].rstrip(")")
+                types += [t.split("<", 1)[0].rstrip("[]. ") for t in params.split(",") if t]
+            # Every class the signature names (return, throws, generic bounds).
+            sig = json.dumps((json.loads(value) or {}).get("signature"))
+            types += [m.replace("/", ".") for m in DESC_CLASS.findall(sig)]
+            if all(supers_ok(t) if t == cls else same(t) for t in types):
+                return None
+            return "a type of the declaration resolves differently on the consumer classpath"
+        return check
 
     def bind_refs(self, u, sh, res):
         n = str(u["release"])
@@ -359,6 +470,10 @@ class Binder:
             same = not changed and not unknown and \
                 {j["sha"] for j in order[1:]} == prod_shas - {None}
             by_ga = {j["name"]: j for j in order[1:]}
+            # A producer jar with no jar of its group:artifact on the consumer
+            # closure: the consumer's javac may fail to attribute code the
+            # producer's attributed, so no member choice carries over.
+            removed = sorted(g for g in prod_by_ga if g not in by_ga and g != u["name"])
             fam_cache = {}
 
             def family_ok(name, cls):
@@ -398,7 +513,8 @@ class Binder:
                 if not ok:
                     self._blame = blame
                 return ok
-            return {"changed": changed, "same": same, "family_ok": family_ok, "by_ga": by_ga,
+            return {"changed": changed, "same": same, "removed": removed,
+                    "family_ok": family_ok, "by_ga": by_ga,
                     **jvm_kotlin.ctx_extras(self, kpkg, changed, prod_by_ga, n)}
 
         base = make_ctx(var["classpath"])
@@ -419,6 +535,63 @@ class Binder:
                     got[v] += 1
             return got, cause, blames
 
+        removed_files = set()
+        if base["removed"]:
+            # A file whose code reaches a removed jar (a target in it, or a class
+            # whose supertypes leave the consumer closure) may not attribute on
+            # the consumer: none of its sites bind.
+            gone = set(base["removed"])
+            gone_classes, gone_unknown = set(), False
+            for c in var["classpath"]:
+                if ga(c) in gone:
+                    psh = self._shard_by_coords(c)
+                    it = None if psh is None else psh["iface"].get(self._prod_mr(psh, n))
+                    if it is None:
+                        gone_unknown = True
+                    else:
+                        gone_classes.update(it["classes"])
+            hier_cache = {}
+
+            def leaves(cls):
+                if cls not in hier_cache:
+                    hier_cache[cls] = False
+                    stack, seen = [cls], set()
+                    while stack:
+                        c = stack.pop()
+                        if c in seen:
+                            continue
+                        seen.add(c)
+                        if c in gone_classes:
+                            hier_cache[cls] = True
+                            break
+                        if c not in table and c not in parents:
+                            if gone_unknown and not c.startswith(JDK_PREFIXES):
+                                hier_cache[cls] = True
+                                break
+                            continue
+                        stack.extend(parents.get(c, ()))
+                return hier_cache[cls]
+            for site, vals in sh["references"].items():
+                stored = next((x for x, ns in vals if n in ns), None)
+                f = file_of(site)
+                if stored is None or f in removed_files:
+                    continue
+                for t in stored:
+                    owner, _, rest = t.partition("|")
+                    if owner == "x":
+                        coords, _, symkind = rest.partition("|")
+                        sym = symkind.rpartition("|")[0]
+                    elif owner in ("self", "toolchain"):
+                        coords, sym = None, rest.rpartition("|")[0]
+                    else:
+                        removed_files.add(f)
+                        break
+                    if coords and ga(coords) in gone:
+                        removed_files.add(f)
+                        break
+                    if not sym.startswith("src:") and leaves(sym.split("#", 1)[0]):
+                        removed_files.add(f)
+                        break
         complete = True
         blamed = {}
         stored_at = {}
@@ -427,6 +600,10 @@ class Binder:
             if stored is None:
                 continue
             stored_at[site] = stored
+            if file_of(site) in removed_files:
+                out["unbound"][site] = "producer classpath jar absent from the consumer closure"
+                complete = False
+                continue
             got, cause, blames = bind_site(stored, jvm_kotlin.site_ctx(site, base))
             if cause:
                 out["unbound"][site] = cause
@@ -493,6 +670,8 @@ class Binder:
             if not ok:
                 self._blame = blame
                 return None, "Kotlin name changed in a jar the producer did not have"
+        if ctx.get("removed") and owner == "unresolved":
+            return None, "producer classpath jar absent from the consumer closure"
         if owner == "unresolved":
             if ctx["same"]:
                 return t, None  # javac sees byte-identical inputs

@@ -2769,18 +2769,25 @@ Optional capabilities have correctness rules here but are not prerequisites.
 
 ## Bounded launch profile ## {#bounded-launch-profile}
 
-The first milestone is a useful end-to-end pilot of three operations: declaration lookup with documentation, exported-name prefix lookup, and exact-context references.
-Experiment 00 picks the ecosystem, build contexts, corpus, and budgets, and may revise the operations in a new profile revision.
-The pilot uses admitted immutable objects, exact selected views, whole-object validation, scalar column access, and conservative invalidation, and no eager normalization, embeddings, native IDE artifacts, SIMD, or general-purpose query engine.
+The first milestone is a useful end-to-end pilot on the JVM, for Java and Kotlin projects resolved with Maven or Elide.
+Rust and TypeScript follow under the same model once their coverage limits are addressed ([[#first-wave-evidence]]).
+The pilot has four operations: declaration lookup with documentation, exported-name prefix lookup, references across the closure, and indexing of the consumer's own code over interface artifacts.
+It uses admitted immutable objects, closure manifests, the link step, selected views, whole-object validation, scalar column access, and conservative invalidation.
+It uses no eager normalization, embeddings, native IDE artifacts, SIMD, or general-purpose query engine.
 
-- <strong id="req-launch-1">LAUNCH-1</strong> Before claiming pilot acceptance, the project MUST publish a versioned launch profile naming its ecosystem, bounded contexts and artifact inventory, three operations, trust policy, resource budgets, evaluation corpus, and acceptance thresholds.
-  The profile MUST list its supported combinations of schema, context, recipe, resolution capability, and operation, with their compatibility and retirement behavior, and every unsupported operation, context, and schema.
+- <strong id="req-launch-1">LAUNCH-1</strong> Before claiming pilot acceptance, the project MUST publish a versioned launch profile naming its ecosystem, condition classes and artifact inventory, operations, trust policy, resource budgets, evaluation corpus, baselines, and acceptance thresholds.
+  The profile MUST list its supported combinations of schema, condition class, recipe, resolution capability, and operation, with their compatibility and retirement behavior, and every unsupported operation, condition class, and schema.
   Thresholds and comparator configuration MUST be recorded before the scored run; a changed evaluation contract MUST be published as a new revision.
   Broader ecosystem support MUST NOT be inferred from the pilot.
-- <strong id="req-launch-2">LAUNCH-2</strong> Acceptance MUST measure operation coverage, avoided local extraction or analysis, and cold and warm latency, transfer, validation, storage, production, and refresh costs, against an identified local baseline running equivalent operations on representative real dependency closures and configurations (<a href="#req-flow-2">FLOW-2</a>).
-  Refused artifacts, missing context variants, partial results, and local fallback work MUST count in the denominator and the costs.
+- <strong id="req-launch-2">LAUNCH-2</strong> Acceptance MUST measure time to ready: from a fresh clone with a lockfile and an empty cache until a fixed query set is answered completely and correctly, as wall time, CPU, and bytes, each split into the consumer's own code and its dependencies.
+  A run in which the client parses, compiles, or extracts any dependency artifact MUST be scored as a failure, whatever its speed.
+  Acceptance MUST compare, on the same machine and projects, against the ecosystem's language tool with cold and with warm dependency caches, and against a simple precomputed index of whole artifacts.
+  It MUST use real dependency closures and configurations (<a href="#req-flow-2">FLOW-2</a>), including releases that are refused or unmatched, condition classes that were not produced, and generated inputs.
+  It MUST measure the whole cold path: discovery, log evidence, manifest, routing, pages, validation, binding, and any fallback.
+  It MUST report wrong answers, which MUST be zero, the fractions of facts bound, unbound, and not produced, public coverage apart from realm-produced facts, and the distribution of unit sizes.
+  Refused artifacts, missing condition classes, unbound facts, and realm fallback work MUST count in the denominator and the costs.
   If the pilot misses its declared usefulness or cost thresholds, the project MUST document a narrowing, redesign, or stop, not claim success by package count.
-- <strong id="req-launch-3">LAUNCH-3</strong> The pilot MUST run an exact trusted-artifact backfill, the three declared queries, an incremental version or content update, a resolution-capability change, and a withdrawal through the complete serving path.
+- <strong id="req-launch-3">LAUNCH-3</strong> The pilot MUST run an exact trusted-artifact backfill, the declared queries, an incremental version or content update, a resolution-capability change, and a withdrawal through the complete serving path.
   A clean rebuild and a completed incremental run MUST agree on supported facts, results, bindings, and coverage, including newly resolved references that had no previous target edge.
   Interrupted work, stale completions, and withdrawn inputs MUST NOT restore stale results.
 - <strong id="req-launch-4">LAUNCH-4</strong> Each enabled derived representation MUST have a named consumer, owner, source and conversion identities, resource budget, and tested invalidation and rebuild path.
@@ -2792,29 +2799,56 @@ The pilot uses admitted immutable objects, exact selected views, whole-object va
   A public deployment MUST meet the public log and freshness requirements of [[#lifecycle]], with no implicit log or witness bypass.
   A local simulation or narrower experimental trust model MUST state its reduced assumptions and MUST NOT claim public-profile conformance or the guarantees it omits.
 
+<div class="table-scroll" role="region" aria-label="Draft pilot gates" tabindex="0">
+<table class="data" id="table-pilot-gates">
+  <caption>Draft pilot gates and where the JVM stands (not frozen, unscored)</caption>
+  <thead>
+    <tr><th>Gate</th><th>Draft threshold</th><th>First wave, JVM</th></tr>
+  </thead>
+  <tbody>
+    <tr><td>Dependency artifacts read on the client</td><td>0</td><td>0</td></tr>
+    <tr><td>Wrong answers; bound-but-different facts</td><td>0</td><td>0</td></tr>
+    <tr><td>Declarations and exports bound</td><td>At least 0.99 of closure units</td><td>All bound</td></tr>
+    <tr><td>References bound</td><td>At least 0.95</td><td>0.983</td></tr>
+    <tr><td>Cold time to ready against the baseline, at broadband</td><td>At least 5 times faster</td><td>4.8 times against JDT LS: misses</td></tr>
+    <tr><td>Dependency CPU against the baseline</td><td>At least 10 times lower</td><td>182 times lower</td></tr>
+    <tr><td>Bytes fetched against the baseline's downloads</td><td>At most 0.25</td><td>0.07</td></tr>
+    <tr><td>Store size against whole objects</td><td>At most 1.25 times</td><td>1.41 to 1.66 times: misses</td></tr>
+  </tbody>
+</table>
+</div>
+
 ## Experiment program ## {#experiment-program}
 
 <em>Non-normative.</em>
-Each experiment starts as a briefing in the <a href="https://github.com/elide-dev/rote/tree/main/experiments">experiments directory</a>, run by a shared Make and mise runner; a skipped placeholder is not a measurement.
-An implemented experiment records input identities, profile and code revisions, toolchains, host and runtime, workload, limits, raw measurements, correctness checks, and a decision.
+Each experiment has a briefing and an implementation in the project repository, run by a shared Make and mise runner.
+An experiment records input identities, profile and code revisions, toolchains, host and runtime, workload, limits, raw measurements, correctness checks, and a decision.
 Synthetic fixtures can test correctness and hostile cases but cannot show useful ecosystem coverage.
 Experiments do not publish artifacts or change external trust infrastructure.
+Only experiment 00's first Rust run is scored; no result is accepted.
 
 <div class="table-scroll" role="region" aria-label="Experiments" tabindex="0">
 <table class="data" id="table-experiments">
-  <caption>Experiments</caption>
-  <thead><tr><th scope="col">Experiment</th><th scope="col">What it compares or measures</th></tr></thead>
+  <caption>Experiments and their first verdicts (unscored unless marked)</caption>
+  <thead><tr><th scope="col">Experiment</th><th scope="col">Question</th><th scope="col">First verdict</th></tr></thead>
   <tbody>
-    <tr><th scope="row"><a href="https://github.com/elide-dev/rote/tree/main/experiments/00-useful-coverage">00 — Useful coverage</a></th><td>For one ecosystem and three operations: actual applicability, context fragmentation, local fallback, and avoided work.</td></tr>
-    <tr><th scope="row"><a href="https://github.com/elide-dev/rote/tree/main/experiments/01-canonical-codecs">01 — Canonical codecs</a></th><td>Strict Bebop against canonical Cap'n Proto under identical semantics: validation, mapping, allocation, compression, and implementation effort. Formal-proof claims are scoped separately.</td></tr>
-    <tr><th scope="row"><a href="https://github.com/elide-dev/rote/tree/main/experiments/02-storage-layout">02 — Storage layout</a></th><td>Aligned ranges against simple independent facets: dictionaries, outlining, object counts, cold reads, and ordinary and adversarial edit amplification.</td></tr>
-    <tr><th scope="row"><a href="https://github.com/elide-dev/rote/tree/main/experiments/03-selection-and-normalization">03 — Selection and normalization</a></th><td>Whether eager normalized roots save useful work over lazy selected views, including conflicts, overlapping inputs, and provenance costs.</td></tr>
-    <tr><th scope="row"><a href="https://github.com/elide-dev/rote/tree/main/experiments/04-incremental-invalidation">04 — Incremental invalidation</a></th><td>Conservative and selective updates against clean rebuilds over a fixed trusted-artifact inventory, comparing facts, documents, and postings, through unknown-to-known resolution, capability upgrades, restart, retries, out-of-order and stale completions, shared demand, context gaps, and withdrawal.</td></tr>
-    <tr><th scope="row"><a href="https://github.com/elide-dev/rote/tree/main/experiments/05-trust-and-freshness">05 — Trust and freshness</a></th><td>The complete acceptance path; renewal work and volume at the intended catalog size; outages, log and witness failures, offline deadlines, and stale views; rollback, key transitions, missed rotations, and compromised authorities; shared-object purge, incompatible upgrades, and withdrawal delay.</td></tr>
-    <tr><th scope="row"><a href="https://github.com/elide-dev/rote/tree/main/experiments/06-query-execution">06 — Query execution</a></th><td>Direct scalar scans, implemented SIMD kernels, and optional aligned materialization, with equivalent results and all conversion costs (<a href="#req-perf-8">PERF-8</a>).</td></tr>
-    <tr><th scope="row"><a href="https://github.com/elide-dev/rote/tree/main/experiments/07-search-projections">07 — Search projections</a></th><td>Lexical discovery with exact bindings first, then source-pattern, vector, and relationship modalities only where useful coverage repays the cost; retrieval quality, duplicate handling, backfill cost, update lag, and withdrawal suppression under [[#search-evaluation]].</td></tr>
-    <tr><th scope="row"><a href="https://github.com/elide-dev/rote/tree/main/experiments/08-evolution-and-compatibility">08 — Evolution and compatibility</a></th><td>A bounded support matrix: mixed versions, exact schemas, adapters, capability backfills, retirement, and migration cost.</td></tr>
-    <tr><th scope="row"><a href="https://github.com/elide-dev/rote/tree/main/experiments/09-end-to-end-pilot">09 — End-to-end pilot</a></th><td>The <a href="#req-launch-3">LAUNCH-3</a> scenario under the launch budgets, ending in proceed, narrow, redesign, or stop.</td></tr>
+    <tr><th scope="row">00 Useful coverage</th><td>Does exact-context reuse avoid enough real work?</td><td>Scored: no. 29% unit coverage, 16% avoided work. Narrow or redesign</td></tr>
+    <tr><th scope="row">01 Canonical codecs</th><td>Does strict Bebop earn its cost against canonical Cap'n Proto?</td><td>Bebop is 0.94 times the size; timings ran on different runtimes</td></tr>
+    <tr><th scope="row">02 Storage layout</th><td>Which layout meets lookup and update budgets with the least machinery?</td><td>Independent facets with byte-bounded pages; alignment does not earn its cost</td></tr>
+    <tr><th scope="row">03 Selection and normalization</th><td>When does a normalized root repay its cost?</td><td>Keep lazy views; no normalizer</td></tr>
+    <tr><th scope="row">04 Incremental invalidation</th><td>Do updates and withdrawals converge with a clean rebuild?</td><td>Keep unit-level invalidation; the store was too small to separate strategies</td></tr>
+    <tr><th scope="row">05 Trust and freshness</th><td>Can acceptance and refresh meet operational budgets?</td><td>No candidate keeps 0.99 freshness through a log or witness outage</td></tr>
+    <tr><th scope="row">06 Query execution</th><td>When do SIMD or aligned buffers help?</td><td>Only for warm, large pages; cold cost is decompression and hashing</td></tr>
+    <tr><th scope="row">07 Search projections</th><td>Which search modalities repay their maintenance?</td><td>Names and paths are strong; documentation text reaches 0.47 against a 0.50 target</td></tr>
+    <tr><th scope="row">08 Evolution and compatibility</th><td>How small can the support matrix stay?</td><td>No wrong answers; no expansion has a named consumer</td></tr>
+    <tr><th scope="row">09 End-to-end pilot</th><td>Does the bounded product earn a proceed decision?</td><td>Serving is correct and cheap; coverage carried over from 00</td></tr>
+    <tr><th scope="row">10 Context factoring</th><td>How much of a release's facts is the same in every context?</td><td>Most: 96.4% of JVM items, 93.2% of Rust items once presence is a condition</td></tr>
+    <tr><th scope="row">11 Link binding</th><td>Can producer facts bind soundly to any consumer resolution?</td><td>Yes: no bound fact differs in three ecosystems; coverage 0.983 JVM, 0.995 TypeScript, 0.651 Rust</td></tr>
+    <tr><th scope="row">12 Shard layout</th><td>Do item-addressed, separately verified pages fix the cold path?</td><td>Yes: 5 to 35 times faster cold, 90 to 98% fewer bytes; store size over budget</td></tr>
+    <tr><th scope="row">13 Closure vector</th><td>Can a lockfile map to a closure manifest with almost no client setup?</td><td>Yes: at most 0.0043 of baseline CPU; every tampered manifest rejected</td></tr>
+    <tr><th scope="row">14 Usage sites</th><td>Can closure-wide references be answered from producer data alone?</td><td>Yes on the JVM: 8,524 queries, none wrong, 0.997 bound</td></tr>
+    <tr><th scope="row">15 Time to ready</th><td>How much sooner is a consumer ready than with the language's own tool?</td><td>Java 4.8 times faster than JDT LS; Rust and TypeScript runs are stale</td></tr>
+    <tr><th scope="row">16 Demand scaling</th><td>Does consumer cost follow use, not dependency size?</td><td>Yes: same bindings, client memory 90 to 161 MiB instead of 312 to 1,022 MiB</td></tr>
   </tbody>
 </table>
 </div>
@@ -2822,9 +2856,10 @@ Experiments do not publish artifacts or change external trust infrastructure.
 ## Implementation path ## {#implementation-path}
 
 <em>Non-normative.</em>
-Run experiment 00 first, and stop or narrow if useful coverage is inadequate.
-Then build only what experiment 09 needs: the primitive and schema subset, reference codec, bounded storage, selected views, and scalar readers (experiments 01 and 02); derivation inventories and conservative invalidation (experiments 04 and 05); and solver and fetch integration (<a href="#req-pipe-12">PIPE-12</a>) only for clients with that role.
-Run experiments 09 and 08, settle the applicable open decisions and [[#freeze-evidence]], and freeze the profile.
+The first wave replaced the 0.12 plan of running experiment 00 and then building toward experiment 09.
+Next, in order: rerun experiment 15 for Rust and TypeScript on the current binder; freeze and score the contracts of experiments 10 to 16 on one corpus revision; and close the JVM gaps of [[#bounded-launch-profile]].
+Then build what the pilot needs: the primitive and schema subset, the reference codec, byte-bounded pages, closure manifests, the JVM binder, selected views, and scalar readers.
+Settle the applicable open decisions and [[#freeze-evidence]], and freeze the profile.
 Add normalization, SIMD or materialization, search modalities, native adapters, or stronger formal-assurance claims afterwards, one at a time, each with its experiment, evidence, and maintenance owner.
 
 # Rejected proposals # {#rejected-proposals}

@@ -1,5 +1,6 @@
 """Hand-computed expectations for lock-only establishment (no 00/12 inputs needed)."""
 
+import json
 import unittest
 
 from rote13 import cargo, jvm, npm
@@ -152,33 +153,17 @@ class Resolver(unittest.TestCase):
         self.assertEqual(a["features"], ["default"])
 
 
-VERIFY = """<?xml version="1.0" encoding="UTF-8"?>
-<verification-metadata xmlns="https://schema.gradle.org/dependency-verification">
- <components>
-  <component group="g" name="lib-jvm" version="1.0">
-   <artifact name="lib-jvm.jar"><sha256 value="j1" origin="x"/></artifact>
-   <artifact name="lib-jvm-sources.jar"><sha256 value="s1" origin="x"/></artifact>
-   <artifact name="lib-jvm-1.0.module"><sha256 value="m1" origin="x"/></artifact>
-  </component>
-  <component group="g" name="lib" version="1.0">
-   <artifact name="lib-1.0.module"><sha256 value="m2" origin="x"/></artifact>
-  </component>
-  <component group="g" name="dep" version="2.0">
-   <artifact name="dep-2.0.jar"><sha256 value="j2" origin="x"/></artifact>
-  </component>
- </components>
-</verification-metadata>
-"""
-
-
 class Jvm(unittest.TestCase):
-    def test_lock_and_verification(self):
-        lock = "# comment\ng:lib-jvm:1.0=rote\ng:lib:1.0=rote\ng:dep:2.0=rote\nempty=\n"
-        self.assertEqual(jvm.parse_gradle_lock(lock), ["g:dep:2.0", "g:lib-jvm:1.0", "g:lib:1.0"])
-        comps = jvm.lock_components({"gradle.lockfile": lock, "verification-metadata.xml": VERIFY})
-        self.assertEqual(comps["g:lib-jvm:1.0"], ("j1", "s1"))   # versionless Gradle module file names
-        self.assertEqual(comps["g:lib:1.0"], (None, None))       # KMP root: metadata only
-        self.assertEqual(comps["g:dep:2.0"], ("j2", None))
+    def test_maven_and_elide_locks(self):
+        lock = json.dumps({"components": {
+            "g:lib:1.0": {"lib-1.0.jar": "j1", "lib-1.0-sources.jar": "s1"},
+            "g:bom:1.0": {},
+            "g:dep:2.0": {"dep-2.0.jar": "j2"}}})
+        for name in ("maven-lock.json", "elide-lock.json"):
+            comps = jvm.lock_components({name: lock})
+            self.assertEqual(comps["g:lib:1.0"], ("j1", "s1"))
+            self.assertEqual(comps["g:bom:1.0"], (None, None))      # BOM / POM only: no classes
+            self.assertEqual(comps["g:dep:2.0"], ("j2", None))
 
     def test_mr_select_and_closure(self):
         rec = {"multi_release": True, "mr_versions": [9, 11]}
@@ -191,6 +176,27 @@ class Jvm(unittest.TestCase):
         comps = {"g:a:1": ("1", None), "g:b:2": ("2", None), "g:c:3": ("3", None)}
         by_module = {c.rsplit(":", 1)[0]: c for c in comps}
         self.assertEqual(jvm.closure_of("g:a:1", table, by_module, comps), (["g:b:2", "g:c:3"], 0))
+
+    def test_linkage_follows_code_free_roots(self):
+        # g:kmp:1 is a code-free Kotlin Multiplatform root; the producer's linkage fact leads to
+        # g:kmp-jvm:1, whose closure needs g:std (the lock already has g:std at 3: kept).
+        def rec(rid, sha, direct=(), **kw):
+            return {"release": rid, "jar_sha256": sha, "sources_sha256": None, "direct_modules": list(direct),
+                    "multi_release": False, "mr_versions": [], **kw}
+        table = {"g:kmp:1": rec("g:kmp:1", "k", linkage_target="g:kmp-jvm:1",
+                                linkage_closure=["g:kmp-jvm:1", "g:std:2"]),
+                 "g:kmp-jvm:1": rec("g:kmp-jvm:1", "j", ["g:std"]),
+                 "g:std:2": rec("g:std:2", "s2"), "g:std:3": rec("g:std:3", "s3"),
+                 "g:app:1": rec("g:app:1", "a", ["g:kmp"])}
+        lock = json.dumps({"components": {"g:app:1": {"app-1.jar": "a"}, "g:kmp:1": {"kmp-1.jar": "k"},
+                                          "g:std:3": {"std-3.jar": "s3"}}})
+        cfg = jvm.establish({"files": {"maven-lock.json": lock},
+                             "request": {"jvm": 21, "private": ["g:app"]}}, table)
+        got = {u["coords"]: u for u in cfg["units"]}
+        self.assertEqual(sorted(got), ["g:app:1", "g:kmp-jvm:1", "g:kmp:1", "g:std:3"])
+        self.assertEqual(cfg["counts"]["linkage_added"], 1)
+        self.assertEqual(got["g:kmp-jvm:1"]["closure"], ["g:std:3"])
+        self.assertEqual(got["g:app:1"]["closure"], ["g:kmp-jvm:1", "g:kmp:1", "g:std:3"])
 
 
 class FakeLock:

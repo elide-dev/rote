@@ -46,7 +46,7 @@ class ProducerKey(unittest.TestCase):
         self.assertEqual(keys[C], want_c)
 
     def test_resolver_labels_are_not_keyed(self):
-        # Gradle names clikt-core-jvm's jar "clikt-jvm.jar"; Maven names it after the Central file.
+        # A resolver may name a file differently from its Central path; keys never see the name.
         u1 = closure()
         u2 = {k.replace("a-1.jar", "renamed.jar"): dict(v) for k, v in closure().items()}
         u2["g:a:1::renamed.jar"]["artifact"] = {"name": "renamed.jar", "sha256": "1" * 64}
@@ -89,15 +89,15 @@ class ProducerKey(unittest.TestCase):
                          ("com.google.guava", "guava", "32.1.2-android", None))
         self.assertEqual(producer.coordinates_of("g/x/1.0/x-1.0-jdk8.jar"), ("g", "x", "1.0", "jdk8"))
         with tempfile.TemporaryDirectory() as d:
-            gh = Path(d)
-            meta = gh / "caches/modules-2/files-2.1/com.google.guava/guava/32.1.2-jre/abc/guava-32.1.2-jre.module"
-            meta.parent.mkdir(parents=True)
-            meta.write_text(json.dumps({"variants": [{"files": [
-                {"name": "guava-32.1.2-android.jar", "url": "../32.1.2-android/guava-32.1.2-android.jar"}]}]}))
-            with mock.patch.object(producer.paths, "GRADLE_HOME", gh):
-                self.assertEqual(producer.central_path_of("/cache/guava-32.1.2-android.jar", "com.google.guava",
-                                                          "guava", "32.1.2-jre", "guava-32.1.2-android.jar"),
-                                 "com/google/guava/guava/32.1.2-android/guava-32.1.2-android.jar")
+            m2, em2 = Path(d) / "m2", Path(d) / "elide-m2"
+            f = em2 / "com/google/guava/guava/33.6.0-android/guava-33.6.0-android.jar"
+            f.parent.mkdir(parents=True)
+            f.write_bytes(b"")
+            with mock.patch.object(producer.paths, "M2", m2), mock.patch.object(producer.paths, "ELIDE_M2", em2):
+                # Elide's local repository mirrors Central, as Maven's does.
+                self.assertEqual(producer.central_path_of(str(f), "com.google.guava", "guava", "33.6.0-android",
+                                                          f.name),
+                                 "com/google/guava/guava/33.6.0-android/guava-33.6.0-android.jar")
 
 
 def variant(key, release, mr=None, refs=True):

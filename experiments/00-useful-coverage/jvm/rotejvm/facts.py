@@ -201,7 +201,7 @@ def extract_run(project, config, evaluation):
         return summary
     keys, materials = compute_keys(run, evaluation)
     from .extract import safe_id
-    norm_root = {"$M2": str(paths.M2), "$GRADLE_HOME": str(paths.GRADLE_HOME)}
+    norm_root = {"$M2": str(paths.M2), "$ELIDE_M2": str(paths.ELIDE_M2)}
 
     def real(path):
         for ph, real_path in norm_root.items():

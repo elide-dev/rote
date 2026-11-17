@@ -108,8 +108,20 @@ def load_json(path):
     return json.loads(Path(path).read_text())
 
 
+def jvm_corpus_revision():
+    """The JVM corpus revision 00's build tree holds (v3, Maven and Elide, is the only live one)."""
+    rec = EXP00 / "jvm" / "build" / "corpus-revision"
+    return rec.read_text().strip() if rec.is_file() else "v3"
+
+
 def config():
-    return tomllib.loads(CONFIG.read_text())
+    """The contract; `corpus.jvm` names configurations of 00's JVM corpus v3."""
+    cfg = tomllib.loads(CONFIG.read_text())
+    rev = jvm_corpus_revision()
+    if rev != "v3":
+        raise SystemExit(f"00's JVM build holds corpus {rev}; 15 lists corpus v3 configurations")
+    cfg["corpus"]["jvm_revision"] = rev
+    return cfg
 
 
 def require(paths_, target):

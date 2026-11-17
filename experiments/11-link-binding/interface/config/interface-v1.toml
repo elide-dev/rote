@@ -11,7 +11,7 @@ status = "draft"
 
 [definitions]
 allowed_on_client = [
-  "read the consumer's lockfiles and manifests (Cargo.lock/Cargo.toml and Cargo's unit graph; package-lock.json/tsconfig.json; the resolved Gradle/Maven closure)",
+  "read the consumer's lockfiles and manifests (Cargo.lock/Cargo.toml and Cargo's unit graph; package-lock.json/tsconfig.json; the resolved Maven/Elide closure)",
   "fetch and load producer-published interface artifacts: compact, pre-resolved, verified by sha256 against the producer's manifest",
   "analyze the consumer's own source files",
   "use the analyzer's own toolchain (rust-src/std of the pinned rustc, the JDK's ct.sym/jrt, TypeScript's lib.*.d.ts); reported separately",

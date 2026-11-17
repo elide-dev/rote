@@ -11,7 +11,7 @@ status = "draft"
 [hypothesis]
 statement = """
 A consumer's dependency context can be established from its lockfile and its
-own manifests plus published per-release tables alone (no Cargo/Gradle/Maven/npm
+own manifests plus published per-release tables alone (no Cargo/Maven/Elide/npm
 planning, no build scripts, no dependency files), for at most 0.1 of 00's
 baseline CPU; the resulting resolution maps to a closure manifest (instance
 table, slot bindings, link tables, merged exported-name index, embedded page

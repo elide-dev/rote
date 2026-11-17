@@ -1,15 +1,18 @@
 """Pinned JVM toolchain, allowlisted environment, and measured subprocesses.
 
-Every Gradle, Maven, java, javac and javadoc process gets an environment built
+Every Elide, Maven, java, javac and javadoc process gets an environment built
 from an allowlist (the approach of rote00/fetch.py), never the caller's shell.
 Invocation records under build/ therefore hold no tokens or credentials, and
 JVM-injecting variables (JAVA_TOOL_OPTIONS, _JAVA_OPTIONS, JDK_JAVA_OPTIONS,
-GRADLE_OPTS, MAVEN_OPTS, MAVEN_ARGS) cannot change what a tool does. HOME points
-into build/, so ~/.gradle, ~/.m2/settings.xml and ~/.mavenrc are never read.
+MAVEN_OPTS, MAVEN_ARGS) cannot change what a tool does. HOME points into build/,
+so ~/.m2/settings.xml and ~/.mavenrc are never read. Elide finds the user's home
+from the account, not HOME, so its processes run under sandbox-exec with the
+real ~/.m2 and ~/.elide denied (elide_cmd).
 """
 
 from dataclasses import dataclass
 import os
+import pwd
 import re
 import shutil
 import subprocess
@@ -25,8 +28,8 @@ AMBIENT_ENV = {
 }
 AMBIENT_PREFIXES = ("LC_",)
 # Variables that would inject JVM or build-tool options. Refused even if allowlisted later.
-NEVER = {"JAVA_TOOL_OPTIONS", "_JAVA_OPTIONS", "JDK_JAVA_OPTIONS", "GRADLE_OPTS", "JAVA_OPTS",
-         "MAVEN_OPTS", "MAVEN_ARGS", "CLASSPATH", "GRADLE_USER_HOME", "M2_HOME"}
+NEVER = {"JAVA_TOOL_OPTIONS", "_JAVA_OPTIONS", "JDK_JAVA_OPTIONS", "JAVA_OPTS",
+         "MAVEN_OPTS", "MAVEN_ARGS", "CLASSPATH", "M2_HOME", "ELIDE_HOME"}
 
 
 def tool_env(toolchain=None):
@@ -34,13 +37,30 @@ def tool_env(toolchain=None):
            if (k in AMBIENT_ENV or k.startswith(AMBIENT_PREFIXES)) and k not in NEVER}
     paths.HOME.mkdir(parents=True, exist_ok=True)
     env["HOME"] = str(paths.HOME)
-    env["GRADLE_USER_HOME"] = str(paths.GRADLE_HOME)
+    env["ELIDE_LOG"] = "warn"
     if toolchain is not None:
         env["JAVA_HOME"] = toolchain.java_home
         env["PATH"] = os.pathsep.join([os.path.join(toolchain.java_home, "bin"),
-                                       os.path.dirname(toolchain.gradle),
+                                       os.path.dirname(toolchain.elide),
                                        os.path.dirname(toolchain.mvn), env.get("PATH", "")])
     return env
+
+
+def user_caches():
+    """The account's own Maven and Elide caches, which Elide reads regardless of HOME."""
+    home = pwd.getpwuid(os.getuid()).pw_dir
+    return [os.path.join(home, ".m2"), os.path.join(home, ".elide")]
+
+
+def elide_cmd(tc, args):
+    """An Elide command under sandbox-exec with the account's ~/.m2 and ~/.elide unreadable
+    and unwritable, so it resolves only into build/elide-m2."""
+    rules = ["(version 1)", "(allow default)"]
+    for d in user_caches():
+        real = os.path.realpath(d)
+        rules.append(f'(deny file-read* (subpath "{real}"))')
+        rules.append(f'(deny file-write* (subpath "{real}"))')
+    return ["/usr/bin/sandbox-exec", "-p", "".join(rules), tc.elide, *args]
 
 
 @dataclass(frozen=True)
@@ -66,7 +86,7 @@ def measure(cmd, env, cwd=None):
     """Run one process; rusage covers it and every descendant it waited for.
 
     The child is reaped with os.wait4 (not Popen.communicate) so its own rusage,
-    including descendants it waited for (Gradle's single-use daemon, javac),
+    including descendants it waited for (javac, Maven's JVM),
     is attributed to this invocation even when several run concurrently.
     """
     t0 = time.perf_counter()
@@ -90,14 +110,14 @@ class Toolchain:
     java: str
     javac: str
     javadoc: str
-    gradle: str
+    elide: str
     mvn: str
     java_version: str
-    gradle_version: str
+    elide_version: str
     maven_version: str
 
     def identity(self):
-        return {"java": self.java_version, "gradle": self.gradle_version, "maven": self.maven_version}
+        return {"java": self.java_version, "elide": self.elide_version, "maven": self.maven_version}
 
 
 def _first_line_matching(text, pattern):
@@ -123,21 +143,21 @@ def require():
     if pins["java_runtime"] not in version:
         raise SystemExit(f"JDK is not the pinned {pins['java_runtime']}:\n{version}\n"
                          "install it: (cd experiments/00-useful-coverage/jvm && mise trust && mise install)")
-    gradle = shutil.which("gradle")
+    elide = shutil.which("elide")
     mvn = shutil.which("mvn")
-    if not gradle or not mvn:
-        raise SystemExit("gradle and mvn must be on PATH (pinned in jvm/mise.toml)")
+    if not elide or not mvn:
+        raise SystemExit("elide and mvn must be on PATH (pinned in jvm/mise.toml)")
+    elide = os.path.realpath(elide)
     partial = Toolchain(java_home, os.path.join(java_home, "bin", "java"),
                         os.path.join(java_home, "bin", "javac"), os.path.join(java_home, "bin", "javadoc"),
-                        gradle, mvn, version, "", "")
+                        elide, mvn, version, "", "")
     env = tool_env(partial)
-    gv = subprocess.run([gradle, "--version", "--no-daemon"], capture_output=True, text=True, env=env).stdout
-    gline = _first_line_matching(gv, r"^Gradle \d")
-    if gline != f"Gradle {pins['gradle']}":
-        raise SystemExit(f"gradle is not the pinned {pins['gradle']}: {gline}")
+    gline = subprocess.run([elide, "--version"], capture_output=True, text=True, env=env).stdout.strip()
+    if not gline.startswith(pins["elide"]):
+        raise SystemExit(f"elide is not the pinned {pins['elide']}: {gline}")
     mv = subprocess.run([mvn, "-v"], capture_output=True, text=True, env=env).stdout
     mline = _first_line_matching(mv, r"^Apache Maven ")
     if not mline or not mline.startswith(f"Apache Maven {pins['maven']} "):
         raise SystemExit(f"mvn is not the pinned {pins['maven']}: {mline}")
-    return Toolchain(partial.java_home, partial.java, partial.javac, partial.javadoc, gradle, mvn,
+    return Toolchain(partial.java_home, partial.java, partial.javac, partial.javadoc, elide, mvn,
                      version, gline, mline)

@@ -289,5 +289,5 @@ LIMITATIONS = [
     "jar layout, without the release's own compiler flags; KMP root jars keep `references: null`.",
     "Producer signing, publication, discovery and network transfer are not measured; fetched bytes are the "
     "compressed objects a client would download.",
-    "Context establishment is v1's cold, daemon-less Gradle/Maven resolution; warm resolution is unmeasured.",
+    "Context establishment is v1's cold Maven/Elide resolution; warm resolution is unmeasured.",
 ]

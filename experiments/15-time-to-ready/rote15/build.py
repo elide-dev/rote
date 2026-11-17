@@ -66,7 +66,7 @@ def link_bytes(eco, log=print):
 def build(cfg, ecos, log=print):
     log("== 11 snapshots")
     snap.l11_check()
-    snap.iface_build(list(common.ECOSYSTEMS), log)
+    snap.iface_build(list(ecos), log)
     require_inputs(ecos)
     log("== query set")
     select.build(cfg, log)

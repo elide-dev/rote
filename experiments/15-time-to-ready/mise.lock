@@ -2,6 +2,53 @@
 
 lockfile_version = 4
 
+[[tools."github:elide-dev/elide"]]
+version = "1.6.3+20261111"
+backend = "github:elide-dev/elide"
+specifiers = ["1.6.3+20261111"]
+
+[tools."github:elide-dev/elide"."platforms.linux-arm64"]
+checksum = "sha256:43e53caa91a942afc1cc269a4aae6c0e9db27bd3e3ac0cb0e5a8adfdd0a7f301"
+checksum_source = "mise-versions"
+url = "https://github.com/elide-dev/elide/releases/download/1.6.3%2B20261111/elide.linux-arm64.txz"
+url_api = "https://api.github.com/repos/elide-dev/elide/releases/assets/734806194"
+
+[tools."github:elide-dev/elide"."platforms.linux-arm64-musl"]
+checksum = "sha256:43e53caa91a942afc1cc269a4aae6c0e9db27bd3e3ac0cb0e5a8adfdd0a7f301"
+checksum_source = "mise-versions"
+url = "https://github.com/elide-dev/elide/releases/download/1.6.3%2B20261111/elide.linux-arm64.txz"
+url_api = "https://api.github.com/repos/elide-dev/elide/releases/assets/734806194"
+
+[tools."github:elide-dev/elide"."platforms.linux-x64"]
+checksum = "sha256:f5d82293b74025bda2782aef224e1bb726baaab7db066fe47bfc85421556c04a"
+checksum_source = "mise-versions"
+url = "https://github.com/elide-dev/elide/releases/download/1.6.3%2B20261111/elide.linux-amd64.txz"
+url_api = "https://api.github.com/repos/elide-dev/elide/releases/assets/734805696"
+
+[tools."github:elide-dev/elide"."platforms.linux-x64-musl"]
+checksum = "sha256:faafc30efd30bdc48331da8beb88ff5959393ea66efceed3d4684605c3b6e30d"
+checksum_source = "mise-versions"
+url = "https://github.com/elide-dev/elide/releases/download/1.6.3%2B20261111/elide.linux-amd64-musl.txz"
+url_api = "https://api.github.com/repos/elide-dev/elide/releases/assets/734805120"
+
+[tools."github:elide-dev/elide"."platforms.macos-arm64"]
+checksum = "sha256:d1aec6c2c813e34529cecaea716f7be3ba6bbf9fc1d1950579c5a1b03349b255"
+checksum_source = "mise-versions"
+url = "https://github.com/elide-dev/elide/releases/download/1.6.3%2B20261111/elide.macos-arm64.txz"
+url_api = "https://api.github.com/repos/elide-dev/elide/releases/assets/734807877"
+
+[tools."github:elide-dev/elide"."platforms.macos-x64"]
+checksum = "sha256:8c1114d2c1ff06d4a18dec6d160d23e2899fcca6e44e2735e82eeb65ef9811d3"
+checksum_source = "mise-versions"
+url = "https://github.com/elide-dev/elide/releases/download/1.6.3%2B20261111/elide-agent-plugin.zip"
+url_api = "https://api.github.com/repos/elide-dev/elide/releases/assets/734801818"
+
+[tools."github:elide-dev/elide"."platforms.windows-x64"]
+checksum = "sha256:e779568a5b5a2562948ad9c104c25bc119920756cb6b759682c6ebc5040ec0e1"
+checksum_source = "mise-versions"
+url = "https://github.com/elide-dev/elide/releases/download/1.6.3%2B20261111/elide.windows-amd64.zip"
+url_api = "https://api.github.com/repos/elide-dev/elide/releases/assets/734810606"
+
 [[tools.java]]
 version = "corretto-25.0.4.8.1"
 backend = "core:java"

@@ -1,0 +1,66 @@
+{
+ "components": {
+  "com.sun.istack:istack-commons-runtime:4.1.2": {
+   "istack-commons-runtime-4.1.2-sources.jar": "395597030176cf4186495a26c024bbba2f74c1f4b0f1c655063be605862846fd",
+   "istack-commons-runtime-4.1.2.jar": "7fd6792361f4dd00f8c56af4a20cecc0066deea4a8f3dec38348af23fc2296ee"
+  },
+  "jakarta.activation:jakarta.activation-api:2.1.4": {
+   "jakarta.activation-api-2.1.4-sources.jar": "2aa5a3ba55059b778a3b467269404d7ac3b9485ed4a23ad26d2e63aa769ec35f",
+   "jakarta.activation-api-2.1.4.jar": "c9db52100ce6c8aac95cc39075f95720d2e561b11f8051b81c121ad4effd7004"
+  },
+  "jakarta.inject:jakarta.inject-api:2.0.1": {
+   "jakarta.inject-api-2.0.1-sources.jar": "44f4c73fda69f8b7d87136f0f789f042f54e8ff506d40aa126199baf3752d1c9",
+   "jakarta.inject-api-2.0.1.jar": "f7dc98062fccf14126abb751b64fab12c312566e8cbdc8483598bffcea93af7c"
+  },
+  "jakarta.persistence:jakarta.persistence-api:3.2.0": {
+   "jakarta.persistence-api-3.2.0-sources.jar": "5f0761573be5f70b9d2b6d344f888d7425901f8e177e35497639e7d667ddf07e",
+   "jakarta.persistence-api-3.2.0.jar": "be8a26b0e75c84c1b7600f759256fbc68d60333d89ec0ce3f784fc3ffa09aa8c"
+  },
+  "jakarta.transaction:jakarta.transaction-api:2.0.1": {
+   "jakarta.transaction-api-2.0.1-sources.jar": "fef60299cebc6f83d6ac0d7feb025ba23a0b85cc5908769869cd741f4e482614",
+   "jakarta.transaction-api-2.0.1.jar": "50c0a7c760c13ae6c042acf182b28f0047413db95b4636fb8879bcffab5ba875"
+  },
+  "jakarta.xml.bind:jakarta.xml.bind-api:4.0.4": {
+   "jakarta.xml.bind-api-4.0.4-sources.jar": "8a8f39188fca972a05720c1a94c51333ebc476354846314079baac00322de50c",
+   "jakarta.xml.bind-api-4.0.4.jar": "c507ca69a8c6dd11bf4afeec9e0d412c4fa3933fffb0a84680ea5727e8472124"
+  },
+  "net.bytebuddy:byte-buddy:1.18.14": {
+   "byte-buddy-1.18.14-sources.jar": "00560ac03d67ad6278741a87fc9046c39972daea9ab5ff3378e1b6df3fce7d40",
+   "byte-buddy-1.18.14.jar": "b7f2b2f111c6ddc09d3d9718ca5895dde16217bb4e5f2d2a6eb571f274909a82"
+  },
+  "org.antlr:antlr4-runtime:4.13.2": {
+   "antlr4-runtime-4.13.2-sources.jar": "4100b1df2f38152d8502e89195b94654d9aa22f5b6c47aca7b6a7f3194b5fbb0",
+   "antlr4-runtime-4.13.2.jar": "dd3e8a13a2d669bf84fb8d834de35ce4875f27157698d206241ec8488aadcaf7"
+  },
+  "org.eclipse.angus:angus-activation:2.0.3": {
+   "angus-activation-2.0.3-sources.jar": "14f863e0d6536e104263ac35f759fa3098bf7c617b66add58a7b8a24e0d58cee",
+   "angus-activation-2.0.3.jar": "a6bd35c538cf90fff941ad6258c40c08fca0b5c9c3f536c657114f27ce0527a7"
+  },
+  "org.glassfish.jaxb:jaxb-core:4.0.7": {
+   "jaxb-core-4.0.7-sources.jar": "2b47b5802ef040f8a83485056d06787444d930f1848e9bd2ff0d184c36c14cf4",
+   "jaxb-core-4.0.7.jar": "f29af5c37592c3a06a912da8cdf1d16036e6ca6d4eed9be6f7670e60fa466601"
+  },
+  "org.glassfish.jaxb:jaxb-runtime:4.0.7": {
+   "jaxb-runtime-4.0.7-sources.jar": "5ae41c094950e996c4e394de5b12a47cf51eece67033a280a0609d31524e33cd",
+   "jaxb-runtime-4.0.7.jar": "61a5daf5a1987f7ed7149c5a883ddf220ca9bf714a8d8cffc85fac301e92b5f2"
+  },
+  "org.glassfish.jaxb:txw2:4.0.7": {
+   "txw2-4.0.7-sources.jar": "6e1a0364cdfafbe99f3938a7f71de2747cf3a5e5a3467b3568a4255ef9f6b000",
+   "txw2-4.0.7.jar": "c725676f2550caa3f57943f2d10dfac7e14c3abb34a6a9d89ac7ebbf1bde3269"
+  },
+  "org.hibernate.models:hibernate-models:1.1.2": {
+   "hibernate-models-1.1.2-sources.jar": "732b02b4942fc75784bd9fa4fe156fa602ad7f3e2ef9af48f9aedc1561681e9b",
+   "hibernate-models-1.1.2.jar": "d683d70e2592b23c5f2fbc3510d2e087aa61f2ac399a9090b941a1a42d3f3a98"
+  },
+  "org.hibernate.orm:hibernate-core:7.4.16.Final": {
+   "hibernate-core-7.4.16.Final-sources.jar": "84784d74274f7d499ce2be4aa5e7a0dc4daf01082ab787499399a4b0840f1704",
+   "hibernate-core-7.4.16.Final.jar": "42dabba28f53e6e6c1b927b9d99f43dace00829ff758167e4e29adbf0d726572"
+  },
+  "org.jboss.logging:jboss-logging:3.6.1.Final": {
+   "jboss-logging-3.6.1.Final-sources.jar": "43b7c5b4bae1711ffa6b825095555969f4b5455e5cd1b4637f4d30e5ca8f7f5a",
+   "jboss-logging-3.6.1.Final.jar": "5e08a4b092dc85b337f0910a740571d8720cfa565fabd880a8caf94a657ca416"
+  }
+ },
+ "plugin": "3.9.0",
+ "root": "org.hibernate.orm:hibernate-core:7.4.16.Final"
+}

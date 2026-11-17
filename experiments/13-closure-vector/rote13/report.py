@@ -132,8 +132,8 @@ def render(out, cfg, gt, run_id):
         s = out["sample"]
         add("")
         add(f"- Store misses (releases with no facts in the store): Rust "
-            f"{f(1 - s['rust']['store_hit_fraction'], 3)}, npm {f(1 - s['npm']['store_hit_fraction'], 3)}, "
-            f"Gradle {f(1 - s['gradle']['store_hit_fraction'], 3)} of locked releases.")
+            f"{f(1 - s['rust']['store_hit_fraction'], 3)}, npm {f(1 - s['npm']['store_hit_fraction'], 3)} "
+            "of locked releases.")
         add(f"- Rust: {s['rust']['units']} units established lock-only, "
             f"{s['rust']['units_with_inferred_manifest']} with inferred manifest facts; "
             f"{len(s['rust']['lock_only_failures'])} locks failed.")

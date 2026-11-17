@@ -40,7 +40,7 @@ CANDIDATES = ("leave-one-out", "backfill", "backfill-partial", "backfill-refs-pr
 
 
 def real_path(p):
-    for ph, real in (("$M2", str(paths.M2)), ("$GRADLE_HOME", str(paths.GRADLE_HOME))):
+    for ph, real in (("$M2", str(paths.M2)), ("$ELIDE_M2", str(paths.ELIDE_M2))):
         if p.startswith(ph):
             return real + p[len(ph):]
     return p
@@ -528,7 +528,7 @@ def ecosystem(prod):
     for r in prod["releases"]:
         if r["status"] == "ok":
             g, a, _, _ = producer.coordinates_of(
-                next(e["central_path"] for e in json.loads(producer.INVENTORY.read_text())["releases"]
+                next(e["central_path"] for e in json.loads(paths.producer_inventory().read_text())["releases"]
                      if e["release"] == r["release"]))
             by_module[f"{g}:{a}"].append(r)
     modules, missing = {}, []

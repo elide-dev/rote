@@ -1,9 +1,16 @@
 # 00 — Useful coverage: JVM ecosystem (Java and Kotlin)
 
 Implements [../BRIEFING.md](../BRIEFING.md) for a second ecosystem: **Java and
-Kotlin libraries on Maven Central**, resolved by **Gradle and Maven**. It asks
+Kotlin libraries on Maven Central**, resolved by **Maven and Elide**. It asks
 00's question in 00's terms, so the two ecosystems can be compared: does reusing
 public facts under an exact context avoid enough local work?
+
+**Gradle was removed by decision (2026-11-16).** Sam: "avoid Gradle like the
+plague and prefer Elide (elide.help) or Maven for anything that MUST be
+conventional." Corpus revisions 1 and 2 resolved with Gradle and Maven. They,
+their Gradle locks and the Gradle variant-pairing work are in git history
+(`2593bbe`, `131bce0`). The results sections below that cite revision 1 are
+kept as the record of those runs and say so.
 
 **Status: draft contracts; every run is UNSCORED.** The primary model is now the
 **producer-backfill store** ([`config/evaluation-v2.toml`](config/evaluation-v2.toml),
@@ -12,34 +19,50 @@ published release without seeing any consumer, and a consumer applies them only
 where an applicability rule holds. v1's leave-one-project-out store
 (`config/evaluation-v1.toml`) is kept as a secondary comparison. The thresholds are 00's frozen Rust thresholds, copied unchanged
 as the starting proposal. Everything this harness reads or writes stays in this
-directory. That includes Gradle and Maven state: `GRADLE_USER_HOME` is
-`build/gradle-home`, the Maven repository is `build/m2`, and `HOME` is
-`build/home`.
+directory. That includes Maven and Elide state: Maven's repository is
+`build/m2`, Elide's is `build/elide-m2`, and `HOME` is `build/home`.
 
 ```sh
 (cd experiments/00-useful-coverage/jvm && mise trust && mise install)   # once
 make -C experiments/00-useful-coverage/jvm build check run
-make lock           # maintainer only: rewrite corpus/locks/ and corpus/producer/ (network)
+make lock           # maintainer only: rewrite corpus/locks-v3/ and corpus/producer/ (network)
 make lock-producer  # maintainer only: rewrite corpus/producer/ only (network)
 ```
 
-Requirements: `jvm/mise.toml` pins Corretto `25.0.4.8.1`, Gradle `9.8.2` and
-Maven `3.9.16`. The harness checks these exact versions and refuses others. It
-also needs uv and Python 3.14, and imports the Rust harness `rote00` one
-directory up, read-only, through `PYTHONPATH=..`.
+`CORPUS` selects the corpus revision. `v3` is the only live one and the
+default. `build` records it in `build/corpus-revision`. `run`, `check` and
+experiments 11–15 read that record, so one build tree holds one revision.
 
-**Network.** `build` contacts only Maven Central: `repo.maven.apache.org`
-(Gradle `mavenCentral()` and Maven's default repository) and `repo1.maven.org`
-(the two tool libraries, and `kotlin-compiler-embeddable` 2.4.21 with the seven
-runtime jars its POM names, all sha256-pinned in `config/evaluation-v1.toml`). Maven downloads `maven-dependency-plugin` 3.9.0 and
-its dependencies from the same host. `mise install` downloads the toolchain, with
-URLs recorded in `jvm/mise.lock`: Corretto from `corretto.aws`, Gradle from
-`github.com/gradle/gradle-distributions`, and Maven from `archive.apache.org`. `run` is offline: Gradle runs with
-`--offline` and Maven with `-o`.
+Requirements: `jvm/mise.toml` pins Corretto `25.0.4.8.1`, Elide
+`1.6.3+20261111` (the repository root's pin) and Maven `3.9.16`. The harness
+checks these exact versions and refuses others. It also needs uv and Python
+3.14, and imports the Rust harness `rote00` one directory up, read-only,
+through `PYTHONPATH=..`. Elide runs under macOS `sandbox-exec` (see below).
 
-**Cost.** A full `build check run` on an 18-core M5 Max takes about 10 minutes
-of wall time and about 17 CPU minutes for `run` (about 20 for `build check run`), with 6 extraction workers. `build/`
-grows to about 1.1 GB, of which 0.84 GB is per-run raw tool output in `build/runs/`.
+The Kotlin producer also downloads `kotlin-compiler-embeddable` 2.4.21 and the
+seven runtime jars its POM names from Maven Central, all sha256-pinned in
+`config/evaluation-v1.toml`.
+
+**Network.** `build` contacts only Maven Central:
+- `repo.maven.apache.org`: Maven's default repository, and the only repository
+  in every generated `elide.pkl`. `enableDefaultRepositories = false`, so
+  Elide's `maven.pkg.st` proxy is not used.
+- `repo1.maven.org`: the two tool libraries.
+- `search.maven.org`: the ecosystem-scale count.
+
+Maven downloads `maven-dependency-plugin` 3.9.0 and its dependencies from the
+same host. `mise install` downloads the toolchain, with URLs recorded in
+`jvm/mise.lock`:
+- Corretto from `corretto.aws`;
+- Elide from `github.com/elide-dev/elide` releases;
+- Maven from `archive.apache.org`.
+
+`run` is offline: Maven runs with `-o`, Elide with `elide classpath --offline`.
+
+**Cost.** For revision 1, a full `build check run` on an 18-core M5 Max took
+about 10 minutes of wall time and about 17 CPU minutes for `run`, with 6
+extraction workers. Revision 3's closures are about 3× larger; see "Corpus
+revision 3".
 
 ## What is compared
 
@@ -67,36 +90,109 @@ pinned JDK tool's own output into JSON, and adds no analysis of its own:
   compiler plugin (a FIR file checker, so it sees fully resolved trees) run by
   the pinned `kotlin-compiler-embeddable` 2.4.21. See "Kotlin references".
 
-## Corpus ([`corpus/projects-v1.toml`](corpus/projects-v1.toml))
+## Corpus revision 3 ([`corpus/projects-v3.toml`](corpus/projects-v3.toml))
 
-Eight published artifacts serve as consumers. Each one's own components are
+Thirteen published artifacts serve as consumers. Each one's own components are
 private, as 00's root crates were:
 
-- Java: jib-core, google-java-format, swagger-parser-v3, retrofit;
-- Kotlin: okhttp 5 (Kotlin Multiplatform), moshi-kotlin, ktor-client-okhttp
-  (Kotlin Multiplatform), clikt (Kotlin Multiplatform).
+- Java (revision 1): jib-core, google-java-format, swagger-parser-v3, retrofit;
+- Kotlin (revision 1): okhttp 5, moshi-kotlin, ktor-client-okhttp, clikt (okhttp,
+  ktor-client-okhttp and clikt are Kotlin Multiplatform);
+- Java (added in revision 2 for size): hibernate-core 7.4.16, AWS SDK v2
+  s3-transfer-manager 2.58.0 (S3 client and Netty), spring-boot 4.1.2,
+  springdoc-openapi-starter-webmvc-api 3.1.1 (a Spring Boot-sized closure),
+  grpc-netty 1.85.1.
 
-Each project has three configurations, 24 in total. Each configuration varies
-one or more of: Gradle or Maven, target JVM 21/17/11, `java-runtime` or
-`java-api` usage, and `standard-jvm` or `android` environment.
+There are 35 configurations. Each varies one or more of:
+- the resolver: Maven or Elide;
+- the target JVM: 21/17/11;
+- the usage: `java-runtime`, or `java-api` (Elide's compile classpath).
 
-JVM artifacts ship no lockfile. `make lock` therefore resolved every
-configuration once and committed the result under
-[`corpus/locks/`](corpus/locks):
+**Gradle configurations re-expressed or dropped** (every revision-2 Gradle
+configuration has an Elide counterpart except these):
 
-- Gradle: a strict `gradle.lockfile`, plus `verification-metadata.xml` with the
-  sha256 of every jar, sources jar, POM and module file.
-- Maven: `maven-lock.json`, listing the selected components and the sha256 of
-  every jar and sources jar.
+| Revision 2 configuration | Revision 3 | Why |
+| --- | --- | --- |
+| `gradle-jvmN` (13 projects) | `elide-jvmN` | Elide's `jvm.target`. It does not select variants by TargetJvmVersion (it accepted Spring Boot 4, a Java 17 library, at target 11); the release only sets `--release` and multi-release selection, as Maven's does |
+| `gradle-jvm21-api` (moshi-kotlin, springdoc) | `elide-jvm21-api` | Elide's `main:compile` classpath holds compile-scoped POM dependencies only, the POM analogue of Gradle's `java-api` |
+| `gradle-jvm21-api` (okhttp, clikt) | **dropped** | these Kotlin Multiplatform roots' POMs declare every dependency at runtime scope, so Elide's compile classpath holds the root alone (no dependency unit) |
+| `gradle-jvm21-android` (jib-core, grpc-netty) | **dropped** | no android environment variant: Maven and Elide do not read Gradle module metadata |
 
-`build` re-resolves against these locks and fails on any difference. The
-selection policy is in the manifest; it is not a popularity claim.
+**What Elide 1.6.3 does with Gradle module metadata (observed, not assumed;
+probe of okhttp 5.5.1, guava 33.6.0-android and spring-boot 4.1.2 at target
+11):**
+- **Variants:** none are selected. The `-android` Guava request gave
+  `guava-33.6.0-android.jar`; Gradle's standard-jvm variant would have
+  chosen the `-jre` jar.
+- **Kotlin Multiplatform:** no `-jvm` redirect. okhttp resolved to its root
+  `okhttp-5.5.1.jar`, as under Maven. Both `okio` and `okio-jvm` are on the
+  runtime classpath because okio's root POM depends on okio-jvm.
+- **TargetJvmVersion:** not honoured, as above.
+- **Conflicts:** resolution is POM-based and nearest-first, like Maven
+  (kotlin-stdlib 2.1.21 for okhttp, where Gradle chose 2.2.21). The docs
+  state "nearest-first, as in Maven, unless overridden by `resolutions`".
+
+**Elide's lockfile and how it is admitted.**
+- Elide 1.6.3 writes `.dev/elide.lock.v2.bin`: binary, deterministic, holding
+  resolution state and a sha256 pin per artifact. The harness commits it per
+  configuration and restores it before every `build` and `run`.
+- Because the format is not published, `make lock` also writes
+  `elide-lock.json`: the selected components and every jar's and sources jar's
+  sha256, in `maven-lock.json`'s form.
+- Admission and 13's lock-only establishment read the JSON. `build` fails if
+  the resolution differs from it.
+
+**Two Elide behaviours this harness works around (findings):**
+1. **It reads the account's `~/.m2/repository` and `~/.elide` whatever `HOME`
+   says.** In a probe with `HOME` pointing elsewhere, it linked artifacts from
+   the user's own Maven cache. Every Elide process therefore runs under
+   `sandbox-exec` with both directories denied for reading and writing
+   (`toolenv.elide_cmd`). Artifacts then land only in `build/elide-m2`.
+2. **It serves some coordinates from jars bundled with its own Kotlin
+   toolchain.** kotlinx-coroutines-core-jvm 1.11.0 came from Elide's install
+   directory, not a download. Its bytes equal Central's (sha1 checked). The
+   harness copies such files into `build/elide-m2` at their Maven path and
+   admits them by sha256 like any other file.
+
+**No dependency graph from Elide.** Elide reports classpaths, not edges. The
+harness reads each component's POM from Elide's local repository: its compile
+and runtime, non-optional dependencies, with group ids expanded from
+properties and the parent chain. These edges are mapped to the classpath's
+version of each module, so a unit's closure is its POM closure, as under Maven.
+- On 5 projects these edges equal Maven's verbose-tree edges for 120 of 126
+  shared modules. Maven applies exclusions this reader ignores.
+- A component whose POM is absent keeps the rest of the classpath as its
+  closure (`edges_from`).
+
+An earlier attempt is a finding. With **the whole classpath as every unit's
+closure**, 11 measured 611 bound-but-different declarations and references
+bound at 0.36 under Elide. Under Maven, on the same releases, it measured 0
+differences and 0.995. The cause is how doc comments are joined. The doclet
+names a member by its parameter types, and javadoc can name a parameter type
+only when the type is on the classpath. Take spring-context's
+`setValidator(jakarta.validation.Validator)`:
+- On the whole classpath the optional jakarta.validation jar was present, so
+  the member got its doc comment.
+- On the POM closure (the producer's, and the consumer's under Maven) the jar
+  is absent, so the member is undocumented.
+
+So declarations depend on which optional dependencies the classpath holds, not
+only on the jar, its sources and `--release` (see 11, "Round 4").
+
+**Locks.** JVM artifacts ship no lockfile. `make lock` resolved every
+configuration from empty caches and committed the result under
+[`corpus/locks-v3/`](corpus/locks-v3); `build` re-resolves against these locks
+and fails on any difference.
+- A full cold `build` (empty `build/`) was verified after locking: 35 of 35
+  configurations and 217 of 217 producer closures resolve to their locks.
+- Revision 1's Gradle locks had failed that test. Three `gradle-jvm21`
+  configurations needed POM and module checksums that a lock made on a warm
+  Gradle cache never recorded.
 
 **Admission:** a Maven Central jar or sources jar whose sha256 equals the
-committed lock entry. Gradle enforces its own verification metadata; Maven runs
-with `--strict-checksums`. The harness rechecks every file's sha256 in both
-cases. Other files would be `refused`: they stay in the denominator and are
-never reused. No file was refused in this corpus.
+committed lock entry. Maven runs with `--strict-checksums`; Elide checks its
+own pins. The harness rechecks every file's sha256 in both cases. Other files
+would be `refused`: they stay in the denominator and are never reused.
 
 ## Exact context (`jvm-context-v1`)
 
@@ -112,8 +208,7 @@ nothing the consumer does can change them. The extraction invocations observe:
 | `--release <target JVM>` | units with Java sources | javadoc and javac resolve the sources against that platform API; the JDK targets of references are only exact for it |
 | classpath: this jar, then the base identity of every jar in the unit's transitive closure as resolved in this consumer, in order | units with Java sources | javadoc and javac resolve names against it. Reference targets embed the keys of the defining jars, and duplicate classes resolve by order. A jar's own classpath never reaches another jar's extraction, so entries are base identities, not recursive keys |
 | toolchain: JDK identity, tool source digest, tool library sha256s, JVM flags, extraction profile string | always | changes in any of them change facts |
-| Gradle variant name and attributes | **recorded, not keyed** | the tools never observe them; selection reaches extraction only through which jar was chosen (its sha256) and which edges were resolved (the classpath) |
-| resolver (Gradle or Maven), consumer scope | not keyed | same reasoning; their effect is the selected jars and edges |
+| resolver (Maven or Elide), classpath usage, consumer scope | not keyed | the tools never observe them; their effect is the selected jars and the classpath |
 
 Unknown inputs only ever split keys. The classpath is kept whole even though a
 declaration-only fact set may not need it; the candidate below tests that
@@ -172,8 +267,8 @@ keyed on `tool == "rustc"/"rustdoc"`, build scripts and Cargo timings.
 All costs are in CPU seconds, from `wait4` rusage of each process and every
 process it waited for.
 
-- **Context establishment** is the measured offline Gradle or Maven resolution
-  for the configuration. The client must know its closure, the selected jars,
+- **Context establishment** is the measured offline Maven or Elide resolution
+  for the configuration (revision 1: Gradle or Maven). The client must know its closure, the selected jars,
   their checksums and the edges before it can compute any key. The JVM has no
   build scripts, so this replaces 00's build-script charge. It is paid on both
   sides.
@@ -188,7 +283,10 @@ process it waited for.
   compressed facts fetched. Binary jars are needed by the consumer's build
   either way.
 
-## First results (unscored development run)
+## First results (corpus revision 1, Gradle and Maven; historical, unscored)
+
+These and the next section's first runs used revision 1, whose Gradle
+configurations no longer exist. They are kept as the record of those runs.
 
 Run `results/20261115T231326Z-4a85c2bd` covered 24 of 24 configurations,
 with no failures. The tree was dirty, the contract is a draft, and the run is
@@ -254,13 +352,12 @@ library versions, which is irrelevant once the registry backfills every release.
 verbatim) therefore makes the producer-backfill store the primary model.
 `make run` writes `v2-report.md` and `v2-summary.json` next to the v1 report.
 
-**Campaign.** [`corpus/producer/inventory-v1.json`](corpus/producer/inventory-v1.json)
-lists every non-private jar in the 24 build-time closures by its Maven Central
-coordinates and sha256: 110 releases. Gradle's cache names some files after the
-module metadata's `name` (clikt-core-jvm's jar is `clikt-jvm.jar`) and stores
-Guava's android jar under `32.1.2-jre`; the harness reads the module metadata's
-`url` to recover the Central release. Producer closures are locked with sha256
-in [`corpus/producer/maven-lock.json`](corpus/producer/maven-lock.json) and
+**Campaign.** [`corpus/producer/inventory-v3.json`](corpus/producer/inventory-v3.json)
+lists every non-private jar in the build-time closures by its Maven Central
+coordinates and sha256: 217 releases for revision 3 (110 for revision 1). Maven's
+and Elide's local repositories both mirror Central's layout, so a file's path is its
+Central identity. Producer closures are locked with sha256 in
+[`corpus/producer/maven-lock-v3.json`](corpus/producer/maven-lock-v3.json) and
 admitted against it, as consumer closures are.
 
 **Producer context (`jvm-producer-v1`, [`rotejvm/producer.py`](rotejvm/producer.py)).**
@@ -296,7 +393,7 @@ extraction in every configuration. References are compared after both sides
 name defining jars by content. Every sampled query is answered from served
 facts and compared with the local answer.
 
-### First v2 run (2026-11-16, unscored, dirty tree on `5a17dce`)
+### First v2 run (corpus revision 1, Gradle and Maven; 2026-11-16, unscored, dirty tree on `5a17dce`)
 
 `results/20261116T003725Z-4919cc66`; an earlier pass over the same build gave
 the same coverage and soundness figures. Medians over the 24 configurations
@@ -466,7 +563,8 @@ will be rerun on the Maven/Elide corpus):
 ## Findings recorded while building the harness
 
 These are part of the result. Each one changed the harness instead of being
-hidden:
+hidden. The Gradle findings come from revisions 1 and 2 (Gradle is gone); the
+Elide findings are under "Corpus revision 3".
 
 - **Gradle and Maven resolve different closures for the same coordinates.**
   - Maven picks the nearest version and Gradle the highest. For okhttp,
@@ -536,19 +634,19 @@ hidden:
 ## Layout
 
 ```
-mise.toml                    pinned JDK, Gradle, Maven
+mise.toml                    pinned JDK, Elide, Maven
 config/evaluation-v1.toml    draft contract (00's thresholds), tool library pins
 config/evaluation-v2.toml    draft contract: producer-backfill store (same thresholds)
-corpus/projects-v1.toml      8 projects × 3 configurations
-corpus/locks/<p>/<c>/        committed lock state per configuration
-corpus/producer/             backfill inventory (110 releases) and producer closure lock
-gradle/resolve.gradle        consumer build template (Groovy DSL)
+corpus/projects-v3.toml      13 projects, 35 Maven and Elide configurations
+corpus/locks-v3/<p>/<c>/     committed lock state per configuration (maven-lock.json, or
+                             elide.lock.v2.bin + elide-lock.json)
+corpus/producer/             backfill inventory (217 releases) and producer closure lock
 tools/src/rote/jvm/          ClassFacts, RoteDoclet, RoteIndex (Java, built by `make build`)
 tools/kotlin/src/rote/kindex/ RoteKotlinIndex (K2 compiler plugin, built by the pinned kotlinc)
 rotejvm/                     harness (stdlib-only Python; imports rote00 read-only)
 tests/                       `make check`: keys, targets, resolvers, accounting, tool fixture,
                              producer keys, applicability, soundness comparison
-build/                       ignored: gradle-home, m2, tools, resolve, sources, runs, facts,
+build/                       ignored: m2, elide-m2, tools, resolve, sources, runs, facts,
                              producer/ (reactor, facts per release variant, Central metadata)
 results/<utc>-<commit>/      ignored: summary.json + report.md (v1), v2-summary.json +
                              v2-report.md (producer backfill) per analysis

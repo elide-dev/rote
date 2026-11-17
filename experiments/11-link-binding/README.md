@@ -288,7 +288,8 @@ tables: 1,589 + 400 + 884 files, 0 violations, no processes.
 - Sandwich mode bound only 2 units. Monotonicity fails exactly for the crates
   that need it.
 - JVM: the Gradle android Guava unit (sources jar not its own) accounts for
-  164k references and 5k declarations. The other causes total 3.7k
+  164k references and 5k declarations. (Corpus revision 1. Gradle was later
+  removed by decision; see "Round 4".) The other causes total 3.7k
   references.
 - TypeScript:
   - 18 units whose import the producer left unresolved (peer dependencies

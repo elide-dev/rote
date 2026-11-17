@@ -7,10 +7,10 @@ from . import paths
 
 EVALUATION = paths.CONFIG / "evaluation-v1.toml"
 EVALUATION_V2 = paths.CONFIG / "evaluation-v2.toml"   # producer-backfill store (draft)
-CORPUS = paths.CORPUS / "projects-v1.toml"
-RESOLVERS = ("gradle", "maven")
+CORPUS = None   # corpus/projects-<revision>.toml; see paths.corpus_revision()
+RESOLVERS = ("maven", "elide")   # Gradle was removed by decision (2026-11-16)
 USAGES = ("java-runtime", "java-api")
-ENVIRONMENTS = ("standard-jvm", "android")
+ENVIRONMENTS = ("standard-jvm",)   # android needs Gradle variant selection: dropped
 
 
 @dataclass(frozen=True)
@@ -52,7 +52,12 @@ def load_evaluation(path=EVALUATION):
         return tomllib.load(handle)
 
 
-def load_corpus(path=CORPUS):
+def corpus_path(rev=None):
+    return paths.CORPUS / f"projects-{rev or paths.corpus_revision()}.toml"
+
+
+def load_corpus(path=None):
+    path = path or corpus_path()
     with path.open("rb") as handle:
         data = tomllib.load(handle)
     projects, seen = [], set()
@@ -63,8 +68,8 @@ def load_corpus(path=CORPUS):
                        cfg.get("environment", "standard-jvm"))
             if c.resolver not in RESOLVERS or c.usage not in USAGES or c.environment not in ENVIRONMENTS:
                 raise SystemExit(f"{raw['name']}/{c.id}: unsupported configuration {c}")
-            if c.resolver == "maven" and (c.usage != "java-runtime" or c.environment != "standard-jvm"):
-                raise SystemExit(f"{raw['name']}/{c.id}: Maven has no variant attributes")
+            if c.resolver == "maven" and c.usage != "java-runtime":
+                raise SystemExit(f"{raw['name']}/{c.id}: Maven resolves the runtime closure only")
             configs.append(c)
         if len({c.id for c in configs}) != len(configs):
             raise SystemExit(f"{raw['name']}: duplicate configuration id")

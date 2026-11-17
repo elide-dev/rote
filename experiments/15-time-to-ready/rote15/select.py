@@ -2,7 +2,7 @@
 
 Configurations (a representative subset, config `[corpus]`): one per project,
 the project's default configuration: Rust `host` (8 crates.io CLI tools), JVM
-`gradle-jvm21` (the 4 Java projects that 11/interface indexes), TypeScript
+`elide-jvm21` (the Java projects of 00's corpus v3), TypeScript
 `repo` (the 8 TypeScript projects 11/interface indexes). Each must exist in
 00, 11 (client inputs), 12 (workload), 13 (client files, manifests) and 14
 (truth).

@@ -5,7 +5,7 @@ Client runs are *enforced* and *counted*:
 
 * enforced: the process runs under `sandbox-exec` with `file-read*` denied on
   every dependency location the ecosystem has on this machine (experiment
-  00's Cargo registry sources, Gradle/Maven caches, node_modules, tarball
+  00's Cargo registry sources, Maven/Elide repositories, node_modules, tarball
   stores, and this experiment's own producer work trees). A client that tried
   to read dependency source would fail, not silently succeed;
 * counted: `audit/openlog.c` is injected with DYLD_INSERT_LIBRARIES and logs

@@ -37,7 +37,7 @@ from pathlib import Path
 
 from . import common
 
-PIN = "e066240368ea4e3d47f9a7614caf4b5bb818f0bf"
+PIN = "MERGEPIN"  # JVM: Maven/Elide corpus v3, linkage, elide javac, Kotlin binder; was e066240 / 554491c / 7be9959
 PIN_PATHS = ("experiments/11-link-binding/rote11", "experiments/11-link-binding/config",
              "experiments/11-link-binding/pyproject.toml")
 PATCH = ("EXPERIMENTS = HERE.parent\n",
@@ -461,8 +461,14 @@ class JvmLink:
             return {"changed": changed, "same": same, "family_ok": family_ok, "by_ga": by_ga,
                     **m.jvm_kotlin.ctx_extras(b, kpkg, changed, prod_by_ga, n)}
 
-        return {"u": u, "n": n, "table": table, "unknown": unknown,
-                "base": make_ctx(var["classpath"]), "make_ctx": make_ctx, "ctx_cache": {}}
+        base = make_ctx(var["classpath"])
+        # 11: on another classpath, local targets in a file with an unbound site are unbound.
+        # Which files those are needs the unit's final binding (11's bind_unit, tables included).
+        tainted = set()
+        if not base["same"] and hasattr(m, "file_of"):
+            tainted = set(b.bind_unit(u)["extra"].get("tainted_files") or ())
+        return {"u": u, "n": n, "table": table, "unknown": unknown, "tainted": tainted,
+                "base": base, "make_ctx": make_ctx, "ctx_cache": {}}
 
     def _bind_targets(self, st, targets, ctx):
         got, cause, blames = Counter(), None, set()
@@ -514,6 +520,9 @@ class JvmLink:
             return []
         targets = [stored] * v[1] + list(v[2] if len(v) > 2 else ())
         got, cause = self.bind_full_site(ukey, site, targets)
+        if got and st["tainted"] and self.m.file_of(site) in st["tainted"] and \
+                any(t.startswith("self|src:") for t in targets):
+            return [(None, "local target in a file with an unbound site", None)]
         out = []
         bound_here = 0
         for val, k in got.items():

@@ -8,7 +8,7 @@
 
 revision = "jvm-evaluation-v1"
 status = "draft"
-corpus = "corpus-v1"
+corpus = "corpus-v3"   # was corpus-v1 (Gradle configurations; Gradle removed)
 
 [hypothesis]
 statement = """
@@ -30,17 +30,18 @@ separately justified candidate.
 name = "jvm-maven-central"
 registry = "Maven Central (repo.maven.apache.org)"
 # Artifact admission: a Maven Central jar or sources jar whose sha256 equals the
-# committed lock entry (Gradle verification-metadata.xml or maven-lock.json),
-# written when the corpus was locked from Central downloads. Gradle enforces its
-# verification metadata itself; Maven runs with --strict-checksums (Central's
-# .sha1) and the harness compares sha256 against maven-lock.json. Any other
+# committed lock entry (maven-lock.json, or Elide's elide.lock.v2.bin pins plus
+# elide-lock.json), written when the corpus was locked from Central downloads.
+# Maven runs with --strict-checksums (Central's .sha1); Elide checks its own
+# sha256 pins; the harness compares sha256 against the JSON lock either way.
+# Gradle was removed from the experiments by decision (2026-11-16). Any other
 # file is refused. The project's own components are private and never looked up.
 admission = "central-checksum-match"
 
 [toolchain]
-# Pinned in jvm/mise.toml. The harness refuses any other JDK, Gradle or Maven.
+# Pinned in jvm/mise.toml. The harness refuses any other JDK, Elide or Maven.
 java_runtime = "Corretto-25.0.4.8.1"
-gradle = "9.8.2"
+elide = "1.6.3+20261111"
 maven = "3.9.16"
 
 [baseline]

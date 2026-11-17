@@ -24,6 +24,7 @@ declare a member of that name unless the producer's version of the same
 artifact declared exactly the same ones (no new override or overload).
 """
 
+import functools
 import glob
 import json
 import os
@@ -34,7 +35,15 @@ from . import common, jvm_kotlin
 
 NAME = "jvm"
 ROOT = common.EXP00 / "jvm" / "build"
-LOCK = common.EXP00 / "jvm" / "corpus" / "producer" / "maven-lock.json"
+
+
+def producer_lock():
+    """00's producer closure lock for the corpus revision its build tree holds (v1 or v2)."""
+    rec = ROOT / "corpus-revision"
+    rev = rec.read_text().strip() if rec.is_file() else "v3"
+    return common.EXP00 / "jvm" / "corpus" / "producer" / f"maven-lock-{rev}.json"
+
+
 OUT = common.BUILD / "jvm"
 SHARDS = OUT / "shards"
 CLIENTS = OUT / "clients"
@@ -44,7 +53,7 @@ TYPE_KINDS = {"class", "interface", "enum", "annotation", "record"}
 
 
 def require():
-    common.require([ROOT / "facts", ROOT / "producer" / "facts" / "producer.json", LOCK], MAKE)
+    common.require([ROOT / "facts", ROOT / "producer" / "facts" / "producer.json", producer_lock()], MAKE)
 
 
 def safe_id(s):
@@ -63,7 +72,7 @@ def ga(coords):
 def sha_table(prod):
     """jar sha256 -> coordinates, for inventory releases and producer closure jars."""
     out = {rec["jar_sha256"]: rec["release"] for rec in prod["releases"]}
-    for comps in json.loads(LOCK.read_text()).get("releases", {}).values():
+    for comps in json.loads(producer_lock().read_text()).get("releases", {}).values():
         for coords, files in comps.items():
             for fname, sha in files.items():
                 if fname.endswith(".jar") and not fname.endswith("-sources.jar"):
@@ -109,11 +118,17 @@ def build_release(rec, by_sha, pdir):
         iface = common.zload(pdir / safe_id(rid) / v["iface"])
         if mrk not in shard["iface"]:
             shard["iface"][mrk] = interface_table(iface.get("declarations") or {}, iface.get("jvm_names"))
+        # Declarations of a release with Java sources join javadoc's doc comments and spans,
+        # and javadoc resolves the sources at --release n: a member whose signature names a
+        # newer platform type (java.util.concurrent.Flow at --release 8) is not documented.
+        # So their condition is (multi-release selection, --release); class-file-only
+        # declarations depend on the selection alone.
+        dcond = mrk if n is None else f"{mrk}@{n}"
         for part in ("declarations", "exports"):
             for key, fact in (iface.get(part) or {}).items():
-                _merge(shard[part], key, common.canonical(fact), mrk)
+                _merge(shard[part], key, common.canonical(fact), dcond)
         unr = sorted(common.canonical(u) for u in iface.get("unresolved_exports") or ())
-        _merge(shard["unresolved_exports"], "*", unr, mrk)
+        _merge(shard["unresolved_exports"], "*", unr, dcond)
         cp = [by_sha_coords for by_sha_coords in (v.get("classpath") or rec.get("closure") or ())]
         shard["variants"][str(n)] = {"mr": mrk, "refs": bool(v.get("refs")), "classpath": cp}
         if v.get("refs"):
@@ -147,6 +162,24 @@ def _merge(table, key, value, cond):
             v[1].add(cond)
             return
     vals.append((value, {cond}))
+
+
+def decl_cond(sh, mr, release):
+    """The condition under which a unit's declarations/exports were produced, or None.
+
+    `mr@N` when the release's declarations were joined with javadoc at --release N
+    (Java sources), else the multi-release selection alone."""
+    conds = {c for part in ("declarations", "exports") for vals in sh[part].values() for _, cs in vals
+             for c in cs}
+    if f"{mr}@{release}" in conds:
+        return f"{mr}@{release}"
+    if any(c.startswith(f"{mr}@") for c in conds):
+        return None
+    return mr
+
+
+def file_of(site):
+    return site.rsplit(":", 3)[0]
 
 
 def build_clients(by_sha):
@@ -250,14 +283,18 @@ class Binder:
             res["unit_cause"] = "multi-release selection not produced"
             return res
         res["profile"] = f"mr={mr}"
+        dc = decl_cond(sh, mr, u["release"])
+        if dc is None:
+            res["unit_cause"] = "declarations not produced at this --release"
+            return res
         for part in ("declarations", "exports"):
             bound = {}
             for key, vals in sh[part].items():
-                v = next((x for x, ms in vals if mr in ms), None)
+                v = next((x for x, ms in vals if dc in ms), None)
                 if v is not None:
                     bound[key] = v
             res["parts"][part] = {"bound": bound, "unbound": {}, "complete": True}
-        unr = next((x for x, ms in sh["unresolved_exports"].get("*", []) if mr in ms), [])
+        unr = next((x for x, ms in sh["unresolved_exports"].get("*", []) if dc in ms), [])
         res["parts"]["unresolved_exports"] = {"bound": {"*": Counter(unr)}, "unbound": {},
                                               "complete": True}
         res["parts"]["references"] = self.bind_refs(u, sh, res)
@@ -423,6 +460,17 @@ class Binder:
                     res["extra"]["pairwise_sites_bound"] = \
                         res["extra"].get("pairwise_sites_bound", 0) + 1
         res["extra"]["pairwise_blame"] = {self.jars.get(k, k): v for k, v in blame_count.items()}
+        # A local-variable target (self|src:) holds only if javac attributed the enclosing
+        # code as the producer's did. On another classpath, a file with any unbound site may
+        # not attribute (a lambda parameter typed by an absent class is unresolved), so its
+        # local targets are not bound.
+        if not base["same"]:
+            tainted = {file_of(s) for s in out["unbound"]}
+            res["extra"]["tainted_files"] = sorted(tainted)
+            for site in [s for s in out["bound"] if file_of(s) in tainted]:
+                if any(t.startswith("self|src:") for t in stored_at[site]):
+                    del out["bound"][site]
+                    out["unbound"][site] = "local target in a file with an unbound site"
         out["complete"] = complete and not out["unbound"]
         return out
 
@@ -579,6 +627,33 @@ def tool_env(java_home):
     return env
 
 
+PAIRWISE_WORKERS = 6
+ELIDE_PIN = "github:elide-dev/elide@1.6.3+20261111"  # the repository's and 00/jvm's pin
+
+
+@functools.lru_cache(maxsize=None)
+def _elide_javac():
+    return tuple(_elide_javac_cmd())
+
+
+def elide_javac():
+    return list(_elide_javac())
+
+
+def _elide_javac_cmd():
+    """`elide javac --` under sandbox-exec with the account's ~/.m2 and ~/.elide unreadable
+    (Elide reads them whatever HOME says; see 00/jvm's toolenv.elide_cmd)."""
+    import pwd
+    import subprocess
+    home = subprocess.run(["mise", "where", ELIDE_PIN], capture_output=True, text=True,
+                          check=True).stdout.strip()
+    acct = pwd.getpwuid(os.getuid()).pw_dir
+    rules = "(version 1)(allow default)" + "".join(
+        f'(deny file-read* (subpath "{os.path.realpath(os.path.join(acct, d))}"))'
+        f'(deny file-write* (subpath "{os.path.realpath(os.path.join(acct, d))}"))' for d in (".m2", ".elide"))
+    return ["/usr/bin/sandbox-exec", "-p", rules, os.path.join(home, "bin", "elide"), "javac", "--"]
+
+
 def java_home():
     """The pinned JDK (same release as 00's JVM harness), located through mise."""
     import subprocess
@@ -596,13 +671,15 @@ def java_home():
 
 
 def jar_files():
-    """sha256 -> jar path, over 00's Maven and Gradle caches (read-only)."""
+    """sha256 -> jar path, over 00's Maven and Elide repositories (read-only)."""
     import hashlib
-    cache = OUT / "tables" / "jar-files.json"
+    rec = ROOT / "corpus-revision"
+    rev = rec.read_text().strip() if rec.is_file() else "v3"
+    cache = OUT / "tables" / f"jar-files-{rev}.json"   # per 00 corpus revision (its caches differ)
     if cache.is_file():
         return json.loads(cache.read_text())
     out = {}
-    for base in (ROOT / "m2", ROOT / "gradle-home"):
+    for base in (ROOT / "m2", ROOT / "elide-m2"):
         for p in sorted(base.rglob("*.jar")):
             if p.name.endswith("-sources.jar"):
                 continue
@@ -645,6 +722,20 @@ def _target_of(occ, origins, self_key, jar_keys):
     return f"other|{origin}|{symbol}"
 
 
+def _run_wait4(cmd, env, cwd):
+    """(exit, stdout+stderr, CPU of the process and its waited children): exact per process
+    even when several tables are built at once."""
+    import subprocess
+    import tempfile
+    with tempfile.TemporaryFile() as fo:
+        proc = subprocess.Popen(cmd, env=env, cwd=cwd, stdin=subprocess.DEVNULL, stdout=fo,
+                                stderr=subprocess.STDOUT)
+        _, status, ru = os.wait4(proc.pid, 0)
+        fo.seek(0)
+        text = fo.read().decode("utf-8", "replace")
+    return os.waitstatus_to_exitcode(status), text, ru.ru_utime + ru.ru_stime
+
+
 def pairwise_key(r_sha, n, d_sha):
     return f"{r_sha}-r{n}-{d_sha}"
 
@@ -657,6 +748,7 @@ def build_pairwise_table(r_sha, n, d_sha, home, files_by_sha, by_sha):
     sh = common.zload(SHARDS / f"{r_sha}.json.zst")
     var = sh["variants"][str(n)]
     d_coords = by_sha[d_sha]
+    jar_sha = r_sha
     cp_coords = [c for c in var["classpath"] if ga(c) != ga(d_coords)] + [d_coords]
     cp_coords.sort()
     sha_of = {}
@@ -668,7 +760,7 @@ def build_pairwise_table(r_sha, n, d_sha, home, files_by_sha, by_sha):
         if f is None:
             return {"status": f"jar file not on disk: {c}"}
         cp.append(f)
-    r_jar = files_by_sha.get(r_sha)
+    r_jar = files_by_sha.get(jar_sha)
     src = ROOT / "sources" / (sh["sources"] or "-")
     if r_jar is None or not (src / ".complete").is_file():
         return {"status": "release jar or unpacked sources not on disk"}
@@ -688,24 +780,22 @@ def build_pairwise_table(r_sha, n, d_sha, home, files_by_sha, by_sha):
     tools_dir = ROOT / "tools" / "classes"
 
     def cmd(enc):
-        return [os.path.join(home, "bin", "javac"), *[f"-J{f}" for f in JVM_FLAGS],
-                f"-Xplugin:RoteIndex out={out / 'index.json'} root={src}",
+        # 00's producer indexes with `elide javac` (in-process: no -J flags); so do the tables.
+        return [*elide_javac(), f"-Xplugin:RoteIndex out={out / 'index.json'} root={src}",
                 "-processorpath", str(tools_dir), "-proc:none", "-implicit:none",
                 "--release", str(n), "-encoding", enc, "-nowarn", "-Xmaxerrs", "100000",
                 "-XDshould-stop.ifError=FLOW", "-XDshould-stop.ifNoError=FLOW",
                 "-cp", ":".join([r_jar, *cp]), "-d", str(out / "classes"), f"@{out / 'files.txt'}"]
     t0 = time.time()
-    indexes, cpu, p = [], 0.0, None
+    indexes, cpu, code = [], 0.0, None
     if jfiles:
-        r0 = os.times()
-        p = subprocess.run(cmd("UTF-8"), env=env, capture_output=True, text=True)
-        if "unmappable character" in p.stdout + p.stderr:
-            p = subprocess.run(cmd("ISO-8859-1"), env=env, capture_output=True, text=True)
-        r1 = os.times()
-        cpu = (r1.children_user - r0.children_user) + (r1.children_system - r0.children_system)
+        code, text, cpu = _run_wait4(cmd("UTF-8"), env, out)
+        if "unmappable character" in text:
+            code, text, cpu2 = _run_wait4(cmd("ISO-8859-1"), env, out)
+            cpu += cpu2
         index_path = out / "index.json"
         if not index_path.is_file():
-            return {"status": f"javac produced no index (exit {p.returncode})", "cpu_s": cpu}
+            return {"status": f"javac produced no index (exit {code})", "cpu_s": cpu}
         indexes.append(json.loads(index_path.read_text()))
     # Kotlin sources: kotlinc + 00's RoteKotlinIndex on the same classpath.
     kidx, kcpu, kexit = jvm_kotlin.pairwise_kotlin(ROOT.parent, home, env, src, [r_jar, *cp], n, jfiles, out)
@@ -717,11 +807,11 @@ def build_pairwise_table(r_sha, n, d_sha, home, files_by_sha, by_sha):
     if not indexes:
         return {"status": "no sources to index", "cpu_s": cpu}
     jar_keys = {os.path.realpath(f): f"rel:{s}" for s, f in files_by_sha.items()}
-    rec = {"jar_sha256": r_sha}
+    rec = {"jar_sha256": jar_sha}
     sites = {}
     for index in indexes:
         for o in index["occurrences"]:
-            t = _target_of(o, index["origins"], f"rel:{r_sha}", jar_keys)
+            t = _target_of(o, index["origins"], f"rel:{jar_sha}", jar_keys)
             sites.setdefault(f"{o[0]}:{o[1]}:{o[2]}:{o[3]}", []).append(symbolic(t, rec, by_sha))
     base = {}
     for site, vals in sh["references"].items():
@@ -732,7 +822,7 @@ def build_pairwise_table(r_sha, n, d_sha, home, files_by_sha, by_sha):
     removed = sorted(s for s in base if s not in sites)
     shutil.rmtree(out, ignore_errors=True)
     table = {"release": sh["release"], "n": n, "dependency": d_coords, "classpath": cp_coords,
-             "delta": delta, "removed": removed, "javac_exit": p.returncode if p else None,
+             "delta": delta, "removed": removed, "javac_exit": code,
              "kotlinc_exit": kexit, "cpu_s": cpu,
              "wall_s": time.time() - t0}
     size = common.zsave(PAIRWISE / f"{pairwise_key(r_sha, n, d_sha)}.json.zst", table, level=19)
@@ -773,16 +863,27 @@ def build_pairwise(log=print):
     home = java_home()
     files = jar_files()
     stats = []
-    for i, ((r_sha, n, d_sha), edges) in enumerate(sorted(demand.items()), 1):
+    import concurrent.futures as cf
+
+    def one(item):
+        (r_sha, n, d_sha), edges = item
         st = build_pairwise_table(r_sha, n, d_sha, home, files, by_sha)
         st.update({"release": by_sha.get(r_sha), "n": n, "dependency": by_sha.get(d_sha),
                    "edges_waiting": edges})
-        stats.append(st)
-        log(f"jvm pairwise {i}/{len(demand)}: {st['release']} r{n} with {st['dependency']}: "
-            f"{st['status']} {st.get('cpu_s', 0):.1f} CPU-s")
+        return st
+    # Independent javac runs (one work directory each); CPU is per process (wait4).
+    with cf.ThreadPoolExecutor(max_workers=PAIRWISE_WORKERS) as pool:
+        for i, st in enumerate(pool.map(one, sorted(demand.items())), 1):
+            stats.append(st)
+            log(f"jvm pairwise {i}/{len(demand)}: {st['release']} r{st['n']} with {st['dependency']}: "
+                f"{st['status']} {st.get('cpu_s', 0):.1f} CPU-s")
     built = [s for s in stats if s["status"] == "built"]
+    enum = pairwise_enumeration(prod, by_sha)
+    mean_cpu = sum(s.get("cpu_s", 0) for s in built) / len(built) if built else None
     return {"pairwise_demand": len(demand), "pairwise_built": len(built),
+            # Building every consumer-independent table at the mean measured cost per table.
+            "pairwise_enumeration_cpu_s_estimate": enum * mean_cpu if mean_cpu is not None else None,
             "pairwise_cpu_s": sum(s.get("cpu_s", 0) for s in stats),
             "pairwise_bytes": sum(s.get("bytes", 0) for s in built),
-            "pairwise_enumeration_consumer_independent": pairwise_enumeration(prod, by_sha),
+            "pairwise_enumeration_consumer_independent": enum,
             "pairwise_tables": stats}

@@ -3,8 +3,8 @@
 import json
 import sys
 
-STAGES = ("toolchain", "tools", "lock", "fetch", "extract", "facts", "analyze",
-          "producer-lock", "producer-fetch", "producer")
+STAGES = ("toolchain", "revision", "tools", "lock", "fetch", "extract", "facts", "analyze",
+          "producer-lock", "producer-fetch", "producer", "linkage-lock", "linkage-fetch")
 
 
 def main():
@@ -14,6 +14,14 @@ def main():
     if stage == "toolchain":
         from . import toolenv
         print(json.dumps(toolenv.require().identity(), indent=1))
+    elif stage == "revision":
+        from . import paths
+        if paths.REVISION_RECORD.is_file() and \
+                paths.REVISION_RECORD.read_text().strip() != paths.corpus_revision():
+            raise SystemExit(f"build/ holds corpus {paths.REVISION_RECORD.read_text().strip()}, not "
+                             f"{paths.corpus_revision()}: run `make clean` before switching revision")
+        paths.record_revision()
+        print(f"corpus revision {paths.corpus_revision()}")
     elif stage == "tools":
         from . import toolenv, tools
         tools.build(toolenv.require())
@@ -29,6 +37,12 @@ def main():
     elif stage == "producer-lock":
         from . import producer
         producer.lock_main()
+    elif stage == "linkage-lock":
+        from . import linkage
+        linkage.lock_main()
+    elif stage == "linkage-fetch":
+        from . import linkage
+        linkage.fetch_main()
     elif stage == "producer-fetch":
         from . import producer
         producer.fetch_main()

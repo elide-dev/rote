@@ -133,6 +133,17 @@ class Jvm(unittest.TestCase):
         self.assertEqual(t["classes"], {"p.C": ["p.B", ["p.I"]]})
         self.assertEqual([m[:2] for m in t["members"]["m"]], [["p.C", "p.C#m(int)|method"]])
 
+    def test_declaration_condition_includes_release_for_java_sources(self):
+        # Java-sourced: declarations joined with javadoc at --release N carry `mr@N`.
+        sh = {"declarations": {"p.A|class": [["v8", ["None@8"]], ["v11", ["None@11", "None@21"]]]},
+              "exports": {}}
+        self.assertEqual(jvm.decl_cond(sh, "None", 21), "None@21")
+        self.assertIsNone(jvm.decl_cond(sh, "None", 17))     # not produced at 17: unbound, not empty
+        # Class-file only: the multi-release selection alone.
+        sh = {"declarations": {"p.A|class": [["v", ["None", "9"]]]}, "exports": {}}
+        self.assertEqual(jvm.decl_cond(sh, "9", 17), "9")
+        self.assertEqual(jvm.file_of("a/B.java:3:4:5"), "a/B.java")
+
 
 class TypeScript(unittest.TestCase):
     def test_merge_order(self):

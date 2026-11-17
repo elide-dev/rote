@@ -2,8 +2,8 @@
 
 A registry-side job sees one published release at a time: its jar, its sources
 jar and its own published POM. It never sees a consumer. For each release in
-the campaign inventory (corpus/producer/inventory-v1.json: every jar in the
-closures of corpus-v1's 24 configurations, named by its Maven Central
+the campaign inventory (corpus/producer/inventory-<revision>.json: every jar in
+the closures of the corpus revision's configurations, named by its Maven Central
 coordinates and sha256) the producer:
 
   1. resolves the release's own dependency closure with Maven 3.9.16, the
@@ -61,8 +61,8 @@ PRUNS = PRODUCER / "runs"
 PFACTS = PRODUCER / "facts"
 CENTRAL_DIR = PRODUCER / "central"
 LOCK_DIR = paths.CORPUS / "producer"
-INVENTORY = LOCK_DIR / "inventory-v1.json"
-LOCK = LOCK_DIR / "maven-lock.json"
+# The inventory and producer lock are revision-selected (paths.producer_inventory() and
+# paths.producer_lock(): inventory-<rev>.json and maven-lock-<rev>.json).
 CENTRAL = "https://repo1.maven.org/maven2/"
 UNPACK = threading.Lock()  # sources jars shared between concurrent releases unpack once
 SEARCH = "https://search.maven.org/solrsearch/select?q=*:*&rows=0&wt=json&core="
@@ -108,24 +108,13 @@ def evaluation_v2():
 def central_path_of(file_path, group, module, version, name):
     """Maven Central path of a resolved file, as `g/r/o/u/p/module/version/file`.
 
-    Maven's local repository mirrors Central's layout. Gradle's cache names a
-    file by the module metadata's `name` and stores it under the requesting
-    component even when the metadata's `url` points at another release
-    (Guava's android variant of 32.1.2-jre is ../32.1.2-android/...), so the
-    module metadata decides.
-    """
-    m2 = str(paths.M2) + "/"
-    if file_path.startswith(m2):
-        return file_path[len(m2):]
-    base = f"{group.replace('.', '/')}/{module}/{version}"
-    cache = paths.GRADLE_HOME / "caches" / "modules-2" / "files-2.1" / group / module / version
-    for meta in sorted(cache.glob(f"*/{module}-{version}.module")):
-        data = json.loads(meta.read_text())
-        for v in data.get("variants", ()):
-            for f in v.get("files", ()):
-                if f["name"] == name:
-                    return os.path.normpath(f"{base}/{f['url']}")
-    return f"{base}/{name}"
+    Maven's and Elide's local repositories both mirror Central's layout."""
+    for repo in (paths.M2, paths.ELIDE_M2):
+        root = os.path.realpath(repo) + "/"
+        real = os.path.realpath(file_path)
+        if real.startswith(root):
+            return real[len(root):]
+    return f"{group.replace('.', '/')}/{module}/{version}/{name}"
 
 
 def coordinates_of(central_path):
@@ -167,7 +156,8 @@ def build_inventory(corpus):
                     r["consumer_sources_sha256"].append(s)
     return {"profile": PROFILE, "corpus": corpus.revision,
             "selection": "bounded dependency expansion: every non-private jar in the build-time closures "
-                         "of corpus-v1's 24 configurations, by exact Central identity (BACKFILL-1, BACKFILL-4)",
+                         f"of {corpus.revision}'s {len(corpus.runs())} configurations, by exact Central identity "
+                         "(BACKFILL-1, BACKFILL-4)",
             "releases": [releases[k] for k in sorted(releases)]}
 
 
@@ -177,41 +167,44 @@ def module_name(i):
     return f"p{i:03d}"
 
 
-def write_reactor(inventory):
-    if REACTOR.exists():
-        shutil.rmtree(REACTOR)
-    REACTOR.mkdir(parents=True)
+def write_reactor(inventory, root=None):
+    REACTOR_ = root or REACTOR
+    if REACTOR_.exists():
+        shutil.rmtree(REACTOR_)
+    REACTOR_.mkdir(parents=True)
     names = []
     for i, r in enumerate(inventory["releases"]):
         g, a, v, cl = coordinates_of(r["central_path"])
-        d = REACTOR / module_name(i)
+        d = REACTOR_ / module_name(i)
         d.mkdir()
         d.joinpath("pom.xml").write_text(MODULE_POM.format(
             aid=module_name(i), group=g, module=a, version=v, out=d, plugin=resolve.MAVEN_DEPENDENCY_PLUGIN,
             classifier=f"<classifier>{cl}</classifier>" if cl else ""))
         names.append(f"    <module>{module_name(i)}</module>")
-    REACTOR.joinpath("pom.xml").write_text(AGGREGATOR.format(modules="\n".join(names)))
-    REACTOR.joinpath("settings.xml").write_text("<settings/>\n")
+    REACTOR_.joinpath("pom.xml").write_text(AGGREGATOR.format(modules="\n".join(names)))
+    REACTOR_.joinpath("settings.xml").write_text("<settings/>\n")
 
 
-def run_reactor(tc, offline):
-    for tree in REACTOR.glob("p*/tree*.json"):
+def run_reactor(tc, offline, root=None):
+    REACTOR_ = root or REACTOR
+    for tree in REACTOR_.glob("p*/tree*.json"):
         tree.unlink()
-    settings = REACTOR / "settings.xml"
-    cmd = [tc.mvn, "-B", "-C", "-ntp", "-fae", "-f", str(REACTOR / "pom.xml"), "-s", str(settings),
+    settings = REACTOR_ / "settings.xml"
+    cmd = [tc.mvn, "-B", "-C", "-ntp", "-fae", "-f", str(REACTOR_ / "pom.xml"), "-s", str(settings),
            "-gs", str(settings), f"-Dmaven.repo.local={paths.M2}", "validate"]
     if offline:
         cmd.insert(1, "-o")
-    result = toolenv.measure(cmd, toolenv.tool_env(tc), cwd=REACTOR)
-    (PRODUCER / "resolver.log").write_text(result.stdout + "\n--- stderr ---\n" + result.stderr)
+    result = toolenv.measure(cmd, toolenv.tool_env(tc), cwd=REACTOR_)
+    (REACTOR_.parent / "resolver.log").write_text(result.stdout + "\n--- stderr ---\n" + result.stderr)
     return result
 
 
-def module_resolutions(inventory):
+def module_resolutions(inventory, root=None):
     """release id -> normalized resolution (components with sha256), or None when it failed."""
+    REACTOR_ = root or REACTOR
     out = {}
     for i, r in enumerate(inventory["releases"]):
-        d = REACTOR / module_name(i)
+        d = REACTOR_ / module_name(i)
         if not (d / "tree.json").is_file() or not (d / "tree-verbose.json").is_file():
             out[r["release"]] = None
             continue
@@ -247,8 +240,8 @@ def lock_main():
     resolutions = module_resolutions(inventory)
     lock = {rid: (resolve.lock_entries(res["components"]) if res else None)
             for rid, res in sorted(resolutions.items())}
-    INVENTORY.write_text(json.dumps(inventory, indent=1, sort_keys=True) + "\n")
-    LOCK.write_text(json.dumps({"profile": PROFILE, "maven": "3.9.16", "plugin": resolve.MAVEN_DEPENDENCY_PLUGIN,
+    paths.producer_inventory().write_text(json.dumps(inventory, indent=1, sort_keys=True) + "\n")
+    paths.producer_lock().write_text(json.dumps({"profile": PROFILE, "maven": "3.9.16", "plugin": resolve.MAVEN_DEPENDENCY_PLUGIN,
                                 "releases": lock}, indent=1, sort_keys=True) + "\n")
     failed = [rid for rid, v in lock.items() if v is None]
     print(f"producer lock: {len(lock)} releases, {len(failed)} failed to resolve (maven exit {result.exit})")
@@ -258,11 +251,11 @@ def fetch_main():
     """make build (network: Maven Central): fetch and verify producer closures; Central metadata."""
     tc = toolenv.require()
     corpus = manifest.load_corpus()
-    inventory = json.loads(INVENTORY.read_text())
+    inventory = json.loads(paths.producer_inventory().read_text())
     current = build_inventory(corpus)
     if [r["release"] for r in current["releases"]] != [r["release"] for r in inventory["releases"]]:
         raise SystemExit("producer inventory differs from the build-time closures; run `make lock-producer`")
-    lock = json.loads(LOCK.read_text())["releases"]
+    lock = json.loads(paths.producer_lock().read_text())["releases"]
     PRODUCER.mkdir(parents=True, exist_ok=True)
     write_reactor(inventory)
     result = run_reactor(tc, offline=False)
@@ -276,7 +269,7 @@ def fetch_main():
         if res is None:
             continue
         if resolve.lock_entries(res["components"]) != lock[rid]:
-            problems.append(f"{rid}: closure differs from corpus/producer/maven-lock.json")
+            problems.append(f"{rid}: closure differs from {paths.producer_lock().name}")
     if problems:
         raise SystemExit("producer lock verification failed (maven exit %d):\n  " % result.exit
                          + "\n  ".join(problems))
@@ -469,14 +462,31 @@ def produce_release(tc, tool_ident, evaluation, ev2, entry, res, lock):
             out = run_dir / f"classfacts-mr{sel}"
             out.mkdir()
             cf_runs[sel] = (out, extract.run_classfacts(tc, evaluation, out, jar, r, x["multi_release"], norm, env))
-    indexed = extract.indexed(x)
-    variant_releases = rels if indexed else sorted({extract.mr_selection(x["multi_release"], x["mr_versions"], r):
-                                                     r for r in rels}.values())
     out_dir = PFACTS / extract.safe_id(rid)
     if out_dir.exists():
         shutil.rmtree(out_dir)
     out_dir.mkdir(parents=True)
     rel_of = {u["artifact"]["file"]: f"rel:{u['artifact']['sha256']}" for u in units.values()}
+    _produce_variants(tc, evaluation, rec, units, x, rels, run_dir, out_dir, norm, env, toolchain,
+                      cf_runs, rel_of, uid)
+    # ClassFacts runs shared by variants are charged once.
+    rec["cpu_s"] = (sum(c[1]["user_s"] + c[1]["sys_s"] for c in cf_runs.values())
+                    + sum(v["doclet_cpu_s"] + v["refs_cpu_s"] + v["retry_cpu_s"] for v in rec["variants"]))
+    rec["classfacts_runs"] = len(cf_runs)
+    rec["facts_zst_bytes"] = sum(v.get("iface_zst_bytes", 0) + v.get("refs_zst_bytes", 0) for v in rec["variants"])
+    # Raw tool output is large (javac index JSON); only facts and records are kept.
+    shutil.rmtree(run_dir, ignore_errors=True)
+    return rec
+
+
+
+def _produce_variants(tc, evaluation, rec, units, x, rels, run_dir, out_dir, norm, env, toolchain,
+                      cf_runs, rel_of, uid):
+    """Every producer variant of the release's jar `x` with its own sources jar."""
+    jar = x["artifact"]["file"]
+    indexed = extract.indexed(x)
+    variant_releases = rels if indexed else sorted({extract.mr_selection(x["multi_release"], x["mr_versions"], r):
+                                                     r for r in rels}.values())
     for r in variant_releases:
         for u in units.values():
             u["mr_selected"] = extract.mr_selection(u["multi_release"], u["mr_versions"], r)
@@ -529,14 +539,6 @@ def produce_release(tc, tool_ident, evaluation, ev2, entry, res, lock):
             v["language"] = factsmod.language(x)
             v["counts"] = counts
         rec["variants"].append(v)
-    # ClassFacts runs shared by variants are charged once.
-    rec["cpu_s"] = (sum(c[1]["user_s"] + c[1]["sys_s"] for c in cf_runs.values())
-                    + sum(v["doclet_cpu_s"] + v["refs_cpu_s"] + v["retry_cpu_s"] for v in rec["variants"]))
-    rec["classfacts_runs"] = len(cf_runs)
-    rec["facts_zst_bytes"] = sum(v.get("iface_zst_bytes", 0) + v.get("refs_zst_bytes", 0) for v in rec["variants"])
-    # Raw tool output is large (javac index JSON); only facts and records are kept.
-    shutil.rmtree(run_dir, ignore_errors=True)
-    return rec
 
 
 def run_main():
@@ -545,8 +547,8 @@ def run_main():
     tool_ident = tools.identity()
     evaluation = manifest.load_evaluation()
     ev2 = evaluation_v2()
-    inventory = json.loads(INVENTORY.read_text())
-    lock = json.loads(LOCK.read_text())["releases"]
+    inventory = json.loads(paths.producer_inventory().read_text())
+    lock = json.loads(paths.producer_lock().read_text())["releases"]
     for d in (PRUNS, PFACTS):
         if d.exists():
             shutil.rmtree(d)
@@ -563,7 +565,8 @@ def run_main():
     workers = ev2["producer"]["workers"]
     with cf.ThreadPoolExecutor(max_workers=workers) as pool:
         futures = {pool.submit(produce_release, tc, tool_ident, evaluation, ev2, e, resolutions[e["release"]],
-                               lock): e["release"] for e in inventory["releases"]}
+                               lock): e["release"]
+                   for e in inventory["releases"]}
         records = []
         for fut in cf.as_completed(futures):
             rec = fut.result()
@@ -572,7 +575,8 @@ def run_main():
                   f"{rec.get('cpu_s', 0):.1f} CPU s", flush=True)
     records.sort(key=lambda r: r["release"])
     out = {"profile": PROFILE, "context": context, "wall_s": time.perf_counter() - t0, "workers": workers,
-           "toolchain": tc.identity(), "tools": tool_ident, "releases": records}
+           "toolchain": tc.identity(), "tools": tool_ident, "corpus": paths.corpus_revision(),
+           "releases": records}
     (PFACTS / "producer.json").write_text(json.dumps(out, indent=1, sort_keys=True))
     total = sum(r.get("cpu_s", 0) for r in records)
     print(f"producer: {sum(1 for r in records if r['status'] == 'ok')}/{len(records)} releases, "

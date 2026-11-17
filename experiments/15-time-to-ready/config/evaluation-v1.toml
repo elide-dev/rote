@@ -33,8 +33,8 @@ narrow, redesign or stop. A modest TS result is reported as such (plan risk 6).
 [inputs]
 # Read-only.
 exp00 = "experiments/00-useful-coverage/{build,jvm/build,ts/build}: corpora, local facts (ground truth), installed dependency trees and caches for the baselines"
-exp11_binder = "experiments/14-usage-sites/build/l11: experiment 11 at e066240368ea (code + producer outputs, as 14 built its usage shards from it; was 7be9959667e5 for the first run)"
-exp11_interface = "experiments/11-link-binding/interface at e066240368ea (git archive into build/l11i; producer side re-run there; was b65a8604cf14 for the first run)"
+exp11_binder = "experiments/14-usage-sites/build/l11: experiment 11 at MERGEPIN (Kotlin binder + Maven/Elide corpus; was 7be9959667e5 for the first run)"
+exp11_interface = "experiments/11-link-binding/interface at MERGEPIN (git archive into build/l11i; producer side re-run there; was b65a8604cf14 for the first run)"
 exp12 = "experiments/12-shard-layout/build/{store,workload}"
 exp13 = "experiments/13-closure-vector/build/{tables,clients,manifests,releases,configs}"
 exp14 = "experiments/14-usage-sites/build/{store,truth}"
@@ -44,12 +44,18 @@ exp14 = "experiments/14-usage-sites/build/{store,truth}"
 # default one), a representative subset of 00's 18 / 24 / 30 configurations.
 rust = ["bat-0.26.1/host", "du-dust-1.2.7/host", "eza-0.23.5/host", "fd-find-10.5.2/host",
         "hyperfine-2.0.0/host", "just-1.59.0/host", "ripgrep-15.2.0/host", "tokei-15.0.0/host"]
-jvm = ["google-java-format-1.37.0/gradle-jvm21", "jib-core-0.28.2/gradle-jvm21",
-       "retrofit-3.0.0/gradle-jvm21", "swagger-parser-v3-2.1.48/gradle-jvm21",
-       # Added for the Kotlin run (after the first run): the 4 Kotlin consumers, default
-       # configuration. Their baseline is unmeasured (JDT LS has no Kotlin front end).
-       "okhttp-5.5.1/gradle-jvm21", "moshi-kotlin-1.15.2/gradle-jvm21",
-       "ktor-client-okhttp-3.6.1/gradle-jvm21", "clikt-5.1.0/gradle-jvm21"]
+# JVM: 00's corpus v3 (Maven and Elide; Gradle was removed by decision on
+# 2026-11-16 and the first run's gradle-jvm21 configurations with it): the
+# elide-jvm21 configuration of every Java project. The first four are the
+# projects of the first run.
+jvm = ["google-java-format-1.37.0/elide-jvm21", "jib-core-0.28.2/elide-jvm21",
+       "retrofit-3.0.0/elide-jvm21", "swagger-parser-v3-2.1.48/elide-jvm21",
+       "hibernate-core-7.4.16.Final/elide-jvm21", "s3-transfer-manager-2.58.0/elide-jvm21",
+       "spring-boot-4.1.2/elide-jvm21", "springdoc-openapi-starter-webmvc-api-3.1.1/elide-jvm21",
+       "grpc-netty-1.85.1/elide-jvm21",
+       # Kotlin consumers (baseline unmeasured: JDT LS has no Kotlin front end).
+       "okhttp-5.5.1/elide-jvm21", "moshi-kotlin-1.15.2/elide-jvm21",
+       "ktor-client-okhttp-3.6.1/elide-jvm21", "clikt-5.1.0/elide-jvm21"]
 ts = ["cache/repo", "checkout/repo", "class-validator/repo", "ioredis/repo", "octokit/repo",
       "probot/repo", "setup-node/repo", "upload-artifact/repo"]
 
@@ -60,6 +66,12 @@ declaration = 10
 prefix = 5
 references = 5
 own = 5          # own-code references: the dependency targets the consumer's own code uses most
+
+[client]
+# Added after the first run (draft): the JVM own-code client fetches 11/interface's
+# round-2 stubs (abi-v2 stripping, one zstd frame per release) instead of v1's
+# deflated stub jars. "jvm-abi-stub-v1" reproduces the first run.
+jvm_stub_scheme = "jvm-abi-stub-v2"
 
 [network_model]
 # Modeled, not measured: 13's and 14's profiles. The plan asks for two
@@ -74,7 +86,7 @@ headline_profile = "broadband"
 # closure manifest (1), link inputs + outbound manifests + interface artifacts
 # (1), query pages (1, plus 1 when a route witness or pairwise table is needed).
 # Baselines: Cargo resolves the sparse index level by level (one round trip per
-# dependency depth of Cargo.lock, then 1 for the crate downloads); Gradle/Maven
+# dependency depth of Cargo.lock, then 1 for the crate downloads); Maven/Elide
 # resolve POMs level by level (one per depth of the resolved graph, then 1 for
 # jars and sources jars); npm with a lockfile fetches every tarball in 1.
 parallel_downloads = "unbounded (HTTP/2): bytes / bandwidth plus the round trips above"
@@ -94,7 +106,7 @@ java = "corretto-25.0.4.8.1"
 jdtls_version = "1.63.0-202610191322"
 jdtls_url = "https://download.eclipse.org/jdtls/milestones/1.63.0/jdt-language-server-1.63.0-202610191322.tar.gz"
 jdtls_sha256 = "b1f2abe0b3cccb462cf64fb4a5587c7d09df60cf8be7748b152cbd89d018bdc4"
-intellij = "unmeasured: no headless query interface without a plugin, a ~1 GiB download and IDE license terms; see README"
+intellij = "unmeasured: stopped at license terms (2026-11-16 assessment, README 'IntelliJ IDEA with shared indexes'): JDK/Maven shared indexes need a JetBrains-licensed IDE build and an asserted download consent; even the open-source builds ship the JetBrains Open-Source Build Terms v1.3"
 
 [gates]
 # Written before the first run, from PLAN-consumer-impact.md section 4.

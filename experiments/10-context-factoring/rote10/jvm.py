@@ -148,8 +148,10 @@ def contexts():
             out.setdefault(rec["release"], []).append(c)
     # A consumer context whose sources jar is not the release's own (the
     # producer reads the release's own published sources) describes another
-    # artifact's source text: Gradle pairs Guava's android jar with the -jre
-    # sources jar. Set aside, counted, never factored.
+    # artifact's source text (corpus v1 resolved with Gradle, which paired
+    # Guava's android jar with the -jre sources jar; Maven and Elide, the only
+    # resolvers since Gradle was removed, take each jar's own sources). Set
+    # aside, counted, never factored.
     own = {rec["release"]: rec.get("sources_sha256") for rec in prod["releases"]}
     for rid in list(out):
         keep = []

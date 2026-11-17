@@ -34,7 +34,7 @@ read or recorded. Everything is niced (10) and sequential.
 ## Inputs (read-only)
 
 - **00**: corpora, consumer local facts (ground truth), Cargo registry and
-  index caches, Gradle caches and resolutions, installed `node_modules`, run
+  index caches, Maven and Elide repositories and resolutions, installed `node_modules`, run
   records (`../00-useful-coverage/{build,jvm/build,ts/build}`).
 - **11's binder** at `7be9959667e5`, the pin 14 built its usage shards from:
   `../14-usage-sites/build/l11` (code and producer outputs). `build` refuses
@@ -53,7 +53,7 @@ read or recorded. Everything is niced (10) and sequential.
 
 One configuration per project, the project's default one (a representative
 subset of 00's 18 / 24 / 30): Rust `host` of the 8 CLI tools; JVM
-`gradle-jvm21` of the 4 Java projects 11/interface indexes (Kotlin consumers
+`elide-jvm21` of the 9 Java projects of 00's corpus v3 (the first run: `gradle-jvm21` of 4; Gradle was removed by decision on 2026-11-16) (Kotlin consumers
 are unmeasured there); TypeScript `repo` of the 8 TypeScript projects.
 
 Per configuration ([`select.py`](rote15/select.py), [`kits.py`](rote15/kits.py)),
@@ -121,12 +121,13 @@ any subset.
 | Ecosystem | Analyzer (pinned) | Session |
 | --- | --- | --- |
 | Rust | rust-analyzer 1.101.0-nightly (a30aa9064), 00's toolchain, over LSP | fresh copy of the crate; `CARGO_HOME` with 00's index and `.crate` cache (copy-on-write clones) and an empty `registry/src` (cold: `cargo metadata` unpacks every crate) or the cold session's (warm); fresh target dir; build scripts and proc macros through rust-analyzer's own `cargo check`; dependency symbols searched (`workspace.symbol.search.scope = workspace_and_dependencies`, `all_symbols`); cache priming and check-on-save off; `cargo.sysrootQueryMetadata = none` (std's own dependencies are not in the offline registry) |
-| JVM | Eclipse JDT LS 1.63.0 over LSP | an Eclipse project (`.project`/`.classpath`) whose classpath is 00's resolved closure, each jar with its sources jar attached; Gradle/Maven import off; fresh workspace each session. Gradle resolution is 00's recorded cost (wall in TTR, CPU in CPU) |
+| JVM | Eclipse JDT LS 1.63.0 over LSP | an Eclipse project (`.project`/`.classpath`) whose classpath is 00's resolved closure, each jar with its sources jar attached; JDT LS's Gradle and Maven import off; fresh workspace each session. The resolution is 00's recorded cost for the configuration (wall in TTR, CPU in CPU): Elide's for the `elide-jvm21` configurations (the first run: Gradle's) |
 | TS | tsserver 5.9.3 / 6.0.3 (00's) | a `tsconfig.json` with the configuration's compiler options over the own files, 00's installed `node_modules`; ATA off |
 
 **IntelliJ IDEA headless is unmeasured.** It has no headless query interface
 for this set without writing a plugin. It is also a ~1 GiB download per
 version, under IDE license terms that would need accepting. JDT LS stands in.
+See "IntelliJ IDEA with shared indexes" below for the 2026-11-16 assessment.
 00's local class-file + javac costs and Rust's rustdoc full extraction are
 reported for reference (`reference_00` in `summary.json`).
 
@@ -134,7 +135,7 @@ reported for reference (`reference_00` in `summary.json`).
 - Rust: the lock's `.crate` files plus Cargo's cached index entries, a proxy
   for sparse-index responses that overstates them (uncompressed). One round
   trip per Cargo.lock dependency depth, plus 1 for the downloads.
-- JVM: jars, sources jars, POMs and Gradle module files. One round trip per
+- JVM: jars, sources jars and POMs (first run: plus Gradle module files). One round trip per
   resolved-graph depth, plus 1.
 - TS: the lockfile's tarballs, 1 round trip.
 
@@ -379,8 +380,8 @@ sandboxed and audited like javac ([`client.py`](rote15/client.py)
 root. Reports aggregate them as `jvm-kotlin`, apart from the Java consumers.
 **Baseline: unmeasured** — JDT LS has no Kotlin front end and cannot open `.kt`
 files; a Kotlin language server (JetBrains `kotlin-lsp`, fwcd's
-kotlin-language-server) is not pinned. Both 11 pins moved to `e066240368ea`
-(11's Kotlin binder and 11/interface's Kotlin consumers).
+kotlin-language-server) is not pinned. Both 11 pins now point at the merge of the Kotlin work with the Maven/Elide
+migration; the Kotlin consumers run on their `elide-jvm21` configurations.
 
 **Not run.** A rebuild of 12, 13 and 14 against the rerun 00 store was
 interrupted by a machine reboot, and the corpus is moving from Gradle to
@@ -390,6 +391,52 @@ own-code route (9 configurations): 11,489 of 11,491 dependency references
 bound, 0 wrong, 0 dependency files opened; client CPU median 3.45 s
 (okhttp 11.2 s, a 164-file KMP module) against 6.37 s for kotlinc on the real
 jars plus the jar-indexing proxy.
+
+## IntelliJ IDEA with shared indexes (assessment, 2026-11-16): stopped at terms
+
+The plan names IntelliJ IDEA with JetBrains shared indexes as the JVM prior art
+(producer-published indexes). The assessment read public pages and the
+`intellij-community` sources only. It downloaded no IDE, accepted nothing and
+created no account. Verdict: **not implemented, because every route to shared
+indexes requires accepting JetBrains terms.** What a run would require:
+
+1. **An IDE build with the shared-index downloader.**
+   - The downloader (`intellij.indexing.shared.core`) is referenced but not
+     present in the open-source repository.
+   - Builds that contain it are JetBrains-distributed. Since 2025.3 that is the
+     unified IntelliJ IDEA, under the JetBrains User Agreement, accepted in a
+     first-run dialog or asserted when headless.
+   - Source: [single distribution](https://www.jetbrains.com/help/idea/intellij-idea-single-distribution.html).
+2. **Consent to download the indexes.**
+   - JDK and Maven indexes come from JetBrains' index CDN after consent: the UI
+     prompt, or `-Dshared.indexes.download.auto.consent=true` as JetBrains' own
+     test starter sets it
+     ([IDETestContext.kt](https://github.com/JetBrains/intellij-community/blob/master/tools/intellij.tools.ide.starter/src/com/intellij/ide/starter/ide/IDETestContext.kt)).
+   - Asserting that consent is accepting it.
+3. **Possibly a license.** Project and Maven shared indexes ("Shared Project
+   Indexes", plugin 14437) are a paid add-on after a trial.
+4. **The open-source build is not term-free either.** Builds from GitHub
+   Releases (`idea/2026.2.5`) carry the "JetBrains Open-Source Build Terms v1.3"
+   ([euaCommunity.html](https://github.com/JetBrains/intellij-community/blob/master/platform/platform-resources/src/euaCommunity.html)).
+   - The terms add data-processing terms to Apache 2.0.
+   - Headless mode never shows the dialog, but the terms state they govern use.
+   - Building from source avoids the binary distribution's terms. It takes a
+     multi-GB Bazel build that downloads the JetBrains Runtime from
+     `cache-redirector.jetbrains.com`.
+   - It still needs a custom `ApplicationStarter` plugin to answer the query
+     set, and it would run **without** shared indexes, so it would not be the
+     prior art the plan asks for.
+
+What Sam can decide:
+- (a) Accept the JetBrains User Agreement and the shared-index consent for a
+  benchmark machine, then build a headless starter plugin (declaration,
+  class-name prefix, `ReferencesSearch`).
+- (b) Build `intellij-community` from source and measure IntelliJ's own jar
+  indexing without shared indexes, a stronger baseline than JDT LS but not the
+  prior art.
+- (c) Keep JDT LS and report IntelliJ as unmeasured.
+
+This run takes (c).
 
 ## Layout
 

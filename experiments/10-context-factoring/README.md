@@ -93,7 +93,9 @@ identity is `unexplained`.
 - TS: a second install of the same `name@version` is redirected by TypeScript
   to the first, and its facts are an empty stub (30 contexts).
 - JVM: Gradle pairs Guava's android jar with the `-jre` sources jar
-  (1 consumer context; the producer reads the release's own sources).
+  (1 consumer context; the producer reads the release's own sources). This
+  came from 00's corpus revision 1. Gradle was removed from the experiments by
+  decision (2026-11-16); Maven and Elide take each jar's own sources.
 
 **Rust slot form, a stated approximation.** 00 names impl members
 `impl:<trait>:for:<hash>`, and the hash is taken over the release-named type,

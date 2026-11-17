@@ -1,0 +1,195 @@
+{
+ "components": {
+  "io.netty:netty-buffer:4.1.138.Final": {
+   "netty-buffer-4.1.138.Final-sources.jar": "57ec5e8742518e5fb9b3814316713eaf605132d4b3aff16a9d952ae208952013",
+   "netty-buffer-4.1.138.Final.jar": "5bef3ea2b9e80c5e8d03151ca1609bd75fd1e264863bf3e2f8d538392c0f2c38"
+  },
+  "io.netty:netty-codec-http2:4.1.138.Final": {
+   "netty-codec-http2-4.1.138.Final-sources.jar": "771af0d9800ade1aec2fa14f73975d3cec5db9fa3391b5ba7e57706d89af248b",
+   "netty-codec-http2-4.1.138.Final.jar": "c7521231535c252903d9e424e162f789b5b55b0b0799628ea466a9b3daf49dae"
+  },
+  "io.netty:netty-codec-http:4.1.138.Final": {
+   "netty-codec-http-4.1.138.Final-sources.jar": "c45d54984f75afb02688a2e38437fe1bae6f23558c6d9cf8394bef1af8678032",
+   "netty-codec-http-4.1.138.Final.jar": "7d9000e53c8e37504be42b8dd7b646a7d1c73ad2cf801527fe3c6301880fe06f"
+  },
+  "io.netty:netty-codec:4.1.138.Final": {
+   "netty-codec-4.1.138.Final-sources.jar": "1759fb0c141dffb9f91b42bd596aeca155ed0698427d8ccf5a270b262f7f8512",
+   "netty-codec-4.1.138.Final.jar": "21b9b7717da9ed7034c7a9ef4fcea4a08825e8f52d775da4d898364edf99327f"
+  },
+  "io.netty:netty-common:4.1.138.Final": {
+   "netty-common-4.1.138.Final-sources.jar": "6e7750b9a3b293ece909b9cc0fecae9e88bfd376fb1311d25c943d654764a10c",
+   "netty-common-4.1.138.Final.jar": "b4ebb8fa44cd5790731928a83fd0f25a530e41c407c093bef4a0196db30b693f"
+  },
+  "io.netty:netty-handler:4.1.138.Final": {
+   "netty-handler-4.1.138.Final-sources.jar": "5406e537e4a5b6b3e6f34c1911a2333fe9d3812675ef264544115af55c79db84",
+   "netty-handler-4.1.138.Final.jar": "a79fb814e029db17da82baea25a0340172af2c59f107fd20b394c1fa28680f21"
+  },
+  "io.netty:netty-resolver:4.1.138.Final": {
+   "netty-resolver-4.1.138.Final-sources.jar": "47eed6c059569dc3c71e4492b1b6607e5cb907570cc2e2e35073005bc9b27f4f",
+   "netty-resolver-4.1.138.Final.jar": "50c338a0e5c9997513e738f0fcb47d579a9e8852d317ba367f5d141e210187c0"
+  },
+  "io.netty:netty-transport-classes-epoll:4.1.138.Final": {
+   "netty-transport-classes-epoll-4.1.138.Final-sources.jar": "b4707ce7e5e387686466a31f19ac35e0af7619144ad819f08871a7f07123c481",
+   "netty-transport-classes-epoll-4.1.138.Final.jar": "a3caf181f3af1665a7cd8b5d409ffe425308da49bf9297482df3942411a7707c"
+  },
+  "io.netty:netty-transport-native-unix-common:4.1.138.Final": {
+   "netty-transport-native-unix-common-4.1.138.Final-sources.jar": "bffbd9732aeb3819b1db23f0bd819b17489141bd78cfcea7e5eecba83056f567",
+   "netty-transport-native-unix-common-4.1.138.Final.jar": "8d1ada8f185d6f6da4cd79f9daeef39f1db49908cfec8bc2a1fb602458aa2341"
+  },
+  "io.netty:netty-transport:4.1.138.Final": {
+   "netty-transport-4.1.138.Final-sources.jar": "d7d8ce9d9cf1703c42a98c81929f04c80a603c00f805a672dba9b5a7ed555ba1",
+   "netty-transport-4.1.138.Final.jar": "6c064c1cae4d410b920abfc07959a49db1b4778a9547614373e97d31cab0cad6"
+  },
+  "org.apache.httpcomponents.client5:httpclient5:5.6.4": {
+   "httpclient5-5.6.4-sources.jar": "6739ab6a3ef576236c784efd94767248b2aad5549d433ff3562f3df76fabeb83",
+   "httpclient5-5.6.4.jar": "bdef5f8841145cd76c4c605ff301bc840eea0d5292332b7b892a93316c0d8ee1"
+  },
+  "org.apache.httpcomponents.core5:httpcore5-h2:5.4.3": {
+   "httpcore5-h2-5.4.3-sources.jar": "ca7bc36ef8d56f17fb5455596d9dd38b80f8eb8931f8e4e167868356458625fa",
+   "httpcore5-h2-5.4.3.jar": "c7db7026b8e2dea39132b04a6069f6671e2858309b20a146ec5c7dd6ed73a0b6"
+  },
+  "org.apache.httpcomponents.core5:httpcore5:5.4.3": {
+   "httpcore5-5.4.3-sources.jar": "1039d1c7d5f09d48fdd684b8268abfd7206648e9939930cccfe88b6b0d36c741",
+   "httpcore5-5.4.3.jar": "18bfbbabb478dfb67f31aeaf428c387f3c3df654582e1309f708ee1f3086830a"
+  },
+  "org.reactivestreams:reactive-streams:1.0.4": {
+   "reactive-streams-1.0.4-sources.jar": "5a7a36ae9536698c434ebe119feb374d721210fee68eb821a37ef3859b64b708",
+   "reactive-streams-1.0.4.jar": "f75ca597789b3dac58f61857b9ac2e1034a68fa672db35055a8fb4509e325f28"
+  },
+  "org.slf4j:slf4j-api:1.7.36": {
+   "slf4j-api-1.7.36-sources.jar": "15bc04357a3725b7a5153f132db71379f95e83b7b8590a86cc6d4ad77bfc150a",
+   "slf4j-api-1.7.36.jar": "d3ef575e3e4979678dc01bf1dcce51021493b4d11fb7f1be8ad982877c16a1c0"
+  },
+  "software.amazon.awssdk:annotations:2.58.0": {
+   "annotations-2.58.0-sources.jar": "ede8025d6fda4f68231092f5552a6005802bb657fc0dad781db0be037f9ea346",
+   "annotations-2.58.0.jar": "1f8cf31119396f9a98e8d8dd92b355d1a78a2e3496ffa847acf69a5079370a65"
+  },
+  "software.amazon.awssdk:apache5-client:2.58.0": {
+   "apache5-client-2.58.0-sources.jar": "53698abb51aee735bbb618e6b299000ee9127684ea7dc46a6273fde80181f2d8",
+   "apache5-client-2.58.0.jar": "62e030cdcdd18c2ec63ec5563f77554caf28076b0afac21e6d22c5f5dacf0fc3"
+  },
+  "software.amazon.awssdk:arns:2.58.0": {
+   "arns-2.58.0-sources.jar": "17aeb35286bf157b79a0ef61992bf6c0ef35b9a402112536ed4216efed193c3f",
+   "arns-2.58.0.jar": "180b26dfdd2bbb7fb5df76a9ae34a8163e4b9a11fbe0581f58fa48dd24f76698"
+  },
+  "software.amazon.awssdk:auth:2.58.0": {
+   "auth-2.58.0-sources.jar": "4c0ecee2b7a09f585bb948cd7102dc9116074f9bbde616ee4c813a58a6664a83",
+   "auth-2.58.0.jar": "fdd641f0d4dd3247cb9a68a7f5dcf57d2f448a34fcfca4cf91eefdc7b506ac45"
+  },
+  "software.amazon.awssdk:aws-core:2.58.0": {
+   "aws-core-2.58.0-sources.jar": "d929303a156c85c83baf9a9df1d95e9dc09449eb45bc00d67311fbad7d7dcef8",
+   "aws-core-2.58.0.jar": "97ba29c321e2ebee21d7fa305203f72b06c4ba8499faf797c6f17c7292871cf9"
+  },
+  "software.amazon.awssdk:aws-query-protocol:2.58.0": {
+   "aws-query-protocol-2.58.0-sources.jar": "f7752fca8834c4aa0f89aa32a4459fa5add713a0b285b91f6aa72ace9d2d6a71",
+   "aws-query-protocol-2.58.0.jar": "ae6d642749a7a826e934ea3b258967c66ac83be9cea6619d4b3574d9c32aedfd"
+  },
+  "software.amazon.awssdk:aws-xml-protocol:2.58.0": {
+   "aws-xml-protocol-2.58.0-sources.jar": "e7faa611192c122e9abddceb7d75f58da426b449382a8ca2e2750f469eace3ac",
+   "aws-xml-protocol-2.58.0.jar": "c5ace0f95aa8abc7eb9b57ab9fc27db0b5e1a2a54b3630a4f0310bb98b139514"
+  },
+  "software.amazon.awssdk:checksums-spi:2.58.0": {
+   "checksums-spi-2.58.0-sources.jar": "c40cf7dfff0fcdea459885baa3a314a82203e6cafe5bc9e3c1937df758d5c1ea",
+   "checksums-spi-2.58.0.jar": "6cebc233605ef3d08d20d7fae334c45ffec782f1093716c12690c0892dadbf9d"
+  },
+  "software.amazon.awssdk:checksums:2.58.0": {
+   "checksums-2.58.0-sources.jar": "1f298fced353c334ed1ed526b641d445a52e01deafcb932eea36723d798676ca",
+   "checksums-2.58.0.jar": "3b802d9cfb233ca2036992020caf56fa692c191de8f4b24cb75468a55bee159e"
+  },
+  "software.amazon.awssdk:crt-core:2.58.0": {
+   "crt-core-2.58.0-sources.jar": "86e408c9daa229ccdaa3a1209cd62ab777b20a261b4a76902ddbe47c8ab08689",
+   "crt-core-2.58.0.jar": "5c85610696f93258ae9a9328a5bc7eb1cfd34990a60afaab4c340192f251bb7b"
+  },
+  "software.amazon.awssdk:endpoints-spi:2.58.0": {
+   "endpoints-spi-2.58.0-sources.jar": "63dab9a1e9d7a572cd763c3c394570c0154eaea403099cbd28ea9398890ee5a2",
+   "endpoints-spi-2.58.0.jar": "1e6c1c43d7821b401fbfb437a7597d2054e55d81b34918137cac4a63ad8403fb"
+  },
+  "software.amazon.awssdk:eventstream:2.58.0": {
+   "eventstream-2.58.0-sources.jar": "7f6fc56a67e2b4f8b913ac0b9716a7f3e60390af3164d142948b6741a3548920",
+   "eventstream-2.58.0.jar": "1d17a02e9f7f70635989303af26f67396f2bc4c8624077c4f78d3fe536e5a508"
+  },
+  "software.amazon.awssdk:http-auth-aws-eventstream:2.58.0": {
+   "http-auth-aws-eventstream-2.58.0-sources.jar": "851fe27914ab87fd3494d76111ae33e8b975a759439efc73016b41eb6d942e9d",
+   "http-auth-aws-eventstream-2.58.0.jar": "7a79e53487dfddd6f24951bc20dfde03c3ec5c36495003f1aba7c979f984d4ff"
+  },
+  "software.amazon.awssdk:http-auth-aws:2.58.0": {
+   "http-auth-aws-2.58.0-sources.jar": "d204c1c1a468af3f2b747a2f46d5931b231d77ab0fac1e7b33cb19897fdf98d6",
+   "http-auth-aws-2.58.0.jar": "0b130e45f69f2793a3e464dd162a82f397bb9af359098ca5306cca453b888290"
+  },
+  "software.amazon.awssdk:http-auth-spi:2.58.0": {
+   "http-auth-spi-2.58.0-sources.jar": "58e45c11a50175c22cdb96099de3586dffb118863c4b2d56963c940211a947a3",
+   "http-auth-spi-2.58.0.jar": "59cf4728f7dd2769577564e6243408ecab458a83f83e22d2698f7f83aac1c43e"
+  },
+  "software.amazon.awssdk:http-auth:2.58.0": {
+   "http-auth-2.58.0-sources.jar": "f0d4701b6613ca344903d66cbf39c3360a2be20490bd44f673183a0541da0556",
+   "http-auth-2.58.0.jar": "fd6bbedda4fa0a60108c8eafefb6768ba049f42198aa2410457c50df272a3995"
+  },
+  "software.amazon.awssdk:http-client-spi:2.58.0": {
+   "http-client-spi-2.58.0-sources.jar": "0c5cb6f9fbbd35c50190e87df4feebd98583b27f8984a642347c75392ad1146f",
+   "http-client-spi-2.58.0.jar": "9f78fd0f16d3f4ff7e59ee2be123461dac542166c9233e9e6c21dca923ba77f2"
+  },
+  "software.amazon.awssdk:identity-spi:2.58.0": {
+   "identity-spi-2.58.0-sources.jar": "a795c7f7fed9d9f517b0ca3a9eab3ff1a81f54824f808d11c421dac1d06e83f0",
+   "identity-spi-2.58.0.jar": "122386c34aaedf539eb27420b2c1627e02b993c6f9775bc916b306816b098bc2"
+  },
+  "software.amazon.awssdk:json-utils:2.58.0": {
+   "json-utils-2.58.0-sources.jar": "b54353016a5442608da723bf64ecb5d5d9a3223bfebe569deda4305f68c6fb81",
+   "json-utils-2.58.0.jar": "d423e07c802ede76bbca1a2c5f13090483394569273b226bd6a20fed426a1f49"
+  },
+  "software.amazon.awssdk:metrics-spi:2.58.0": {
+   "metrics-spi-2.58.0-sources.jar": "43f2057d1ad62af93406866272b504f482089eef2d6a2612a93ccd89b65857ae",
+   "metrics-spi-2.58.0.jar": "e0a0c28e2e495f15698868f4e026268db277ea5aeec2cda88681e729696dbcb5"
+  },
+  "software.amazon.awssdk:netty-nio-client:2.58.0": {
+   "netty-nio-client-2.58.0-sources.jar": "2677a1f62592553fe05239ad6ccb1ea5411443e8c3cfcd421e876c9bb812bf7d",
+   "netty-nio-client-2.58.0.jar": "96b2e7036f804bf4f15e7e58e365bb815b931560fa8ee6db61d199361dde0893"
+  },
+  "software.amazon.awssdk:profiles:2.58.0": {
+   "profiles-2.58.0-sources.jar": "587d2b99556a227df3602c02312a087e5bfc00e19782f69c7fc79577ea16a3a6",
+   "profiles-2.58.0.jar": "661c1bb1f7fc27164e020634c85850989cf662e467b64889d2d9329933f81a22"
+  },
+  "software.amazon.awssdk:protocol-core:2.58.0": {
+   "protocol-core-2.58.0-sources.jar": "deb6daa9ac2298a18e9867d0877fd43747ee5607d307f687abb03e56b00dfad7",
+   "protocol-core-2.58.0.jar": "7c86f421b40e7d972dab41e296dc62ab770dd36c5e5e0d8544c493fb842ab0fc"
+  },
+  "software.amazon.awssdk:regions:2.58.0": {
+   "regions-2.58.0-sources.jar": "29c0fa6c66497bcd4aad9f490363dfb49c5997a49c5bb306df2783faa23d061e",
+   "regions-2.58.0.jar": "5fa151f25a48d38e72a7567009fe2392d91b290bd9ff4f8189fdb498857b746a"
+  },
+  "software.amazon.awssdk:retries-spi:2.58.0": {
+   "retries-spi-2.58.0-sources.jar": "6a4099f16c092817c600d2d5195388621e168bfde75e0e1190f5e6b13eff100c",
+   "retries-spi-2.58.0.jar": "9eb1d0537322a7a9f52fb5f395a634740e075fed0ea34181bedf4889af415b89"
+  },
+  "software.amazon.awssdk:retries:2.58.0": {
+   "retries-2.58.0-sources.jar": "055c96ca7c35a9d82f222a9a3c53b36a956519049f7be36885fe7e6c8e04c1a4",
+   "retries-2.58.0.jar": "318914189923ffa3e0d8f44bd44f465f1cf8b938db0732534e820c20a8c6a650"
+  },
+  "software.amazon.awssdk:s3-transfer-manager:2.58.0": {
+   "s3-transfer-manager-2.58.0-sources.jar": "4d9dc188008b01ca204400c0c193cab85a3fb6299ee150a0cdc009aca8b56f45",
+   "s3-transfer-manager-2.58.0.jar": "d1854d1b5b3cbbfe89e00cd18f4bb7d9f8b232fbbc8439db3e388b215eddfe0f"
+  },
+  "software.amazon.awssdk:s3:2.58.0": {
+   "s3-2.58.0-sources.jar": "47e967d7ad5b1abea26fd6949008c582b641f14d88f1a0a15764801d702b459b",
+   "s3-2.58.0.jar": "316ff698081b026a3742f4107ebaa21e74d3d226d0743ca899f82442188bdc73"
+  },
+  "software.amazon.awssdk:sdk-core:2.58.0": {
+   "sdk-core-2.58.0-sources.jar": "8c05bbf85047c7012f24623b34755bc906240e6b3f2e052b98d1c7bddae23abd",
+   "sdk-core-2.58.0.jar": "54d24345f8476aaaaa26a686bf8ffff8da907513f80d3736158677182fdf7cb8"
+  },
+  "software.amazon.awssdk:third-party-jackson-core:2.58.0": {
+   "third-party-jackson-core-2.58.0-sources.jar": "833063462350db8c49b1b93221a2e96aafeb1b67810ce69964b4aaf3a5924ec3",
+   "third-party-jackson-core-2.58.0.jar": "cf1beb3a82ebf6e82a7f033c343629d1e6cd7f9fcdae3aa5264809474d49352e"
+  },
+  "software.amazon.awssdk:utils-lite:2.58.0": {
+   "utils-lite-2.58.0-sources.jar": "1ca63c962c5c0152007a1b9ef4198ac95552068ffbd7eee68f32291c951693cc",
+   "utils-lite-2.58.0.jar": "4670d73081af1594848de2c679393cea86cbb70a01ff133ef4aaad9f67540707"
+  },
+  "software.amazon.awssdk:utils:2.58.0": {
+   "utils-2.58.0-sources.jar": "0356146590f684fb8ae4a5245e8d6103c76e66ee8b0633b5f51e5178ed8e00fa",
+   "utils-2.58.0.jar": "d87c7158d3d7c3d8332bd08ba5d677c6767b8ba1c2c3039250deb32fd4bd5214"
+  }
+ },
+ "elide": "1.6.3+20261111.bd4e428",
+ "root": "software.amazon.awssdk:s3-transfer-manager:2.58.0",
+ "usage": "main:runtime"
+}

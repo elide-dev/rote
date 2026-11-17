@@ -245,7 +245,8 @@ Largest unbound causes:
   because the crates that link to serde/serde_core/libc docs are exactly the
   feature-unified ones.
 - **JVM:**
-  - the Gradle android Guava jar, whose sources jar is not its own (4.3k);
+  - the Gradle android Guava jar, whose sources jar is not its own (4.3k;
+    corpus revision 1, Gradle has since been removed by decision);
   - truth sites absent from the producer's facts (3.8k, diagnosed);
   - classes absent from the consumer classpath (510).
 - **TS:**

@@ -22,6 +22,7 @@ import os
 import re
 import shutil
 import sys
+import threading
 import zipfile
 
 from . import manifest, paths, resolve, toolenv, tools
@@ -34,8 +35,19 @@ def safe_id(unit_id):
     return re.sub(r"[^A-Za-z0-9._-]+", "_", unit_id)
 
 
+_UNPACK = threading.Lock()
+
+
 def unpack_sources(sources):
-    """Unpack a sources jar once per digest (outside timing: like 00's crate unpack)."""
+    """Unpack a sources jar once per digest (outside timing: like 00's crate unpack).
+
+    Serialized: two units of one configuration can share a sources jar (since linkage-v1, a
+    code-free root and its target's closure may name the same release)."""
+    with _UNPACK:
+        return _unpack_sources(sources)
+
+
+def _unpack_sources(sources):
     dest = paths.SOURCES / sources["sha256"]
     if (dest / ".complete").is_file():
         return dest
@@ -145,8 +157,11 @@ class Normalizer:
 
     def __init__(self, tc, run_dir):
         self.pairs = sorted([(str(run_dir), "$RUN"), (str(paths.SOURCES), "$SOURCES"),
-                             (str(paths.GRADLE_HOME), "$GRADLE_HOME"), (str(paths.M2), "$M2"),
+                             (str(paths.ELIDE_M2), "$ELIDE_M2"), (str(paths.M2), "$M2"),
                              (str(paths.TOOLS), "$TOOLS"), (tc.java_home, "$JAVA_HOME"),
+                             # Elide's install and the account home in its sandbox profile
+                             (os.path.dirname(os.path.dirname(tc.elide)), "$ELIDE"),
+                             (os.path.realpath(os.path.dirname(toolenv.user_caches()[0])), "$ACCOUNT_HOME"),
                              (str(paths.HERE), "$JVM")], key=lambda p: -len(p[0]))
 
     def __call__(self, text):
@@ -214,7 +229,8 @@ def jdk_tool(build, output, env, norm):
     output.unlink(missing_ok=True)
     (output.parent / "classes").mkdir(exist_ok=True)
     cmd = build("UTF-8")
-    r = toolenv.measure(cmd, env)
+    # cwd: `elide javac` writes its argument file (javac.args) into the working directory.
+    r = toolenv.measure(cmd, env, cwd=output.parent)
     retry_cpu = 0.0
     encoding = "UTF-8"
     if "unmappable character" in r.stderr + r.stdout:
@@ -222,7 +238,7 @@ def jdk_tool(build, output, env, norm):
         output.unlink(missing_ok=True)
         encoding = "ISO-8859-1"
         cmd = build(encoding)
-        r = toolenv.measure(cmd, env)
+        r = toolenv.measure(cmd, env, cwd=output.parent)
     text = norm(r.stderr + r.stdout)
     return {**r.record(), "argv": [norm(x) for x in cmd], "encoding": encoding, "retry_cpu_s": retry_cpu,
             "errors": len(ERROR_LINE.findall(text)), "output": output.is_file(), "stderr_tail": text[-2000:]}
@@ -258,11 +274,16 @@ def run_source_tools(tc, evaluation, out, cp_jars, release, src, files, norm, en
                 "-rote-root", str(src), f"@{out / 'files.txt'}"]
 
     def index(encoding):
-        return [tc.javac, *jflags, f"-Xplugin:RoteIndex out={out / 'index.json'} root={src}",
-                "-processorpath", str(tools.MAIN_CLASSES), "-proc:none", "-implicit:none",
-                "--release", str(release), "-encoding", encoding, "-nowarn", "-Xmaxerrs", "100000",
-                "-XDshould-stop.ifError=FLOW", "-XDshould-stop.ifNoError=FLOW",
-                "-cp", cp, "-d", str(out / "classes"), f"@{out / 'files.txt'}"]
+        # javac is Elide's (`elide javac`, the JDK 25 compiler embedded in Elide 1.6.3; it loads
+        # the RoteIndex plugin and gives byte-identical occurrences to the JDK's javac on the
+        # tools' fixture). It runs in-process, so the JVM flags (-J) do not apply. javadoc has
+        # no Elide counterpart and stays on the pinned JDK.
+        return toolenv.elide_cmd(tc, [
+            "javac", "--", f"-Xplugin:RoteIndex out={out / 'index.json'} root={src}",
+            "-processorpath", str(tools.MAIN_CLASSES), "-proc:none", "-implicit:none",
+            "--release", str(release), "-encoding", encoding, "-nowarn", "-Xmaxerrs", "100000",
+            "-XDshould-stop.ifError=FLOW", "-XDshould-stop.ifNoError=FLOW",
+            "-cp", cp, "-d", str(out / "classes"), f"@{out / 'files.txt'}"])
     inv = {"doclet": jdk_tool(doclet, out / "doclet.json", env, norm),
            "index": jdk_tool(index, out / "index.json", env, norm)}
     shutil.rmtree(out / "classes", ignore_errors=True)

@@ -475,8 +475,8 @@ def main(args):
     m = l11.modules()
     jvm = m["jvm"]
     rng = random.Random(SEED)
-    configs = args or ["ktor-client-okhttp-3.6.1/gradle-jvm21", "jib-core-0.28.2/gradle-jvm21",
-                       "okhttp-5.5.1/gradle-jvm21", "retrofit-3.0.0/gradle-jvm21"]
+    configs = args or ["ktor-client-okhttp-3.6.1/elide-jvm21", "jib-core-0.28.2/elide-jvm21",
+                       "okhttp-5.5.1/elide-jvm21", "retrofit-3.0.0/elide-jvm21"]
     stamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
     head = subprocess.run(["git", "rev-parse", "--short=8", "HEAD"], cwd=common.REPO, capture_output=True,
                           text=True).stdout.strip()

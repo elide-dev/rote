@@ -38,8 +38,8 @@ zstd_level = 19
 
 [workload]
 seed = 20261116
-corpus = ["ktor-client-okhttp-3.6.1/gradle-jvm21", "jib-core-0.28.2/gradle-jvm21",
-          "okhttp-5.5.1/gradle-jvm21", "retrofit-3.0.0/gradle-jvm21"]
+corpus = ["ktor-client-okhttp-3.6.1/elide-jvm21", "jib-core-0.28.2/elide-jvm21",
+          "okhttp-5.5.1/elide-jvm21", "retrofit-3.0.0/elide-jvm21"]
 fraction_k = [1, 10, 100, 1000, 10000]
 
 [gates]

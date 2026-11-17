@@ -30,7 +30,7 @@ def render(result, evaluation):
         f"`{env['locks_sha256'][:16]}`")
     add(f"- Host: {env['cpu']}, {env['cpu_count']} CPUs, {env['os']}; Python {env['python']}")
     tc = result.get("toolchain") or {}
-    add(f"- JDK: {(tc.get('java') or '').splitlines()[1] if tc.get('java') else '—'}; {tc.get('gradle')}; "
+    add(f"- JDK: {(tc.get('java') or '').splitlines()[1] if tc.get('java') else '—'}; {tc.get('elide')}; "
         f"{(tc.get('maven') or '').split(' (')[0]}; tools `{((tc.get('tools') or {}).get('tool_sources_sha256') or '')[:16]}`")
     add(f"- Runs: {len(ok)} measured, {len(runs) - len(ok)} failed of {len(runs)} project configurations; "
         "leave-one-project-out store")
@@ -58,7 +58,7 @@ def render(result, evaluation):
     add("")
     add("Unit coverage counts dependency jars whose exact key another project produced. Query coverage "
         "counts queries answered with no local fallback. Avoided work is CPU seconds against the local "
-        "baseline after charging context establishment (offline Gradle/Maven resolution). "
+        "baseline after charging context establishment (offline Maven/Elide resolution). "
         "\"Extraction only\" leaves resolution out of both sides.")
     add("")
     add("| Run | Dep units | Covered | Decl q | Prefix q | Refs q | Avoided (decl) | Avoided (refs) | "
@@ -118,7 +118,7 @@ def render(result, evaluation):
     add("- Redundant keys per fact part: " + ", ".join(f"{k} {v}" for k, v in
                                                       sorted(f["redundant_keys_by_part"].items())) + ".")
     add(f"- {f['identities_seen_with_multiple_variant_names']} identities were selected under different "
-        "variant names (Gradle variants vs Maven); variant names are recorded but are not key inputs.")
+        "variant names (Elide classpath usage vs Maven scope); variant names are recorded but are not key inputs.")
     add("- Key inputs that differed between keys of the same artifact (pair counts):")
     for fields, count in list(f["field_diffs"].items())[:12]:
         add(f"  - `{fields}`: {count}")
@@ -133,13 +133,13 @@ def render(result, evaluation):
             f"declaration/export part mismatches against local facts: "
             f"{sum(r['interface_projection']['declaration_or_export_part_mismatches'] for r in ok)}.")
     add("")
-    add("## Gradle versus Maven for the same root")
+    add("## Elide versus Maven for the same root")
     add("")
-    add("| Project | Gradle units | Maven units | Shared identities | Shared keys | Only Gradle | Only Maven |")
+    add("| Project | Elide units | Maven units | Shared identities | Shared keys | Only Elide | Only Maven |")
     add("| --- | ---: | ---: | ---: | ---: | --- | --- |")
     for p, d in result["resolver_divergence"].items():
-        add(f"| {p} | {d['gradle_units']} | {d['maven_units']} | {d['shared_identities']} | {d['shared_keys']} | "
-            f"{', '.join(x.split(':', 1)[1] for x in d['gradle_only'][:4])}{' …' if len(d['gradle_only']) > 4 else ''} | "
+        add(f"| {p} | {d['elide_units']} | {d['maven_units']} | {d['shared_identities']} | {d['shared_keys']} | "
+            f"{', '.join(x.split(':', 1)[1] for x in d['elide_only'][:4])}{' …' if len(d['elide_only']) > 4 else ''} | "
             f"{', '.join(x.split(':', 1)[1] for x in d['maven_only'][:4])}{' …' if len(d['maven_only']) > 4 else ''} |")
     add("")
     hh = result.get("health", {})
@@ -148,7 +148,7 @@ def render(result, evaluation):
     if hh:
         add(f"- {hh.get('units', 0)} distinct dependency units; by source language: " + ", ".join(
             f"{k.split(':', 1)[1]} {v}" for k, v in hh.items() if k.startswith("language:")) + ".")
-        add(f"- Sources jars found through Gradle/Maven variant selection: {hh.get('sources_via:variant', 0)}; "
+        add(f"- Sources jars found through variant selection: {hh.get('sources_via:variant', 0)}; "
             f"by `-sources` classifier: {hh.get('sources_via:classifier', 0)}; none published: "
             f"{hh.get('no_sources_jar', 0)}. Multi-release jars: {hh.get('multi_release', 0)}.")
         add(f"- Declarations {hh.get('declarations', 0)}, of which documented {hh.get('documented_declarations', 0)}. "
@@ -191,7 +191,7 @@ def render(result, evaluation):
 
 
 LIMITATIONS = [
-    "Corpus is 8 published Maven Central artifacts (corpus-v1) used as consumers, with closures resolved "
+    "Corpus is published Maven Central artifacts (corpus-v1: 8; corpus-v2: 13) used as consumers, with closures resolved "
     "from published metadata and then locked; not a sample of the ecosystem, no private repositories.",
     "Kotlin sources are indexed by kotlinc 2.4.21 (K2) with the RoteKotlinIndex plugin; Kotlin Multiplatform "
     "source-set graphs are reconstructed from the sources jar's directory layout (the jar does not publish "
@@ -201,7 +201,7 @@ LIMITATIONS = [
     "KDoc comes from RoteKotlinIndex (source declarations it keys like ClassFacts). "
     "Javadoc `{@link}` and KDoc `[link]` targets are not extracted (`links` is empty).",
     "Doclet spans carry begin positions only; javadoc keeps no end positions.",
-    "Context establishment is a cold, daemon-less Gradle or Maven process per configuration (JVM start, "
+    "Context establishment is a cold, daemon-less Maven JVM or Elide process per configuration (JVM start, "
     "build-script compilation, resolution from a warm local cache). A long-lived IDE daemon would pay "
     "less; that warm cost is not measured. The extraction-only column brackets it.",
     "Every extraction is its own JVM process (C1-only, serial GC); JVM start-up is part of each unit's "

@@ -120,7 +120,8 @@ wrong model: scored, it gave 29% unit coverage and 16% avoided work.
 ### Proposed spec feedback for the next version
 
 Spec 0.13 adopts items 1–13 as requirements and records items 14–21 as
-proposed additions ("Proposed additions" in the spec). Spec 0.14 adds the JVM
+proposed additions ("Proposed additions" in the spec). Spec 0.15 records the
+decisions below. Spec 0.14 adds the JVM
 language profile (JVM-1 to JVM-15), written from the JVM runs of 00, 11 and
 13–16, and corrects item 10: the false-complete answers came from edges stored
 under another key, which a per-target count does not reveal. The IDs below are
@@ -161,29 +162,66 @@ the same changes by spec section.
 | 20 | Revisit page size and dictionaries: the store-size budget fails, and demand objects are 8× 11's shards. | 12: 1.41–1.66× against 1.25; dictionary saves 6–7%. | STORE-8, compression |
 | 21 | Rules for merging a complete layer with a partial one, withdrawal cascade to dependent units, and client state loss after withdrawal. | 03, 04, 05; no failing run, only undefined behaviour. | SEL-2, CHANGE-4, LIFE |
 
-**Decisions Sam must make**
+**Decisions (2026-11-17, spec 0.15)**
 
-1. **IntelliJ baseline:** accept the JetBrains terms on a benchmark machine,
+Decided, on the evidence or on priorities already set. Each can be reopened
+until the contract or profile that depends on it is frozen.
+
+1. **Linkage semantics (DEC-12):** a linkage fact changes the closure, and
+   forwarded instances are marked, since the lock does not pin them. Linkage
+   never forwards a consumer's own root.
+2. **A jar that only a consumer closure contains:** it is a release like any
+   other. Its table comes from an ordinary indexing request or campaign, or
+   from the realm when it is private. Until then the witness is undecidable
+   and the fact stays unbound.
+3. **00's Kotlin-only scope fix:** do it, as the first step of the JVM freeze
+   path (LINK-4 now requires the scope). Capture 12's workload from 00's
+   published facts, so that rebuilding 12 → 13 → 15 no longer needs 00's whole
+   v2 analysis.
+4. **Freeze order:** JVM first, on corpus revision 3, once the seams of the
+   JVM run are closed; Rust and TS after. The freeze itself and its thresholds
+   stay with Sam.
+5. **Hash, statement, dictionaries:** SHA-256 with 32-byte digests and both
+   checks per compressed page (DEC-2); the in-toto statement layout (DEC-1);
+   page-local dictionaries, with the page cap a measured constant (DEC-3).
+6. **Pilot scope:** one schema revision and no compatibility variant (DEC-7);
+   no search (DEC-11); no publisher path, no continuity-bound matching (DEC-8).
+7. **Carried over from 01–09:**
+   - 00 evaluation-v2 narrowing: superseded by 10–16.
+   - 01: timings stay unscored until a same-runtime pair exists. That is
+     needed at encoding freeze, not for the pilot.
+   - 03: keep lazy views. 03's byte model predates demand-addressed pages;
+     rerun it on a paged store before revisiting.
+   - 04: keep unit-level invalidation. Build a larger store only when a finer
+     strategy has a named consumer.
+   - 06: fetching, hashing and decompressing every page a query reads count
+     inside the cold boundary. Report hardware and software SHA-256.
+   - 07: no embeddings; collapse hits across versions for display.
+   - 08: no expansion has a named consumer, so none is adopted.
+   - 09: declaration-tree objects get a Bebop schema before profile freeze.
+
+Deferred until the trust path is built, since the pilot does not need them:
+operator signing (DEC-4), witnesses (DEC-5), freshness and offline policy
+(DEC-6, 05's four questions), on-demand disclosure (DEC-9), and 01's Cap'n
+Proto validation method (at encoding freeze).
+
+**Still with Sam**
+
+1. **Registry-attested admission (DEC-8):** adopt the rule, and does the
+   default policy accept it? Every run admitted on a registry digest alone,
+   which TRUST-19 as written does not allow.
+2. **Licence and public access (DEC-13):** a licence for the spec, and whether
+   to publish the briefings and evidence or open the repository.
+3. **Redistribution policy (DEC-10):** which releases may have documentation
+   and stub jars published. Blocks the first public deployment.
+4. **IntelliJ baseline:** accept the JetBrains terms on a benchmark machine,
    build from source without shared indexes, or keep JDT LS and report
    IntelliJ as unmeasured ([15](15-time-to-ready/README.md)).
-2. **05 policy:** whether offline clients count toward availability, whether
-   a current checkpoint stays required for continued use, the withdrawal
-   window (24 h or 6 h) and the witness policy (2 of 3 or 3 of 3). Affects
-   LIFE-8, DEC-5 and DEC-6.
-3. **Freezing contracts:** which of 10–16 to freeze and score first, and at
-   which corpus revision. Nothing after 00's Rust v1 is frozen.
-4. **Linkage semantics:** a linkage-forwarded closure is one Maven itself
-   would not compile against. Is that intended, or should linkage feed
-   indexing only? Should it forward a consumer's own root?
-5. **00's Kotlin-only scope fix:** count `kotlin_files_indexed`, then rerun
-   00's v2 analysis, 12's capture, 13 and 15 (over 10 min and about 25 GiB for
-   the first step).
-6. **Who publishes a table for a jar only a consumer closure contains?**
-7. **Carried over from 01–09:** 01 same-runtime pairing, 03 cost model, 06
-   hashing boundary, 07 embeddings, 08 named consumers and support windows
-   (DEC-7), 09 tree encoding.
-8. **Elide upstream asks:** a flag to ignore user caches, and a published or
-   exportable lockfile format.
+5. **Freezing the JVM contracts:** the thresholds, including the two draft
+   gates that miss (time to ready 4.8× against 5×; store size 1.41–1.66×
+   against 1.25×).
+6. **Elide upstream asks:** file the two requests (a flag to ignore user
+   caches; a published or exportable lockfile format)?
 
 ## Run from the repository root
 

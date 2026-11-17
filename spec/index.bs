@@ -1,5 +1,5 @@
 <pre class="metadata">
-Title: Rote 0.14: Distributed Software Indexing
+Title: Rote 0.15: Distributed Software Indexing
 Shortname: rote
 Level: none
 Status: LD
@@ -25,7 +25,7 @@ path: theme.include
 </pre>
 
 <p class="draft-status">
-  Rote 0.14 is a design proposal. Its model follows a first wave of experiments, of which one run is scored, and its JVM profile is written from the one implementation that works end to end; no profile is frozen and no result is accepted.
+  Rote 0.15 is a design proposal. Its model follows a first wave of experiments, of which one run is scored, and its JVM profile is written from the one implementation that works end to end; no profile is frozen and no result is accepted.
 </p>
 
 # Purpose and architecture # {#scope-and-revision}
@@ -57,7 +57,7 @@ Cap'n Proto will be compared with Bebop before the encoding is frozen.
 An operator publishes a public index; each realm controls its own private data.
 The [[#bounded-launch-profile]] selects the first ecosystem and operations.
 
-[[#adopted-decisions-and-implementation-scope]] lists what is decided, [[#decisions-and-evidence-needed]] lists what is open, and [[#rejected-proposals]] lists what was dropped.
+[[#adopted-decisions-and-implementation-scope]] lists what is decided, [[#decisions-and-evidence-needed]] lists each remaining decision as decided, deferred, or open, and [[#rejected-proposals]] lists what was dropped.
 [[#first-wave-evidence]] summarizes the measurements behind this draft.
 
 ## Architecture at a glance ## {#architecture-at-a-glance}
@@ -101,7 +101,20 @@ Objects are served and verified whole over HTTP.
 Compression and packs change the bytes on the wire, not object identities.
 Private data, identifiers, queries, and metadata derived from them stay private, including when they refer to public objects.
 
-## Changes in 0.14 ## {#changes}
+## Changes in 0.15 ## {#changes}
+
+<em>This summary is non-normative.</em>
+Draft 0.15 takes the open decisions that the evidence or an earlier choice already settles, and sorts the rest ([[#decisions-and-evidence-needed]]).
+A decided entry can be revisited until the profile that depends on it is frozen.
+
+- Decided: the in-toto statement layout for binding records (<a href="#req-trust-13">TRUST-13</a>); SHA-256 as the launch content hash, with both checks kept for a compressed page (<a href="#req-safe-6">SAFE-6</a>); page-local dictionaries; one schema revision and no search in the pilot; no publisher path and no continuity-bound matching; and linkage semantics (<a href="#req-model-39">MODEL-39</a>).
+- Deferred to the production profile, since the pilot does not need them: operator signing, witnesses, freshness and offline policy, and on-demand disclosure.
+- Open with the owner: the registry-attested match rule, redistribution policy, the licence and public access, and whether store size is a pilot gate.
+- Inline issues closed with a rule: security-bearing queries (<a href="#req-store-22">STORE-22</a>), corpus and serving revisions (<a href="#req-search-3">SEARCH-3</a>), withdrawal against compatibility support (<a href="#req-fresh-2">FRESH-2</a>), demand transitions (<a href="#req-pipe-2">PIPE-2</a>), and late completions (<a href="#req-pipe-5">PIPE-5</a>).
+  One inline issue remains, on references completeness, and it needs a run, not a choice.
+- [[#implementation-path]] puts the JVM first.
+
+## Changes in 0.14 ## {#changes-0-14}
 
 <em>This summary is non-normative.</em>
 Draft 0.14 writes down the JVM model that works end to end, and tightens the general rules that model showed to be loose or wrong.
@@ -518,10 +531,10 @@ These rules follow the [TUF root-update specification](https://theupdateframewor
 - <strong id="req-trust-9">TRUST-9</strong> A signer MUST use a technology in <a href="#table-5">permitted signature technologies</a>; Rote defines no signature scheme of its own.
   A verification profile MUST fix which technologies apply to its ecosystem and the minimum key sizes and hash algorithms it accepts for each, and a deployment MUST name the technology and profile it uses for its own records.
 - <strong id="req-trust-11">TRUST-11</strong> A realm member signing with SSH MUST sign under a Rote-specific signature namespace.
-- <strong id="req-trust-12">TRUST-12</strong> A binding record that names a package artifact MUST carry the artifact's SHA-256 digest beside its <code>[=ArtifactId=]</code>. [[SLSA-PROVENANCE]]
+- <strong id="req-trust-12">TRUST-12</strong> A binding record that names a package artifact MUST carry the artifact's SHA-256 digest beside its <code>[=ArtifactId=]</code>; the two are the same digest where the content hash is SHA-256. [[SLSA-PROVENANCE]]
 
 A consumer needs only the technologies its trust policy requires.
-The operator's own signing technology is open ([[#decision-dec-4]]).
+The operator's own signing technology is deferred to the production profile ([[#decision-dec-4]]).
 
 <div class="table-scroll" role="region" aria-label="Permitted signature technologies" tabindex="0">
 <table class="data" id="table-5">
@@ -532,7 +545,7 @@ The operator's own signing technology is open ([[#decision-dec-4]]).
   <tbody>
     <tr><td>GPG detached signature</td><td>Package artifacts; publisher index data; realm records; operator records if its held-key profile selects GPG</td><td>Exact signed bytes; signing-time and revocation policy (<a href="#req-auth-7">AUTH-7</a>); key matched (<a href="#table-7">match rules</a>) or anchored</td></tr>
     <tr><td>Sigstore bundle</td><td>Package artifacts; operator records; publisher index data; realm records</td><td>Bundle against the accepted Sigstore trust root; authorized certificate issuer and subject; required log/timestamp evidence; certificate validity at the evidenced time (<a href="#req-auth-7">AUTH-7</a>)</td></tr>
-    <tr><td>in-toto statement, SLSA provenance</td><td>One permitted layout of a binding record (<a href="#req-trust-13">TRUST-13</a>); build provenance as match evidence</td><td>Subject digests equal the bytes in hand; expected predicate type; envelope signature under another row</td></tr>
+    <tr><td>in-toto statement, SLSA provenance</td><td>The layout of a binding record (<a href="#req-trust-13">TRUST-13</a>); build provenance as match evidence</td><td>Subject digests equal the bytes in hand; expected predicate type; envelope signature under another row</td></tr>
     <tr><td>SSH signature</td><td>Realm records</td><td>Key listed in the realm anchor; Rote signature namespace</td></tr>
   </tbody>
 </table>
@@ -543,9 +556,9 @@ The operator's own signing technology is open ([[#decision-dec-4]]).
 - <strong id="req-trust-13">TRUST-13</strong> A binding record MUST be a signed statement with three parts: subject digests that name what it binds, a predicate type that names the record kind, and a predicate that is a canonical object of that kind's schema.
   It MUST name its signer's identity and tier.
   The signature MUST cover the exact statement bytes, and <code>[=BindingRecordId=]</code> MUST be the digest of those bytes.
-  The bootstrap profile fixes the statement's serialization and envelope (<a href="#req-boot-1">BOOT-1</a>).
-  A profile that uses the in-toto statement layout [[!IN-TOTO-STATEMENT]] MUST carry the predicate as one JSON object holding the predicate's <code>[=SpecId=]</code>, its <code>[=ObjectId=]</code>, and its canonical bytes in base64, and a verifier MUST reject a statement in which the three disagree.
-  <span class="rationale">An in-toto predicate is a JSON object, so a canonical Bebop predicate needs one defined wrapper; the layout itself is still open ([[#decision-dec-1]]).</span>
+  The statement MUST use the in-toto statement layout [[!IN-TOTO-STATEMENT]], and MUST carry the predicate as one JSON object holding the predicate's <code>[=SpecId=]</code>, its <code>[=ObjectId=]</code>, and its canonical bytes in base64; a verifier MUST reject a statement in which the three disagree.
+  The bootstrap profile fixes the exact signed bytes and the envelope (<a href="#req-boot-1">BOOT-1</a>).
+  <span class="rationale">An in-toto predicate is a JSON object, so a canonical Bebop predicate needs one defined wrapper ([[#decision-dec-1]]).</span>
 
 <div class="table-scroll" role="region" aria-label="Record kinds" tabindex="0">
 <table class="data" id="table-6">
@@ -612,7 +625,7 @@ The operator's own signing technology is open ([[#decision-dec-4]]).
   <tbody>
     <tr><td>Registry-bound</td><td>The registry asserts that the identity belongs to the coordinate's publisher; the profile names the registry mechanism</td></tr>
     <tr><td>Provenance-bound</td><td>An attestation binds the exact artifact to the expected source and build parameters, and the profile authenticates its signer, builder, or workflow as authorized for that coordinate and source; matching repository text alone is insufficient (<a href="#req-auth-6">AUTH-6</a>)</td></tr>
-    <tr><td>Continuity-bound</td><td>The same key signed an earlier version of the coordinate that was admitted under another rule, per the Rote log. It cannot admit a coordinate's first version. Whether profiles enable it is open ([[#decision-dec-8]])</td></tr>
+    <tr><td>Continuity-bound</td><td>The same key signed an earlier version of the coordinate that was admitted under another rule, per the Rote log. It cannot admit a coordinate's first version. It stays disabled ([[#decision-dec-8]])</td></tr>
     <tr><td>Registry-attested (proposed)</td><td>The registry itself signs, or commits in a checksum database the profile authenticates, the exact artifact bytes it serves for the coordinate. This shows what the registry serves, not who published it, so it is a separate rule that a policy can see and refuse. Whether the default policy accepts it is open ([[#decision-dec-8]])</td></tr>
   </tbody>
 </table>
@@ -1127,11 +1140,12 @@ A Merkle hierarchy commits to the resulting objects, their scope, and their cove
   The hash need not be a tree hash: verification is per whole object (<a href="#req-merkle-7">MERKLE-7</a>), and only a profile that verifies part of an object needs one.
   Every content identifier MUST carry an algorithm tag.
   A reference to an existing object, specification, or dependency MUST keep the target's own algorithm-tagged identity, so a unit MAY mix algorithms, subject to <a href="#req-evolve-6">EVOLVE-6</a>.
-- <strong id="req-model-18">MODEL-18</strong> A producer MUST publish a SHA-256 of an object only inside a signed binding record that also names its <code>[=ObjectId=]</code>.
+- <strong id="req-model-18">MODEL-18</strong> Where the content hash is not SHA-256, a producer MUST publish a SHA-256 of an object only inside a signed binding record that also names its <code>[=ObjectId=]</code>.
 
 <p class="note" role="note">Evidence note: the first wave hashed with SHA-256.
 Before paging, SHA-256 was 40% and decompression 45% of cold query cost, and hardware SHA made cold queries 2.8 times faster (experiment 06).
-The choice of hash is open ([[#decision-dec-2]]).</p>
+With pages, hashing is about 1% of cold query time with hardware support and 2 to 6% without (experiment 12).
+The launch encoding profile uses SHA-256 ([[#decision-dec-2]]).</p>
 
 ## Intrinsic identity and binding context ## {#context-instance-and-view-construction}
 
@@ -1212,9 +1226,8 @@ When a release's feature predicates are monotone, a fact that is equal under the
   A consumer MUST check every witness again against the table's own producer context before it binds a fact from the table.
   A producer MUST NOT build a table that needs facts for an artifact that has no unit.
 - <strong id="req-model-39">MODEL-39</strong> A release that carries no code for a platform and forwards to another artifact, such as a Kotlin Multiplatform root, MUST be published as a unit with a linkage fact that names the target coordinate and artifact, read from the release's own published metadata.
-  A consumer follows a linkage fact by table lookup when it establishes its closure (<a href="#req-closure-1">CLOSURE-1</a>).
-
-<p class="issue" id="issue-linkage-semantics">A closure that follows linkage facts can differ from the one the consumer's build tool compiles against: Maven resolves a Kotlin Multiplatform root to a jar without classes. Should linkage change the closure, or feed indexing only, and should it forward a consumer's own root artifact? See [[#decision-dec-12]].</p>
+  A consumer follows a linkage fact by table lookup when it establishes its closure (<a href="#req-closure-1">CLOSURE-1</a>): it adds the forwarded artifact and the dependencies the fact gives for it.
+  It MUST mark each instance it reaches this way as forwarded, since its lock does not pin that instance, and MUST NOT follow a linkage fact for its own root artifact ([[#decision-dec-12]]).
 
 <div class="table-scroll" role="region" aria-label="Slots, witnesses, and tables in the first-wave profiles" tabindex="0">
 <table class="data" id="table-witness-forms">
@@ -1342,7 +1355,7 @@ Compiler metadata is not a usable interface artifact for Rust: none of 18 config
 
   Expected support, coverage, and lifecycle outcomes MUST be explicit.
 
-The initial support window and the mandatory base schemas and operations are open decisions for the production compatibility profile.
+The initial support window and the mandatory base schemas and operations are deferred to the production compatibility profile ([[#decision-dec-7]]).
 
 ## Merkle hierarchy ## {#merkle-hierarchy}
 
@@ -1537,6 +1550,7 @@ None is a requirement.
     <tr><td>TypeScript: peer-slot profiles, exact ambient modules, and a rule for augmentation in the consumer's program</td><td>References rose from 0.893 to 0.995 (experiment 11); 37,900 occurrences still missed to augmentation (experiment 14)</td><td><a href="#req-model-34">MODEL-34</a></td></tr>
     <tr><td>Usage-site filters with a size budget; one filter merged per closure, or none for a unit without edges into other releases</td><td>No false negatives, false positives at most 0.75%; the size budget of 1.5 bytes per key was missed at 2.1 to 3.5, because a fixed header dominates small filters (experiment 14)</td><td><a href="#req-store-30">STORE-30</a></td></tr>
     <tr><td>A page size and dictionary rule that meets the store-size budget</td><td>Paged stores are 1.41 to 1.66 times the whole objects against a budget of 1.25; a shared dictionary saves 6 to 7% (experiment 12)</td><td><a href="#req-store-3">STORE-3</a>, <a href="#req-store-8">STORE-8</a></td></tr>
+    <tr><td>Linkage facts for Maven relocations and for coordinates that publish only a BOM</td><td>Only Kotlin Multiplatform roots were exercised: 21 code-free releases have linkage facts, and 10 targets were verified</td><td><a href="#req-model-39">MODEL-39</a>, <a href="#req-jvm-7">JVM-7</a></td></tr>
     <tr><td>Platform tables of the JDK per target release, so that a consumer on a release no producer built can bind</td><td>Every first-wave consumer used a release a producer had built, so none was needed</td><td><a href="#req-jvm-2">JVM-2</a></td></tr>
     <tr><td>Interface artifacts opened on demand through a verified lazy classpath</td><td>javac read 3.8% of the class entries of its stub jars; the Kotlin compiler opens 10 to 32% of stub classes over directories and maps whole jars otherwise (experiments 11 and 16)</td><td><a href="#req-model-40">MODEL-40</a>, <a href="#req-jvm-14">JVM-14</a></td></tr>
     <tr><td>Fetching a facet's pages in one batch when a consumer binds most of a unit</td><td>Demand cost reaches whole-unit cost only when a consumer binds the whole release; sampled sites touch every page of a unit from about 1,000 sites (experiment 16)</td><td><a href="#req-link-5">LINK-5</a></td></tr>
@@ -1599,7 +1613,7 @@ A consumer resolved by Maven or Elide gets one artifact for a coordinate, and a 
 - <strong id="req-jvm-7">JVM-7</strong> A release whose jar holds no class files, and whose published metadata names the JVM artifact that carries its code, as a Kotlin Multiplatform root does, MUST be published with a linkage fact (<a href="#req-model-39">MODEL-39</a>): the target coordinate, the target's artifact identity, and the target's dependency rows, read from the release's POM and module metadata.
   A consumer follows the fact when it establishes its closure.
   A producer MUST NOT build a binding table for a jar that has no unit, which includes a consumer's own artifact reached through linkage.
-  The semantics of a forwarded closure are open ([[#decision-dec-12]]).
+  A forwarded instance is marked as such (<a href="#req-model-39">MODEL-39</a>).
 
 ## Binding rules ## {#jvm-binding}
 
@@ -2016,7 +2030,7 @@ A lookup routes by key to the page that holds it, so its cost does not grow with
 <p class="note" role="note">Evidence note: independent facets with byte-bounded pages of 4 to 32 KiB gave the fewest objects and the lowest metadata share, and were the only layout without outlining that encoded every real unit (experiment 02).
 Pages of at most 32 to 64 KiB were used in experiments 12 and 16.
 A shared dictionary saved 6 to 7% of bytes, but a frequency shift rewrote the facet.
-The page cap and dictionary scope are open ([[#decision-dec-3]]).</p>
+Dictionaries are local to a page, and the page cap is a constant the partitioning profile fixes by measurement ([[#decision-dec-3]]).</p>
 
 ## Range and size invariants ## {#range-and-size-invariants}
 
@@ -2102,10 +2116,8 @@ The page cap and dictionary scope are open ([[#decision-dec-3]]).</p>
   The answer holds for the selected view and is only as strong as the tier that endorsed the coverage.
   When these conditions do not hold, the consumer MUST answer that the result is unknown or incomplete (<a href="#req-flow-11">FLOW-11</a>), never that it is empty.
 - <strong id="req-store-22">STORE-22</strong> A consumer MUST answer "unknown" to a security-bearing query unless the answer rests on an unexpired discovery record and complete ranges.
-
-<p class="issue" id="issue-known-empty-otherwise">Which queries are "security-bearing" under <a href="#req-store-22">STORE-22</a>?</p>
-
-<p class="issue" id="issue-one-hash-per-page">A consumer hashes a compressed page twice: its transfer bytes against <code>[=RepresentationId=]</code> (<a href="#req-safe-4">SAFE-4</a>) and its canonical bytes against <code>[=ObjectId=]</code> (<a href="#req-safe-6">SAFE-6</a>). Experiments 12 and 16 hashed the compressed page once, which ties identity to a compression choice. Should an authenticated delivery entry be allowed to stand in for the second hash? See [[#decision-dec-2]].</p>
+  A query is security-bearing when its operation descriptor says so or its caller marks it.
+  A caller that will permit an action, or assert that something is absent or safe, on the strength of an empty or negative answer MUST mark the query.
 
 ## Compression ## {#compression}
 
@@ -2235,8 +2247,8 @@ Its schemas and rules ship with the implementation or arrive by an already authe
 - <strong id="req-boot-7">BOOT-7</strong> An implementation MAY relay unsupported object bodies subject to <a href="#req-safe-6">SAFE-6</a>, but MUST NOT relay an unsupported control record as if it authorized a root, resolver, codec, schema, coverage, or trust transition.
   An unknown required control schema blocks the dependent operation; an unknown optional semantic object follows <a href="#req-evolve-1">EVOLVE-1</a> and <a href="#req-model-27">MODEL-27</a>.
 
-<p class="note" role="note">The binding-record envelope and bootstrap profile are not yet selected; they are to be chosen before the interoperable wire format freezes ([[#decision-dec-1]]).
-A record in the in-toto layout can be read by in-toto tooling, but accepting it as a Rote record also needs the predicate checks of <a href="#req-trust-13">TRUST-13</a>.</p>
+<p class="note" role="note">The statement layout is decided ([[#decision-dec-1]]); the envelope and the rest of the bootstrap profile are to be fixed before the interoperable wire format freezes.
+In-toto tooling can read a binding record, but accepting it as a Rote record also needs the predicate checks of <a href="#req-trust-13">TRUST-13</a>.</p>
 
 # Selection and normalization # {#selection-and-normalization}
 
@@ -2327,7 +2339,7 @@ These rules apply when an implementation offers query or live-edit operations; a
   An answer drawn from a unit whose facet was never produced MUST be reported as not produced, never as complete and empty.
   <span class="rationale">In the first wave, two engines returned an empty "complete" answer where references had never been produced. One run claimed a references answer complete with an occurrence missing in each of two ecosystems: the producer had stored the occurrence under another key, so no edge the consumer read was unbound.</span>
 
-<p class="issue" id="issue-reference-completeness">No run has yet used a signal for edges stored under another key. Experiment 15 proposes a count of edges per unit and import slot, or a mark on each site whose key is ambiguous. For the JVM such edges are those without a resolved target, and a lookup of unresolved names equal to the target's simple name would find them. Which mechanism should a language profile require?</p>
+<p class="issue" id="issue-reference-completeness">No run has yet used a signal for edges stored under another key. Experiment 15 proposes a count of edges per unit and import slot, or a mark on each site whose key is ambiguous. For the JVM such edges are those without a resolved target, and a lookup of unresolved names equal to the target's simple name would find them. Which mechanism a language profile requires is to be settled by a run on the JVM in experiments 14 and 15, not by a choice.</p>
 
 - <strong id="req-flow-7">FLOW-7</strong> A live overlay MUST identify its base snapshot, revision, and the source or declaration domains it replaces or deletes.
   Replacement MUST suppress the superseded facts in that domain, and deletion MUST remove their facts and invalidate dependent answers under the language profile; an implementation MAY invalidate more.
@@ -2472,7 +2484,9 @@ A search entry binds one subject to an immutable search payload, which entries m
   It MUST keep each entry's exact publication, instance, context, and source bindings, each publication's membership and derivation authority, and enough versions and contexts to expand a collapsed group to an exact subject.
   Equal content MUST NOT transfer an endorsement, widen reader permissions, or merge distinct subjects.
 
-<p class="issue" id="issue-corpus-and-serving-revision"><a href="#req-search-13">SEARCH-13</a> and <a href="#req-search-14">SEARCH-14</a> bind requests to a corpus revision; <a href="#req-search-15">SEARCH-15</a> and <a href="#req-search-19">SEARCH-19</a> bind hits to a serving revision. Are they the same, and if not, how are they related?</p>
+A corpus revision is a versioned inventory of entries.
+A serving revision is one built index over exactly one corpus revision and one projection generation (<a href="#req-extend-5">EXTEND-5</a>).
+A request binds a corpus revision (<a href="#req-search-13">SEARCH-13</a>); a hit names its serving revision (<a href="#req-search-15">SEARCH-15</a>), which determines the corpus revision; and pagination stays within one serving revision.
 
 ## Access forms ## {#search-index-expression}
 
@@ -2584,6 +2598,7 @@ Every fetched object is authenticated, type-checked, and validated within bounds
   Independently described object or frame units MAY pass this check as each arrives (<a href="#req-pipe-7">PIPE-7</a>); a whole-pack digest cannot authenticate an early member.
 - <strong id="req-safe-5">SAFE-5</strong> For an authenticated compressed representation, a consumer MUST cap decompressed output at the declared canonical length, cap the window, and use only an authenticated dictionary.
 - <strong id="req-safe-6">SAFE-6</strong> A consumer MUST check the canonical bytes against <code>[=ObjectId=]</code>.
+  An authenticated delivery entry MUST NOT stand in for this check ([[#decision-dec-2]]).
 - <strong id="req-safe-7">SAFE-7</strong> A consumer MUST check the header against the family, role, schema, and profiles the parent or accepted binding expected.
   A consumer lacking a required body schema MUST report the operation as unsupported; it MAY retain the object opaquely under <a href="#req-model-27">MODEL-27</a>.
 - <strong id="req-safe-8">SAFE-8</strong> A consumer MUST establish canonical validation (<a href="#req-enc-13">ENC-13</a>) for the exact supported schema within the applicable budgets, by running the validator or reusing a qualifying verdict under <a href="#req-perf-1">PERF-1</a>.
@@ -2751,14 +2766,12 @@ Signed status, authority transitions, and freshness evidence decide whether a ro
 - <strong id="req-fresh-2">FRESH-2</strong> The operator MUST declare the supported schema and profile variants and their retirement policy.
   It MUST also declare the set of client versions it supports.
   While a variant is supported, the operator MUST keep active a variant that every client in that set can interpret, or report that none is available; it MUST NOT silently substitute an incompatible schema, and MUST NOT let a new schema alone supersede the last such variant within its declared support period.
-  A withdrawal with reason class <code>hazardous-data</code>, <code>confidential-content</code>, or <code>signing-asset-revoked</code> overrides compatibility support.
+  A withdrawal overrides compatibility support, whatever its reason class: the support period limits supersession by a new schema, not withdrawal.
   Exact support windows are operator policy.
 - <strong id="req-fresh-3">FRESH-3</strong> A consumer retaining a selection, normalized materialization, query cache, or native artifact MUST keep detached derivation metadata that finds its contributing roots, bindings, and authorities.
   An input withdrawal or disqualifying authority change MUST invalidate every dependent result until it is recomputed or revalidated from a still-permitted selection.
   Another accepted derivation of the same canonical content MAY support reuse, but a hash match alone MUST NOT transfer an endorsement or bypass a purge.
   Derivation history MUST stay outside normalized content.
-
-<p class="issue" id="issue-compatibility-precedence-classes">Are <code>hazardous-data</code>, <code>confidential-content</code>, and <code>signing-asset-revoked</code> the right reason classes to override compatibility support under <a href="#req-fresh-2">FRESH-2</a>, or should others also override it?</p>
 
 ## Revocation ## {#revocation}
 
@@ -2952,17 +2965,20 @@ Optional capabilities have correctness rules here but are not prerequisites.
   <tbody>
     <tr><td><a href="#publisher-shipped-index-data">D1: publisher-signed index data is the long-term third-party policy</a></td><td>Public admission needs publisher authority and operator publication; each ecosystem first needs its profile and conformance evidence.</td></tr>
     <tr><td><a href="#public-indexing">D2: operator-controlled public indexing, realm-owned private authority, restricted native artifacts</a></td><td>Public callers cannot write the authoritative store.</td></tr>
-    <tr><td><a href="#additional-disclosure-awaiting-an-author-decision">D3: the operator observes public fetch patterns</a></td><td>Public on-demand log activity is open ([[#decision-dec-9]]).</td></tr>
+    <tr><td><a href="#additional-disclosure-awaiting-an-author-decision">D3: the operator observes public fetch patterns</a></td><td>Public on-demand log activity is deferred: the pilot indexes by campaign only ([[#decision-dec-9]]).</td></tr>
     <tr><td><a href="#lifecycle">D4: lifecycle controls and a fuzzed, safe parser</a></td><td>Includes stale-use, derivation invalidation, purge, and bounded verification rules.</td></tr>
     <tr><td><a href="#signatures">D5: existing signing ecosystems</a></td><td>No new signature primitive; signing and bootstrap profiles are not frozen.</td></tr>
     <tr><td><a href="#closures-and-binding">Indexing once per release</a></td><td>A unit is produced from the release alone, by a registry or author. A consumer indexes only its own code and binds published facts by the link step; re-indexing a dependency on the client is a failure.</td></tr>
     <tr><td><a href="#context-instance-and-view-construction">Intrinsic identity and binding context</a></td><td>No consumer context in a unit's identity; conditions, symbolic edges, and witnesses; bound, unbound, or not produced, never guessed.</td></tr>
     <tr><td><a href="#closure-manifests">Closure manifests</a></td><td>Established from a lockfile; unsigned and checkable; shared by subtree.</td></tr>
+    <tr><td><a href="#decision-dec-12">Linkage</a></td><td>A linkage fact changes the closure, and forwarded instances are marked; it never forwards a consumer's own root.</td></tr>
+    <tr><td><a href="#decision-dec-2">Content hash</a></td><td>SHA-256 with 32-byte digests in the launch encoding profile; identifiers keep algorithm tags.</td></tr>
+    <tr><td><a href="#decision-dec-1">Binding record statement</a></td><td>The in-toto statement layout with one defined predicate wrapper; the envelope follows the signing technology.</td></tr>
     <tr><td><a href="#jvm-profile">JVM language profile</a></td><td>The profile of the pilot ecosystem, written from the first-wave implementation. A draft: unscored, and its schemas are not written.</td></tr>
     <tr><td><a href="#canonical-encoding">Canonical encoding</a></td><td>Strict canonical Bebop on the pinned Bebop 2026 indexed format, exact schemas, linked typed extension, explicit operation compatibility and batched annotations.</td></tr>
     <tr><td><a href="#assurance">Assurance</a></td><td>Executable references, vectors, and differential checks; staged machine-checked proofs.</td></tr>
     <tr><td><a href="#merkle-hierarchy">Merkle hierarchy and client composition</a></td><td>Independently verifiable subtrees, transport-independent identities, separate selected and normalized results.</td></tr>
-    <tr><td><a href="#bounded-hierarchical-lookup">Storage routing</a></td><td>Demand-addressed facets in byte-bounded pages with bounded authenticated range inventories; page cap and dictionaries open ([[#decision-dec-3]]).</td></tr>
+    <tr><td><a href="#bounded-hierarchical-lookup">Storage routing</a></td><td>Demand-addressed facets in byte-bounded pages with page-local dictionaries and bounded authenticated range inventories ([[#decision-dec-3]]).</td></tr>
     <tr><td><a href="#trust-policy-and-verification-order">Trust before normalization</a></td><td>Local composition and matching hashes grant no authority; acceptance is per subject and operation, with no whole-graph I/O barrier.</td></tr>
     <tr><td><a href="#pipelined-graph-resolution-and-retrieval">Pipelined graph resolution</a></td><td>Required for solver-integrated retrieval; static hosts need no solver or duplex protocol.</td></tr>
     <tr><td><a href="#backfill-and-incremental-maintenance">Backfill and incremental maintenance</a></td><td>Explicit operator campaigns over exact trusted artifact inventories; admission rules unchanged.</td></tr>
@@ -3082,7 +3098,11 @@ Only experiment 00's first Rust run is scored; no result is accepted.
 
 <em>Non-normative.</em>
 The first wave replaced the 0.12 plan of running experiment 00 and then building toward experiment 09.
-Next, in order: rerun experiment 15 for Rust and TypeScript on the current binder; freeze and score the contracts of experiments 10 to 16 on one corpus revision; and close the JVM gaps of [[#bounded-launch-profile]] and [[#jvm-profile]].
+Next, in order, with the JVM first.
+Close the seams of the JVM run ([[#first-wave-evidence]]): count Kotlin-only units in the references scope of experiment 00, rebuild experiments 12 and 13 on the current corpus, and give the binder the closures of lock-only establishment.
+Run the references-completeness check (<a href="#req-flow-11">FLOW-11</a>).
+Freeze and score the JVM contracts of experiments 10 to 16 on the current corpus revision; the owner freezes a contract and its thresholds.
+Then rerun experiment 15 for Rust and TypeScript on the current binder, and freeze their contracts.
 Then build what the pilot needs: the primitive and schema subset, the reference codec, byte-bounded pages, closure manifests, the JVM binder, selected views, and scalar readers.
 Settle the applicable open decisions and [[#freeze-evidence]], and freeze the profile.
 Add normalization, SIMD or materialization, search modalities, native adapters, or stronger formal-assurance claims afterwards, one at a time, each with its experiment, evidence, and maintenance owner.
@@ -3132,52 +3152,85 @@ Interface artifacts are generated from the public interface instead (<a href="#r
 
 # Decisions and evidence needed # {#decisions-and-evidence-needed}
 
-These questions are open, and a recommendation is not a decision.
+Each entry below is decided, deferred, or open.
+A decided entry states the choice and the engineering work that remains, and can be revisited until the profile that depends on it is frozen.
+A deferred entry is not needed by the pilot and is taken when the production profile is written.
+An open entry waits for the project's owner, and a recommendation is not a decision.
 Experimental implementations may parameterize the affected behavior, but a production profile MUST state its concrete choice before claiming interoperability or a security or performance guarantee that depends on it.
+
+<div class="table-scroll" role="region" aria-label="State of each decision" tabindex="0">
+<table class="data" id="table-decisions">
+  <caption>State of each decision</caption>
+  <thead>
+    <tr><th>Decision</th><th>State</th><th>Blocks</th></tr>
+  </thead>
+  <tbody>
+    <tr><td>[[#decision-dec-1]]</td><td>Decided: the in-toto statement layout. The envelope follows DEC-4</td><td>Wire freeze, until the bootstrap profile is written</td></tr>
+    <tr><td>[[#decision-dec-2]]</td><td>Decided: SHA-256, 32 bytes, two checks per compressed page</td><td>Nothing</td></tr>
+    <tr><td>[[#decision-dec-3]]</td><td>Decided: independent facets, byte-bounded pages, page-local dictionaries. Open: whether store size is a pilot gate</td><td>Partitioning freeze</td></tr>
+    <tr><td>[[#decision-dec-4]]</td><td>Deferred</td><td>Production</td></tr>
+    <tr><td>[[#decision-dec-5]]</td><td>Deferred</td><td>Public rollout</td></tr>
+    <tr><td>[[#decision-dec-6]]</td><td>Deferred</td><td>Production</td></tr>
+    <tr><td>[[#decision-dec-7]]</td><td>Decided for the pilot: one revision, no variants. Support windows deferred</td><td>Production</td></tr>
+    <tr><td>[[#decision-dec-8]]</td><td>Decided: the JVM, no publisher path, no continuity-bound matching. Open: the registry-attested rule</td><td>What the pilot may claim about admission</td></tr>
+    <tr><td>[[#decision-dec-9]]</td><td>Deferred: the pilot indexes by campaign only</td><td>On-demand public indexing</td></tr>
+    <tr><td>[[#decision-dec-10]]</td><td>Open</td><td>The first public deployment</td></tr>
+    <tr><td>[[#decision-dec-11]]</td><td>Decided: no search in the pilot; names and paths first</td><td>Nothing</td></tr>
+    <tr><td>[[#decision-dec-12]]</td><td>Decided</td><td>Nothing</td></tr>
+    <tr><td>[[#decision-dec-13]]</td><td>Open</td><td>External implementers and public review</td></tr>
+  </tbody>
+</table>
+</div>
 
 ## DEC-1 — Binding envelope and bootstrap wire format ## {#decision-dec-1}
 
-<div class="issue decision" id="issue-dec-1">
-  <p>An existing in-toto-compatible statement and envelope adds serialization but reuses tooling; an all-Bebop envelope needs Rote-specific verifier support.
-  Recommended: the in-toto-compatible envelope with one explicit representation of the canonical Bebop predicate, tested against the external verifiers actually needed.
-  Blocks wire freeze: exact signed bytes, bootstrap schemas, lengths, and rejection rules.</p>
+<div class="note decision" id="issue-dec-1">
+  <p><span class="chip ok">decided</span> A binding record's statement uses the in-toto statement layout, with the canonical predicate carried as <a href="#req-trust-13">TRUST-13</a> defines.
+  An all-Bebop statement is not pursued: every tool that checks a record would need a Rote-specific verifier, and existing attestation tooling could not read one.
+  The envelope that carries the signature follows the signing technology ([[#decision-dec-4]]).
+  Remaining work, not a decision: the bootstrap profile's exact signed bytes, schemas, lengths, and rejection rules, tested against the external verifiers that are actually needed.
+  That work blocks wire freeze.</p>
 </div>
 
 ## DEC-2 — Initial content hash and digest size ## {#decision-dec-2}
 
-<div class="issue decision" id="issue-dec-2">
-  <p>Recommended: benchmark BLAKE3 as the leading candidate, weighing throughput, proof support, and platform and compliance constraints; freeze a cryptographic digest size suited to the threat model; keep independently tagged references for migration.
-  Blocks the initial identity and profile freeze, not the Merkle architecture.
-  Since verification is per whole page, a tree hash is no longer required (<a href="#req-model-15">MODEL-15</a>), so SHA-256 with hardware support is a candidate beside BLAKE3; the first wave used SHA-256.
-  Also to decide: whether an authenticated delivery entry may replace the second hash of a compressed page (<a href="#issue-one-hash-per-page">the open issue</a>).</p>
+<div class="note decision" id="issue-dec-2">
+  <p><span class="chip ok">decided</span> The launch encoding profile uses SHA-256 with 32-byte digests as the content hash.
+  Verification is per whole page, so no tree hash is needed (<a href="#req-model-15">MODEL-15</a>).
+  With pages, hashing is about 1% of cold query time with hardware support and 2 to 6% without, and the one BLAKE3 timing was inconclusive (experiment 12).
+  SHA-256 is the digest the first wave's locks and stores use throughout, browsers provide it natively, and every record already carries it (<a href="#req-trust-12">TRUST-12</a>).
+  BLAKE3 stays a candidate for a later profile that verifies part of an object, and identifiers keep their algorithm tags for that migration (<a href="#req-evolve-6">EVOLVE-6</a>).
+  A consumer checks a compressed page twice, its transfer bytes and its canonical bytes (<a href="#req-safe-4">SAFE-4</a>, <a href="#req-safe-6">SAFE-6</a>), and a delivery entry does not stand in for the second check: the saving is small, and the shortcut would make an object's identity depend on its compression.</p>
 </div>
 
 ## DEC-3 — Storage layout and projection granularity ## {#decision-dec-3}
 
-<div class="issue decision" id="issue-dec-3">
-  <p>Page size and dictionary scope: smaller pages mean smaller reads and more reuse, at the cost of descriptors, dictionaries, and store size.
-  Recommended: start with whole-object verification and lazy selected views, then choose the smallest bounded layout that meets the pilot's lookup and update budgets.
-  Materialized projections and independently hashed column groups each need measured benefit; sub-object proofs are separate work.
-  Decided by experiment 02; the frozen partitioning profile fixes grouping, bounds, dictionary scope, and empty-range rules.
-  Evidence so far favors independent facets, byte-bounded pages of 32 to 64 KiB, and page-local dictionaries (<a href="#req-store-3">STORE-3</a>, <a href="#req-store-4">STORE-4</a>).
-  Still open: the page cap and dictionary scope, since paged stores are 1.41 to 1.66 times the whole objects against a budget of 1.25.</p>
+<div class="note decision" id="issue-dec-3">
+  <p><span class="chip ok">decided</span> Facets are partitioned independently into byte-bounded pages (<a href="#req-store-3">STORE-3</a>, <a href="#req-store-4">STORE-4</a>), with dictionaries local to a page (<a href="#req-store-8">STORE-8</a>).
+  A shared dictionary is not in the launch profile: it saved 6 to 7% of bytes, and a frequency shift rewrote the facet (experiments 02 and 12).
+  Verification is per whole object and views are lazy; materialized projections, independently hashed column groups, and sub-object proofs each need a measured benefit and a named consumer (<a href="#req-launch-5">LAUNCH-5</a>).
+  Left to the partitioning profile as a measured constant, not a design decision: the page cap, between 32 and 64 KiB.</p>
+  <p><span class="chip no">open</span> Paged stores are 1.41 to 1.66 times the whole objects against a draft budget of 1.25.
+  Whether store size stays a pilot gate or becomes a budget checked at profile freeze is for the owner, with the pilot's other thresholds ([[#bounded-launch-profile]]).</p>
 </div>
 
 ## DEC-4 — Operator signing and anchor recovery ## {#decision-dec-4}
 
 <div class="issue decision" id="issue-dec-4">
-  <p>Held keys or short-lived certificates, and which update thresholds: the options differ in latency, key protection, external-service dependencies, and recovery.
-  Recommended: established signing implementations, online publication keys separate from anchor-update authority, and an authenticated recovery path.
+  <p><span class="chip warn">deferred</span> The pilot does not need this: it runs its trust path as a local simulation with stated assumptions (<a href="#req-launch-6">LAUNCH-6</a>).
+  To choose for production: held keys or short-lived certificates, and the update thresholds; the options differ in latency, key protection, external-service dependencies, and recovery.
+  Already required whichever is chosen: publication identities separate from anchor-update authorities (<a href="#req-auth-2">AUTH-2</a>), and an authenticated recovery path (<a href="#req-auth-4">AUTH-4</a>).
+  Recommended: established signing implementations.
   Blocks production: an identity and authority profile and the initial trust distribution.</p>
 </div>
 
 ## DEC-5 — Transparency service and witnesses ## {#decision-dec-5}
 
 <div class="issue decision" id="issue-dec-5">
-  <p>Running a log or integrating an existing one; stronger witness requirements cost availability.
+  <p><span class="chip warn">deferred</span> The pilot does not need this (<a href="#req-launch-6">LAUNCH-6</a>).
+  To choose before public rollout: running a log or integrating an existing one, and the witness requirements, which cost availability as they get stronger.
   Recommended: an existing compatible log and witness implementation where it meets the requirements, with a named log identity, independent witnesses, thresholds, and migration policy.
   The split-view guarantee rests on the witness assumptions; inclusion proofs alone cannot provide it.
-  Decided by experiment 05 before public rollout.
   A narrower simulated policy can measure costs but does not meet the omitted public requirements, which change only by a later profile decision.
   To choose from experiment 05: a threshold of 2 of 3 or 3 of 3 witnesses, and whether a new client or one that lost its state needs extra evidence before first acceptance.</p>
 </div>
@@ -3185,35 +3238,37 @@ Experimental implementations may parameterize the affected behavior, but a produ
 ## DEC-6 — Freshness and offline behavior ## {#decision-dec-6}
 
 <div class="issue decision" id="issue-dec-6">
-  <p>Short validity windows speed withdrawal but add signing, traffic, and offline failures.
+  <p><span class="chip warn">deferred</span> The pilot does not need this (<a href="#req-launch-6">LAUNCH-6</a>).
+  Short validity windows speed withdrawal but add signing, traffic, and offline failures.
   Recommended: set the validity and bounded stale grace of status, discovery, checkpoints, and anchors from measured renewal cost and an explicitly accepted withdrawal window; stale grace never overrides known adverse status.
   Blocks production: concrete time and clock bounds, none chosen yet.
-  To choose from experiment 05: a withdrawal window of 24 or 6 hours; whether offline clients count toward availability; whether a retained view needs a current checkpoint (<a href="#req-life-8">LIFE-8</a>) or only first acceptance does; and whether to adopt [[#aggregate-freshness]].
+  To choose from experiment 05: a withdrawal window of 24 or 6 hours; whether offline clients count toward availability; whether a retained view needs a current checkpoint (<a href="#req-life-8">LIFE-8</a>) or only first acceptance does, which trades offline time against split-view detection for long-lived clients; and whether to adopt [[#aggregate-freshness]].
   A consumer has no local fallback for dependencies, so this decision also sets what a client does when no store is reachable.</p>
 </div>
 
 ## DEC-7 — Compatibility support contract ## {#decision-dec-7}
 
-<div class="issue decision" id="issue-dec-7">
-  <p>Longer support costs storage, testing, and producer work; shorter support forces client upgrades.
-  Recommended: name the initial base schemas and operations and keep compatible predecessors for a declared deprecation window.
-  Open: the exact support windows and the mandatory client feature set.
+<div class="note decision" id="issue-dec-7">
+  <p><span class="chip ok">decided</span> The pilot supports one schema and profile revision and no compatibility variant.
   In experiment 08 no proposed expansion had a named consumer, so each is rejected under <a href="#req-launch-5">LAUNCH-5</a> until one is named.</p>
+  <p><span class="chip warn">deferred</span> Support windows and the mandatory client feature set are operator policy for the production profile (<a href="#req-fresh-2">FRESH-2</a>): longer support costs storage, testing, and producer work, and shorter support forces client upgrades.</p>
 </div>
 
 ## DEC-8 — Initial ecosystem and condition scope, and publisher onboarding ## {#decision-dec-8}
 
 <div class="issue decision" id="issue-dec-8">
-  <p>Breadth and onboarding speed trade against usable binding coverage and verifiable authority.
-  Recommended: launch with the single ecosystem and bounded support matrix of [[#bounded-launch-profile]], a small measured set of verification and language profiles, and useful portable surfaces; fill coverage gaps in realms; activate publisher bundles only where package matching, distribution, and admission fixtures are complete; keep continuity-bound matching disabled unless an ecosystem profile approves it.
-  Decided so far: the pilot ecosystem is the JVM ([[#bounded-launch-profile]]).
-  Still open: whether the default trust policy accepts the registry-attested match rule ([[#verified-and-fully-matched]]), which is the only rule the first wave exercised, and the admission rate per ecosystem under each rule (<a href="#req-flow-2">FLOW-2</a>).</p>
+  <p><span class="chip ok">decided</span> The pilot ecosystem is the JVM, with the conditions of <a href="#req-jvm-2">JVM-2</a> ([[#bounded-launch-profile]]).
+  No publisher is onboarded, continuity-bound matching stays disabled, and coverage gaps are filled in realms.</p>
+  <p><span class="chip no">open</span> Whether the registry-attested match rule is adopted, and whether the default trust policy accepts it ([[#verified-and-fully-matched]]).
+  It is the only rule the first wave exercised, and admission rates under the publisher-signature rules are unmeasured (<a href="#req-flow-2">FLOW-2</a>).
+  A pilot that admits on a registry digest alone does not meet <a href="#req-trust-19">TRUST-19</a> as written, so this decision sets what the pilot may claim.</p>
 </div>
 
 ## DEC-9 — Public on-demand activity disclosure ## {#decision-dec-9}
 
 <div class="issue decision" id="issue-dec-9">
-  <p>Accept the disclosure of <a href="#req-priv-6">PRIV-6</a>, keeping on-demand publication simple, or redesign publication timing before launch, at a cost in delay, expense, or less direct demand correlation.
+  <p><span class="chip warn">deferred</span> The pilot indexes by campaign from an exact inventory (<a href="#req-launch-3">LAUNCH-3</a>), so no public request starts production and the disclosure of <a href="#req-priv-6">PRIV-6</a> does not arise.
+  To choose before on-demand public indexing: accept the disclosure, keeping on-demand publication simple, or redesign publication timing, at a cost in delay, expense, or less direct demand correlation.
   Accepting means a service statement that log observers can infer publication and package-interest timing, no requester identity or per-request and cache-hit telemetry, and an evaluation of batching that keeps transparency.
   Batching coarsens timing but does not hide which packages were indexed, and its delay must fit freshness policy.
   D3 does not decide this; production needs explicit author acceptance or a reviewed alternative.</p>
@@ -3222,33 +3277,38 @@ Experimental implementations may parameterize the affected behavior, but a produ
 ## DEC-10 — Public redistribution and publication policy ## {#decision-dec-10}
 
 <div class="issue decision" id="issue-dec-10">
-  <p>Useful documentation, body, and navigation coverage trades against redistribution limits and irreversible disclosure.
+  <p><span class="chip no">open</span> Useful documentation, body, and navigation coverage trades against redistribution limits and irreversible disclosure.
   Recommended: before enabling source-reproducing facets publicly, define ecosystem-specific eligibility for them and the handling of restricted or credential-bearing content.
   The policy needs review; artifact signatures and secret scanning do not supply it.
-  Interface artifacts reproduce part of a release, such as declaration text and macro definitions, so they fall under this decision (<a href="#req-model-40">MODEL-40</a>).</p>
+  Interface artifacts reproduce part of a release, such as declaration text and macro definitions, so they fall under this decision (<a href="#req-model-40">MODEL-40</a>).
+  A pilot served from a local or private store is not blocked; the first public deployment is.</p>
 </div>
 
 ## DEC-11 — Initial search and backfill profile ## {#decision-dec-11}
 
-<div class="issue decision" id="issue-dec-11">
-  <p>Recommended: start with an exact, curated inventory of validated trusted artifacts and declaration-oriented lexical search with source bindings; expand the campaign or enable costlier indexes only after measuring each operation's useful coverage.
-  To choose: campaign ranking and refresh policy, languages and contexts, subject and document boundaries, source-pattern domain and semantics, text and embedding configuration if offered, corpus and serving revision strategy, operation coverage, and resource budgets.
-  Decided by experiment 07.
+<div class="note decision" id="issue-dec-11">
+  <p><span class="chip ok">decided</span> The pilot has no search (<a href="#table-pilot-subset">the pilot subset</a>), and its backfill is one campaign over the exact inventory of the evaluation corpus (<a href="#req-backfill-1">BACKFILL-1</a>).
+  When search is added, it starts as declaration-oriented lexical search over names and paths with source bindings, where the first wave was strong.
+  Documentation-text search reached 0.47 against a target of 0.50, and embeddings have no named consumer (experiment 07, <a href="#req-launch-5">LAUNCH-5</a>).
+  A search profile collapses hits that are the same item in other versions and keeps them expandable (<a href="#req-search-4">SEARCH-4</a>): about 3.4 of the top 10 hits were such duplicates.
+  To choose when a search deployment is planned: ranking and refresh policy, the source-pattern domain, and resource budgets.
   These choices govern a search deployment, not package admission, and static object hosts need not serve search.</p>
 </div>
 
 ## DEC-12 — Linkage semantics and tables for unproduced artifacts ## {#decision-dec-12}
 
-<div class="issue decision" id="issue-dec-12">
-  <p>A closure that follows linkage facts (<a href="#req-model-39">MODEL-39</a>) is one the consumer's build tool would not itself compile against.
-  To choose: whether linkage changes the closure or feeds indexing only, and whether it forwards a consumer's own root artifact.
-  Also open: who publishes an interface table for an artifact that only a consumer's closure contains (<a href="#req-model-36">MODEL-36</a> covers producer contexts only).</p>
+<div class="note decision" id="issue-dec-12">
+  <p><span class="chip ok">decided</span> A linkage fact changes the closure: the consumer adds the forwarded artifact and its dependencies, as a resolver that reads the release's own module metadata would, and marks those instances as forwarded, since its lock does not pin them (<a href="#req-model-39">MODEL-39</a>, <a href="#req-jvm-7">JVM-7</a>).
+  Feeding indexing only would leave a consumer of a code-free release without facts for it.
+  Linkage never forwards a consumer's own root artifact: a consumer's own code is what its build compiles (<a href="#req-link-6">LINK-6</a>).
+  An artifact that only a consumer's closure contains is a release like any other.
+  Its interface table comes from an ordinary indexing request or campaign for that release, or from the consumer's realm when the artifact is private (<a href="#req-pub-29">PUB-29</a>, <a href="#req-flow-1">FLOW-1</a>); until it exists, a witness that needs it is undecidable and the fact stays unbound (<a href="#req-link-3">LINK-3</a>).</p>
 </div>
 
 ## DEC-13 — Licence and public access to the evidence ## {#decision-dec-13}
 
 <div class="issue decision" id="issue-dec-13">
-  <p>The specification has no licence, and external implementers such as publishers, mirrors, and realms need one.
+  <p><span class="chip no">open</span> The specification has no licence, and external implementers such as publishers, mirrors, and realms need one.
   The repository is private while the rendered specification is public, so a reader cannot open the experiment briefings or the issue tracker.
   To choose: a licence, and whether to publish the briefings and evidence beside the specification or open the repository.</p>
 </div>
@@ -3302,8 +3362,10 @@ These rules bind only such clients; static hosts need nothing new, and independe
   Work MUST become eligible for asynchronous dispatch, within current demand, priorities, and aggregate budgets, as soon as its identifiers, destination authorization, and other prerequisites are available, and MUST NOT wait for the whole graph, package, unit, closure, final selection, or normalized root.
 - <strong id="req-pipe-2">PIPE-2</strong> The solver-to-scheduler interface MUST represent candidate demand, tentative selection, retraction, priority change, and final selection, or equivalent transitions.
   Its notifications MUST carry an exact session-local solver revision and enough artifact, context, and scope information to reach their consumers.
-
-<p class="issue" id="issue-pipe-2-transitions">Which transitions between the demand states of <a href="#req-pipe-2">PIPE-2</a> are legal, and may a retracted candidate be demanded again within one revision?</p>
+  A candidate is demanded, tentatively selected, retracted, or finally selected.
+  The legal transitions are: into demanded; between demanded and tentatively selected, either way; from either of those to retracted; and from tentatively selected to finally selected.
+  A priority change is legal in any state before retraction or final selection.
+  A retracted candidate MAY be demanded again only under a later solver revision, so that a late completion of the retracted demand is never taken for the new one.
 
 - <strong id="req-pipe-3">PIPE-3</strong> Updating demand MUST NOT perform network I/O synchronously or block unrelated graph exploration on fetch-queue capacity.
   Under backpressure the scheduler MUST bound, coalesce, or drop speculative work and reconcile with current demand without losing retractions or revision changes.
@@ -3317,12 +3379,11 @@ These rules bind only such clients; static hosts need nothing new, and independe
   It MUST track each consumer of shared work; a retraction cancels or deprioritizes only that consumer's demand and MUST NOT stop a transfer another consumer still needs.
   When authorization or lifecycle changes, failures, or resource limits stop shared work, each affected consumer MUST get an explicit failure, cancellation, or retry outcome.
   A cached object kept after retraction MUST pass current acceptance and context checks before later use.
+  The scheduler MUST NOT deliver a completion for which no live demand remains; it MAY keep the verified object in its cache, and a consumer still makes the checks of <a href="#req-pipe-8">PIPE-8</a> on what it is given.
 - <strong id="req-pipe-8">PIPE-8</strong> Readiness MUST distinguish fetched bytes, authenticated and validated objects, and facts applicable to an operation.
   Context-sensitive interpretation MUST wait for the operation's exact bindings, trust, status, and coverage, and only for those.
   A provisional result MUST name its solver revision and declared scope and MUST NOT be presented as final or as complete beyond established coverage.
   Before delivering a late completion into an active view, the consumer MUST recheck its revision, live demand, and current applicability.
-
-<p class="issue" id="issue-late-completion-owner">Does the consumer (<a href="#req-pipe-8">PIPE-8</a>) or the scheduler (<a href="#req-pipe-5">PIPE-5</a>) drop a late completion that has no live demand?</p>
 
 - <strong id="req-pipe-10">PIPE-10</strong> A solver MUST track in-progress dependencies as well as visited nodes and MUST NOT create an unresolved wait cycle by recursively awaiting work in the same dependency cycle.
   Cyclic bindings MUST use the profile's finite component or cohort representation, and context-sensitive inference follows its fixed-point or cohort execution contract.
@@ -3410,7 +3471,7 @@ In every run the consumer opened no dependency file.
 </div>
 
 Not measured anywhere: producer signing, publication, and discovery; admission under <a href="#req-trust-19">TRUST-19</a>; an IntelliJ baseline; repeated timings.
-No candidate trust policy kept 0.99 of views fresh through a log or witness outage (experiment 05), so offline and witness policy are open ([[#decision-dec-5]], [[#decision-dec-6]]).
+No candidate trust policy kept 0.99 of views fresh through a log or witness outage (experiment 05), so offline and witness policy are not yet decided ([[#decision-dec-5]], [[#decision-dec-6]]).
 
 The JVM run is end to end with stand-ins at three seams.
 The time-to-ready run gives the binder the closures of the corpus planner, not those of lock-only establishment, which is timed beside it (experiment 15).
@@ -3422,8 +3483,6 @@ The page-layout gates of experiment 12 and the scaling figures of experiment 16 
 
 Sources describe existing formats and mechanisms, not an implementation or benchmark of Rote.
 The pinned Bebop 2026 indexed format [[BEBOP-WIRE]] is the wire-format evidence; legacy Bebop documentation does not substitute for it.
-
-<p class="issue" id="issue-briefing-versions">The last entry links design briefing 0.6 as the earlier briefing. Confirm that this is the intended document.</p>
 
 - **[[SCIP]] SCIP schema:** [scip-code/scip, scip.proto](https://github.com/scip-code/scip/blob/be1d9f769a02a11be3b3ec5485231e2531a78a1c/scip.proto). Symbol identities, occurrences, documentation, signatures, relationships, and position encodings.
 - **[[GLEAN-INCREMENTALITY]] Glean, Incrementality:** [Implementation documentation](https://glean.software/docs/implementation/incrementality/). Unit ownership, visibility, and derived-fact ownership.

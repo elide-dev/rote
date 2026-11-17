@@ -343,3 +343,24 @@ Open:
   captured workload all leave them out. 14 fixed its own restatement of the rule.
   Should 00 count `kotlin_files_indexed` too? That needs 00's v2 analysis
   and 12's capture rerun (over 10 min, about 25 GiB), then 13 and 15.
+
+## Decisions taken (2026-11-17, spec 0.15)
+
+The settled questions above are recorded in the spec ("Decisions and evidence
+needed", each entry marked decided, deferred or open) and listed in
+[README.md](README.md) under "Decisions". In short:
+
+- **"Decisions that change the plan":** 1 is superseded by 10–16. 2, 4, 5, 7,
+  8, 9 and 10 are decided. 3 waits for encoding freeze. 6 is deferred until
+  the trust path is built.
+- **Spec gaps:** all closed in 0.13–0.15, except merging a complete layer with
+  a partial one (a proposed addition) and client state loss (an accepted
+  risk).
+- **JVM questions:** linkage changes the closure and marks forwarded
+  instances; it never forwards a consumer's own root. A jar only a consumer
+  closure contains gets its table from an ordinary indexing request. 00's
+  Kotlin-only scope fix and a cheaper capture for 12 are to be done first on
+  the JVM freeze path.
+- **Still with Sam:** registry-attested admission, the licence and public
+  access, redistribution policy, the IntelliJ baseline, the JVM freeze and
+  its thresholds, and the Elide upstream asks.

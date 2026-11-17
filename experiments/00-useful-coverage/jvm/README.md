@@ -560,7 +560,7 @@ will be rerun on the Maven/Elide corpus):
 - KDoc: 58,379 (Kotlin) and 149,215 (mixed) source declarations with spans,
   joined to Kotlin declarations.
 
-## Clean rebuild on the merged code (2026-11-17, UNSCORED, analysis pending)
+## Clean rebuild on the merged code (2026-11-17, UNSCORED; results/20261117T005511Z-c6b646b7)
 
 `make clean build run` on corpus revision 3 after the Kotlin and Gradle-removal
 merges (commit `3ed3553`). The producer step ran with 8 workers instead of
@@ -572,8 +572,22 @@ merges (commit `3ed3553`). The producer step ran with 8 workers instead of
 - Producer backfill: 243/243 releases, 1,081 variants, 3,486 CPU-s of
   extraction, about 11 min wall on 8 workers.
 - `analyze` had not finished after 25 min (single process, 22 GiB RSS), so
-  this run has no v1/v2 report yet. 11 ran on its producer store (see 11's
+  the v1/v2 reports came later. 11 ran on its producer store (see 11's
   README, results/20261117T005423Z-c6b646b7).
+- **Analysis (results/20261117T005511Z-c6b646b7, `v2-report.md`, UNSCORED):**
+  backfill unit coverage 0.786, declaration and prefix query coverage 1.000,
+  references query coverage 0.685 (0.952 partial, 1.000 projected), avoided
+  declaration work 0.985; warm p95 5.3 ms and cold p95 541 ms would fail.
+  Applied-part soundness: exact-rule references 468/468 equal; declarations
+  under the claimed `interface` rule 682/689, so **7 correctness failures
+  under claimed rules** (span 643, docs 97 fields). The 7 are the 11
+  bound-but-different units: `jackson-datatype-jsr310` (5, its consumer
+  closure lacks `jackson-core`/`jackson-databind`) and
+  `springdoc-openapi-starter-common` (2, the consumer has optional
+  `spring-web`/`spring-webmvc`). The `interface` rule treats javadoc-joined
+  declarations as classpath-independent, which they are not; 11's binder now
+  checks the types each declaration names (11's README, "Corpus revision 3,
+  soundness fix"). 00's rule is not changed yet.
 
 ## Findings recorded while building the harness
 

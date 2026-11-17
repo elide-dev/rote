@@ -841,6 +841,11 @@ classpath for a release (its POM closure) and the consumer's unit closure:
 | Producer jar absent on the consumer: `jackson-datatype-jsr310`'s consumer closure (jib-core, springdoc, swagger-parser) lacks `jackson-core` and `jackson-databind`, which its producer classpath had. Javadoc cannot resolve `SimpleModule` and friends, so the local declarations have no span; javac cannot attribute `JSR310Module.java`, so the local references are `unresolved|...`. The binder's family witness looked only at jars the consumer had and the producer did not. | 5 | 575 | 1,185 |
 | Consumer jar absent on the producer: `springdoc-openapi-starter-common`'s producer classpath lacks `spring-web`/`spring-webmvc` (optional there); the consumer has them, so javadoc documents members naming `HandlerMethod` (and their overloads) that the producer left undocumented. | 2 | 68 | 0 |
 
+00's analysis of the same producer store (00/jvm results/20261117T005511Z-c6b646b7)
+independently finds exactly these 7 unit × configuration pairs as declaration
+failures under its claimed `interface` rule (span 643, docs 97 fields);
+its exact-rule references are 468/468 equal.
+
 Fixes (commit f06551e):
 
 - **Declarations joined with javadoc** (Java sources, condition `mr@N`) bind

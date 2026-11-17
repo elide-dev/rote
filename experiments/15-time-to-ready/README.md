@@ -398,13 +398,16 @@ jars plus the jar-indexing proxy.
 (this change); 11 pin `9dd1884`, 11/interface pin `14f0b8a` (its code is unchanged
 since). Shared machine: 00/jvm's `analyze` ran throughout (load average 3.7–6.9).
 
-**What ran.** The full JVM run was stopped at hibernate-core (its own-code javac
-took 140 s per client run; with JDT LS the remaining 9 configurations did not fit the
-time box). The directory holds the four Java configurations it finished
-(google-java-format, jib-core, retrofit, swagger-parser) and the four Kotlin
-consumers from a second run with the same code (`results/20261117T023118Z-9dd1884f`,
-raw records copied in, report re-rendered with `rote15 report`). **Not run:**
-hibernate-core, s3-transfer-manager, spring-boot, springdoc, grpc-netty.
+**What ran.** The full JVM run was stopped at hibernate-core: its own-code javac
+took 140 s per client run, and with JDT LS that configuration did not fit the time
+box. The directory holds 12 of the 13 configured consumers, from three runs of the same code.
+Four Java configurations come from that run (google-java-format, jib-core,
+retrofit, swagger-parser). The four Kotlin consumers come from
+`results/20261117T023118Z-9dd1884f` and four more Java configurations
+(s3-transfer-manager, spring-boot, springdoc, grpc-netty) from
+`results/20261117T023506Z-68c11812`, the commit that recorded this run. Their raw
+records were copied in and the report re-rendered with `rote15 report`.
+**Not run:** hibernate-core.
 
 **Inputs not rebuilt:** 12's JVM workload and store are from 16:53/17:00 (the clean
 00 rebuild, before 00's Elide closure fixes). Rebuilding them runs 00's v2 analysis
@@ -415,18 +418,19 @@ manifest"). Answers do not depend on 12 or 13.
 
 | Group (configs) | Side | Answered all / decl / prefix / refs / own | Wrong | TTR cold broadband / far | TTR warm | dependency CPU s | bytes MiB | peak RSS MiB (median) | dependency files opened |
 | --- | --- | --- | ---: | --- | ---: | ---: | ---: | ---: | ---: |
-| Java (4) | Rote tier 1 | 1.00 / 1.00 / 1.00 / 1.00 / 1.00 | 0 | 1.88 / 2.27 | 1.70 | 0.18 | 0.78 | 116 | 0 |
-| Java (4) | Rote tier 3 | 1.00 / 1.00 / 1.00 / 1.00 / 1.00 | 0 | 1.82 / 2.20 | 1.64 | 0.18 | 0.76 | – | 0 |
-| Java (4) | JDT LS (TTR on Q_both) | 0.58 / 0.68 / 0.35 / 0.25 / 0.95 | – | 7.94 / 8.82 | 6.96 | – (33.5 total) | 7.55 | – | – |
-| Kotlin (4) | Rote tier 1 | 1.00 / 1.00 / 1.00 / 1.00 / 1.00 | 0 | 2.38 / 2.98 | 1.99 | 0.16 | 2.67 | 93 | 0 |
+| Java (8) | Rote tier 1 | 1.00 / 1.00 / 1.00 / 1.00 / 1.00 | 0 | 1.65 / 2.02 | 1.48 | 0.18 | 0.97 | 140 (max 225) | 0 |
+| Java (8) | Rote tier 3 | 1.00 / 1.00 / 1.00 / 1.00 / 1.00 | 0 | 1.58 / 1.95 | 1.41 | 0.18 | 0.95 | – | 0 |
+| Java (8) | JDT LS (TTR on Q_both) | 0.62 / 0.80 / 0.33 / 0.35 / 0.85 | – | 8.44 / 9.74 | 7.00 | – (34.6 total) | 12.87 | – | – |
+| Kotlin (4) | Rote tier 1 | 1.00 / 1.00 / 1.00 / 1.00 / 1.00 | 0 | 2.38 / 2.98 | 1.99 | 0.16 | 2.67 | 93 (max 110) | 0 |
 | Kotlin (4) | Rote tier 3 | 1.00 / 1.00 / 1.00 / 1.00 / 1.00 | 0 | 2.35 / 2.97 | 1.96 | 0.16 | 2.65 | – | 0 |
 | Kotlin (4) | baseline | unmeasured (no Kotlin language server pinned) | | | | | | | |
 
-Java ratios, JDT LS / Rote tier 1: TTR cold broadband 4.4× (3.6–5.5; the 5× gate
-fails at the median), far 4.2×, warm 4.2×; dependency CPU 174× (min 146); bytes
-0.10 of JDT LS's (max 0.14). Q_both 58 of 100 queries; Rote answers the other 42 as
-well, JDT LS none that Rote misses. Cold p95 per query (broadband) fails its budgets
-in both groups (Java 79 ms tier 3 / 41 ms cached manifest; Kotlin 59 / 32). Peak RSS
+Java ratios, JDT LS / Rote tier 1, per configuration: TTR cold broadband 4.8×
+(1.9–8.1; the 5× gate fails at the median), far 4.7×, warm 4.5×; dependency CPU
+182× (min 86); bytes 0.07 of JDT LS's (max 0.14). Q_both is 125 of 200 queries.
+Rote also answers the other 75, and JDT LS answers none that Rote misses. Cold p95 per
+query (broadband) fails its budgets in both groups (Java 141 ms tier 3 / 87 ms
+cached manifest; Kotlin 59 / 32). Peak RSS
 is the client process (Python), not the own-code compiler.
 
 **Whole shard vs demand link (client, tier 1, median of 4 runs; whole =

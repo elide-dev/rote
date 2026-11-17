@@ -306,9 +306,10 @@ f06551e rules (removed jars, file taint, `doc_check`), each decided from pages.
 14's exhaustive check matches 11's `bind_all` on all 14.26 M bound sites of 35
 configurations. 14's 8,299 queries give the same answers both ways
 (14: results/20261117T022949Z-9dd1884f demand, 20261117T022825Z-9dd1884f whole).
-15 (results/20261117T022210Z-9dd1884f): 4 Java + 4 Kotlin consumers, every query
-answered, 0 wrong, 0 dependency files opened; client peak RSS 312–1,022 MiB →
-90–161 MiB (whole → demand); Java TTR 4.4× JDT LS at broadband (gate 5× fails).
+15 (results/20261117T022210Z-9dd1884f): 8 Java and 4 Kotlin consumers, every query
+answered, 0 wrong, 0 dependency files opened. Client peak RSS went from 312–1,022 MiB
+to 90–161 MiB (whole → demand, 4 configurations). Java TTR is 4.8× JDT LS's at
+broadband (the 5× gate fails).
 Open:
 
 - **14 reports 681 wrong occurrences (93 queries), mostly moshi-kotlin.** The
@@ -322,9 +323,9 @@ Open:
   25 GiB) and blocks 12 → 13 → 15 rebuilds after any 00 change. Capture from
   00's published facts instead? 13's JVM run is pending it.
 - **15's own-code step dominates large consumers** (hibernate-core: 140 s javac
-  per client run). It is not dependency work, but it sets TTR. 5 Java
-  configurations were not run.
-- **Cold per-query p95 budgets fail in 15** (Java 79 ms tier 3, Kotlin 59 ms at
+  per client run). It is not dependency work, but it sets TTR. hibernate-core was
+  not run.
+- **Cold per-query p95 budgets fail in 15** (Java 141 ms tier 3, Kotlin 59 ms at
   broadband). Demand pages add a manifest → directory → leaf chain per release
   touched.
 

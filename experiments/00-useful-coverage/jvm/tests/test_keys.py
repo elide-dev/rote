@@ -179,6 +179,21 @@ class Resolution(unittest.TestCase):
         # The child's own test-scoped databind overrides the inherited compile edge.
         self.assertEqual(edges, {"c:annotations", "c:core"})
 
+    def test_pom_edges_test_jar_does_not_hide_the_jar(self):
+        # logback-classic: logback-core as a compile jar and again as a test-scoped test-jar.
+        import tempfile
+        from pathlib import Path
+        with tempfile.TemporaryDirectory() as d:
+            repo = Path(d)
+            f = repo / "l" / "classic" / "1" / "classic-1.pom"
+            f.parent.mkdir(parents=True)
+            f.write_text('<project xmlns="http://maven.apache.org/POM/4.0.0"><groupId>l</groupId>'
+                         "<artifactId>classic</artifactId><version>1</version><dependencies>"
+                         "<dependency><groupId>l</groupId><artifactId>core</artifactId></dependency>"
+                         "<dependency><groupId>l</groupId><artifactId>core</artifactId><type>test-jar</type>"
+                         "<scope>test</scope></dependency></dependencies></project>")
+            self.assertEqual(resolve.pom_edges("l", "classic", "1", repo), {"l:core"})
+
     def test_pom_edges_second_repository(self):
         import tempfile
         from pathlib import Path

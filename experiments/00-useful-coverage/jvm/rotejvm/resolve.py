@@ -181,8 +181,12 @@ def pom_edges(group, module, version, repo):
             raw_key = (d.findtext(f"{POM_NS}groupId", ""), d.findtext(f"{POM_NS}artifactId", ""))
             scope = (d.findtext(f"{POM_NS}scope") or managed.get(raw_key) or "compile").strip()
             optional = (d.findtext(f"{POM_NS}optional") or "").strip() == "true"
-            decl[f"{dg}:{da}" + (f":{cl}" if cl else "")] = scope in ("compile", "runtime") and not optional
-    return {k for k, keep in decl.items() if keep}
+            # Maven identifies a dependency by group:artifact:type:classifier: logback-classic
+            # declares logback-core twice, as a compile jar and as a test-scoped test-jar.
+            typ = expand(d.findtext(f"{POM_NS}type")) or "jar"
+            decl[(f"{dg}:{da}" + (f":{cl}" if cl else ""), typ)] = \
+                scope in ("compile", "runtime") and not optional
+    return {k for (k, _), keep in decl.items() if keep}
 
 
 def _normalize_elide(raw, root):

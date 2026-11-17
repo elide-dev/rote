@@ -1,0 +1,45 @@
+# Experiment 15: Kythe comparison, revision 1.
+#
+# DRAFT and UNSCORED. Added 2026-11-17 by owner decision (Kythe as an existing
+# precomputed cross-reference index, next to the JDT LS baseline). Code:
+# rote15/kythe/; notes: baselines/KYTHE.md. Not integrated into baselines.py or
+# the report.
+
+revision = "baseline-kythe-v1"
+status = "draft"
+
+[kythe]
+version = "v0.0.76"
+url = "https://github.com/kythe/kythe/releases/download/v0.0.76/kythe-v0.0.76.tar.gz"
+sha256 = "eea430f7563db805c99e4d1a427ca60d7aef01cec7669986529cfe2c26296356"   # verified against the release's .sha256 asset
+source_commit = "26056edfc953b5d4ea0ed8e94db072caa7f7d4c7"                       # tag v0.0.76, for the Go tools below
+# Used from the release tarball (JVM jars, run natively on the JDK below):
+extractor = "extractors/javac_extractor.jar"
+indexer = "indexers/java_indexer.jar"
+# The release's Go tools are Linux x86_64 only. Built natively (darwin/arm64,
+# CGO_ENABLED=1, GOFLAGS=-mod=mod, GOPROXY=https://proxy.golang.org,direct) from
+# source_commit with the Go below; cgo links the LevelDB below and Homebrew's
+# brotli and zstd (unpinned). See baselines/KYTHE.md for the exact command.
+go = "1.26.10"     # mise exec go@1.26.10
+go_tools = { write_tables = "kythe/go/serving/tools/write_tables", kythe = "kythe/go/serving/tools/kythe" }
+leveldb = { version = "1.23", url = "https://github.com/google/leveldb/archive/refs/tags/1.23.tar.gz", sha256 = "9a37f8a6174f09bd622bc723b55881dc541cd50747cbd08831c2a82d620f6d76", build = "cmake -G Ninja -DCMAKE_BUILD_TYPE=Release -DBUILD_SHARED_LIBS=OFF -DLEVELDB_BUILD_TESTS=OFF -DLEVELDB_BUILD_BENCHMARKS=OFF -DCMAKE_POLICY_VERSION_MINIMUM=3.5" }
+kotlin_indexer = "none: the release ships java_indexer.jar and jvm_indexer.jar (class files only) and no Kotlin indexer; Kotlin consumers are unsupported"
+
+[java]
+jdk = "corretto-25.0.4.8.1"   # 15's pin (mise exec java@corretto-25.0.4.8.1)
+release = 21                  # --release for every compilation (the elide-jvm21 configurations)
+javac_flags = ["-encoding", "UTF-8", "-proc:none"]
+
+[vnames]
+# Corpus of a file = the Maven release it belongs to, "group:artifact:version";
+# the consumer's own files are corpus "consumer". Class files in a jar map to
+# the jar's release and path <class>.java, so references into a dependency read
+# from its jar join the nodes indexed from that release's sources jar.
+corpus_scheme = "versioned"   # what was run; "versionless" (group:artifact) is implemented in pipeline.vnames but not run
+
+[modes]
+cold = "consumer extracts + indexes own code and every closure release (sources jars) against the consumer closure, then write_tables over everything"
+precomputed = "each closure release extracted + indexed once against its own producer classpath (00's producer.json variant classpath at --release 21, jars from 00's Maven m2); consumer indexes own code against its closure, concatenates the entries, write_tables"
+
+[corpus]
+configs = ["google-java-format-1.37.0/elide-jvm21", "jib-core-0.28.2/elide-jvm21"]

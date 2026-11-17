@@ -1,0 +1,84 @@
+# Experiment 15: IntelliJ IDEA with JetBrains shared indexes as a JVM baseline.
+# DRAFT, UNSCORED. Proposed by the 2026-11-17 worker; see baselines/INTELLIJ.md.
+revision = "baseline-intellij-v1"
+status = "draft"
+
+[ide]
+product = "IntelliJ IDEA (unified distribution, product code IU)"
+version = "2026.3"
+build = "263.7307.200"
+release_date = "2026-11-05"
+platform = "macOS aarch64"
+url = "https://download.jetbrains.com/idea/idea-2026.3-aarch64.dmg"
+size = 1559271818
+# Published checksum: https://download.jetbrains.com/idea/idea-2026.3-aarch64.dmg.sha256
+sha256 = "6de6512375736915faec6166026a7572dd03a03fa7e8c87bb51f8fef3d5cc5aa"
+release_api = "https://data.services.jetbrains.com/products/releases?code=IIU&latest=true&type=release"
+# Bundled with the IDE: a shared index for the IDE's own runtime (JBR), not for the project JDK.
+bundled_jdk_shared_index = "Contents/jdk-shared-indexes/jdk-30f59d01ecdd-ac68fc9d2b05.ijx"
+
+[terms]
+# Sam's decision (2026-11-17): accept these for this benchmark. Nothing else (no account,
+# no sign-in, no licence key, no trial).
+user_agreement = "JetBrains User Agreement, Version 2.0, effective April 10, 2025 (eua.html in lib/intellij.platform.resources.jar)"
+user_agreement_assertion = ["-Djb.consents.confirmation.enabled=false", "-Djb.privacy.policy.text=<!--999.999-->"]
+shared_index_consent = ["-Dshared.indexes.download.auto.consent=true"]
+
+[account_isolation]
+# macOS java.util.prefs ignores HOME/user.home and reads the account-wide
+# ~/Library/Preferences/com.apple.java.util.prefs.plist (which here held a JetBrains Account
+# token). Every session uses in-memory preferences (rote15/intellij/prefs/), on the boot classpath:
+vm_flags = ["-Xbootclasspath/a:build/intellij/prefs-build/rote15-prefs.jar",
+            "-Djava.util.prefs.PreferencesFactory=rote15.prefs.MemoryPreferencesFactory",
+            "-Duser.home=<session>/home"]
+
+[shared_index_cdn]
+# Observed 2026-11-17 (see baselines/INTELLIJ.md).
+jdk_list = "https://index-cdn.jetbrains.com/v2/jdk/list.json.xz"   # 200, 9,156 bytes, newest entries IU-241 (2024-03)
+maven_list = "https://index-cdn.jetbrains.com/v2/mvn/list.json.xz" # 403 AccessDenied
+bundled = "Contents/jdk-shared-indexes/jdk-30f59d01ecdd-ac68fc9d2b05.ijx (JBR 25, 84.4 MB): the only index attached"
+
+[project_jdk]
+# The experiment's pinned JDK (mise.toml): Corretto 25.0.4.8.1, registered by the starter as "rote15-jdk".
+name = "corretto-25.0.4.8.1"
+# Used only to check the CDN with a JDK it lists (--jdk ... corretto21.0.2): no suitable index either.
+alt_url = "https://corretto.aws/downloads/resources/21.0.2.13.1/amazon-corretto-21.0.2.13.1-macosx-aarch64.tar.gz"
+alt_sha256 = "14bb4b9146a15daad93b273a952f88f4e0e6256b2cdd9f45c1447555000a27ac"   # corretto/corretto-21 release notes
+
+[flags]
+common = [
+  "-Didea.trust.all.projects=true",
+  "-Dide.show.tips.on.startup.default.value=false",
+  "-Didea.initially.ask.config=never",
+  "-Didea.log.debug.categories=#com.intellij.indexing.shared",
+  "-Dide.no.platform.update=true",
+]
+shared_on = [
+  "-Dshared.indexes.download=true",
+  "-Dshared.indexes.download.auto.consent=true",
+  "-Dshared.indexes.jdk.download=true",
+  "-Dshared.indexes.maven.download=true",
+  # Local indexing waits for shared indexes, so their effect is visible in the timing.
+  "-Dshared.indexes.wait.default=true",
+]
+# "off" also disables the Shared Indexes plugin: with downloads off it still attaches the index
+# bundled for the IDE's own runtime (JBR 25), which partly matches the project JDK's files.
+shared_off_disabled_plugins = ["intellij.indexing.shared.core"]
+shared_off = [
+  "-Dshared.indexes.download=false",
+  "-Dshared.indexes.jdk.download=false",
+  "-Dshared.indexes.maven.download=false",
+]
+# Never import with Maven or Gradle: the project model is generated from 00's resolved closure.
+# Maven plugin stays enabled (no pom.xml in the clone, so nothing is imported). Git and the
+# AI/account-facing plugins are disabled: in the first run the "Air" plugin read the enclosing
+# repository's git user.email and named it in a JetBrains Account agreement request.
+disabled_plugins = ["com.intellij.gradle", "org.jetbrains.plugins.gradle", "Git4Idea",
+  "org.jetbrains.plugins.github", "org.jetbrains.plugins.gitlab", "intellij.git.commit.modal",
+  "com.intellij.air", "com.intellij.ml.llm", "com.intellij.mcpServer", "intellij.debuggerMcp",
+  "intellij.coverageMcp", "com.jetbrains.station", "com.intellij.settingsSync",
+  "org.jetbrains.completion.full.line", "com.jetbrains.remoteDevServer", "com.jetbrains.remoteDevelopment"]
+
+[run]
+quiet_s = 3
+limit_s = 900

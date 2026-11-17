@@ -1,0 +1,11 @@
+<idea-plugin>
+  <id>rote15.intellij</id>
+  <name>Rote experiment 15 query starter</name>
+  <vendor>rote-experiments</vendor>
+  <version>1</version>
+  <idea-version since-build="263.7307" until-build="263.*"/>
+  <depends>com.intellij.modules.java</depends>
+  <extensions defaultExtensionNs="com.intellij">
+    <appStarter id="rote15-queries" implementation="rote15.intellij.Rote15Starter"/>
+  </extensions>
+</idea-plugin>

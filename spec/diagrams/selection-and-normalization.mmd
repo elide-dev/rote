@@ -1,10 +1,10 @@
-%% Candidate units and layers pass trust policy and status as wholes; admitted inputs bind to an exact closure and context under SelectionRoot, which serves a selected view directly or feeds optional normalization into NormalizedIndexRoot with receipts kept outside.
+%% Candidate units and layers pass trust policy and status as wholes; admitted inputs bind to an exact closure under SelectionRoot, which serves a selected view directly or feeds optional normalization into NormalizedIndexRoot with receipts kept outside.
 flowchart TD
   U[Candidate units]:::ext --> T{{Trust policy and status admit?}}
   L[Candidate layers]:::ext --> T
   T -->|no| R[Excluded, reason recorded]:::no
   T -->|yes| C[Bind exact closure]
-  X[Interpretation context] --> C
+  X[Lockfile and condition assignments] --> C
   C --> S[Selection descriptor, SelectionRoot]
   S --> Q[Selected view, served lazily]:::ok
   S --> N[Normalize: deduplicate, settle conflicts]:::opt

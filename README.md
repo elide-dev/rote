@@ -52,10 +52,7 @@ mise run dev      # rebuild on change and serve http://localhost:8080
 
 ## Experiments
 
-[Ten numbered experiment briefings](experiments/README.md) cover useful coverage,
-codec choice, storage layout, normalization, invalidation, trust operations,
-query execution, search, compatibility, and the complete pilot. **The experiment
-directories contain briefings only; no experiments or measurements exist yet.**
+[Seventeen experiments (00–16)](experiments/README.md) test the costly assumptions behind the design. Experiment 00's first run is scored; the rest have draft contracts and unscored runs, and no result is accepted. Their findings and the spec changes they support are summarized in the experiments README and absorbed into draft 0.13.
 
 ```sh
 mise run experiments-list      # show planned versus implemented experiments
@@ -79,7 +76,7 @@ are explicitly skipped; strict mode rejects them. See the
 | `spec/theme.include` | The specification style sheet: Elide's design tokens ([elide-dev/components](https://github.com/elide-dev/components), `packages/tokens`) mapped onto Bikeshed's palette, plus the figure, table, and requirement components below. Light and dark follow the reader's system setting (`?theme=light` or `?theme=dark` overrides it for testing). Text uses the system font; code uses JetBrains Mono from Google Fonts. |
 | `spec/copyright.include` | Copyright line in the page header (Elide Technologies, Inc.); replaces Bikeshed's default CC0 text. |
 | `tools/diagrams.ts` | Renders the diagrams, run by Elide. No browser needed. `elide run tools/diagrams.ts name` renders one. |
-| `experiments/` | Numbered briefing-only experiments, common Makefile, and execution/evidence contract. |
+| `experiments/` | Numbered experiments with briefings and implementations, common Makefile, and execution/evidence contract. |
 | `tools/experiments.py` | Shared dispatcher; `tools/test_experiments.py` verifies its behavior using temporary fixtures. |
 | `mise.toml`, `mise.lock` | Tool versions, their checksums, and the tasks above. |
 | `pyproject.toml`, `uv.lock` | The pinned Bikeshed and its Python dependencies. |

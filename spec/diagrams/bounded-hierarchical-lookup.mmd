@@ -4,7 +4,7 @@ sequenceDiagram
   participant R as Resolver
   participant S as Object store
   C->>R: Look up unit
-  R-->>C: Signed discovery record, status
+  R-->>C: Discovery record, per-root status, inclusion proofs, checkpoint
   Note over C: Accept record, take bundle digest
   C->>S: Get root bundle by digest
   S-->>C: Bundle bytes

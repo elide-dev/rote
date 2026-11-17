@@ -118,6 +118,9 @@ wrong model: scored, it gave 29% unit coverage and 16% avoided work.
 
 ### Proposed spec feedback for the next version
 
+Spec 0.13 adopts items 1–13 as requirements and records items 14–21 as
+proposed additions ("Proposed additions" in the spec). The IDs below are 0.12's.
+
 IDs are from [spec/index.bs](../spec/index.bs). "New" means no requirement
 covers it today. [PLAN-consumer-impact.md](PLAN-consumer-impact.md) §6 lists
 the same changes by spec section.

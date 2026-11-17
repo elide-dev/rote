@@ -1,23 +1,27 @@
-%% Operator-published units and layers and a realm's private units and layers meet in a project: a closure binds import slots to exact instances, policies admit inputs into a SelectionRoot, an optional NormalizedIndexRoot holds final facts, and tools query either.
+%% Operator-published units and layers and a realm's private units and layers meet in a project: a closure derived from the lockfile binds import slots to exact instances, the link step binds each unit's conditional facts and symbolic edges to that closure, policies admit inputs into a SelectionRoot, an optional NormalizedIndexRoot holds final facts, and tools query either.
 flowchart TD
-  subgraph PUB[Public index: published by the operator]
-    FA[Facets: declarations, types, documentation, occurrences]:::ok
-    PU[Dependency unit: one artifact, one context]:::ok
+  subgraph PUB[Public index: published by an operator]
+    FA[Facets keyed by lookup: declarations, exports, interface, usage sites]:::ok
+    PU[Unit: one release artifact, every produced condition]:::ok
     PL[Public layers: typed claims over subjects]:::ok
     FA -->|each rooted separately| PU
   end
   subgraph PRJ[Project: consumer and realm]
-    WU[Workspace units]:::priv
+    LK[Lockfile]:::priv
+    WU[Own-code units]:::priv
     RL[Private layers]:::priv
     CL[Closure: import slots bound to exact instances]
+    LS[Link step: bound, unbound, or not produced]
     PO{{Trust and selection policies admit}}
-    SR([SelectionRoot: admitted inputs, scope, context, policies])
+    SR([SelectionRoot: admitted inputs, scope, closure, policies])
     NR([NormalizedIndexRoot: final facts and coverage]):::opt
     TL[Tools: IDE, agent, CI]
   end
+  LK --> CL
   PU --> CL
   WU --> CL
-  CL --> PO
+  CL --> LS
+  LS --> PO
   PL --> PO
   RL --> PO
   PO --> SR

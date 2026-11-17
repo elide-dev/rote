@@ -1,4 +1,4 @@
-%% The initial closure binds the application's A slot to A version 1 and B's A slot to A version 2; after the refresh both slots bind A version 2 as separate dependency instances.
+%% The initial closure binds the application's A slot to A version 1 and B's A slot to A version 2; after the refresh both slots bind the same instance of A version 2.
 flowchart TD
   subgraph C1[Initial closure]
     P1[Private application]:::priv -->|A slot| A1[A version 1]
@@ -6,7 +6,7 @@ flowchart TD
     B1 -->|A slot| A2[A version 2]
   end
   subgraph C2[Closure after refresh]
-    P2[Private application]:::priv -->|A slot| A3[A version 2, application instance]
+    P2[Private application]:::priv -->|A slot| A3[A version 2]
     P2 --> B2[B version 2]
-    B2 -->|A slot| A4[A version 2, B instance]
+    B2 -->|A slot| A3
   end

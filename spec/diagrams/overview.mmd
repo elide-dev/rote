@@ -1,6 +1,8 @@
-%% A package release is indexed once and published as signed, immutable objects; a project fetches and verifies only what it needs, combines it with an index of its own code, and answers questions from tools.
+%% A package release is indexed once by its registry or author and published as signed, immutable units; a project reads its lockfile, binds the published facts to its own dependency closure, adds an index of its own code, and answers questions from tools.
 flowchart LR
-  P[Package release]:::ext -->|index once| S[(Signed public index)]:::ok
-  S -->|fetch and verify| C[Project view]
+  P[Package release]:::ext -->|index once| S[(Signed public units)]:::ok
+  L[Your lockfile]:::priv -->|closure| B[Link step]
+  S -->|fetch and verify pages| B
+  B --> C[Project view]
   W[Your own code]:::priv -->|index privately| C
   C -->|answer| T([IDE, agent, CI])

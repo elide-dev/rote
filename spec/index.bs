@@ -947,7 +947,7 @@ It composes private facts with public units without modifying those units or pub
 - <strong id="req-realm-2">REALM-2</strong> A realm MUST NOT write its records to the Rote log; it MAY run its own log.
 - <strong id="req-realm-3">REALM-3</strong> A realm MUST accept another realm's data only for packages that realm publishes, and only where its trust policy names that realm's identity for the namespace.
 - <strong id="req-realm-4">REALM-4</strong> A closure manifest MUST bind each import slot to an exact public <code>[=UnitRoot=]</code> or a private unit and MUST NOT rewrite a public unit.
-- <strong id="req-realm-5">REALM-5</strong> A producer MUST give the realm's label to every private unit, closure manifest, layer, out-reference table, anchor table, partition table, facet root, query, source map, recipe, provenance record, and consulted-set record.
+- <strong id="req-realm-5">REALM-5</strong> A producer MUST give the realm's label to every private unit, closure manifest, layer, usage-site facet, anchor table, facet directory, facet root, query, source map, recipe, provenance record, and consulted-set record.
 - <strong id="req-realm-6">REALM-6</strong> A producer MUST NOT emit a public object, record, or log entry that references a private object.
 - <strong id="req-realm-7">REALM-7</strong> A trust policy MUST pin each private namespace to the realm's resolver.
   A consumer MUST treat a coordinate as public only when its lockfile or resolver configuration records that the coordinate resolved from a public registry that a verification profile names; a name or a namespace pattern alone MUST NOT establish that.
@@ -2877,7 +2877,7 @@ The other three were tried or analyzed in the first experiment wave.
 
 A two-level cache would record the inputs a run actually read and reuse results across otherwise different contexts.
 That needs complete read tracking, including absent files and environment reads; a miss causes silent wrong reuse; manifests disclose paths and flags; and lookup gets more machinery, all for optional cache efficiency.
-Keys over complete declared inputs and the exact context are already sound, and the public cache's write policy does not depend on this.
+Keys over complete declared inputs are already sound, and the public cache's write policy does not depend on this.
 Conservative invalidation is conforming, and language-profile projections and candidate-set dependencies are allowed where their correctness is specified.
 Reconsidering needs measured benefit, a sound tracking contract, and a new design decision.
 
@@ -2936,7 +2936,7 @@ Experimental implementations may parameterize the affected behavior, but a produ
 ## DEC-3 — Storage layout and projection granularity ## {#decision-dec-3}
 
 <div class="issue decision" id="issue-dec-3">
-  <p>Aligned declaration ranges or simple independent facet partitions: smaller reads and more reuse cost descriptors, dictionaries, alignment checks, and rewrite work.
+  <p>Page size and dictionary scope: smaller pages mean smaller reads and more reuse, at the cost of descriptors, dictionaries, and store size.
   Recommended: start with whole-object verification and lazy selected views, then choose the smallest bounded layout that meets the pilot's lookup and update budgets.
   Materialized projections and independently hashed column groups each need measured benefit; sub-object proofs are separate work.
   Decided by experiment 02; the frozen partitioning profile fixes grouping, bounds, dictionary scope, and empty-range rules.
@@ -2982,11 +2982,11 @@ Experimental implementations may parameterize the affected behavior, but a produ
   In experiment 08 no proposed expansion had a named consumer, so each is rejected under <a href="#req-launch-5">LAUNCH-5</a> until one is named.</p>
 </div>
 
-## DEC-8 — Initial ecosystem and context scope, and publisher onboarding ## {#decision-dec-8}
+## DEC-8 — Initial ecosystem and condition scope, and publisher onboarding ## {#decision-dec-8}
 
 <div class="issue decision" id="issue-dec-8">
-  <p>Breadth and onboarding speed trade against usable exact-context coverage and verifiable authority.
-  Recommended: launch with the single ecosystem and bounded support matrix of [[#bounded-launch-profile]], a small measured set of verification and language profiles, and useful portable surfaces; fill exact-context gaps in realms; activate publisher bundles only where package matching, distribution, and admission fixtures are complete; keep continuity-bound matching disabled unless an ecosystem profile approves it.
+  <p>Breadth and onboarding speed trade against usable binding coverage and verifiable authority.
+  Recommended: launch with the single ecosystem and bounded support matrix of [[#bounded-launch-profile]], a small measured set of verification and language profiles, and useful portable surfaces; fill coverage gaps in realms; activate publisher bundles only where package matching, distribution, and admission fixtures are complete; keep continuity-bound matching disabled unless an ecosystem profile approves it.
   Decided so far: the pilot ecosystem is the JVM ([[#bounded-launch-profile]]).
   Still open: whether the default trust policy accepts the registry-attested match rule ([[#verified-and-fully-matched]]), which is the only rule the first wave exercised, and the admission rate per ecosystem under each rule (<a href="#req-flow-2">FLOW-2</a>).</p>
 </div>

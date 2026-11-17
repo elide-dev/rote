@@ -112,7 +112,9 @@ Draft 0.16 records the owner's decisions on the questions 0.15 left open.
 - Draft pilot gates: time to ready at least 4 times faster, and store size at most 1.4 times the whole objects (<a href="#table-pilot-gates">the pilot gates</a>).
   Store size stays a pilot gate ([[#decision-dec-3]]).
 - The JVM baselines are to be IntelliJ IDEA with shared indexes and Kythe, beside JDT LS ([[#bounded-launch-profile]]); neither is measured yet.
-- Still open: redistribution policy, which awaits legal review, and the licence and public access.
+- The licence is decided: Apache-2.0 or MIT for the repository, this specification included, with a patent statement from Elide for conforming implementations ([[#decision-dec-13]]).
+  The licence files are not yet added.
+- Still open: redistribution policy, which awaits legal review, and public access to the evidence.
 
 ## Changes in 0.15 ## {#changes-0-15}
 
@@ -3201,7 +3203,7 @@ Experimental implementations may parameterize the affected behavior, but a produ
     <tr><td>[[#decision-dec-10]]</td><td>Open: awaits legal review</td><td>The first public deployment</td></tr>
     <tr><td>[[#decision-dec-11]]</td><td>Decided: no search in the pilot; names and paths first</td><td>Nothing</td></tr>
     <tr><td>[[#decision-dec-12]]</td><td>Decided</td><td>Nothing</td></tr>
-    <tr><td>[[#decision-dec-13]]</td><td>Open</td><td>External implementers and public review</td></tr>
+    <tr><td>[[#decision-dec-13]]</td><td>Licence decided: Apache-2.0 or MIT, with a patent statement. Open: public access</td><td>External implementers and public review</td></tr>
   </tbody>
 </table>
 </div>
@@ -3335,9 +3337,11 @@ Experimental implementations may parameterize the affected behavior, but a produ
 ## DEC-13 — Licence and public access to the evidence ## {#decision-dec-13}
 
 <div class="issue decision" id="issue-dec-13">
-  <p><span class="chip no">open</span> The specification has no licence, and external implementers such as publishers, mirrors, and realms need one.
-  The repository is private while the rendered specification is public, so a reader cannot open the experiment briefings or the issue tracker.
-  To choose: a licence, and whether to publish the briefings and evidence beside the specification or open the repository.</p>
+  <p><span class="chip ok">decided</span> The repository, this specification included, is to be licensed under Apache-2.0 or MIT, at the user's choice, with a statement from Elide that it will not assert patents against conforming implementations.
+  Remaining work, not a decision: counsel's review of that statement, and adding the licence files and the notice on this page.
+  If outside contributors or a foundation join, the specification text moves to the Community Specification License 1.0.</p>
+  <p><span class="chip no">open</span> The repository is private while the rendered specification is public, so a reader cannot open the experiment briefings or the issue tracker.
+  To choose: whether to publish the briefings and evidence beside the specification or open the repository.</p>
 </div>
 
 ## Evidence required before profile freeze ## {#freeze-evidence}

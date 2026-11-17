@@ -212,8 +212,10 @@ Proto validation method (at encoding freeze).
    accepts it. The operator signs admissions through Sigstore. A unit is a
    shadow artifact of its release, and its admission refers to the upstream's
    own attestations (in-toto) where they exist.
-2. **Licence and public access (DEC-13): pending.** Advice given; Elide's
-   usual choice is Apache-2.0 with MIT.
+2. **Licence (DEC-13): decided.** Apache-2.0 or MIT for the repository, spec
+   included, with a patent statement from Elide for conforming
+   implementations. The statement needs counsel's review, and the licence
+   files are not added yet. Public access to the evidence is still open.
 3. **Redistribution policy (DEC-10): stays open**, pending legal review. It
    blocks only the first public deployment.
 4. **Baselines: add IntelliJ IDEA with shared indexes and a comparison with

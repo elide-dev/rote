@@ -1,174 +1,174 @@
 {
-  "ROTE-S3": {
-    "title": "SCIP schema",
-    "href": "https://github.com/scip-code/scip/blob/main/scip.proto"
-  },
-  "ROTE-S6": {
-    "title": "Glean, Incrementality",
-    "href": "https://glean.software/docs/implementation/incrementality/"
-  },
-  "ROTE-S8": {
-    "title": "Bazel, Skyframe",
-    "href": "https://bazel.build/reference/skyframe"
-  },
-  "ROTE-S9": {
-    "title": "Bazel Remote Execution API",
-    "href": "https://github.com/bazelbuild/remote-apis/blob/main/build/bazel/remote/execution/v2/remote_execution.proto"
-  },
-  "ROTE-S13": {
-    "title": "Cap'n Proto, Encoding Spec",
-    "href": "https://capnproto.org/encoding.html#canonicalization"
-  },
-  "ROTE-S16": {
-    "title": "RFC 8878, Zstandard Compression",
-    "href": "https://www.rfc-editor.org/rfc/rfc8878.html"
-  },
-  "ROTE-S17": {
-    "title": "RFC 9842, Compression Dictionary Transport",
-    "href": "https://www.rfc-editor.org/rfc/rfc9842.html"
-  },
-  "ROTE-S18": {
-    "title": "RFC 8246, HTTP Immutable Responses",
-    "href": "https://www.rfc-editor.org/rfc/rfc8246.html"
-  },
-  "ROTE-S19": {
-    "title": "RFC 9110, HTTP Semantics",
-    "href": "https://www.rfc-editor.org/rfc/rfc9110.html#section-8.8.3.3"
-  },
-  "ROTE-S21": {
-    "title": "RFC 8441, Bootstrapping WebSockets with HTTP/2",
-    "href": "https://www.rfc-editor.org/rfc/rfc8441.html"
-  },
-  "ROTE-S22": {
-    "title": "RFC 9220, Bootstrapping WebSockets with HTTP/3",
-    "href": "https://www.rfc-editor.org/rfc/rfc9220.html"
-  },
-  "ROTE-S24": {
-    "title": "in-toto Attestation Framework",
-    "href": "https://github.com/in-toto/attestation/blob/main/spec/v1/statement.md"
-  },
-  "ROTE-S25": {
-    "title": "SLSA, Provenance",
-    "href": "https://slsa.dev/spec/v1.2/provenance"
-  },
-  "ROTE-S26": {
-    "title": "Package URL specification",
-    "href": "https://github.com/package-url/purl-spec"
-  },
-  "ROTE-S27": {
-    "title": "CycloneDX, BOM-Link",
-    "href": "https://cyclonedx.org/capabilities/bomlink/"
-  },
-  "ROTE-S28": {
-    "title": "SPDX 3.0.1, ExternalIdentifierType",
-    "href": "https://spdx.github.io/spdx-spec/v3.0.1/model/Core/Vocabularies/ExternalIdentifierType/"
-  },
-  "ROTE-S29": {
-    "title": "DWARF Version 5",
-    "href": "https://dwarfstd.org/dwarf5std.html"
-  },
-  "ROTE-S30": {
-    "title": "Reproducible Builds, Definitions",
-    "href": "https://reproducible-builds.org/docs/definition/"
-  },
-  "ROTE-S31": {
-    "title": "SCIP design rationale",
-    "href": "https://github.com/scip-code/scip/blob/main/docs/DESIGN.md"
-  },
-  "ROTE-S36": {
-    "title": "SemanticDB specification",
-    "href": "https://scalameta.org/docs/semanticdb/specification"
-  },
-  "ROTE-S37": {
-    "title": "SemanticDB pinned schema",
-    "href": "https://github.com/scalameta/scalameta/blob/dae6167bd1cd5eac39960bd9127910d4b9109a8b/semanticdb/semanticdb/shared/src/main/proto/semanticdb.proto"
-  },
-  "ROTE-S47": {
-    "title": "Sampson, Saito and Chan, Simplicity Scales",
-    "href": "https://arxiv.org/html/2604.09591v1"
-  },
-  "ROTE-S48": {
-    "title": "Bebop 2026 indexed wire specification",
-    "href": "https://github.com/6over3/bebop-next/blob/2026.0.0-alpha.6/docs/WIRE.md"
-  },
-  "ROTE-S49": {
-    "title": "Bebop 2026 alpha.6 release",
-    "href": "https://github.com/6over3/bebop-next/releases/tag/2026.0.0-alpha.6"
-  },
-  "ROTE-S50": {
-    "title": "Bebop TypeScript wire runtime",
-    "href": "https://github.com/6over3/bebop-next/blob/2026.0.0-alpha.6/plugins/typescript/packages/runtime/src/wire.ts"
-  },
-  "ROTE-S52": {
-    "title": "JetBrains reproducible-build comparison: ZIP handling of .ijx",
-    "href": "https://github.com/JetBrains/intellij-community/blob/749d2c8d52957f56bd8c131d116214ad43aaa87b/tools/reproducibleBuilds.diff/src/FileTreeContentComparison.kt"
-  },
-  "ROTE-S57": {
-    "title": "IntelliJ StubSerializationHelper: serializer identifier remapping",
-    "href": "https://github.com/JetBrains/intellij-community/blob/749d2c8d52957f56bd8c131d116214ad43aaa87b/platform/indexing-impl/src/com/intellij/psi/stubs/StubSerializationHelper.java"
-  },
-  "ROTE-S63": {
-    "title": "clangd compile commands",
-    "href": "https://clangd.llvm.org/design/compile-commands"
-  },
-  "ROTE-S64": {
-    "title": "Sigstore overview: signing flow",
-    "href": "https://docs.sigstore.dev/about/overview/"
-  },
-  "ROTE-S65": {
-    "title": "BLAKE3 project",
-    "href": "https://github.com/BLAKE3-team/BLAKE3"
-  },
-  "ROTE-S66": {
-    "title": "Bao specification",
-    "href": "https://github.com/oconnor663/bao/blob/master/docs/spec.md"
-  },
-  "ROTE-S67": {
-    "title": "SLSA v1.2: Verifying artifacts",
-    "href": "https://slsa.dev/spec/v1.2/verifying-artifacts"
-  },
-  "ROTE-S68": {
-    "title": "The Update Framework specification 1.0.37, root update",
-    "href": "https://theupdateframework.github.io/specification/v1.0.37/#update-root"
-  },
-  "ROTE-S70": {
+  "ARROW-COLUMNAR": {
     "title": "Apache Arrow Columnar Format: buffer alignment and padding",
     "href": "https://arrow.apache.org/docs/format/Columnar.html#buffer-alignment-and-padding"
   },
-  "ROTE-S71": {
-    "title": "Protocol Buffers: Serialization Is Not Canonical",
-    "href": "https://protobuf.dev/programming-guides/serialization-not-canonical/"
+  "BAO": {
+    "title": "Bao specification",
+    "href": "https://github.com/oconnor663/bao/blob/3466bb34287f10f746d29d899d92429b81cf4302/docs/spec.md"
   },
-  "ROTE-S72": {
-    "title": "Protocol Buffers: Encoding",
-    "href": "https://protobuf.dev/programming-guides/encoding/"
-  },
-  "ROTE-S73": {
-    "title": "FlatBuffers Internals",
-    "href": "https://flatbuffers.dev/internals/"
-  },
-  "ROTE-S74": {
-    "title": "Apache Parquet File Format",
-    "href": "https://parquet.apache.org/docs/file-format/"
-  },
-  "ROTE-S75": {
-    "title": "Bebop next PR 3: preserve timestamp offsets in signed milliseconds",
-    "href": "https://github.com/6over3/bebop-next/pull/3"
-  },
-  "ROTE-S76": {
+  "BEBOP-C-RUNTIME": {
     "title": "Bebop 2026.0.0-alpha.6 C wire runtime declarations",
     "href": "https://github.com/6over3/bebop-next/blob/f73e40a1b118aff6d29d91a00ed3fdb7b4fe5e8c/bebop/include/bebop_wire.h"
   },
-  "ROTE-S77": {
-    "title": "Bebop 2026.0.0-alpha.6 scalar-type table (timestamp size discrepancy)",
-    "href": "https://github.com/6over3/bebop-next/blob/f73e40a1b118aff6d29d91a00ed3fdb7b4fe5e8c/bebop/src/bebop_tables.h"
-  },
-  "ROTE-S78": {
+  "BEBOP-DESCRIPTOR": {
     "title": "Bebop 2026.0.0-alpha.6 descriptor documentation (timestamp size discrepancy)",
     "href": "https://github.com/6over3/bebop-next/blob/f73e40a1b118aff6d29d91a00ed3fdb7b4fe5e8c/docs/DESCRIPTOR.md"
   },
-  "ROTE-S69": {
+  "BEBOP-PAPER": {
+    "title": "Sampson, Saito and Chan, Simplicity Scales",
+    "href": "https://arxiv.org/html/2604.09591v1"
+  },
+  "BEBOP-PR3": {
+    "title": "Bebop next PR 3: preserve timestamp offsets in signed milliseconds",
+    "href": "https://github.com/6over3/bebop-next/pull/3"
+  },
+  "BEBOP-RELEASE": {
+    "title": "Bebop 2026 alpha.6 release",
+    "href": "https://github.com/6over3/bebop-next/releases/tag/2026.0.0-alpha.6"
+  },
+  "BEBOP-SCALAR-TABLE": {
+    "title": "Bebop 2026.0.0-alpha.6 scalar-type table (timestamp size discrepancy)",
+    "href": "https://github.com/6over3/bebop-next/blob/f73e40a1b118aff6d29d91a00ed3fdb7b4fe5e8c/bebop/src/bebop_tables.h"
+  },
+  "BEBOP-TS-RUNTIME": {
+    "title": "Bebop TypeScript wire runtime",
+    "href": "https://github.com/6over3/bebop-next/blob/f73e40a1b118aff6d29d91a00ed3fdb7b4fe5e8c/plugins/typescript/packages/runtime/src/wire.ts"
+  },
+  "BEBOP-WIRE": {
+    "title": "Bebop 2026 indexed wire specification",
+    "href": "https://github.com/6over3/bebop-next/blob/f73e40a1b118aff6d29d91a00ed3fdb7b4fe5e8c/docs/WIRE.md"
+  },
+  "BLAKE3": {
+    "title": "BLAKE3 project",
+    "href": "https://github.com/BLAKE3-team/BLAKE3"
+  },
+  "CAPNP-ENCODING": {
+    "title": "Cap'n Proto, Encoding Spec",
+    "href": "https://capnproto.org/encoding.html#canonicalization"
+  },
+  "CLANGD-COMPILE-COMMANDS": {
+    "title": "clangd compile commands",
+    "href": "https://clangd.llvm.org/design/compile-commands"
+  },
+  "CYCLONEDX-BOMLINK": {
+    "title": "CycloneDX, BOM-Link",
+    "href": "https://cyclonedx.org/capabilities/bomlink/"
+  },
+  "DWARF5": {
+    "title": "DWARF Version 5",
+    "href": "https://dwarfstd.org/dwarf5std.html"
+  },
+  "FLATBUFFERS": {
+    "title": "FlatBuffers Internals",
+    "href": "https://flatbuffers.dev/internals/"
+  },
+  "GLEAN-INCREMENTALITY": {
+    "title": "Glean, Incrementality",
+    "href": "https://glean.software/docs/implementation/incrementality/"
+  },
+  "IJ-STUB-SERIALIZATION": {
+    "title": "IntelliJ StubSerializationHelper: serializer identifier remapping",
+    "href": "https://github.com/JetBrains/intellij-community/blob/749d2c8d52957f56bd8c131d116214ad43aaa87b/platform/indexing-impl/src/com/intellij/psi/stubs/StubSerializationHelper.java"
+  },
+  "IJX-ZIP": {
+    "title": "JetBrains reproducible-build comparison: ZIP handling of .ijx",
+    "href": "https://github.com/JetBrains/intellij-community/blob/749d2c8d52957f56bd8c131d116214ad43aaa87b/tools/reproducibleBuilds.diff/src/FileTreeContentComparison.kt"
+  },
+  "IN-TOTO-STATEMENT": {
+    "title": "in-toto Attestation Framework",
+    "href": "https://github.com/in-toto/attestation/blob/50bf01716982189898823e90586075f37cd9bb7d/spec/v1/statement.md"
+  },
+  "PARQUET": {
+    "title": "Apache Parquet File Format",
+    "href": "https://parquet.apache.org/docs/file-format/"
+  },
+  "PROTOBUF-CANONICAL": {
+    "title": "Protocol Buffers: Serialization Is Not Canonical",
+    "href": "https://protobuf.dev/programming-guides/serialization-not-canonical/"
+  },
+  "PROTOBUF-ENCODING": {
+    "title": "Protocol Buffers: Encoding",
+    "href": "https://protobuf.dev/programming-guides/encoding/"
+  },
+  "PURL": {
+    "title": "Package URL specification",
+    "href": "https://github.com/package-url/purl-spec/tree/87134c51315e2594f7b6173d33b607a93be1e9fe"
+  },
+  "REMOTE-EXECUTION": {
+    "title": "Bazel Remote Execution API",
+    "href": "https://github.com/bazelbuild/remote-apis/blob/e0c0554bfc8a37abf336c3e78070684367738e1d/build/bazel/remote/execution/v2/remote_execution.proto"
+  },
+  "REPRODUCIBLE-BUILDS": {
+    "title": "Reproducible Builds, Definitions",
+    "href": "https://reproducible-builds.org/docs/definition/"
+  },
+  "RFC8246": {
+    "title": "RFC 8246, HTTP Immutable Responses",
+    "href": "https://www.rfc-editor.org/rfc/rfc8246.html"
+  },
+  "RFC8441": {
+    "title": "RFC 8441, Bootstrapping WebSockets with HTTP/2",
+    "href": "https://www.rfc-editor.org/rfc/rfc8441.html"
+  },
+  "RFC8878": {
+    "title": "RFC 8878, Zstandard Compression",
+    "href": "https://www.rfc-editor.org/rfc/rfc8878.html"
+  },
+  "RFC9110": {
+    "title": "RFC 9110, HTTP Semantics",
+    "href": "https://www.rfc-editor.org/rfc/rfc9110.html#section-8.8.3.3"
+  },
+  "RFC9162": {
     "title": "RFC 9162: Certificate Transparency Version 2.0, Merkle proofs",
     "href": "https://www.rfc-editor.org/rfc/rfc9162.html#section-2.1"
+  },
+  "RFC9220": {
+    "title": "RFC 9220, Bootstrapping WebSockets with HTTP/3",
+    "href": "https://www.rfc-editor.org/rfc/rfc9220.html"
+  },
+  "RFC9842": {
+    "title": "RFC 9842, Compression Dictionary Transport",
+    "href": "https://www.rfc-editor.org/rfc/rfc9842.html"
+  },
+  "SCIP": {
+    "title": "SCIP schema",
+    "href": "https://github.com/scip-code/scip/blob/be1d9f769a02a11be3b3ec5485231e2531a78a1c/scip.proto"
+  },
+  "SCIP-DESIGN": {
+    "title": "SCIP design rationale",
+    "href": "https://github.com/scip-code/scip/blob/be1d9f769a02a11be3b3ec5485231e2531a78a1c/docs/DESIGN.md"
+  },
+  "SEMANTICDB": {
+    "title": "SemanticDB specification",
+    "href": "https://scalameta.org/docs/semanticdb/specification"
+  },
+  "SEMANTICDB-SCHEMA": {
+    "title": "SemanticDB pinned schema",
+    "href": "https://github.com/scalameta/scalameta/blob/dae6167bd1cd5eac39960bd9127910d4b9109a8b/semanticdb/semanticdb/shared/src/main/proto/semanticdb.proto"
+  },
+  "SIGSTORE-OVERVIEW": {
+    "title": "Sigstore overview: signing flow",
+    "href": "https://docs.sigstore.dev/about/overview/"
+  },
+  "SKYFRAME": {
+    "title": "Bazel, Skyframe",
+    "href": "https://bazel.build/reference/skyframe"
+  },
+  "SLSA-PROVENANCE": {
+    "title": "SLSA, Provenance",
+    "href": "https://slsa.dev/spec/v1.2/provenance"
+  },
+  "SLSA-VERIFYING": {
+    "title": "SLSA v1.2: Verifying artifacts",
+    "href": "https://slsa.dev/spec/v1.2/verifying-artifacts"
+  },
+  "SPDX-EXTERNAL-ID": {
+    "title": "SPDX 3.0.1, ExternalIdentifierType",
+    "href": "https://spdx.github.io/spdx-spec/v3.0.1/model/Core/Vocabularies/ExternalIdentifierType/"
+  },
+  "TUF-ROOT-UPDATE": {
+    "title": "The Update Framework specification 1.0.37, root update",
+    "href": "https://theupdateframework.github.io/specification/v1.0.37/#update-root"
   }
 }

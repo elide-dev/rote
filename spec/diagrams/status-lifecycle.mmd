@@ -1,10 +1,8 @@
-%% Status states of a root: active, superseded, withdrawn, and purged, with the consumer-side stale state entered when required freshness evidence expires.
+%% The three states an issuer signs for a root: active, superseded, and withdrawn, with reinstatement from withdrawn where the reason class permits it.
 stateDiagram-v2
-  [*] --> Active: bindings published
+  [*] --> Active: first status record
   Active --> Superseded: successor named
-  Active --> Withdrawn: withdrawal issued
-  Superseded --> Withdrawn: withdrawal issued
-  Withdrawn --> Purged: reason requires purge
+  Active --> Withdrawn: withdrawal with reason class
+  Superseded --> Withdrawn: withdrawal with reason class
   Withdrawn --> Active: reinstatement, no purge required
-  Active --> Stale: freshness evidence expires
-  Superseded --> Stale: freshness evidence expires
+  Withdrawn --> Superseded: reinstatement, no purge required

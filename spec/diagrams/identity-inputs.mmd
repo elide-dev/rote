@@ -1,15 +1,18 @@
-%% Pre-analysis inputs feed InputContextId; the pinned recipe and declared inputs feed ActionKey, whose dependence on InputContextId is unresolved; instance keys feed ClosureRoot, which with source identities feeds SnapshotRoot; no arrow runs back from a produced root.
+%% The exact artifact, pinned recipe, condition classes, and producer contexts feed ActionKey, which looks up UnitRoot; the artifact, a condition assignment, and bound child instances feed InstanceKey; instance keys, slot bindings, selected units, and link tables feed ClosureRoot, which with source identities feeds SnapshotRoot.
 flowchart LR
-  PRE[Pre-analysis inputs] --> ICI([InputContextId])
-  ICI -.-> AK([ActionKey])
+  ART[Exact artifact] --> AK([ActionKey])
   REC[Pinned recipe] --> AK
-  DIN[Declared action inputs] --> AK
+  CC[Condition classes] --> AK
+  PC[Producer context of each class] --> AK
   AK -.->|looks up| UR([UnitRoot])
-  DESC[Exact artifact and context descriptor] --> IK([InstanceKey])
+  ART --> IK([InstanceKey])
+  CA[Condition assignment] --> IK
   DISC[Nominal-instance discriminator]:::opt --> IK
+  CH[Bound child instances] --> IK
   IK -->|instance table| CR([ClosureRoot])
-  BIND[Ordered slot bindings] --> CR
-  CTX[Interpretation context] --> CR
+  BIND[Slot bindings] --> CR
+  UR -->|selected unit| CR
+  LT[Link tables] --> CR
   CR --> SR([SnapshotRoot])
   SRC[Source-content identities] --> SR
   MAP[Source-map identities] --> SR

@@ -860,6 +860,13 @@ def build_pairwise(log=print):
     prod = json.loads((ROOT / "producer" / "facts" / "producer.json").read_text())
     by_sha = sha_table(prod)
     demand = pairwise_demand()
+    # A blamed jar outside the producer inventory (a consumer's own component reached
+    # through linkage, e.g. ktor-client-okhttp-jvm) has no published facts: no table.
+    skipped = [k for k in demand if k[0] not in by_sha or k[2] not in by_sha]
+    for k in skipped:
+        del demand[k]
+    if skipped:
+        log(f"jvm pairwise: {len(skipped)} demanded tables name a jar outside the producer inventory; skipped")
     home = java_home()
     files = jar_files()
     stats = []

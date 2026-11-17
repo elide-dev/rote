@@ -22,12 +22,12 @@ from pathlib import Path
 
 from . import common
 
-IFACE_PIN = "MERGEPIN"  # Kotlin consumers + abi-v2 stubz + lazy pages, Maven/Elide corpus (was b65a8604)
+IFACE_PIN = "14f0b8aa3dc41f9a86c0e14539fb8e1738a69628"  # Kotlin consumers + abi-v2 stubz + lazy pages, Maven/Elide corpus (was b65a8604)
 IFACE_PATH = "experiments/11-link-binding/interface"
 IFACE_PATCH = ("EXP11 = HERE.parent\nEXPERIMENTS = EXP11.parent\n",
                "EXPERIMENTS = HERE.parents[2]  # rote15 snapshot: build/l11i -> experiments\n"
                "EXP11 = EXPERIMENTS / \"11-link-binding\"\n")
-L11_PIN = "MERGEPIN"
+L11_PIN = "14f0b8aa3dc41f9a86c0e14539fb8e1738a69628"
 
 
 def _git(*args):

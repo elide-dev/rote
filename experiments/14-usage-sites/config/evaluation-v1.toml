@@ -86,3 +86,9 @@ max_cold_p95_ms_broadband = 50.0    # cached closure manifest, 13's model
 [filters]
 # Written before the first run.
 synthetic_trials_per_release = 1000   # random non-member hashes per release and filter kind
+
+[client]
+# Added 2026-11-17 (draft): the JVM link step. "demand" = 16's demand binder over
+# verified pages (11's bind_target unchanged); "whole" = 11's whole intrinsic shards.
+# ROTE_JVM_LINK overrides it for comparison runs.
+jvm_link = "demand"

@@ -383,6 +383,40 @@ per ecosystem. But this store holds only 00's backfill, not a registry.
 - Repeated timings: each query is timed once cold and once warm, on a shared
   machine.
 
+## Demand link step (16's binder), 11 at 9dd1884 (2026-11-17, UNSCORED)
+
+Runs `results/20261117T022949Z-9dd1884f` (demand, the new default) and
+`results/20261117T022825Z-9dd1884f` (whole, `ROTE_JVM_LINK=whole`), JVM only,
+Maven/Elide corpus v3, 35 configurations, 8,299 queries. Dirty tree on `9dd1884`
+(this change). Shared machine: 00/jvm's `analyze` and 15's run were running.
+
+- **Switch.** `[client] jvm_link` in the config (`demand` or `whole`; the
+  environment variable `ROTE_JVM_LINK` overrides it). `demand` is
+  [`l11.DemandJvmLink`](rote14/l11.py): 16's demand binder (11's `bind_target`
+  unchanged) over 16's verified pages; no whole shard and no closure-wide table is
+  loaded. `whole` is the split binder below, kept for comparison.
+- **11 pin 9dd1884.** The split binder now carries 11's f06551e rules
+  (table-only releases, `removed` jars and `removed_files`) line for line.
+- **Equivalence (`make check`, exhaustive).** Both links bind every stored edge of
+  every unit of the 35 configurations exactly as 11's `bind_all`: 14,257,982 sites
+  bound, 248,937 unbound, 0 differing units (whole and demand alike;
+  `build/check-whole.json`, `build/check-demand.json`).
+- **Answers.** Identical per query in the two runs (8,299 of 8,299 equal on
+  equal/wrong/missed). Truth 340,265 occurrences: 339,241 equal, 1,024 missed
+  (873 "producer classpath jar absent from the consumer closure", 151 file taint),
+  **681 wrong** (gate fails). 93 queries; 75 of them in moshi-kotlin's three
+  configurations, the rest in other Kotlin consumers and retrofit. Both links give
+  them, so they come from 11's binding or 14's truth, not from the demand path
+  (open question).
+- **Client, whole → demand.** Link-state CPU per configuration 0.73 s median /
+  5.45 s max → 0.00 / 0.01. Query cold p95 1.12 → 3.46 ms, bytes p95 18.6 → 31.9
+  KiB: the demand path charges the binding pages it fetches to the query, and it
+  re-reads a pairwise table on every blamed site (541 fetches against whole's 6;
+  a per-session cache is the obvious fix, not done). Dependency files opened: 0 in both
+  (the audit allows 16's store and code as published data).
+- **Producer.** 11's JVM producer side at the pin re-ran in 488 s wall (6 pairwise
+  workers as 11 configures; 107 pairwise tables).
+
 ## Layout
 
 ```

@@ -140,6 +140,32 @@ itself (a FUSE/NFS mount or a kotlinc file-system hook) is not implemented
 here; the Java worker is implementing on-demand stub pages for javac, which
 this would reuse.
 
+## Wired into 14 and 15; 11 pin 9dd1884 (2026-11-17, UNSCORED)
+
+- **Pin.** 11 moved to `9dd1884` (its classpath soundness fix f06551e and producer
+  classpath tables 13e5cab). The 11 producer outputs are those 14 built at the same pin
+  (copied into `build/l11`, recorded in its build summary), not rebuilt twice.
+- **Ported to the demand binder** (11's rules, decided from pages): table-only releases
+  (classpath tables, "release not produced"); the `removed` jar rule and its per-file
+  `removed_files`, decided from one `r` range per file; 11's `tainted_files` rule
+  (a `self|src:` target in a file with any unbound site), also per file; and
+  declarations/exports through 11's `decl_cond` (the manifest now lists every
+  declaration condition) and `doc_check` with class lists as lookups and overload
+  siblings as one `d` range.
+- **Store.** 267 objects (243 releases + 24 classpath tables) re-cut in 398 s wall
+  on 8 processes (was single-process).
+- **`make check`:** 846,625 sampled sites in all 35 Maven/Elide configurations bind
+  to the same values and causes as 11's whole-shard `bind_all`; 31,340 declarations
+  by key equal the shards; 110,626 declarations and 107,953 exports bind (or unbind,
+  with the same cause) as 11's `bind_unit`. 0 differences.
+- **14 (exhaustive).** With `ROTE_JVM_LINK=demand`, 14's equivalence check binds every
+  stored edge of every unit of the 35 configurations through this binder: 14,257,982
+  sites bound and 248,937 unbound, 0 units differing from 11's `bind_all`, the same
+  counts as 14's whole-shard split binder.
+- 14 and 15 now use this binder for their JVM link step by default (14's
+  `[client] jvm_link`); see their READMEs for the runs. The size-ladder and corpus
+  scenarios of `make run` were not re-run at this pin.
+
 ## What this means
 
 - **Every consumer-side JVM path can be made demand-proportional** without

@@ -219,6 +219,10 @@ def baselines():
 def build_clients_and_truth(log=print):
     base = baselines()
     n = 0
+    # Configurations of an earlier corpus revision (e.g. gradle-*) must not survive a rebuild.
+    for d in (common.CLIENTS / "jvm", common.TRUTH / "jvm"):
+        if d.is_dir():
+            shutil.rmtree(d)
     for p in corpus()["project"]:
         pid = p["root"].rsplit(":", 1)
         pid = f"{p['name']}-{pid[1]}"

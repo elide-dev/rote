@@ -180,7 +180,7 @@ class LazyShard(dict):
     def __init__(self, s, sha, m):
         ifaces = {mr: LazyIface(s, sha, mr) for mr in m["mrs"]}
         super().__init__(release=m["release"], sha=sha, sources=m["sources"], variants=m["variants"],
-                         iface=ifaces)
+                         iface=ifaces, table_only=m.get("table_only", False), conds=m.get("conds"))
 
 
 # ------------------------------------------------------------------ demand binder
@@ -211,7 +211,7 @@ def demand_binder_class(jvm, jk):
 
         def _link(self, u):
             sh = self.shard(u["sha"])
-            if sh is None:
+            if sh is None or sh.get("table_only"):
                 return {"cause": "release not produced"}
             if u["sources"] != sh["sources"]:
                 return {"cause": "sources jar is not the release's own"}
@@ -304,6 +304,8 @@ def demand_binder_class(jvm, jk):
                 same = not changed and not unknown and \
                     {j["sha"] for j in order[1:]} == prod_shas - {None}
                 by_ga = {j["name"]: j for j in order[1:]}
+                # 11 (f06551e): a producer jar with no jar of its group:artifact on the closure.
+                removed = sorted(g for g in prod_by_ga if g not in by_ga and g != u["name"])
                 fam_cache = {}
 
                 def prod_iface(coords):
@@ -360,11 +362,51 @@ def demand_binder_class(jvm, jk):
                                 break
                         kcache[name] = res
                     return kcache[name]
-                return {"changed": changed, "same": same, "family_ok": family_ok, "by_ga": by_ga,
-                        "kotlin_ok": kotlin_ok, "kpkg": kpkg}
+                return {"changed": changed, "same": same, "removed": removed, "family_ok": family_ok,
+                        "by_ga": by_ga, "kotlin_ok": kotlin_ok, "kpkg": kpkg}
 
-            return {"u": u, "n": n, "table": Table(), "unknown": unknown,
-                    "base": make_ctx(var["classpath"]), "make_ctx": make_ctx, "ctx_cache": {}}
+            base = make_ctx(var["classpath"])
+            table = Table()
+            leaves = None
+            if base["removed"]:
+                # 11's `removed_files` rule (bind_refs), decided per file on demand: a file whose
+                # code reaches a removed jar (a target in it, or a class whose supertypes leave
+                # the consumer closure) binds none of its sites.
+                gone = set(base["removed"])
+                gone_its, gone_unknown = [], False
+                for c in var["classpath"]:
+                    if jvm.ga(c) in gone:
+                        psh = b._shard_by_coords(c)
+                        it = None if psh is None else psh["iface"].get(b._prod_mr(psh, n))
+                        if it is None:
+                            gone_unknown = True
+                        else:
+                            gone_its.append(it)
+                hier_cache = {}
+
+                def leaves(cls):
+                    if cls not in hier_cache:
+                        hier_cache[cls] = False
+                        stack, seen = [cls], set()
+                        while stack:
+                            c = stack.pop()
+                            if c in seen:
+                                continue
+                            seen.add(c)
+                            if any(c in it["classes"] for it in gone_its):
+                                hier_cache[cls] = True
+                                break
+                            ps = parents(c)
+                            if table.get(c) is None and ps is None:
+                                if gone_unknown and not c.startswith(jvm.JDK_PREFIXES):
+                                    hier_cache[cls] = True
+                                    break
+                                continue
+                            stack.extend(ps or ())
+                    return hier_cache[cls]
+                leaves.gone = gone
+            return {"u": u, "n": n, "table": table, "unknown": unknown, "leaves": leaves,
+                    "base": base, "make_ctx": make_ctx, "ctx_cache": {}, "files": {}}
 
         def _bind_targets(self, st, targets, ctx):
             got, cause, blames = Counter(), None, set()
@@ -383,14 +425,75 @@ def demand_binder_class(jvm, jk):
             v = self.session.get(u["sha"], "r", f"{u['release']}\0{site}")
             return None if v is None else json.loads(v)
 
-        def bind_site(self, u, site):
+        def file_sites(self, u, f):
+            """{site: stored targets} of one source file of unit `u` (one `r` range)."""
+            p = f"{u['release']}\0{f}:"
+            return {k[len(f"{u['release']}\0"):]: json.loads(v)
+                    for k, v in self.session.prefix(u["sha"], "r", p)
+                    if jvm.file_of(k[len(f"{u['release']}\0"):]) == f}
+
+        def file_removed(self, st, f):
+            """11's removed_files membership for file `f`, from that file's sites only."""
+            leaves = st["leaves"]
+            if leaves is None:
+                return False
+            key = ("removed", f)
+            if key not in st["files"]:
+                hit = False
+                for stored in self.file_sites(st["u"], f).values():
+                    for t in stored:
+                        owner, _, rest = t.partition("|")
+                        if owner == "x":
+                            coords, _, symkind = rest.partition("|")
+                            sym = symkind.rpartition("|")[0]
+                        elif owner in ("self", "toolchain"):
+                            coords, sym = None, rest.rpartition("|")[0]
+                        else:
+                            hit = True
+                            break
+                        if coords and jvm.ga(coords) in leaves.gone:
+                            hit = True
+                            break
+                        if not sym.startswith("src:") and leaves(sym.split("#", 1)[0]):
+                            hit = True
+                            break
+                    if hit:
+                        break
+                st["files"][key] = hit
+            return st["files"][key]
+
+        def file_tainted(self, st, f):
+            """11's tainted_files membership: some site of file `f` is unbound."""
+            key = ("tainted", f)
+            if key not in st["files"]:
+                st["files"][key] = False
+                for s, stored in self.file_sites(st["u"], f).items():
+                    if self.bind_targets_at(st["u"], s, stored)[1]:
+                        st["files"][key] = True
+                        break
+            return st["files"][key]
+
+        def bind_site(self, u, site, targets=None):
             """(Counter of bound values, cause) for one reference site of unit `u`, as 11 binds it."""
             st = self.link(u)
             if "cause" in st:
                 return Counter(), st["cause"]
-            targets = self.stored(u, site)
+            if targets is None:
+                targets = self.stored(u, site)
             if targets is None:
                 return Counter(), "site not stored at this --release"
+            got, cause = self.bind_targets_at(u, site, targets)
+            if got and not st["base"]["same"] and \
+                    any(t.startswith("self|src:") for t in targets) and \
+                    self.file_tainted(st, jvm.file_of(site)):
+                return Counter(), "local target in a file with an unbound site"
+            return got, cause
+
+        def bind_targets_at(self, u, site, targets):
+            """11's per-site binding (removed files, base context, pairwise table); no taint rule."""
+            st = self.link(u)
+            if self.file_removed(st, jvm.file_of(site)):
+                return Counter(), "producer classpath jar absent from the consumer closure"
             ctx = jk.site_ctx(site, st["base"])
             got, cause, blames = self._bind_targets(st, targets, ctx)
             if cause and len(blames) == 1 and None not in blames:
@@ -410,6 +513,148 @@ def demand_binder_class(jvm, jk):
                         if cause2 is None and got2:
                             return got2, None
             return (got, cause) if cause else (got, None)
+
+        # -- declarations and exports (11 `bind_unit` without references), by key and prefix
+        def unit_decl(self, u):
+            """{"cause": ...} or {"dc": condition, "doc_ok": fn or None} for unit `u`."""
+            k = ("decl", u["key"])
+            if k not in self.links:
+                sh = self.shard(u["sha"])
+                mr = str(u["mr_selected"])
+                if sh is None or sh.get("table_only"):
+                    st = {"cause": "release not produced"}
+                elif u["sources"] != sh["sources"]:
+                    st = {"cause": "sources jar is not the release's own"}
+                elif mr not in sh["iface"]:
+                    st = {"cause": "multi-release selection not produced"}
+                else:
+                    conds = set(sh["conds"])
+                    rel = f"{mr}@{u['release']}"
+                    dc = rel if rel in conds else (None if any(c.startswith(f"{mr}@") for c in conds)
+                                                   else mr)
+                    if dc is None:
+                        st = {"cause": "declarations not produced at this --release"}
+                    else:
+                        st = {"dc": dc, "doc_ok": self.doc_check_demand(u, sh) if "@" in dc else None}
+                self.links[k] = st
+            return self.links[k]
+
+        def part_value(self, u, part, key):
+            """(value, None) bound; (None, cause) unbound; (None, None) absent at this condition."""
+            st = self.unit_decl(u)
+            if "cause" in st:
+                return None, st["cause"]
+            raw = self.session.get(u["sha"], "d" if part == "declarations" else "e", key)
+            if raw is None:
+                return None, None
+            v = next((x for x, ms in json.loads(raw) if st["dc"] in ms), None)
+            if v is None:
+                return None, None
+            cause = st["doc_ok"](key, v) if st["doc_ok"] else None
+            return (None, cause) if cause else (v, None)
+
+        def exports_under(self, u, prefix):
+            """(bound {key: value}, unbound {key: cause}) of exports whose name starts with prefix."""
+            bound, unbound = {}, {}
+            keys = sorted({k.split("\0", 1)[1] for k, _ in self.session.prefix(u["sha"], "n", prefix)})
+            for key in keys:
+                v, cause = self.part_value(u, "exports", key)
+                if v is not None:
+                    bound[key] = v
+                elif cause:
+                    unbound[key] = cause
+            return bound, unbound
+
+        def doc_check_demand(self, u, sh):
+            """11's `Binder.doc_check` with class lists as lookups (same rule, same answers)."""
+            var = sh["variants"].get(str(u["release"]))
+            order = [self.by_key[k] for k in u["closure_keys"] if k in self.by_key]
+            if var is None:
+                return lambda key, v: "producer classpath of this --release unknown"
+            pshas = {self.sha_of.get(c) for c in var["classpath"]}
+            if None not in pshas and {j["sha"] for j in order} == pshas:
+                return None
+            own = self.iface(u)
+            cons_its = [self.iface(j) for j in order]
+            prod_its = []
+            for c in var["classpath"]:
+                psh = self._shard_by_coords(c)
+                prod_its.append(None if psh is None else
+                                psh["iface"].get(self._prod_mr(psh, str(u["release"]))))
+            by_sha = {j["sha"]: it for j, it in zip(order, cons_its) if it is not None}
+            prod_its = [it if it is not None else by_sha.get(self.sha_of.get(c))
+                        for c, it in zip(var["classpath"], prod_its)]
+            c_unknown = any(it is None for it in cons_its)
+            p_unknown = any(it is None for it in prod_its)
+            cons_l = [it for it in cons_its if it is not None]
+            prod_l = [it for it in prod_its if it is not None]
+            cache, mine_c = {}, {}
+
+            def mine(c):
+                if own is None:
+                    return False
+                if c not in mine_c:
+                    mine_c[c] = c in own["classes"]
+                return mine_c[c]
+
+            def same(t):
+                if mine(t) or t.startswith("java."):
+                    return True
+                if t not in cache:
+                    ic = any(t in it["classes"] for it in cons_l)
+                    ip = any(t in it["classes"] for it in prod_l)
+                    cache[t] = ic == ip and not (not ic and c_unknown) and not (not ip and p_unknown)
+                return cache[t]
+
+            def supers_ok(cls):
+                seen, stack = set(), [cls]
+                while stack:
+                    c = stack.pop()
+                    if c in seen:
+                        continue
+                    seen.add(c)
+                    if not same(c):
+                        return False
+                    if mine(c):
+                        sup, ifs = own["classes"].get(c)
+                        stack.extend(x for x in [sup, *ifs] if x)
+                        if "$" in c:
+                            stack.append(c.rsplit("$", 1)[0])
+                return True
+
+            sib_cache, one_cache = {}, {}
+
+            def siblings(base):
+                if base not in sib_cache:
+                    sib_cache[base] = [(k, json.loads(v)[0][0])
+                                       for k, v in self.session.prefix(u["sha"], "d", base)
+                                       if "#" in k.rpartition("|")[0]
+                                       and k.rpartition("|")[0].split("(", 1)[0] == base]
+                return sib_cache[base]
+
+            def check(key, value):
+                path = key.rpartition("|")[0]
+                sibs = siblings(path.split("(", 1)[0]) if "#" in path else []
+                for k, v in sibs or [(key, value)]:
+                    if k not in one_cache:
+                        one_cache[k] = check_one(k, v)
+                    if one_cache[k]:
+                        return one_cache[k]
+                return check_one(key, value)
+
+            def check_one(key, value):
+                path = key.rpartition("|")[0]
+                cls, _, mem = path.partition("#")
+                types = [cls]
+                if "(" in mem:
+                    params = mem.split("(", 1)[1].rstrip(")")
+                    types += [t.split("<", 1)[0].rstrip("[]. ") for t in params.split(",") if t]
+                sig = json.dumps((json.loads(value) or {}).get("signature"))
+                types += [m.replace("/", ".") for m in jvm.DESC_CLASS.findall(sig)]
+                if all(supers_ok(t) if t == cls else same(t) for t in types):
+                    return None
+                return "a type of the declaration resolves differently on the consumer classpath"
+            return check
 
         def sites_for(self, u, slot_target):
             """Sites of unit `u` whose stored targets include `slot_target` (one `o` range)."""

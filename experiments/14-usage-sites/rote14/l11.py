@@ -27,6 +27,7 @@ not stable inputs. `snapshot()` extracts 11's committed code at `PIN` into
 experiment 00), and `build()` re-runs 11's producer side there.
 """
 
+import functools
 import importlib
 import json
 import os
@@ -37,7 +38,7 @@ from pathlib import Path
 
 from . import common
 
-PIN = "c6b646b78d7aebb7440da84630f7793db7974332"  # JVM: pairwise skip; Maven/Elide corpus v3, linkage, elide javac, Kotlin binder; was e066240 / 554491c / 7be9959
+PIN = "9dd1884f53b95178a72b4437fa96676043d5e8c0"  # JVM: classpath soundness fix (f06551e) + producer classpath tables (13e5cab); was c6b646b; pairwise skip; Maven/Elide corpus v3, linkage, elide javac, Kotlin binder; was e066240 / 554491c / 7be9959
 PIN_PATHS = ("experiments/11-link-binding/rote11", "experiments/11-link-binding/config",
              "experiments/11-link-binding/pyproject.toml")
 PATCH = ("EXPERIMENTS = HERE.parent\n",
@@ -367,7 +368,7 @@ class JvmLink:
     def _link(self, u):
         b, m = self.b, self.m
         sh = b.shard(u["sha"])
-        if sh is None:
+        if sh is None or sh.get("table_only"):
             return {"cause": "release not produced"}
         if u["sources"] != sh["sources"]:
             return {"cause": "sources jar is not the release's own"}
@@ -426,6 +427,7 @@ class JvmLink:
             same = not changed and not unknown and \
                 {j["sha"] for j in order[1:]} == prod_shas - {None}
             by_ga = {j["name"]: j for j in order[1:]}
+            removed = sorted(g for g in prod_by_ga if g not in by_ga and g != u["name"])
             fam_cache = {}
 
             def family_ok(name, cls):
@@ -458,16 +460,74 @@ class JvmLink:
                 if not ok:
                     b._blame = blame
                 return ok
-            return {"changed": changed, "same": same, "family_ok": family_ok, "by_ga": by_ga,
+            return {"changed": changed, "same": same, "removed": removed,
+                    "family_ok": family_ok, "by_ga": by_ga,
                     **m.jvm_kotlin.ctx_extras(b, kpkg, changed, prod_by_ga, n)}
 
         base = make_ctx(var["classpath"])
+        # 11 (f06551e), verbatim: files whose code reaches a producer jar absent from the
+        # consumer closure bind none of their sites.
+        removed_files = set()
+        if base["removed"]:
+            gone = set(base["removed"])
+            gone_classes, gone_unknown = set(), False
+            for c in var["classpath"]:
+                if m.ga(c) in gone:
+                    psh = b._shard_by_coords(c)
+                    it = None if psh is None else psh["iface"].get(b._prod_mr(psh, n))
+                    if it is None:
+                        gone_unknown = True
+                    else:
+                        gone_classes.update(it["classes"])
+            hier_cache = {}
+
+            def leaves(cls):
+                if cls not in hier_cache:
+                    hier_cache[cls] = False
+                    stack, seen = [cls], set()
+                    while stack:
+                        c = stack.pop()
+                        if c in seen:
+                            continue
+                        seen.add(c)
+                        if c in gone_classes:
+                            hier_cache[cls] = True
+                            break
+                        if c not in table and c not in parents:
+                            if gone_unknown and not c.startswith(m.JDK_PREFIXES):
+                                hier_cache[cls] = True
+                                break
+                            continue
+                        stack.extend(parents.get(c, ()))
+                return hier_cache[cls]
+            for site, vals in sh["references"].items():
+                stored = next((x for x, ns in vals if n in ns), None)
+                f = m.file_of(site)
+                if stored is None or f in removed_files:
+                    continue
+                for t in stored:
+                    owner, _, rest = t.partition("|")
+                    if owner == "x":
+                        coords, _, symkind = rest.partition("|")
+                        sym = symkind.rpartition("|")[0]
+                    elif owner in ("self", "toolchain"):
+                        coords, sym = None, rest.rpartition("|")[0]
+                    else:
+                        removed_files.add(f)
+                        break
+                    if coords and m.ga(coords) in gone:
+                        removed_files.add(f)
+                        break
+                    if not sym.startswith("src:") and leaves(sym.split("#", 1)[0]):
+                        removed_files.add(f)
+                        break
         # 11: on another classpath, local targets in a file with an unbound site are unbound.
         # Which files those are needs the unit's final binding (11's bind_unit, tables included).
         tainted = set()
         if not base["same"] and hasattr(m, "file_of"):
             tainted = set(b.bind_unit(u)["extra"].get("tainted_files") or ())
         return {"u": u, "n": n, "table": table, "unknown": unknown, "tainted": tainted,
+                "removed_files": removed_files,
                 "base": base, "make_ctx": make_ctx, "ctx_cache": {}}
 
     def _bind_targets(self, st, targets, ctx):
@@ -496,6 +556,8 @@ class JvmLink:
     def bind_full_site(self, ukey, site, targets):
         """(Counter of bound values, cause or None) for a site's whole stored list."""
         st = self.state[ukey]
+        if self.m.file_of(site) in st["removed_files"]:
+            return Counter(), "producer classpath jar absent from the consumer closure"
         kt = self.m.jvm_kotlin.site_ctx
         got, cause, blames = self._bind_targets(st, targets, kt(site, st["base"]))
         if cause and len(blames) == 1 and None not in blames:
@@ -536,8 +598,70 @@ class JvmLink:
         return out
 
 
+class DemandJvmLink:
+    """16's demand binder as the JVM link step: 11's `bind_target` unchanged, over verified
+    pages of 16's demand store fetched only when a site, class or name is looked up.
+
+    No whole shard is loaded and no per-unit table is built over the closure. Per-file
+    rules of 11's `bind_refs` (removed files, tainted files) are decided from that file's
+    sites only (one `r` range). 16's `make check` and 14's `check` (with ROTE_JVM_LINK=demand)
+    compare it with 11's whole-shard binder."""
+
+    eco = "jvm"
+
+    def __init__(self, client, mods, use_tables=True):
+        exp16 = str(common.EXPERIMENTS / "16-demand-scaling")
+        if exp16 not in sys.path:
+            sys.path.insert(0, exp16)
+        from rote16 import client as c16, store as s16
+        self.m = mods["jvm"]
+        self.session = c16.Session(s16.Server(), {})
+        self.b = c16.demand_binder_class(mods["jvm"], mods["jvm"].jvm_kotlin)(client, self.session)
+        self.b.use_tables = use_tables
+        self.table_fetches = Counter()
+        self._units = {u["key"]: u for u in self.b.units()}
+
+    @property
+    def table_bytes(self):
+        return self.session.stats["bytes"]
+
+    def units(self):
+        return {k: u["sha"] for k, u in self._units.items()}
+
+    def bind_site(self, ukey, site, stored, variants):
+        u = self._units[ukey]
+        st = self.b.link(u)
+        if "cause" in st:
+            return [(None, st["cause"], None)]
+        v = next((x for x in variants if st["n"] in x[0]), None)
+        if v is None or not v[1]:
+            return []
+        targets = [stored] * v[1] + list(v[2] if len(v) > 2 else ())
+        p0 = self.session.stats["pairwise_tables"]
+        got, cause = self.b.bind_site(u, site, targets)
+        self.table_fetches["pairwise"] += self.session.stats["pairwise_tables"] - p0
+        out = [(val, None, k) for val, k in got.items()]
+        if cause:
+            out.append((None, cause, None))
+        return out
+
+
 LINKS = {"rust": RustLink, "jvm": JvmLink, "ts": TsLink}
 
 
+@functools.cache
+def jvm_link_mode():
+    """`whole` (11's whole shards) or `demand` (16's pages): ROTE_JVM_LINK, else the config."""
+    mode = os.environ.get("ROTE_JVM_LINK")
+    if not mode:
+        import tomllib
+        mode = tomllib.loads(common.CONFIG.read_text()).get("client", {}).get("jvm_link", "whole")
+    if mode not in ("whole", "demand"):
+        raise SystemExit(f"jvm_link must be whole or demand, not {mode!r}")
+    return mode
+
+
 def link(eco, client, mods):
+    if eco == "jvm" and jvm_link_mode() == "demand":
+        return DemandJvmLink(client, mods)
     return LINKS[eco](client, mods)

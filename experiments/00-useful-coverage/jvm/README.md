@@ -641,6 +641,24 @@ Code: commit `13e5cab`.
   (11's README): 0 bound-but-different, declaration and export unit coverage
   1.000, reference coverage Java 0.996, Kotlin 0.946, mixed 0.953.
 
+## Analysis with the per-type `interface` rule (2026-11-17, UNSCORED; results/20261117T020107Z-9dd1884f)
+
+`analyze` alone on the build above (clean tree at `9dd1884`, Elide closure fixes and
+producer classpath tables in place), about 11 min wall in the background. The machine was shared with
+11/14/15/16 runs.
+
+- **Applied-part soundness: 0 correctness failures under claimed rules** (was 7).
+  Declarations, exports and unresolved exports: 689/689 unit × configuration
+  pairs equal under `exact` (531) or `interface` (158). References under `exact`:
+  477/477 equal. The unclaimed `projected` reference rule still differs in 114 of 635.
+  The per-type check refused no unit (`interface_type_check_refusals` empty).
+  The 7 earlier failures (jsr310, springdoc) are gone after the closure fixes; which
+  rule now applies to each was not broken down.
+- **Backfill:** unit coverage 0.786; declaration and prefix query coverage 1.000;
+  references 0.715 (0.973 partial, 1.000 projected); avoided declaration work 0.985.
+  Warm p95 6.4 ms and cold p95 573 ms would fail their thresholds. Leave-one-out
+  (v1): unit coverage 0.208, would fail.
+
 ## Findings recorded while building the harness
 
 These are part of the result. Each one changed the harness instead of being

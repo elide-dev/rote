@@ -383,7 +383,7 @@ files; a Kotlin language server (JetBrains `kotlin-lsp`, fwcd's
 kotlin-language-server) is not pinned. Both 11 pins now point at the merge of the Kotlin work with the Maven/Elide
 migration; the Kotlin consumers run on their `elide-jvm21` configurations.
 
-**Not run.** A rebuild of 12, 13 and 14 against the rerun 00 store was
+**Not run (superseded: see "JVM run with the demand link step").** A rebuild of 12, 13 and 14 against the rerun 00 store was
 interrupted by a machine reboot, and the corpus is moving from Gradle to
 Maven/Elide resolution (no new Gradle runs), so 15's JVM run (Java and Kotlin)
 is pending that migration. 11/interface's own measurement of the same Kotlin
@@ -391,6 +391,67 @@ own-code route (9 configurations): 11,489 of 11,491 dependency references
 bound, 0 wrong, 0 dependency files opened; client CPU median 3.45 s
 (okhttp 11.2 s, a 164-file KMP module) against 6.37 s for kotlinc on the real
 jars plus the jar-indexing proxy.
+
+## JVM run with the demand link step, Java and Kotlin (2026-11-17, UNSCORED)
+
+`results/20261117T022210Z-9dd1884f` (demand link, JVM only). Dirty tree on `9dd1884`
+(this change); 11 pin `9dd1884`, 11/interface pin `14f0b8a` (its code is unchanged
+since). Shared machine: 00/jvm's `analyze` ran throughout (load average 3.7–6.9).
+
+**What ran.** The full JVM run was stopped at hibernate-core (its own-code javac
+took 140 s per client run; with JDT LS the remaining 9 configurations did not fit the
+time box). The directory holds the four Java configurations it finished
+(google-java-format, jib-core, retrofit, swagger-parser) and the four Kotlin
+consumers from a second run with the same code (`results/20261117T023118Z-9dd1884f`,
+raw records copied in, report re-rendered with `rote15 report`). **Not run:**
+hibernate-core, s3-transfer-manager, spring-boot, springdoc, grpc-netty.
+
+**Inputs not rebuilt:** 12's JVM workload and store are from 16:53/17:00 (the clean
+00 rebuild, before 00's Elide closure fixes). Rebuilding them runs 00's v2 analysis
+inside 12's capture (well over 10 min, 25 GiB) and was stopped. 13's JVM tables and
+manifests were rebuilt on them. For the 10 Elide configurations whose closures changed,
+some declaration/prefix queries have no transfer charge ("scope object not in this
+manifest"). Answers do not depend on 12 or 13.
+
+| Group (configs) | Side | Answered all / decl / prefix / refs / own | Wrong | TTR cold broadband / far | TTR warm | dependency CPU s | bytes MiB | peak RSS MiB (median) | dependency files opened |
+| --- | --- | --- | ---: | --- | ---: | ---: | ---: | ---: | ---: |
+| Java (4) | Rote tier 1 | 1.00 / 1.00 / 1.00 / 1.00 / 1.00 | 0 | 1.88 / 2.27 | 1.70 | 0.18 | 0.78 | 116 | 0 |
+| Java (4) | Rote tier 3 | 1.00 / 1.00 / 1.00 / 1.00 / 1.00 | 0 | 1.82 / 2.20 | 1.64 | 0.18 | 0.76 | – | 0 |
+| Java (4) | JDT LS (TTR on Q_both) | 0.58 / 0.68 / 0.35 / 0.25 / 0.95 | – | 7.94 / 8.82 | 6.96 | – (33.5 total) | 7.55 | – | – |
+| Kotlin (4) | Rote tier 1 | 1.00 / 1.00 / 1.00 / 1.00 / 1.00 | 0 | 2.38 / 2.98 | 1.99 | 0.16 | 2.67 | 93 | 0 |
+| Kotlin (4) | Rote tier 3 | 1.00 / 1.00 / 1.00 / 1.00 / 1.00 | 0 | 2.35 / 2.97 | 1.96 | 0.16 | 2.65 | – | 0 |
+| Kotlin (4) | baseline | unmeasured (no Kotlin language server pinned) | | | | | | | |
+
+Java ratios, JDT LS / Rote tier 1: TTR cold broadband 4.4× (3.6–5.5; the 5× gate
+fails at the median), far 4.2×, warm 4.2×; dependency CPU 174× (min 146); bytes
+0.10 of JDT LS's (max 0.14). Q_both 58 of 100 queries; Rote answers the other 42 as
+well, JDT LS none that Rote misses. Cold p95 per query (broadband) fails its budgets
+in both groups (Java 79 ms tier 3 / 41 ms cached manifest; Kotlin 59 / 32). Peak RSS
+is the client process (Python), not the own-code compiler.
+
+**Whole shard vs demand link (client, tier 1, median of 4 runs; whole =
+`ROTE_JVM_LINK=whole`, `results/20261117T023214Z-9dd1884f`, baselines skipped).**
+Answers were identical (25/25, 0 wrong, in each configuration both ways).
+
+| Configuration | peak RSS MiB | link stage s | link bytes KiB | query bytes KiB | client CPU s | TTR cold broadband s |
+| --- | --- | --- | --- | --- | --- | --- |
+| jib-core (Java) | 1,022 → 161 | 1.715 → 0.007 | 625 → 68 | 218 → 414 | 2.24 → 0.43 | 3.63 → 2.05 |
+| retrofit (Java) | 380 → 90 | 0.368 → 0.006 | 255 → 12 | 149 → 233 | 0.61 → 0.22 | 1.20 → 0.99 |
+| ktor-client-okhttp (Kotlin) | 737 → 100 | 1.126 → 0.006 | 550 → 33 | 80 → 328 | 1.37 → 0.21 | 3.63 → 2.52 |
+| okhttp (Kotlin) | 312 → 110 | 0.164 → 0.006 | 184 → 8 | 141 → 127 | 0.61 → 0.44 | 5.90 → 5.89 |
+
+Whole charges the link inputs (11's shard without facts) up front. Demand fetches
+nothing at link time (manifests only, at first use) and charges each query the verified
+pages it reads, including pairwise tables (re-read per blamed site; see 14). Total
+bytes drop by 39–58%. okhttp's TTR is its own-code kotlinc (164-file KMP module).
+
+**Code changes in this run.** The JVM declaration/prefix path takes 11's
+`doc_check` (f06551e) in both modes. In demand mode it uses 16's `part_value` and
+`exports_under`, with 12's page transfer kept as `w12_bytes`. The client process no
+longer nests `sandbox-exec`: 11/interface's compiler sandbox, which denies the
+account's `~/.m2` and `~/.elide`, failed inside 15's sandbox, so 15's deny list now
+holds those two directories and the inner sandbox is off. The JVM link switch is
+passed through to the client (`ROTE_JVM_LINK`).
 
 ## IntelliJ IDEA with shared indexes (assessment, 2026-11-16): stopped at terms
 

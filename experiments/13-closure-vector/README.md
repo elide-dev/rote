@@ -307,6 +307,18 @@ already cached when it arrives.
 - npm workspaces; pnpm and yarn lockfiles.
 - crates.io-wide or npm-wide sharing.
 
+## JVM rebuild on corpus v3 (2026-11-17): not run
+
+`make build ONLY=jvm` now removes client and truth directories from an earlier
+corpus revision; stale `gradle-*` clients made establishment fail
+(`KeyError: 'elide-lock.json'`). The JVM tables, clients and manifests were rebuilt
+for the 35 Maven/Elide configurations. **`make check` fails:** 1,238 captured
+queries reference objects missing from 13's manifests ("scope object not in
+manifest"). 12's JVM workload and store (built 16:53/17:00) predate 00's Elide
+closure fixes, which changed 10 configurations' closures. Rebuilding 12's workload
+runs 00's v2 analysis inside 12's capture (over 10 min, 25 GiB). That rebuild was
+stopped to fit the time box, so 13's JVM `run` was not executed.
+
 ## Layout
 
 ```

@@ -27,7 +27,7 @@ IFACE_PATH = "experiments/11-link-binding/interface"
 IFACE_PATCH = ("EXP11 = HERE.parent\nEXPERIMENTS = EXP11.parent\n",
                "EXPERIMENTS = HERE.parents[2]  # rote15 snapshot: build/l11i -> experiments\n"
                "EXP11 = EXPERIMENTS / \"11-link-binding\"\n")
-L11_PIN = "c6b646b78d7aebb7440da84630f7793db7974332"
+L11_PIN = "9dd1884f53b95178a72b4437fa96676043d5e8c0"  # was c6b646b
 
 
 def _git(*args):

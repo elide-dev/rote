@@ -131,6 +131,10 @@ def build_release(sh, jk, L, page_bytes, level):
     levels = L.merkle_levels([L.leaf_hash(p) for p in pages])
     meta = {"format": FORMAT, "release": sh["release"], "sha": sh["sha"], "sources": sh["sources"],
             "variants": sh["variants"], "mrs": sorted(sh["iface"]), "pages": len(pages),
+            "table_only": bool(sh.get("table_only")),
+            # Every declaration/export condition (11's decl_cond reads this set).
+            "conds": sorted({c for part in ("declarations", "exports") for vals in sh[part].values()
+                             for _, cs in vals for c in cs}),
             "root": levels[-1][0].hex() if pages else None, "dirs": dirs}
     manifest = zstd.compress(common.cbytes(meta), level=level)
     return manifest, pages, levels, {"raw_bytes": raw_bytes}
@@ -153,19 +157,27 @@ def write_release(sha, manifest, pages, levels, L):
     return pos
 
 
-def build(page_bytes=32768, level=19, log=print):
-    l11.build(log)
+def _recut(f, page_bytes, level):
     m = l11.modules()
     L = common.layout12()
+    sh = common.zload(f)
+    manifest, pages, levels, st = build_release(sh, m["jvm_kotlin"], L, page_bytes, level)
+    total = write_release(sh["sha"], manifest, pages, levels, L)
+    return sh["sha"], {"release": sh["release"], "shard_bytes": f.stat().st_size, "object_bytes": total,
+                       "manifest_bytes": len(manifest), "pages": len(pages),
+                       "table_only": bool(sh.get("table_only")), **st}
+
+
+def build(page_bytes=32768, level=19, log=print, workers=8):
+    """Producer side; cost not optimised. Shards are re-cut in `workers` processes."""
+    from concurrent.futures import ProcessPoolExecutor
+    l11.build(log)
     shards = sorted((common.L11_BUILD / "jvm" / "shards").glob("*.json.zst"))
     stats = {}
     t0 = time.time()
-    for f in shards:
-        sh = common.zload(f)
-        manifest, pages, levels, st = build_release(sh, m["jvm_kotlin"], L, page_bytes, level)
-        total = write_release(sh["sha"], manifest, pages, levels, L)
-        stats[sh["sha"]] = {"release": sh["release"], "shard_bytes": f.stat().st_size, "object_bytes": total,
-                            "manifest_bytes": len(manifest), "pages": len(pages), **st}
+    with ProcessPoolExecutor(max_workers=workers) as pool:
+        for sha, st in pool.map(_recut, shards, [page_bytes] * len(shards), [level] * len(shards)):
+            stats[sha] = st
     out = {"format": FORMAT, "page_bytes": page_bytes, "level": level, "pin": l11.PIN,
            "releases": stats, "wall_s": time.time() - t0}
     (common.STORE / "store.json").write_text(json.dumps(out, indent=1, sort_keys=True))

@@ -101,6 +101,7 @@ def cmd_run(args):
                           "sha256": cfg["_sha256"], "gates": cfg["gates"],
                           "budgets": cfg.get("budgets", {})},
                "scored": cfg["status"] == "frozen",
+               "jvm_link": l11.jvm_link_mode(),
                "l11": json.loads((common.L11 / "stamp.json").read_text()),
                "environment": {"commit": commit, "dirty": dirty, "python": sys.version.split()[0],
                                "platform": platform.platform(), "machine": platform.machine(),

@@ -94,7 +94,10 @@ def synthetic_fp(store, rng, n):
 def run_eco(eco, cfg, mods, log=print, only_runs=None):
     T = common.zload(common.TRUTH / f"{eco}.json.zst")
     store = outbound.Store(eco)
-    audit = common.Audit([common.STORE, common.L11_BUILD])
+    # Published data the client may read: 14's outbound store, 11's producer tables and, for
+    # the demand link, 16's demand-addressed store (its code included).
+    exp16 = common.EXPERIMENTS / "16-demand-scaling"
+    audit = common.Audit([common.STORE, common.L11_BUILD, exp16 / "build" / "store", exp16 / "rote16"])
     diag = Diag(eco, mods)
     own_runs = set(own.jvm_runs()) if eco == "jvm" else set()
     rows, configs = [], []

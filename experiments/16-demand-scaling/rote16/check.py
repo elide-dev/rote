@@ -55,12 +55,29 @@ def check(max_sites=1500, log=print):
                 if v is None or json.loads(v) != sh["declarations"][key]:
                     total["declarations_different"] += 1
             del mr
+            # declarations and exports as 11's bind_unit binds them (decl_cond, doc_check)
+            for part in ("declarations", "exports"):
+                want = r["parts"].get(part)
+                keys = sorted(sh[part])
+                for key in keys[::max(1, len(keys) // 200)]:
+                    v, cause = d.part_value(u, part, key)
+                    if want is None:
+                        wv, wc = None, r["unit_cause"]
+                    else:
+                        wv, wc = want["bound"].get(key), want["unbound"].get(key)
+                    total[f"{part}_bound_checked"] += 1
+                    if v != wv or (cause or None) != (wc or None):
+                        total[f"{part}_bound_different"] += 1
+                        if len(diff) < 10:
+                            diff.append({"config": c["config"], "unit": u["name"], "key": key,
+                                         "whole": [wv, wc], "demand": [v, cause]})
         configs += 1
         log(f"check {c['config']}: {total['sites']} sites so far, {total['different']} different")
     out = {"configs": configs, **total, "examples": diff}
     common.BUILD.mkdir(exist_ok=True)
     (common.BUILD / "check.json").write_text(json.dumps(out, indent=1, sort_keys=True))
-    if total["different"] or total["declarations_different"]:
+    if total["different"] or total["declarations_different"] or \
+            total["declarations_bound_different"] or total["exports_bound_different"]:
         raise SystemExit(f"demand binder differs from 11's binder: {json.dumps(out)[:2000]}")
     log(f"check: {total['sites']} sites and {total['declarations']} declarations equal 11's "
         f"whole-shard binder in {configs} configurations")

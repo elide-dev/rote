@@ -104,14 +104,26 @@ def jvm_parts(b, u):
     if dc is None:
         res["unit_cause"] = "declarations not produced at this --release"
         return res
+    # 11 (f06551e): javadoc-joined declarations bind only where their types resolve alike.
+    doc_ok = b.doc_check(u, sh) if "@" in dc and hasattr(b, "doc_check") else None
     for part in ("declarations", "exports"):
-        bound = {}
+        bound, unbound = {}, {}
         for key, vals in sh[part].items():
             v = next((x for x, ms in vals if dc in ms), None)
-            if v is not None:
+            if v is None:
+                continue
+            cause = doc_ok(key, v) if doc_ok else None
+            if cause:
+                unbound[key] = cause
+            else:
                 bound[key] = v
-        res["parts"][part] = {"bound": bound, "unbound": {}, "complete": True}
+        res["parts"][part] = {"bound": bound, "unbound": unbound, "complete": not unbound}
     return res
+
+
+def demand(c):
+    """True when the JVM link step is 16's demand binder (14's `jvm_link` switch)."""
+    return hasattr(c.link, "session")
 
 
 def unit_parts(eco, c, key, cache):
@@ -133,6 +145,9 @@ def leaf(path):
 # ------------------------------------------------------------------ own-code index (11/interface clients)
 
 def own_jvm(i, kit, work, clone, rec):
+    # 11/interface sandboxes its compiler with the account's Maven/Elide caches denied. This
+    # client already runs under sandbox-exec (no nesting allowed), whose deny list holds them.
+    i["jvm"].account_caches = lambda: []
     if kit.get("language") == "kotlin":
         return own_jvm_kotlin(i, kit, work, clone, rec)
     ij = i["jvm"]
@@ -330,6 +345,15 @@ def main(request_path):
         st["merge_table_bytes"] = extra
         st["rtts"] = 1
         st["link_cpu_s"] = c.link_cpu_s
+        if eco == "jvm" and demand(c):
+            # Demand link: nothing is fetched up front; binding pages are charged per query.
+            st["bytes"] -= lb
+            lb = c.link.session.stats["bytes"]
+            st["bytes"] += lb
+            st["link_input_bytes"] = lb
+            st["link_mode"] = "demand"
+        elif eco == "jvm":
+            st["link_mode"] = "whole"
         st["releases"] = len(rels)
         st["units"] = len(c.units)
     # 4. own-code index (11/interface)
@@ -360,7 +384,37 @@ def main(request_path):
                     cached.answer(op, arg, wq["scope"], ph, tier == 1)
                 except KeyError:
                     ans["transfer_note"] = "scope object not in this manifest"
-                if op == "declaration":
+                dem0 = c.link.session.stats["bytes"] if eco == "jvm" and demand(c) else None
+                if dem0 is not None and op == "declaration":
+                    u = c.link.b.by_key.get(q["unit"])
+                    v, cause = (None, "unit not in the lock") if u is None else \
+                        c.link.b.part_value(u, "declarations", q["identity"])
+                    if v is not None:
+                        ans.update(answered=True, value=v)
+                    else:
+                        ans.update(answered=False, cause=cause or "absent at this condition")
+                elif dem0 is not None:
+                    hits, causes = [], []
+                    for k, label in zip(q["scope"], q["labels"]):
+                        u = c.link.b.by_key.get(k)
+                        if u is None:
+                            causes.append(f"{label}: unit not in the lock")
+                            continue
+                        dst = c.link.b.unit_decl(u)
+                        if "cause" in dst:
+                            causes.append(f"{label}: {dst['cause']}")
+                            continue
+                        bound, unbound = c.link.b.exports_under(u, q["prefix"])
+                        for s_ in bound.values():
+                            e = json.loads(s_)
+                            if leaf(e["path"]).startswith(q["prefix"]):
+                                hits.append([label, e["path"], e["kind"]])
+                        under = [cz for kk, cz in unbound.items()
+                                 if leaf(kk.split("|", 1)[0]).startswith(q["prefix"])]
+                        if under:
+                            causes.append(f"{label}: {sorted(Counter(under))[0]}")
+                    ans.update(answered=not causes, value=sorted(hits), cause="; ".join(causes[:3]) or None)
+                elif op == "declaration":
                     res = unit_parts(eco, c, q["unit"], parts_cache)
                     p = res.get("parts", {}).get("declarations")
                     if p is None:
@@ -401,6 +455,10 @@ def main(request_path):
                     ans.update(answered=not causes, value=sorted(hits), cause="; ".join(causes[:3]) or None)
                 rtt = ph.rtt
                 qb = ph.bytes
+                if dem0 is not None:
+                    # Demand: the bytes are the verified pages fetched; 12's transfer kept apart.
+                    ans["w12_bytes"] = qb
+                    qb = c.link.session.stats["bytes"] - dem0
             elif op == "references":
                 a, unb, info, stq = c.query(q["t"], q["d"])
                 causes = Counter(unb.values())

@@ -37,7 +37,9 @@ def deny_roots():
             common.QUERYSETS, kits.OWNTRUTH, common.BUILD / "baselines",
             i / "jvm" / "truth", i / "jvm" / "producer-run", i / "jvm" / "consumer", i / "jvm" / "fixture",
             i / "jvm" / "kfixture",
-            i / "ts" / "consumer-downloads", i / "ts" / "work", i / "rust" / "client"]
+            i / "ts" / "consumer-downloads", i / "ts" / "work", i / "rust" / "client",
+            # The account's Maven and Elide caches (11/interface denies them around its compilers).
+            *(Path(__import__("pwd").getpwuid(os.getuid()).pw_dir) / d for d in (".m2", ".elide"))]
 
 
 def sandbox_profile(deny):
@@ -72,6 +74,9 @@ def launch(req_path, log, timeout=3600):
             sys.executable, "-B", "-m", "rote15", "client", "--request", str(req_path)]
     env = common.tool_env(common.BUILD / "home")
     env["PYTHONDONTWRITEBYTECODE"] = "1"
+    if os.environ.get("ROTE_JVM_LINK"):
+        # 14's JVM link switch (whole shards or 16's demand pages), for comparison runs.
+        env["ROTE_JVM_LINK"] = os.environ["ROTE_JVM_LINK"]
     t0 = time.perf_counter()
     p = subprocess.run(argv, cwd=common.HERE, env=env, capture_output=True, timeout=timeout)
     wall = time.perf_counter() - t0
@@ -83,7 +88,8 @@ def launch(req_path, log, timeout=3600):
 def audit(work, log):
     h = snap.iface_modules()["harness"]
     allowed = {"published-12": common.EXP12 / "build", "published-13": common.EXP13 / "build",
-               "published-14": common.EXP14 / "build", "interface-artifacts": common.L11I / "build",
+               "published-14": common.EXP14 / "build", "published-16": common.EXP16 / "build" / "store",
+               "code-16": common.EXP16 / "rote16", "interface-artifacts": common.L11I / "build",
                "client-work": work, "experiment-15": common.HERE}
     out = {"client": h.classify_openlog(log, deny_roots(), allowed)}
     own_log = work / "own.open.log"

@@ -106,7 +106,7 @@ java = "corretto-25.0.4.8.1"
 jdtls_version = "1.63.0-202610191322"
 jdtls_url = "https://download.eclipse.org/jdtls/milestones/1.63.0/jdt-language-server-1.63.0-202610191322.tar.gz"
 jdtls_sha256 = "b1f2abe0b3cccb462cf64fb4a5587c7d09df60cf8be7748b152cbd89d018bdc4"
-intellij = "unmeasured: stopped at license terms (2026-11-16 assessment, README 'IntelliJ IDEA with shared indexes'): JDK/Maven shared indexes need a JetBrains-licensed IDE build and an asserted download consent; even the open-source builds ship the JetBrains Open-Source Build Terms v1.3"
+intellij = "unmeasured: on 2026-11-17 the owner decided to accept the JetBrains terms and add IntelliJ IDEA with shared indexes as a baseline, with Kythe as a second comparison; neither is implemented yet. Earlier assessment (2026-11-16, README 'IntelliJ IDEA with shared indexes'): JDK/Maven shared indexes need a JetBrains-licensed IDE build and an asserted download consent; even the open-source builds ship the JetBrains Open-Source Build Terms v1.3"
 
 [gates]
 # Written before the first run, from PLAN-consumer-impact.md section 4.
@@ -115,7 +115,8 @@ max_wrong_answers = 0                  # answered (claimed complete) but not equ
 declaration_coverage_min = 0.99        # fraction of declaration+prefix queries answered (plan: of closure units)
 bound_references_min = { rust = 0.90, jvm = 0.95, ts = 0.95 }   # answered fraction of reference queries
 dependency_cpu_ratio_min = { rust = 10.0, jvm = 10.0 }          # baseline / Rote dependency-portion CPU
-ttr_wall_ratio_min = { rust = 5.0, jvm = 5.0 }                  # baseline / Rote TTR wall, broadband
+# Draft gate revised from 5.0 on 2026-11-17 (owner decision; spec 0.16 pilot gates).
+ttr_wall_ratio_min = { rust = 4.0, jvm = 4.0 }                  # baseline / Rote TTR wall, broadband
 ts_first_dependency_answer_ratio_min = 3.0                      # baseline / Rote time to first answered dependency query
 ts_bytes_below_node_modules_type_inputs = true
 cold_p95_ms_tier3_max = 50.0

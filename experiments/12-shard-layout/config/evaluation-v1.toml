@@ -90,7 +90,8 @@ max_nondeterministic_roots = 0
 # Added before the first run; proposals, not plan gates.
 # Store overhead of the paged layout (directory + manifests + Merkle nodes +
 # dictionary) relative to the whole-release objects, dictionary variant.
-max_store_size_ratio = 1.25
+# Draft budget revised from 1.25 on 2026-11-17 (owner decision; spec 0.16 pilot gates).
+max_store_size_ratio = 1.4
 # Pages per declaration lookup, cold without a manifest (manifest + directory +
 # leaf), per scope unit.
 max_declaration_pages_per_unit = 3

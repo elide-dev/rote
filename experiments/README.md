@@ -31,7 +31,7 @@ wrong model: scored, it gave 29% unit coverage and 16% avoided work.
 
 | | State | Newest figures | Limit |
 | --- | --- | --- | --- |
-| **JVM (Java + Kotlin)**, Maven and Elide (Gradle removed by decision) | Works end to end | [15](15-time-to-ready/README.md): 8 Java and 4 Kotlin consumers, every query answered, 0 wrong, 0 dependency files opened. Java cold time to ready 4.8× faster than JDT LS at broadband (range 1.9–8.1; the 5× gate fails at the median; the first run on 4 Gradle-era configurations gave 5.0×), dependency CPU 182× lower, bytes 0.07 of JDT LS's. [11](11-link-binding/README.md): references bound 0.983 (Java 0.996, Kotlin 0.946, mixed 0.953), declarations and exports fully bound, 0 bound-but-different. [14](14-usage-sites/README.md): 8,524 usage queries, 0 wrong, bound fraction 0.997. | File taint and real classpath differences (249,068 unbound sites). No Kotlin baseline. Own-code compile sets TTR for large consumers. |
+| **JVM (Java + Kotlin)**, Maven and Elide (Gradle removed by decision) | Works end to end | [15](15-time-to-ready/README.md): 8 Java and 4 Kotlin consumers, every query answered, 0 wrong, 0 dependency files opened. Java cold time to ready 4.8× faster than JDT LS at broadband (range 1.9–8.1; it passes the draft 4× gate, which was 5× until 2026-11-17; the first run on 4 Gradle-era configurations gave 5.0×), dependency CPU 182× lower, bytes 0.07 of JDT LS's. [11](11-link-binding/README.md): references bound 0.983 (Java 0.996, Kotlin 0.946, mixed 0.953), declarations and exports fully bound, 0 bound-but-different. [14](14-usage-sites/README.md): 8,524 usage queries, 0 wrong, bound fraction 0.997. | File taint and real classpath differences (249,068 unbound sites). No Kotlin baseline. Own-code compile sets TTR for large consumers. |
 | **Rust** | Sound, low coverage | [11](11-link-binding/README.md) round 3: references bound 0.651, declaration units 0.693, 0 bound-but-different. [15](15-time-to-ready/README.md) first run (11 pinned before rounds 2–3): 0.47 of queries answered (rust-analyzer 0.89), TTR 2.0×, dependency CPU 37× lower. | Feature and cfg condition coverage: 1.1M of 1.4M unbound references sit in condition classes no producer profile built. Also build-script outputs, macro provenance, type-dependent edges. |
 | **TypeScript/JavaScript** | Sound, references bind, small gain | [11](11-link-binding/README.md) round 3: references 0.995, declaration units 0.830, 0 bound-but-different. [15](15-time-to-ready/README.md) first run (same old pin): 0.80 answered (tsserver 0.92), TTR 1.2×. | Peer dependencies, augmentations in the consumer's program (37.9k missed occurrences in [14](14-usage-sites/README.md)), `@types/node` and lib globals. tsserver is already fast, so the gain is bytes, not CPU. JS consumers unmeasured. |
 
@@ -74,7 +74,7 @@ wrong model: scored, it gave 29% unit coverage and 16% avoided work.
   client peak RSS 90–161 MiB instead of 312–1,022 MiB in 15
   ([16](16-demand-scaling/README.md), [12](12-shard-layout/README.md)). Page
   count, not bytes, sets cold cost. Paged stores are 1.41–1.66× the whole
-  objects (the 1.25 budget fails).
+  objects (the budget fails: 1.4 since 2026-11-17, 1.25 before).
 - **Completeness claims need per-target counts.** 15's first run claimed one
   references answer complete with an occurrence missing in each of Rust and
   TS. 00 and 06 return an empty "complete" answer when references were never
@@ -98,9 +98,10 @@ wrong model: scored, it gave 29% unit coverage and 16% avoided work.
 
 ### Negative or unmeasured
 
-- **IntelliJ with shared indexes** (the JVM prior art): not run. Every route
-  requires accepting JetBrains terms. JDT LS is the only JVM baseline, and
-  there is no Kotlin baseline.
+- **IntelliJ with shared indexes** (the JVM prior art): not run yet. Sam
+  decided on 2026-11-17 to accept the JetBrains terms and add it as a
+  baseline, with Kythe as a second comparison. JDT LS is still the only
+  measured JVM baseline, and there is no Kotlin baseline.
 - **05 trust and freshness:** no candidate meets 0.99 freshness during log or
   witness outages. Offline and witness policy are undecided.
 - **Rust and TS headline runs are stale:** 15 has not been rerun for them on
@@ -120,8 +121,8 @@ wrong model: scored, it gave 29% unit coverage and 16% avoided work.
 ### Proposed spec feedback for the next version
 
 Spec 0.13 adopts items 1–13 as requirements and records items 14–21 as
-proposed additions ("Proposed additions" in the spec). Spec 0.15 records the
-decisions below. Spec 0.14 adds the JVM
+proposed additions ("Proposed additions" in the spec). Specs 0.15 and 0.16
+record the decisions below. Spec 0.14 adds the JVM
 language profile (JVM-1 to JVM-15), written from the JVM runs of 00, 11 and
 13–16, and corrects item 10: the false-complete answers came from edges stored
 under another key, which a per-target count does not reveal. The IDs below are
@@ -159,7 +160,7 @@ the same changes by spec section.
 | 17 | Rust: publish build-script outputs and generated-code facts, merged multi-profile extraction, macro provenance. | 13: 192 of 267 build-script units equal, 68 missing, 7 differ only in OUT_DIR. 11: 81k references lost to macro provenance. | Public indexing, backfill; new |
 | 18 | TS: peer-slot profiles, exact ambient modules, a global merge table, and a rule for consumer-side augmentation. | 11: references 0.893 → 0.995. 14: 37.9k occurrences still missed to augmentation. | FLOW-1; new |
 | 19 | Outbound usage-site shards with membership filters for closure-wide references. | 14: 0 filter false negatives, FP ≤ 0.75%; xor8 size budget missed (2.1–3.5 B/key). | Search projections, PERF-2; new |
-| 20 | Revisit page size and dictionaries: the store-size budget fails, and demand objects are 8× 11's shards. | 12: 1.41–1.66× against 1.25; dictionary saves 6–7%. | STORE-8, compression |
+| 20 | Revisit page size and dictionaries: the store-size budget fails, and demand objects are 8× 11's shards. | 12: 1.41–1.66× against 1.4 (1.25 until 2026-11-17); dictionary saves 6–7%. | STORE-8, compression |
 | 21 | Rules for merging a complete layer with a partial one, withdrawal cascade to dependent units, and client state loss after withdrawal. | 03, 04, 05; no failing run, only undefined behaviour. | SEL-2, CHANGE-4, LIFE |
 
 **Decisions (2026-11-17, spec 0.15)**
@@ -205,23 +206,26 @@ operator signing (DEC-4), witnesses (DEC-5), freshness and offline policy
 (DEC-6, 05's four questions), on-demand disclosure (DEC-9), and 01's Cap'n
 Proto validation method (at encoding freeze).
 
-**Still with Sam**
+**Sam's decisions (2026-11-17, spec 0.16)**
 
-1. **Registry-attested admission (DEC-8):** adopt the rule, and does the
-   default policy accept it? Every run admitted on a registry digest alone,
-   which TRUST-19 as written does not allow.
-2. **Licence and public access (DEC-13):** a licence for the spec, and whether
-   to publish the briefings and evidence or open the repository.
-3. **Redistribution policy (DEC-10):** which releases may have documentation
-   and stub jars published. Blocks the first public deployment.
-4. **IntelliJ baseline:** accept the JetBrains terms on a benchmark machine,
-   build from source without shared indexes, or keep JDT LS and report
-   IntelliJ as unmeasured ([15](15-time-to-ready/README.md)).
-5. **Freezing the JVM contracts:** the thresholds, including the two draft
-   gates that miss (time to ready 4.8× against 5×; store size 1.41–1.66×
-   against 1.25×).
-6. **Elide upstream asks:** file the two requests (a flag to ignore user
-   caches; a published or exportable lockfile format)?
+1. **Registry-attested admission (DEC-8): adopted**, and the default policy
+   accepts it. The operator signs admissions through Sigstore. A unit is a
+   shadow artifact of its release, and its admission refers to the upstream's
+   own attestations (in-toto) where they exist.
+2. **Licence and public access (DEC-13): pending.** Advice given; Elide's
+   usual choice is Apache-2.0 with MIT.
+3. **Redistribution policy (DEC-10): stays open**, pending legal review. It
+   blocks only the first public deployment.
+4. **Baselines: add IntelliJ IDEA with shared indexes and a comparison with
+   Kythe** to [15](15-time-to-ready/README.md). The JetBrains terms are
+   accepted for this. Neither is implemented yet.
+5. **Draft gates:** time to ready at least 4× (was 5×; the Java median of 4.8×
+   passes), and store size at most 1.4× (was 1.25×; the JVM's 1.66× still
+   misses).
+6. **Elide upstream asks: filed** as
+   [elide#1902](https://github.com/elide-dev/elide/issues/1902) (ignore user
+   caches) and [elide#1903](https://github.com/elide-dev/elide/issues/1903)
+   (lockfile format or export).
 
 ## Run from the repository root
 

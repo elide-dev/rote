@@ -185,7 +185,8 @@ Proposed thresholds:
 - Declaration/export coverage >= 0.99 of closure units; bound reference edges
   >= 0.95 (Rust >= 0.90 initially), remainder reported as unbound.
 - Dependency-portion CPU: >= 10x lower than baseline for Rust and JVM.
-- TTR wall: >= 5x lower for Rust and JVM on a typical broadband link.
+- TTR wall: >= 4x lower for Rust and JVM on a typical broadband link (revised
+  from 5x on 2026-11-17).
 - TS: baseline is only ~1.5 CPU s per config, so CPU ratio is a weak claim.
   Gate on >= 3x lower time to first answered dependency query and on bytes
   fetched below the size of `node_modules` type inputs read by tsserver, and

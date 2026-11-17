@@ -361,6 +361,8 @@ needed", each entry marked decided, deferred or open) and listed in
   closure contains gets its table from an ordinary indexing request. 00's
   Kotlin-only scope fix and a cheaper capture for 12 are to be done first on
   the JVM freeze path.
-- **Still with Sam:** registry-attested admission, the licence and public
-  access, redistribution policy, the IntelliJ baseline, the JVM freeze and
-  its thresholds, and the Elide upstream asks.
+- **Sam's decisions (spec 0.16):** registry-attested admission is adopted and
+  accepted by default; IntelliJ with shared indexes and Kythe become JVM
+  baselines in 15; the draft gates are 4× for time to ready and 1.4× for store
+  size; the Elide asks are filed (elide#1902, elide#1903). Redistribution
+  policy awaits legal review, and the licence is pending.

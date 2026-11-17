@@ -1,5 +1,5 @@
 <pre class="metadata">
-Title: Rote 0.15: Distributed Software Indexing
+Title: Rote 0.16: Distributed Software Indexing
 Shortname: rote
 Level: none
 Status: LD
@@ -25,7 +25,7 @@ path: theme.include
 </pre>
 
 <p class="draft-status">
-  Rote 0.15 is a design proposal. Its model follows a first wave of experiments, of which one run is scored, and its JVM profile is written from the one implementation that works end to end; no profile is frozen and no result is accepted.
+  Rote 0.16 is a design proposal. Its model follows a first wave of experiments, of which one run is scored, and its JVM profile is written from the one implementation that works end to end; no profile is frozen and no result is accepted.
 </p>
 
 # Purpose and architecture # {#scope-and-revision}
@@ -101,7 +101,20 @@ Objects are served and verified whole over HTTP.
 Compression and packs change the bytes on the wire, not object identities.
 Private data, identifiers, queries, and metadata derived from them stay private, including when they refer to public objects.
 
-## Changes in 0.15 ## {#changes}
+## Changes in 0.16 ## {#changes}
+
+<em>This summary is non-normative.</em>
+Draft 0.16 records the owner's decisions on the questions 0.15 left open.
+
+- The registry-attested match rule is adopted, and the default trust policy accepts it (<a href="#req-trust-19">TRUST-19</a>, <a href="#req-trust-23">TRUST-23</a>, [[#decision-dec-8]]).
+  An admission names every upstream signature or attestation the operator retrieved (<a href="#req-trust-20">TRUST-20</a>), and a unit is described as a shadow of its release ([[#trust-model]]).
+- Operator records are to be signed through Sigstore; the rest of operator signing stays deferred ([[#decision-dec-4]]).
+- Draft pilot gates: time to ready at least 4 times faster, and store size at most 1.4 times the whole objects (<a href="#table-pilot-gates">the pilot gates</a>).
+  Store size stays a pilot gate ([[#decision-dec-3]]).
+- The JVM baselines are to be IntelliJ IDEA with shared indexes and Kythe, beside JDT LS ([[#bounded-launch-profile]]); neither is measured yet.
+- Still open: redistribution policy, which awaits legal review, and the licence and public access.
+
+## Changes in 0.15 ## {#changes-0-15}
 
 <em>This summary is non-normative.</em>
 Draft 0.15 takes the open decisions that the evidence or an earlier choice already settles, and sorts the rest ([[#decisions-and-evidence-needed]]).
@@ -470,6 +483,9 @@ It becomes binding when the launch profile that names it is published (<a href="
 A digest identifies bytes.
 A signed binding record asserts a relation between identifiers, and a consumer accepts it only if its signer, namespace, status, and interpretation satisfy the consumer's trust policy.
 
+A unit is a shadow of its release: a separate artifact about exact upstream bytes, signed by its producer.
+Its records name the release's artifact by digest and refer to the upstream's own signatures and attestations; they never re-sign, replace, or modify the release.
+
 ## Tiers and anchors ## {#tiers-and-anchors}
 
 <div class="table-scroll" role="region" aria-label="Tiers" tabindex="0">
@@ -567,7 +583,7 @@ The operator's own signing technology is deferred to the production profile ([[#
     <tr><th>Kind</th><th>Predicate fields</th><th>Lifetime</th></tr>
   </thead>
   <tbody>
-    <tr><td>Admission</td><td>subject kind (artifact or publisher-index), purl, <code>[=ArtifactId=]</code>, SHA-256, <code>[=VerificationProfileId=]</code>, match rule; publisher-index adds the exact admitted <code>[=UnitRoot=]</code> or <code>[=LayerRoot=]</code> and the publisher Eligibility <code>[=BindingRecordId=]</code></td><td>Permanent, under status</td></tr>
+    <tr><td>Admission</td><td>subject kind (artifact or publisher-index), purl, <code>[=ArtifactId=]</code>, SHA-256, <code>[=VerificationProfileId=]</code>, match rule, digests of upstream signatures and attestations; publisher-index adds the exact admitted <code>[=UnitRoot=]</code> or <code>[=LayerRoot=]</code> and the publisher Eligibility <code>[=BindingRecordId=]</code></td><td>Permanent, under status</td></tr>
     <tr><td>Refusal</td><td>purl, reason class, the production request descriptor it answers when the reason is request-level (<a href="#req-pub-29">PUB-29</a>), expiry</td><td>Expires; not logged</td></tr>
     <tr><td>Result</td><td><code>[=ActionKey=]</code>, typed output root (<code>[=UnitRoot=]</code>, <code>[=LayerRoot=]</code> or <code>[=NormalizedIndexRoot=]</code>); artifact Admission for public artifact extraction; normalization adds <code>[=SelectionRoot=]</code>, normalization and profile identities, and committed transformation inputs</td><td>Permanent, under status</td></tr>
     <tr><td>Eligibility</td><td>purl, <code>[=ArtifactId=]</code> and SHA-256 for a package artifact, root, provenance class</td><td>Permanent, under status</td></tr>
@@ -608,12 +624,13 @@ The operator's own signing technology is deferred to the production profile ([[#
 - <strong id="req-trust-19">TRUST-19</strong> The operator MUST treat a purl as verified and fully matched only when all of the following hold, and MUST NOT admit a package that is not.
   1. The purl names a concrete version and enough qualifiers to resolve one artifact under the verification profile. The operator computes its <code>[=ArtifactId=]</code> and separately checks each required registry digest under that digest's own algorithm; digests under different algorithms are not compared as values.
   2. The name and version in the artifact's own metadata equal the purl's.
-  3. A signature or attestation over that artifact digest is retrievable.
-  4. The signature verifies (<a href="#table-5">permitted signature technologies</a>) under the profile's signing-time and current-revocation rules (<a href="#req-auth-7">AUTH-7</a>).
-  5. A match rule (<a href="#table-7">match rules</a>) ties the signer to the coordinate.
-- <strong id="req-trust-20">TRUST-20</strong> An admission record MUST state the match rule, the exact artifact identities, the authenticated signer or builder identity, and the evidence for its coordinate authority.
+  3. Evidence for that artifact digest is retrievable: a publisher's signature or attestation, or the registry's own attestation of the bytes it serves.
+  4. Each signature in that evidence verifies (<a href="#table-5">permitted signature technologies</a>) under the profile's signing-time and current-revocation rules (<a href="#req-auth-7">AUTH-7</a>).
+  5. A match rule (<a href="#table-7">match rules</a>) ties the evidence to the coordinate.
+- <strong id="req-trust-20">TRUST-20</strong> An admission record MUST state the match rule, the exact artifact identities, the authenticated signer, builder, or registry identity, and the evidence for its coordinate authority.
+  It MUST also name, by digest, each upstream signature or attestation over the artifact that the operator retrieved, such as an in-toto statement, whether or not the match rule relied on it.
   Its verification profile MUST make that evidence independently checkable.
-- <strong id="req-trust-23">TRUST-23</strong> A trust policy MAY set a minimum match rule; the operator's default accepts registry-bound and provenance-bound.
+- <strong id="req-trust-23">TRUST-23</strong> A trust policy MAY set a minimum match rule; the operator's default accepts registry-bound, provenance-bound, and registry-attested.
   An admission record under the registry-attested rule MUST say so, and a consumer MUST NOT treat it as evidence of a publisher's identity.
 
 <div class="table-scroll" role="region" aria-label="Match rules" tabindex="0">
@@ -626,14 +643,18 @@ The operator's own signing technology is deferred to the production profile ([[#
     <tr><td>Registry-bound</td><td>The registry asserts that the identity belongs to the coordinate's publisher; the profile names the registry mechanism</td></tr>
     <tr><td>Provenance-bound</td><td>An attestation binds the exact artifact to the expected source and build parameters, and the profile authenticates its signer, builder, or workflow as authorized for that coordinate and source; matching repository text alone is insufficient (<a href="#req-auth-6">AUTH-6</a>)</td></tr>
     <tr><td>Continuity-bound</td><td>The same key signed an earlier version of the coordinate that was admitted under another rule, per the Rote log. It cannot admit a coordinate's first version. It stays disabled ([[#decision-dec-8]])</td></tr>
-    <tr><td>Registry-attested (proposed)</td><td>The registry itself signs, or commits in a checksum database the profile authenticates, the exact artifact bytes it serves for the coordinate. This shows what the registry serves, not who published it, so it is a separate rule that a policy can see and refuse. Whether the default policy accepts it is open ([[#decision-dec-8]])</td></tr>
+    <tr><td>Registry-attested</td><td>The registry itself signs, or commits in a checksum database the profile authenticates, the exact artifact bytes it serves for the coordinate. Where a registry does neither, the operator fetches the bytes from the canonical registry over an authenticated channel and records their digest in its signed, logged admission. Either way this shows what the registry serves, not who published it, so it is a separate rule that a policy can see and refuse</td></tr>
   </tbody>
 </table>
 </div>
 
-<p class="note" role="note">Evidence note: every first-wave experiment admitted artifacts on a registry checksum alone, which is the registry-attested rule.
-No run applied <a href="#req-trust-19">TRUST-19</a>, so admission rates under publisher-signature rules are unmeasured.
+<p class="note" role="note">Evidence note: every first-wave experiment admitted an artifact because its digest equalled the one its lock pinned from the registry, which is the registry-attested rule without a signed admission.
+No run retrieved or verified a publisher signature or an upstream attestation, so admission rates under the other rules are unmeasured.
 Several registries publish no publisher signature tied to a coordinate, so those rates may be low; <a href="#req-flow-2">FLOW-2</a> requires them per rule before an ecosystem is claimed.</p>
+
+<p class="note" role="note">Rationale for accepting the registry-attested rule by default: a unit describes bytes, and a consumer's lock pins the bytes it installs by the same digest (<a href="#req-closure-1">CLOSURE-1</a>).
+An index of those exact bytes is correct for that consumer whoever published them.
+A publisher signature would add assurance about origin that the consumer's own package manager did not require either.</p>
 
 - <strong id="req-auth-6">AUTH-6</strong> A provenance-bound match MUST check the attestation kind, artifact digest, source identity, authorized signer, builder, or workflow, and security-relevant build parameters against the profile's expectations.
   The verification profile MUST name the authenticated source of those expectations and the scope of any delegation.
@@ -1549,7 +1570,7 @@ None is a requirement.
     <tr><td>Rust: published build-script outputs and facts for generated code, conditions read from source across profiles, and macro provenance</td><td>192 of 267 build-script units equal, 68 missing, 7 differ only in an output path (experiment 13); 81,000 references lost to macro provenance (experiment 11)</td><td><a href="#req-model-32">MODEL-32</a>, <a href="#req-pub-30">PUB-30</a></td></tr>
     <tr><td>TypeScript: peer-slot profiles, exact ambient modules, and a rule for augmentation in the consumer's program</td><td>References rose from 0.893 to 0.995 (experiment 11); 37,900 occurrences still missed to augmentation (experiment 14)</td><td><a href="#req-model-34">MODEL-34</a></td></tr>
     <tr><td>Usage-site filters with a size budget; one filter merged per closure, or none for a unit without edges into other releases</td><td>No false negatives, false positives at most 0.75%; the size budget of 1.5 bytes per key was missed at 2.1 to 3.5, because a fixed header dominates small filters (experiment 14)</td><td><a href="#req-store-30">STORE-30</a></td></tr>
-    <tr><td>A page size and dictionary rule that meets the store-size budget</td><td>Paged stores are 1.41 to 1.66 times the whole objects against a budget of 1.25; a shared dictionary saves 6 to 7% (experiment 12)</td><td><a href="#req-store-3">STORE-3</a>, <a href="#req-store-8">STORE-8</a></td></tr>
+    <tr><td>A page size and dictionary rule that meets the store-size budget</td><td>Paged stores are 1.41 to 1.66 times the whole objects against a budget of 1.4; a shared dictionary saves 6 to 7% (experiment 12)</td><td><a href="#req-store-3">STORE-3</a>, <a href="#req-store-8">STORE-8</a></td></tr>
     <tr><td>Linkage facts for Maven relocations and for coordinates that publish only a BOM</td><td>Only Kotlin Multiplatform roots were exercised: 21 code-free releases have linkage facts, and 10 targets were verified</td><td><a href="#req-model-39">MODEL-39</a>, <a href="#req-jvm-7">JVM-7</a></td></tr>
     <tr><td>Platform tables of the JDK per target release, so that a consumer on a release no producer built can bind</td><td>Every first-wave consumer used a release a producer had built, so none was needed</td><td><a href="#req-jvm-2">JVM-2</a></td></tr>
     <tr><td>Interface artifacts opened on demand through a verified lazy classpath</td><td>javac read 3.8% of the class entries of its stub jars; the Kotlin compiler opens 10 to 32% of stub classes over directories and maps whole jars otherwise (experiments 11 and 16)</td><td><a href="#req-model-40">MODEL-40</a>, <a href="#req-jvm-14">JVM-14</a></td></tr>
@@ -1730,7 +1751,7 @@ Consumers that indexed their own code over stub jars bound 226,884 of 226,907 Ja
 - Elide's lock format is not published; the first wave read a JSON export of it.
 - Every consumer used a target release that a producer had built, so platform tables of the JDK across releases were not needed and do not exist.
 - Not measured: Kotlin compiler plugins and annotation processors in a consumer's build; on-demand import shadowing; documentation links; a release's compile-only and provided dependencies; the effect of linkage on the coverage of Kotlin Multiplatform consumers.
-- Every artifact was admitted because its digest equalled the lock's, which is the registry-attested rule ([[#decision-dec-8]]).
+- Every artifact was admitted because its digest equalled the lock's. That is the registry-attested rule ([[#decision-dec-8]]) without its record: no run signed an admission or recorded an upstream attestation.
 
 # Canonical encoding # {#canonical-encoding}
 
@@ -2936,7 +2957,8 @@ A JetBrains IDE can be served three ways: reuse of native `.ijx` artifacts with 
     <tr><td>An operator-hosted realm exposes private data to the operator</td><td>Convenience option</td><td>The other deployments of [[#deployment]]</td></tr>
     <tr><td>Published bytes cannot be recalled</td><td>Inherent to immutable public distribution</td><td>Publication gate (<a href="#req-pub-13">PUB-13</a>); status records; purge lists</td></tr>
     <tr><td>A verified package can be malicious; an extractor can be wrong</td><td>Signatures establish origin, not quality</td><td>Sandbox, untrusted-text rules, supersession</td></tr>
-    <tr><td>The public index covers only verifiable packages</td><td>An unverifiable index is worse than none</td><td>Realm indexing</td></tr>
+    <tr><td>The public index covers only packages a verification profile can admit</td><td>An unverifiable index is worse than none</td><td>Realm indexing</td></tr>
+    <tr><td>Under the registry-attested rule, an admitted artifact is whatever the registry served for the coordinate</td><td>A consumer's lock pins the same digest, so the index describes the bytes the consumer installs; publisher identity is not established</td><td>Stronger match rules where a registry supports them; a policy can set a minimum (<a href="#req-trust-23">TRUST-23</a>); upstream attestations are recorded (<a href="#req-trust-20">TRUST-20</a>)</td></tr>
     <tr><td>Edit locality is bounded in expectation only</td><td>Price of history-independent ordered partitioning</td><td>Byte bounds and measured edit amplification (<a href="#req-store-4">STORE-4</a>)</td></tr>
     <tr><td>A schema change is a new <code>[=SpecId=]</code>, opaque to older clients</td><td>Price of exact schemas and provable canonicality</td><td>Extension by linked objects (<a href="#req-model-28">MODEL-28</a>)</td></tr>
   </tbody>
@@ -3006,6 +3028,8 @@ Optional capabilities have correctness rules here but are not prerequisites.
 
 The first milestone is a useful end-to-end pilot on the JVM, for Java and Kotlin projects resolved with Maven or Elide.
 Its language profile is [[#jvm-profile]].
+Its baselines (<a href="#req-launch-2">LAUNCH-2</a>) are IntelliJ IDEA with JetBrains shared indexes, which is the existing practice of publishing indexes for dependencies; Eclipse JDT LS; and Kythe, as an existing precomputed cross-reference index.
+The first wave measured JDT LS only.
 Rust and TypeScript follow under the same model once their coverage limits are addressed ([[#first-wave-evidence]]).
 The pilot has four operations: declaration lookup with documentation, exported-name prefix lookup, references across the closure, and indexing of the consumer's own code over interface artifacts.
 It uses admitted immutable objects, closure manifests, the link step, selected views, whole-object validation, scalar column access, and conservative invalidation.
@@ -3048,13 +3072,13 @@ It uses no eager normalization, embeddings, native IDE artifacts, SIMD, or gener
     <tr><td>Wrong answers; bound-but-different facts</td><td>0</td><td>0</td></tr>
     <tr><td>Declarations and exports bound</td><td>At least 0.99 of closure units</td><td>All bound</td></tr>
     <tr><td>References bound</td><td>At least 0.95</td><td>0.983</td></tr>
-    <tr><td>Cold time to ready against the baseline, at broadband</td><td>At least 5 times faster</td><td>4.8 times against JDT LS: misses</td></tr>
+    <tr><td>Cold time to ready against the baseline, at broadband</td><td>At least 4 times faster</td><td>4.8 times against JDT LS at the median, 1.9 to 8.1 across configurations: passes. IntelliJ with shared indexes and Kythe are not measured</td></tr>
     <tr><td>Dependency CPU against the baseline</td><td>At least 10 times lower</td><td>182 times lower</td></tr>
     <tr><td>Bytes fetched against the baseline's downloads</td><td>At most 0.25</td><td>0.07</td></tr>
     <tr><td>Sequential round trips before a first cold answer</td><td>1 with a cached manifest, 2 without (<a href="#table-round-trips">the round-trip table</a>)</td><td>1 for all but 14 of 5,985 reference queries, which read a binding table (older corpus)</td></tr>
     <tr><td>Closure establishment CPU against the baseline</td><td>At most 0.1</td><td>At most 0.00004 (older corpus; not rebuilt on the current one)</td></tr>
     <tr><td>Binding CPU per configuration</td><td>At most 2 s</td><td>Whole-unit binder: median 1.25 s, 6.0 s at the largest, which misses. Demand binder: at most 0.01 s of link state, with binding charged to each query</td></tr>
-    <tr><td>Store size against whole objects</td><td>At most 1.25 times</td><td>1.41 to 1.66 times: misses</td></tr>
+    <tr><td>Store size against whole objects</td><td>At most 1.4 times</td><td>1.66 times on the JVM, on the older corpus (TypeScript 1.41, Rust 1.46): misses</td></tr>
   </tbody>
 </table>
 </div>
@@ -3167,14 +3191,14 @@ Experimental implementations may parameterize the affected behavior, but a produ
   <tbody>
     <tr><td>[[#decision-dec-1]]</td><td>Decided: the in-toto statement layout. The envelope follows DEC-4</td><td>Wire freeze, until the bootstrap profile is written</td></tr>
     <tr><td>[[#decision-dec-2]]</td><td>Decided: SHA-256, 32 bytes, two checks per compressed page</td><td>Nothing</td></tr>
-    <tr><td>[[#decision-dec-3]]</td><td>Decided: independent facets, byte-bounded pages, page-local dictionaries. Open: whether store size is a pilot gate</td><td>Partitioning freeze</td></tr>
-    <tr><td>[[#decision-dec-4]]</td><td>Deferred</td><td>Production</td></tr>
+    <tr><td>[[#decision-dec-3]]</td><td>Decided: independent facets, byte-bounded pages, page-local dictionaries. Store size is a pilot gate at 1.4 times</td><td>Partitioning freeze</td></tr>
+    <tr><td>[[#decision-dec-4]]</td><td>Direction decided: Sigstore for operator records. The rest deferred</td><td>Production</td></tr>
     <tr><td>[[#decision-dec-5]]</td><td>Deferred</td><td>Public rollout</td></tr>
     <tr><td>[[#decision-dec-6]]</td><td>Deferred</td><td>Production</td></tr>
     <tr><td>[[#decision-dec-7]]</td><td>Decided for the pilot: one revision, no variants. Support windows deferred</td><td>Production</td></tr>
-    <tr><td>[[#decision-dec-8]]</td><td>Decided: the JVM, no publisher path, no continuity-bound matching. Open: the registry-attested rule</td><td>What the pilot may claim about admission</td></tr>
+    <tr><td>[[#decision-dec-8]]</td><td>Decided: the JVM, no publisher path, no continuity-bound matching, and the registry-attested rule accepted by default</td><td>Nothing</td></tr>
     <tr><td>[[#decision-dec-9]]</td><td>Deferred: the pilot indexes by campaign only</td><td>On-demand public indexing</td></tr>
-    <tr><td>[[#decision-dec-10]]</td><td>Open</td><td>The first public deployment</td></tr>
+    <tr><td>[[#decision-dec-10]]</td><td>Open: awaits legal review</td><td>The first public deployment</td></tr>
     <tr><td>[[#decision-dec-11]]</td><td>Decided: no search in the pilot; names and paths first</td><td>Nothing</td></tr>
     <tr><td>[[#decision-dec-12]]</td><td>Decided</td><td>Nothing</td></tr>
     <tr><td>[[#decision-dec-13]]</td><td>Open</td><td>External implementers and public review</td></tr>
@@ -3210,17 +3234,19 @@ Experimental implementations may parameterize the affected behavior, but a produ
   A shared dictionary is not in the launch profile: it saved 6 to 7% of bytes, and a frequency shift rewrote the facet (experiments 02 and 12).
   Verification is per whole object and views are lazy; materialized projections, independently hashed column groups, and sub-object proofs each need a measured benefit and a named consumer (<a href="#req-launch-5">LAUNCH-5</a>).
   Left to the partitioning profile as a measured constant, not a design decision: the page cap, between 32 and 64 KiB.</p>
-  <p><span class="chip no">open</span> Paged stores are 1.41 to 1.66 times the whole objects against a draft budget of 1.25.
-  Whether store size stays a pilot gate or becomes a budget checked at profile freeze is for the owner, with the pilot's other thresholds ([[#bounded-launch-profile]]).</p>
+  <p><span class="chip ok">decided</span> Store size stays a pilot gate, at a draft threshold of 1.4 times the whole objects (<a href="#table-pilot-gates">the pilot gates</a>).
+  The first wave misses it: 1.66 times on the JVM.</p>
 </div>
 
 ## DEC-4 — Operator signing and anchor recovery ## {#decision-dec-4}
 
 <div class="issue decision" id="issue-dec-4">
-  <p><span class="chip warn">deferred</span> The pilot does not need this: it runs its trust path as a local simulation with stated assumptions (<a href="#req-launch-6">LAUNCH-6</a>).
-  To choose for production: held keys or short-lived certificates, and the update thresholds; the options differ in latency, key protection, external-service dependencies, and recovery.
-  Already required whichever is chosen: publication identities separate from anchor-update authorities (<a href="#req-auth-2">AUTH-2</a>), and an authenticated recovery path (<a href="#req-auth-4">AUTH-4</a>).
-  Recommended: established signing implementations.
+  <p><span class="chip ok">decided</span> The operator signs its records through Sigstore (<a href="#table-5">permitted signature technologies</a>).
+  This is the owner's direction, not yet a profile.</p>
+  <p><span class="chip warn">deferred</span> The pilot does not need the rest: it runs its trust path as a local simulation with stated assumptions (<a href="#req-launch-6">LAUNCH-6</a>).
+  To choose for production: a public or a private Sigstore instance, the identity that operator certificates carry, and the anchor-update thresholds.
+  A public instance logs every signed record a second time, which adds to the disclosure of <a href="#req-priv-6">PRIV-6</a> ([[#decision-dec-9]]).
+  Already required: publication identities separate from anchor-update authorities (<a href="#req-auth-2">AUTH-2</a>), and an authenticated recovery path (<a href="#req-auth-4">AUTH-4</a>).
   Blocks production: an identity and authority profile and the initial trust distribution.</p>
 </div>
 
@@ -3256,12 +3282,13 @@ Experimental implementations may parameterize the affected behavior, but a produ
 
 ## DEC-8 — Initial ecosystem and condition scope, and publisher onboarding ## {#decision-dec-8}
 
-<div class="issue decision" id="issue-dec-8">
+<div class="note decision" id="issue-dec-8">
   <p><span class="chip ok">decided</span> The pilot ecosystem is the JVM, with the conditions of <a href="#req-jvm-2">JVM-2</a> ([[#bounded-launch-profile]]).
   No publisher is onboarded, continuity-bound matching stays disabled, and coverage gaps are filled in realms.</p>
-  <p><span class="chip no">open</span> Whether the registry-attested match rule is adopted, and whether the default trust policy accepts it ([[#verified-and-fully-matched]]).
-  It is the only rule the first wave exercised, and admission rates under the publisher-signature rules are unmeasured (<a href="#req-flow-2">FLOW-2</a>).
-  A pilot that admits on a registry digest alone does not meet <a href="#req-trust-19">TRUST-19</a> as written, so this decision sets what the pilot may claim.</p>
+  <p><span class="chip ok">decided</span> The registry-attested match rule is adopted, and the default trust policy accepts it ([[#verified-and-fully-matched]], <a href="#req-trust-23">TRUST-23</a>).
+  The operator's signed admission is the record of what the registry served, and it refers to the upstream's own attestations where they exist (<a href="#req-trust-20">TRUST-20</a>).
+  A policy can still require a stronger rule.
+  Remaining work, not a decision: a verification profile for Maven Central, and the admission rate per rule on the pilot corpus (<a href="#req-flow-2">FLOW-2</a>).</p>
 </div>
 
 ## DEC-9 — Public on-demand activity disclosure ## {#decision-dec-9}
@@ -3463,14 +3490,14 @@ In every run the consumer opened no dependency file.
     <tr><th>Ecosystem</th><th>State</th><th>Newest figures</th><th>Limit</th></tr>
   </thead>
   <tbody>
-    <tr><td>JVM (Java and Kotlin), resolved with Maven or Elide</td><td>Works end to end</td><td>References bound 0.983, declarations and exports fully bound, none bound but different. 8 Java and 4 Kotlin consumers answered every query, none wrong. Java cold time to ready 4.8 times faster than JDT LS at broadband, against a gate of 5</td><td>File taint and real classpath differences; no Kotlin baseline; the consumer's own compile sets time to ready for large projects</td></tr>
+    <tr><td>JVM (Java and Kotlin), resolved with Maven or Elide</td><td>Works end to end</td><td>References bound 0.983, declarations and exports fully bound, none bound but different. 8 Java and 4 Kotlin consumers answered every query, none wrong. Java cold time to ready 4.8 times faster than JDT LS at broadband, against a draft gate of 4</td><td>File taint and real classpath differences; no Kotlin baseline; the consumer's own compile sets time to ready for large projects</td></tr>
     <tr><td>Rust</td><td>Sound, low coverage</td><td>References bound 0.651, declaration units 0.693, none bound but different. 0.47 of queries answered against rust-analyzer's 0.89, on an older binder</td><td>Feature and configuration classes no producer built; build-script outputs; macro provenance; type-dependent edges</td></tr>
     <tr><td>TypeScript and JavaScript</td><td>Sound, references bind, small gain</td><td>References bound 0.995, declaration units 0.830, none bound but different. 0.80 of queries answered against tsserver's 0.92, on an older binder</td><td>Peer dependencies, augmentation in the consumer's program, ambient globals; tsserver is already fast; JavaScript consumers unmeasured</td></tr>
   </tbody>
 </table>
 </div>
 
-Not measured anywhere: producer signing, publication, and discovery; admission under <a href="#req-trust-19">TRUST-19</a>; an IntelliJ baseline; repeated timings.
+Not measured anywhere: producer signing, publication, and discovery; admission with a signed record or under a publisher-signature rule (<a href="#req-trust-19">TRUST-19</a>); the IntelliJ and Kythe baselines, which are planned; repeated timings.
 No candidate trust policy kept 0.99 of views fresh through a log or witness outage (experiment 05), so offline and witness policy are not yet decided ([[#decision-dec-5]], [[#decision-dec-6]]).
 
 The JVM run is end to end with stand-ins at three seams.

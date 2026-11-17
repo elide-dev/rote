@@ -829,6 +829,68 @@ Maven/Elide configurations, 243 producer releases), linkage-v1, Kotlin binder.
   file opens 1,058, audit violations 0. Producer side: 243 shards, 63.5 MiB,
   1,448 CPU-s; pairwise tables 4,718 CPU-s.
 
+## Corpus revision 3, soundness fix (2026-11-17, UNSCORED; results/20261117T011619Z-f06551ef, JVM only)
+
+Diagnosis of the 1,828 bound-but-different facts in 20261117T005423Z-c6b646b7,
+from that run's units and the binder's own tables (no producer rerun). All of
+them have one of two causes, both a difference between the producer's
+classpath for a release (its POM closure) and the consumer's unit closure:
+
+| Cause | Units (configs x release) | Declarations | References |
+| --- | ---: | ---: | ---: |
+| Producer jar absent on the consumer: `jackson-datatype-jsr310`'s consumer closure (jib-core, springdoc, swagger-parser) lacks `jackson-core` and `jackson-databind`, which its producer classpath had. Javadoc cannot resolve `SimpleModule` and friends, so the local declarations have no span; javac cannot attribute `JSR310Module.java`, so the local references are `unresolved|...`. The binder's family witness looked only at jars the consumer had and the producer did not. | 5 | 575 | 1,185 |
+| Consumer jar absent on the producer: `springdoc-openapi-starter-common`'s producer classpath lacks `spring-web`/`spring-webmvc` (optional there); the consumer has them, so javadoc documents members naming `HandlerMethod` (and their overloads) that the producer left undocumented. | 2 | 68 | 0 |
+
+Fixes (commit f06551e):
+
+- **Declarations joined with javadoc** (Java sources, condition `mr@N`) bind
+  only when the classpath is byte-identical, or when every type the
+  declaration names (path parameters, descriptor and generic signature, so
+  return and throws types too), the supertypes and outer classes of its class,
+  and the same for every overload of the same name, resolve on the consumer
+  closure exactly when they resolved on the producer classpath. A type next to
+  a jar without an interface table is undetermined, so the declaration does not
+  bind. Overloads matter: `SecurityService#getSecurityRequirements(SecurityRequirement[])`
+  was undocumented on the producer because its sibling names `HandlerMethod`.
+- **References**: a producer classpath jar with no jar of the same
+  group:artifact on the consumer closure makes every site of a file unbound
+  when the file reaches it (a target in that jar, an `unresolved` target, or a
+  class whose supertypes reach that jar's classes).
+
+| Language | Bound but different (refs / decls) before | after | Reference coverage before | after | Declarations bound before | after |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Java | 1,185 / 575 | 0 / 0 | 0.994 | 0.986 | 641,807 | 636,991 of 642,382 |
+| Kotlin | 0 / 0 | 0 / 0 | 0.770 | 0.770 | 40,545 | 30,615 of 40,545 |
+| mixed | 0 / 68 | 0 / 0 | 0.955 | 0.950 | 237,751 | 237,445 of 237,819 |
+| all | 1,185 / 643 | 0 / 0 | 0.974 | 0.967 | 930,465 | 915,413 of 931,108 |
+
+Exports lose 28,228 (673,384 to 645,156) and declaration unit coverage falls
+from 99.0% to 90.9%. In the units inspected the cause is a producer classpath
+jar with no interface table (e.g. `httpcore:4.4.13` on `httpclient`'s producer classpath is not a
+produced release), which leaves every type it might hold undetermined (the split between this
+and real resolution differences was not counted). A producer-side class list for every classpath jar, not only inventory releases,
+would win most of this back.
+
+**Kotlin coverage (0.770), diagnosed, not fixed.** Counting each Kotlin site
+the name witness rejects by the first jar it blames (159,070 rejections with
+the pairwise tables off; 97,497 sites stay unbound after the tables):
+
+| Blamed jar | Reason | Sites |
+| --- | --- | ---: |
+| `io.ktor:ktor-client-okhttp-jvm` | consumer's own project jar (kind `private`, no facts) is in the closure of its own dependencies (ktor-client-core, ktor-http, ktor-io, ... in the ktor-client-okhttp configurations), so the witness has no table for it | 72,548 |
+| `kotlin-stdlib` | the producer's kotlin-stdlib version is not a produced release (no table) | 42,676 |
+| `kotlin-stdlib` | same names declared differently in the consumer's version (`<init>`, `compareTo`, `String`, `plus`) | 18,663 |
+| `okhttp-jvm`, `okio-jvm`, `ktor-client-core-jvm` | the producer classpath has no jar of that artifact | 23,690 |
+| `org.jetbrains:annotations` | names differ | 1,484 |
+
+The dominant cause (46%) is a 00 closure defect: Maven/Elide closures put a
+configuration's root artifact on the classpath of its own dependencies (the
+same shape put `springdoc-openapi-starter-webmvc-api` in
+`springdoc-openapi-starter-common`'s closure). The next (27%) is a producer
+classpath jar without a table, as for declarations above. Pairwise tables
+cannot help either: a table needs producer facts for the blamed jar. 48 of
+185 demanded tables were consulted in this run.
+
 ## Published tables (for reuse, e.g. by `interface/`)
 
 | File | Content |

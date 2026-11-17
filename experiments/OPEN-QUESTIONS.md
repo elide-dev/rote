@@ -248,3 +248,30 @@ box; 13, 14, 15 and 16's run were not started.
 - **Stale build trees break downstream.** 11's (and 14's and 16's snapshot)
   `build/jvm/clients` kept Gradle-era client files; `run` read them. Builds
   should remove client files for configurations no longer in the corpus.
+
+### Follow-up: 11 JVM soundness on corpus revision 3 (2026-11-17, UNSCORED)
+
+11: results/20261117T011619Z-f06551ef. Bound-but-different is 0 again (was
+1,185 references and 643 declarations). Both causes were classpath differences
+between a release's producer POM closure and the consumer's unit closure: a
+producer jar the consumer lacks (`jackson-datatype-jsr310` without
+`jackson-databind`) and a consumer jar the producer lacked (optional
+`spring-web` for `springdoc-openapi-starter-common`). The binder now leaves
+those facts unbound (11's README). Open:
+
+- **Why does a consumer's `jackson-datatype-jsr310` closure lack
+  `jackson-databind`?** A compile dependency of jsr310 missing from its unit
+  closure in jib-core, springdoc and swagger-parser looks like a 00 closure bug
+  (mediation or exclusion applied to the wrong node), not a real classpath.
+- **Root artifact in its own dependencies' closures.** In the
+  ktor-client-okhttp and springdoc configurations, dependency units' closures
+  contain the configuration's own artifact (kind `private`). This alone holds
+  back 72,548 of the Kotlin name-witness rejections (46%). Is local truth for
+  those units computed with the root on the classpath, and should it be?
+- **Producer classpath jars without tables.** Producer closures name jars that
+  are not produced releases (`httpcore:4.4.13`, the producers' kotlin-stdlib
+  versions). Without their class and member lists the binder cannot decide
+  javadoc joins or the Kotlin name witness: 42,676 Kotlin rejections, and part
+  of the 28,228 exports and 15,695 declarations now unbound (split not counted). Should the producer publish a
+  class/member list for every classpath jar it compiled against?
+

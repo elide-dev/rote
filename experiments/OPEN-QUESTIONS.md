@@ -275,3 +275,26 @@ those facts unbound (11's README). Open:
   of the 28,228 exports and 15,695 declarations now unbound (split not counted). Should the producer publish a
   class/member list for every classpath jar it compiled against?
 
+### Follow-up: closure fixes and producer classpath tables (2026-11-17, UNSCORED)
+
+11: results/20261117T014815Z-26dc2c1c. Both closure defects were 00's Elide
+POM reader: parent `<dependencies>` were not inherited (jsr310 lacked
+jackson-core/databind), and jars without a POM in Elide's repository
+(kotlinx-coroutines-core-jvm, jakarta.annotation-api) got the whole classpath,
+root included, as their closure. Fixed, with the producer now publishing class
+and member tables for its 22 classpath jars that are not produced releases.
+Bound-but-different stays 0; declarations and exports bind fully; Kotlin
+reference coverage 0.770 to 0.946, Java 0.986 to 0.996, mixed 0.950 to 0.953.
+Open:
+
+- **00's v2 analysis not rerun.** The `interface` rule now has 11's per-type
+  check at unit granularity; its effect on 00's applied-part soundness (7
+  failures before) and coverage is unmeasured.
+- **Remaining reference unbinding is mostly file taint (128,654) and real
+  classpath differences** (60,526 unresolved on the producer's classpath,
+  57,068 producer jar absent on the consumer, mostly mixed units). Is per-file
+  taint too coarse (per-class reachability instead)?
+- **Who publishes a table for a jar that is only on a consumer
+  closure?** Tables cover producer classpaths only; a consumer closure jar
+  that no producer saw and that is not itself produced still has no table.
+

@@ -589,6 +589,58 @@ merges (commit `3ed3553`). The producer step ran with 8 workers instead of
   checks the types each declaration names (11's README, "Corpus revision 3,
   soundness fix"). 00's rule is not changed yet.
 
+## Elide closure fixes and producer classpath tables (2026-11-17, UNSCORED)
+
+Follow-up to the clean rebuild above and to 11's soundness fix (f06551e).
+Code: commit `13e5cab`.
+
+- **Closure bug A confirmed (root in its dependencies' closures).** Elide's
+  repository has no POM for jars Elide serves from its own Kotlin toolchain
+  (`kotlinx-coroutines-core-jvm:1.11.0`) or for `jakarta.annotation-api:3.0.0`.
+  The no-POM fallback gave such a component the whole rest of the classpath,
+  the configuration's root included, so every unit reaching
+  kotlinx-coroutines (all of ktor) had the root and, through linkage,
+  `ktor-client-okhttp-jvm` in its closure; in springdoc the same happened
+  through jakarta.annotation-api. Fix: read the POM from Maven's repository
+  (`build/m2`, the same Central file) when Elide's has none, and never put the
+  root in a fallback closure. After the fix no ktor unit has the root in its
+  closure, and no Elide component in the corpus uses the fallback.
+- **Closure bug B confirmed (jsr310 without jackson-core/databind).**
+  `pom_edges` read only the POM's own `<dependencies>`; jackson-datatype-jsr310
+  inherits jackson-core and jackson-databind from its parent
+  `jackson-modules-java8`. Parent `<dependencies>` are now inherited (the
+  child's own declaration of a module wins; a declaration is identified by
+  group:artifact:type:classifier as in Maven, so logback-classic's test-scoped
+  `test-jar` of logback-core does not hide its compile jar). The same omission
+  dropped `jackson-core` from jackson-dataformat-yaml and twelve
+  `software.amazon.awssdk` modules (inherited from the `services` parent; now
+  equal to Maven's edges) from `s3`'s closure. Edge sets changed for 23
+  components in 10 Elide configurations; those 10 were re-extracted
+  (`extract`, `facts`), so local truth changed for the affected units (e.g.
+  jsr310's declarations now resolve `SimpleModule`). Maven configurations are
+  unaffected. A first version of the fix keyed declarations by group:artifact
+  only and dropped netty-transport and logback-core; it was caught by 11's
+  remaining declaration failures and its 11 run discarded.
+- **Producer classpath tables.** New stage `producer-tables` (also run at
+  the end of `producer`): ClassFacts over every jar on any producer classpath
+  that is not a produced release, at each multi-release selection, published as
+  `build/producer/facts/tables/<sha256>.json.zst` (classes, members, JVM
+  names; no facts). 22 jars (guava -android versions, kotlin-stdlib 1.9.10 to
+  2.3.20, httpcore 4.4.13, checker-qual, ...), 9.9 CPU s, 0.9 MB zst, 8 workers.
+- **`interface` rule.** A javadoc-joined variant (Java sources) now applies
+  only when every type its declarations and exports name, and the supertypes
+  and outer classes of their classes, resolve on the consumer's closure exactly
+  when they resolved on the producer's classpath (class lists from producer
+  facts and classpath tables; a jar with neither leaves the unit undetermined).
+  It is 11's check at unit granularity: one differing type refuses the unit's
+  interface parts. Refusals are counted in `interface_type_check_refusals`.
+- **Not rerun:** `analyze` (over 25 min single process) did not fit the time
+  box, so the v2 report with the new rule and closures is unmeasured; the
+  producer's release facts are unchanged (producer closures come from Maven,
+  not from these readers). 11 on this build: results/20261117T014815Z-26dc2c1c
+  (11's README): 0 bound-but-different, declaration and export unit coverage
+  1.000, reference coverage Java 0.996, Kotlin 0.946, mixed 0.953.
+
 ## Findings recorded while building the harness
 
 These are part of the result. Each one changed the harness instead of being

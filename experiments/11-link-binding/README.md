@@ -896,13 +896,49 @@ classpath jar without a table, as for declarations above. Pairwise tables
 cannot help either: a table needs producer facts for the blamed jar. 48 of
 185 demanded tables were consulted in this run.
 
+## Corpus revision 3, closure fixes and classpath tables (2026-11-17, UNSCORED; results/20261117T014815Z-26dc2c1c, JVM only)
+
+Same producer store as f06551ef plus two changes upstream in 00/jvm (commits
+`13e5cab`, `26dc2c1`; 00/jvm README, "Elide closure fixes and producer
+classpath tables"):
+
+- **Consumer closures.** Elide POM edges now inherit parent `<dependencies>`
+  and read POMs Elide lacks from Maven's repository, and the no-POM fallback
+  never puts the configuration's root in a dependency's closure. This removes
+  `ktor-client-okhttp-jvm` (the consumer's own jar) from ktor's dependency
+  closures and gives `jackson-datatype-jsr310` its jackson-core/databind. 10
+  Elide configurations were re-extracted (local truth changed for their
+  affected units).
+- **Producer classpath tables.** 00's producer publishes ClassFacts class and
+  member lists for the 22 producer classpath jars that are not produced
+  releases (httpcore 4.4.13, kotlin-stdlib 1.9.10 to 2.3.20, guava -android,
+  ...; 9.9 CPU s, 0.9 MB zst). `build` turns them into interface-only shards
+  (`table_only`); the binder uses them for the javadoc-join check, the family
+  and Kotlin name witnesses and removed-jar class lists, and never binds a unit
+  from them ("release not produced").
+
+| Language | Reference coverage before | after | Declarations bound before | after | Bound but different (refs / decls) |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Java | 0.986 | 0.996 | 636,991 / 642,382 | 642,382 / 642,382 | 0 / 0 |
+| Kotlin | 0.770 | 0.946 | 30,615 / 40,545 | 40,545 / 40,545 | 0 / 0 |
+| mixed | 0.950 | 0.953 | 237,445 / 237,819 | 237,819 / 237,819 | 0 / 0 |
+| all | 0.967 | 0.983 | 915,413 / 931,108 | 931,108 / 931,108 | 0 / 0 |
+
+Declaration unit coverage 0.909 to 1.000 and exports 645,156 to 673,384 of
+673,384 (unit coverage 0.901 to 1.000): the JVM gates pass (unscored). Client
+bind CPU median 1.25 s (1.26 before). Kotlin's "name changed in a jar the
+producer did not have" falls from 97,003 to 1,536 sites. Remaining reference
+unbinding (249,068 sites): file taint 128,654; unresolved on the producer's
+classpath with a different classpath 60,526; producer classpath jar absent from
+the consumer closure 57,068 (mostly mixed units); 2,820 other.
+
 ## Published tables (for reuse, e.g. by `interface/`)
 
 | File | Content |
 | --- | --- |
 | `build/rust/shards/<name@version>.json.zst` | `profiles.<pid>`: `class`, `class_record`, `closure` (slot → [release, class, proc_macro, crate]), `iface_items` (decl key → digest), `iface_digest`, `impl_hash_slots`, `std_loaded`; facts per part as `{identity: [[slot-form value, [pids]]]}`; `references` per site with the witness class as the first character of each target (round 3: `s` shared span, `a` alias); values' profile sets as indexes into `pidsets` (round 3); `macro_files`; `vocabulary`, `monotone`, `html_root` |
 | `build/rust/tables/releases.json.zst` | per release on disk: feature vocabulary and `html_root_url` |
-| `build/jvm/shards/<jar sha256>.json.zst` | `variants` (`--release` → mr, refs, classpath), `iface.<mr>` (`classes`, `members`), facts as above keyed by mr or `--release` |
+| `build/jvm/shards/<jar sha256>.json.zst` | `variants` (`--release` → mr, refs, classpath), `iface.<mr>` (`classes`, `members`), facts as above keyed by mr or `--release`; `table_only` shards (no facts) for producer classpath jars that are not produced releases |
 | `build/jvm/tables/jars.json.zst`, `build/jvm/pairwise/<R>-r<N>-<D>.json.zst` | sha256 → coordinates; pairwise deltas (`delta`, `removed`, `classpath`) |
 | `build/ts/shards/<name, / as %2f>@<version>.json.zst` | `profiles.<pid>`: entries, labels, bindings, augmentations, `iface_items`; facts with `@global:` ambient slots and `name@*` slots |
 | `build/ts/merge/<key>.json.zst` | `{key, table: {chain: [merged targets, merged kind] or null}}` |

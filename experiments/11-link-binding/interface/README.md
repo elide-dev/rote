@@ -236,6 +236,27 @@ side against 272 in truth), although every reference still matched.
   consumers whose builds run compiler plugins (kotlinx.serialization,
   Compose): their generated declarations would need the plugin on the client.
 
+## Merged code on corpus revision 3 (run `results/20261117T004245Z-3ed35535`, JVM only, UNSCORED)
+
+First run after the Kotlin and Gradle-removal merges (commit `3ed3553`, dirty
+tree), on 00's Maven/Elide corpus revision 3 build. It predates the 00
+closure fixes of 2026-11-17 (POM parent dependencies, no-POM fallback without
+the root; 00/jvm README), so units in jib-core, ktor-client-okhttp,
+springdoc, swagger-parser, grpc-netty and s3-transfer-manager were extracted
+on the old closures.
+
+- **Java:** 25 configurations; 226,884 of 226,907 dependency references bound
+  (23 equal with no table item), 0 wrong, 0 unbound; own declarations
+  323,604 / 323,604 equal; dependency files opened 0 (probed 0); client CPU
+  median 1.20 s.
+- **abi-v2 stubz:** median 0.51 MiB against 3.50 MiB for v1 (ratio 0.167);
+  lazy pages median 0.379 MiB over a median of 12 sequential round trips; 0
+  wrong.
+- **Kotlin:** all 10 Kotlin configurations are indexed under Maven/Elide,
+  including okhttp, ktor-client-okhttp and clikt (Maven KMP roots now reach
+  their `-jvm` jar through 00's linkage facts); 11,970 of 11,972 bound, 0
+  wrong, dependency files opened 0.
+
 ## Layout
 
 ```

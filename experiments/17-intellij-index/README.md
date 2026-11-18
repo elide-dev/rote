@@ -29,6 +29,8 @@ The optional VS Code interoperability probe runs the common reader through the C
 
 ## Rote-only IDEA
 
+The [full-project implementation plan](FULL-PROJECT-PLAN.md) covers the JDK repository, publication of every Graal Java unit, and the acceptance tests for opening the checkout with Rote alone.
+
 Use this mode to measure published navigation with native project indexing disabled. From this directory, substitute your attachment paths or use the existing Graal Word test outputs:
 
 ```sh

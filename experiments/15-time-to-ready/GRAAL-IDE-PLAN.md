@@ -4,6 +4,17 @@
 
 The [desktop VS Code prototype](../../editors/vscode/README.md) now opens the full Graal tree and exercises these queries and unsaved edits in an editor host. It attributes source locally. Comparing published-index reuse with Studio and IDEA on the cold-open and edit workloads below remains open.
 
+## Native compiler measurements
+
+On a 16,389-file checkout at `b8f15b073`, the source-backed worker tested both `resolveType` overloads and an unsaved call change. The first full reference query followed a Go to Definition in a fresh process. Both workers used the same GraalVM JDK 25 platform modules and a 6 GiB heap limit on an Apple M5 Max with a warm filesystem. Each cell is a single worker measurement. The query returned the two-argument calls at lines 67 and 89 and excluded the three-argument call at line 73.
+
+| Worker | First definition | First references | Repeated references |
+| --- | ---: | ---: | ---: |
+| Rote on the JVM | 2.79 s | 1.12 s | 4 ms |
+| Rote compiled with GraalVM Native Image | 2.12 s | 1.69 s | 1 ms |
+
+Before filtering calls by their syntax, the first reference search on the same workload took 23.66 s on the JVM and 44.21 s with Native Image. A [separate compiler-stage experiment](graal/README.md) ran the Rote fact extractor on 16 explicit candidate files in nine projects using existing mx class directories. Native Elide javac took 1.16 s across nine compiler processes, and JVM javac took 3.75 s. The compiler-stage timings assume matching build outputs and exclude discovery, build time and freshness verification.
+
 ## What the local probe established
 
 The probe used Rote commit `4b931da` and a loopback Maven repository. The compiler and Truffle API inputs were local `mx` 25.5.5-dev distributions indexed from bytecode. In three fresh JVMs with a warm filesystem, we timed opening each downloaded index, then issued 200 exact declaration queries over two symbols after 40 warm-ups. The table gives the median open time and the median of the three within-process query medians.

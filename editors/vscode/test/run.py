@@ -27,6 +27,7 @@ def main():
     parser.add_argument("--vscode", default=os.environ.get("VSCODE_EXECUTABLE_PATH", DEFAULT_CODE),
                         help="VS Code desktop executable (Code on macOS, code on Linux)")
     parser.add_argument("--java-home", type=Path, help="Set rote.graal.javaHome in the isolated VS Code profile")
+    parser.add_argument("--native-worker", type=Path, help="Exercise the native executable in the isolated profile")
     parser.add_argument("--verify-saves", action="store_true",
                         help="Run save and external-edit checks on a temporary clone of the pinned commit")
     args = parser.parse_args()
@@ -63,6 +64,8 @@ def main():
                     "workbench.startupEditor": "none"}
         if args.java_home:
             settings["rote.graal.javaHome"] = str(args.java_home.resolve(strict=True))
+        if args.native_worker:
+            settings["rote.graal.nativeWorker"] = str(args.native_worker.resolve(strict=True))
         (profile / "User/settings.json").write_text(json.dumps(settings), encoding="utf-8")
         report = temp / "report.json"
         env = {**os.environ, "ROTE_TEST_GRAAL_ROOT": str(graal), "ROTE_TEST_REPORT": str(report),

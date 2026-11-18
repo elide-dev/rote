@@ -18,6 +18,32 @@ java_binary(
     runtime_deps = [":workspace"],
 )
 
+# The optional native executable uses javac from the supplied GraalVM and
+# reads the user's selected JDK module image at runtime via -Djava.home.
+genrule(
+    name = "native_worker",
+    srcs = [
+        ":server_deploy.jar",
+        "native-image/reachability-metadata.json",
+    ],
+    outs = ["rote-nav"],
+    cmd = """
+        "$${GRAALVM_HOME:?Set GRAALVM_HOME and pass --action_env=GRAALVM_HOME}/bin/native-image" \
+            -O2 --add-modules=jdk.compiler,jdk.zipfs \
+            -H:+UnlockExperimentalVMOptions -H:+AllowJRTFileSystem \
+            "-H:ConfigurationFileDirectories=$$(dirname "$(location native-image/reachability-metadata.json)")" \
+            -H:-UnlockExperimentalVMOptions \
+            -jar "$(location :server_deploy.jar)" -o "$@"
+    """,
+    executable = True,
+    tags = [
+        "local",
+        "manual",
+        "no-cache",
+    ],
+    visibility = ["//visibility:public"],
+)
+
 java_test(
     name = "workspace_test",
     size = "medium",

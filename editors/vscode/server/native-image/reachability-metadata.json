@@ -1,0 +1,35 @@
+{
+  "reflection": [
+    {
+      "type": "com.sun.tools.javac.api.JavacTrees",
+      "methods": [
+        {"name": "instance", "parameterTypes": ["javax.tools.JavaCompiler$CompilationTask"]}
+      ]
+    },
+    {"type": "com.sun.tools.javac.tree.JCTree$JCVariableDecl[]"},
+    {"type": "rote.workspace.WorkspaceModel$Description[]"},
+    {
+      "type": "rote.workspace.WorkspaceModel$Description",
+      "allDeclaredConstructors": true,
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true
+    },
+    {
+      "type": "rote.workspace.Workspace$Answer",
+      "allDeclaredConstructors": true,
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true
+    },
+    {
+      "type": "rote.workspace.SourceText$Location",
+      "allDeclaredConstructors": true,
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true
+    }
+  ],
+  "resources": [
+    {"glob": "mx_model.py"},
+    {"bundle": "com.sun.tools.javac.resources.compiler"},
+    {"bundle": "com.sun.tools.javac.resources.javac"}
+  ]
+}

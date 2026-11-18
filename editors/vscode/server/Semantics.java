@@ -17,7 +17,9 @@ import javax.tools.*;
  * Builds source-scoped Rote identities with javac's selected overload and erased parameter types.
  */
 final class Semantics {
-  record Symbol(Path origin, String key, String kind, String name) {}
+  record MethodSignature(int parameters, boolean variable, boolean needsOwnerInstance) {}
+
+  record Symbol(Path origin, String key, String kind, String name, MethodSignature method) {}
 
   record Site(Symbol target, int start, int end, boolean declaration) {}
 
@@ -69,7 +71,7 @@ final class Semantics {
     }
   }
 
-  private static final class Input extends SimpleJavaFileObject {
+  static final class Input extends SimpleJavaFileObject {
     final SourceText source;
 
     Input(SourceText source) {
@@ -338,6 +340,7 @@ final class Semantics {
       String name = e.getSimpleName().toString();
       String key = task.getElements().getBinaryName(owner).toString();
       if (!(e instanceof TypeElement)) key += "#" + name;
+      MethodSignature signature = null;
       if (e instanceof ExecutableElement method) {
         List<String> params = new ArrayList<>();
         for (var parameter : method.getParameters()) {
@@ -349,12 +352,18 @@ final class Semantics {
           params.add(erased);
         }
         key += "(" + String.join(",", params) + ")";
+        signature =
+            new MethodSignature(
+                params.size(),
+                method.isVarArgs(),
+                !method.getModifiers().contains(Modifier.STATIC)
+                    && !owner.getQualifiedName().contentEquals("java.lang.Object"));
       }
       TypeElement top = owner;
       while (top.getEnclosingElement() instanceof TypeElement outer) top = outer;
       if (!origins.containsKey(top)) origins.put(top, origin(top));
       Path origin = origins.get(top);
-      return origin == null ? null : new Symbol(origin, key, kind, name);
+      return origin == null ? null : new Symbol(origin, key, kind, name, signature);
     }
 
     Path origin(TypeElement top) {

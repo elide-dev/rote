@@ -9,14 +9,14 @@ const { promisify } = require('node:util');
 
 const execute = promisify(execFile);
 
-async function findJava(configuredHome) {
+async function findJava(configuredHome, native) {
   const exe = process.platform === 'win32' ? 'java.exe' : 'java';
   const binary = home => path.join(home, 'bin', exe);
   const candidates = configuredHome ? [binary(configuredHome)] :
     [...[process.env.JAVA_HOME, process.env.JDK_HOME].filter(Boolean).map(binary), exe];
   if (!configuredHome && process.platform === 'darwin') {
     try {
-      const { stdout } = await execute('/usr/libexec/java_home', ['-v', '25+']);
+      const { stdout } = await execute('/usr/libexec/java_home', ['-v', native ? '25' : '25+']);
       candidates.push(binary(stdout.trim()));
     } catch { /* Check the other candidates. */ }
   }
@@ -26,19 +26,30 @@ async function findJava(configuredHome) {
   }
   for (const java of new Set(candidates)) {
     try {
-      const { stdout } = await execute(java, ['--list-modules'], { cwd: os.tmpdir(), timeout: 8000 });
-      if (Number(/^java\.base@(\d+)/m.exec(stdout)?.[1]) >= 25 && /^jdk\.compiler@/m.test(stdout)) return java;
+      const { stdout, stderr } = await execute(java, ['-XshowSettings:properties', '--list-modules'],
+        { cwd: os.tmpdir(), timeout: 8000 });
+      const version = Number(/^java\.base@(\d+)/m.exec(stdout)?.[1]);
+      const home = /^\s*java\.home = (.+)$/m.exec(stderr)?.[1].trim();
+      if ((native ? version === 25 : version >= 25) && /^jdk\.compiler@/m.test(stdout) && home) return { java, home };
     } catch { /* Continue searching for a full JDK. */ }
   }
-  throw new Error('Graal navigation needs JDK 25 or newer. Set rote.graal.javaHome to a full JDK installation.');
+  throw new Error('Graal navigation needs ' + (native ? 'JDK 25' : 'JDK 25 or newer') +
+    '. Set rote.graal.javaHome to a full JDK installation.');
+}
+
+async function workerCommand(jar, root, javaHome, nativeWorker) {
+  if (nativeWorker && !path.isAbsolute(nativeWorker)) throw new Error('rote.graal.nativeWorker must be an absolute executable path.');
+  const { java, home } = await findJava(javaHome, Boolean(nativeWorker));
+  return nativeWorker ? { exe: nativeWorker, args: ['-Djava.home=' + home, root] } :
+    { exe: java, args: ['-jar', jar, root] };
 }
 
 // One ordered stream per checkout. Every buffer notification precedes queries for that version.
 class Client {
-  constructor(java, jar, root, receive, stopped, log) {
+  constructor(command, receive, stopped, log) {
     this.next = 1;
     this.pending = new Map();
-    this.child = spawn(java, ['-jar', jar, root], { cwd: os.tmpdir(), stdio: ['pipe', 'pipe', 'pipe'] });
+    this.child = spawn(command.exe, command.args, { cwd: os.tmpdir(), stdio: ['pipe', 'pipe', 'pipe'] });
     this.child.stderr.setEncoding('utf8').on('data', log);
     const lines = createInterface({ input: this.child.stdout });
     lines.on('line', line => {
@@ -100,4 +111,4 @@ class Client {
   }
 }
 
-module.exports = { Client, findJava };
+module.exports = { Client, workerCommand };

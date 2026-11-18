@@ -30,6 +30,7 @@ final class Workspace {
   final Map<Path, Facts> compiled = new HashMap<>();
   final Map<WorkspaceModel.Project, WorkspaceModel.Project> sourceFallbacks = new HashMap<>();
   final WorkspaceCandidates candidates = new WorkspaceCandidates();
+  final Map<Path, Map<String, MethodCalls>> methodCalls = new HashMap<>();
   final Map<Path, SourceText> analyzedSources = new HashMap<>();
 
   Workspace(Path root) throws IOException {
@@ -69,6 +70,7 @@ final class Workspace {
       sourceFallbacks.clear();
     }
     candidates.invalidate(p);
+    methodCalls.remove(p);
   }
 
   SourceText read(Path p) throws IOException {
@@ -173,6 +175,7 @@ final class Workspace {
       if (model.modeled(p)
           && !p.equals(origin)
           && project.sourcepath().stream().noneMatch(origin::startsWith)) continue;
+      if (!mightReference(p, target)) continue;
       relevant.add(p);
       if (!compiled.containsKey(p))
         groups.computeIfAbsent(project, ignored -> new ArrayList<>()).add(p);
@@ -215,6 +218,29 @@ final class Workspace {
             : "Partial references: "
                 + incomplete
                 + " candidate source file(s) contain unresolved compiler facts");
+  }
+
+  private boolean mightReference(Path p, Symbol target) {
+    var previous = compiled.get(p);
+    if (target.method() == null
+        || (previous != null
+            && !previous.errors()
+            && !previous.unresolved().contains(target.name()))) return true;
+    // Check syntax before loading a project's dependency closure for comments,
+    // declarations or calls that cannot select this method.
+    checkCancelled();
+    var names = methodCalls.computeIfAbsent(p, ignored -> new HashMap<>());
+    var calls = names.get(target.name());
+    if (calls == null) {
+      try {
+        calls = MethodCalls.parse(read(p), target.name());
+      } catch (IOException | IllegalStateException e) {
+        // Full attribution handles unreadable files and reports incomplete queries.
+        return true;
+      }
+      names.put(target.name(), calls);
+    }
+    return calls.mightReferTo(target.method(), p.equals(target.origin()));
   }
 
   private static Answer unsupported(String message) {

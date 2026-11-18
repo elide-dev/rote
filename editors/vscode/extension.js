@@ -3,7 +3,7 @@
 const fs = require('node:fs');
 const path = require('node:path');
 const vscode = require('vscode');
-const { Client, findJava } = require('./client');
+const { Client, workerCommand } = require('./client');
 
 function relativeJava(root, uri) {
   if (uri.scheme !== 'file' || !uri.fsPath.endsWith('.java')) return undefined;
@@ -66,16 +66,17 @@ class GraalFolder {
     this.launch = launch;
     this.setStatus('opening Graal', this.root, vscode.LanguageStatusSeverity.Information, true);
     this.starting = (async () => {
-      const java = await findJava(vscode.workspace.getConfiguration('rote.graal').get('javaHome'));
+      const config = vscode.workspace.getConfiguration('rote.graal');
+      const command = await workerCommand(this.jar, this.root, config.get('javaHome'), config.get('nativeWorker'));
       if (launch !== this.launch) return;
-      this.log.appendLine('Opening ' + this.root + ' with ' + java);
+      this.log.appendLine('Opening ' + this.root + ' with ' + command.exe);
       const stopped = e => {
         if (launch !== this.launch) return;
         this.client = undefined;
         this.log.appendLine(e.message);
         this.setStatus('unavailable', e.message, vscode.LanguageStatusSeverity.Error);
       };
-      this.client = new Client(java, this.jar, this.root, msg => {
+      this.client = new Client(command, msg => {
         if (msg.event === 'ready') {
           this.summary = Number.isInteger(msg.files) ? msg.files + ' Java files in the workspace' : this.root;
           this.setStatus('ready', this.summary);
@@ -188,7 +189,7 @@ function activate(context) {
     vscode.workspace.onDidCloseTextDocument(doc => updateDocument(doc, true)),
     vscode.workspace.onDidSaveTextDocument(doc => updateDocument(doc, true, true)),
     vscode.workspace.onDidChangeConfiguration(event => {
-      if (event.affectsConfiguration('rote.graal.javaHome')) folders.forEach(folder => folder.restart());
+      if (event.affectsConfiguration('rote.graal')) folders.forEach(folder => folder.restart());
     }),
     vscode.commands.registerCommand('rote.graal.showLog', () => log.show()),
     vscode.commands.registerCommand('rote.graal.restart', () => folders.forEach(folder => folder.restart())));

@@ -2,7 +2,7 @@
   "name": "graal-navigation",
   "displayName": "Rote for Graal",
   "description": "Java source navigation across the mx projects in a Graal checkout.",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "publisher": "rote",
   "repository": { "type": "git", "url": "https://github.com/elide-dev/rote.git" },
   "engines": { "vscode": "^1.90.0" },
@@ -22,6 +22,12 @@
     "configuration": {
       "title": "Rote for Graal",
       "properties": {
+        "rote.graal.nativeWorker": {
+          "type": "string",
+          "default": "",
+          "scope": "machine",
+          "description": "Absolute path to a Rote GraalVM Native Image navigation worker built for this machine. Uses the selected JDK 25 for platform modules. Leave empty to run the bundled JVM worker."
+        },
         "rote.graal.javaHome": {
           "type": "string",
           "default": "",

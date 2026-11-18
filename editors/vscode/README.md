@@ -16,13 +16,23 @@ code /path/to/graal
 
 Reload an already-open window after installing. The VSIX includes the navigation server. The extension keeps its state in memory and leaves the Graal checkout and project settings untouched.
 
+## Use the native compiler worker
+
+The same Rote server and javac can run as a native executable. Build it on the workspace host with GraalVM 25 and its Native Image toolchain:
+
+```sh
+GRAALVM_HOME=/path/to/graalvm-25 bazel build --action_env=GRAALVM_HOME //editors/vscode/server:native_worker
+```
+
+Set the VS Code user setting `rote.graal.nativeWorker` to the absolute path of `bazel-bin/editors/vscode/server/rote-nav` or an installed copy. The extension restarts and logs the executable it launches. The native compiler reads platform modules from a full JDK 25 selected by `rote.graal.javaHome` or automatic discovery. Clear `rote.graal.nativeWorker` to use the bundled JVM server.
+
 ## Try it
 
 Open `compiler/src/jdk.graal.compiler/src/jdk/graal/compiler/truffle/AbstractKnownTruffleTypes.java`. Place the cursor on `resolveType` in `runtime.resolveType(metaAccess, className)` and press F12. It opens the two-argument declaration in Truffle’s `TruffleCompilerRuntime.java`. Shift+F12 finds both two-argument calls in the compiler file. Add `, false` to one call without saving and repeat. Navigation follows the other overload. Undo restores the original answer.
 
 ## Coverage
 
-The worker inventories the checkout and reads the declared mx project dependencies and local Visualizer Maven modules. It asks javac to resolve source-backed types, fields, and methods on demand. Find All References builds a reusable in-memory spelling index, then checks candidates against the exact declaration and method signature. Compiler facts stay warm across queries. Unsaved buffers overlay disk sources, including when the declaration is in a different project.
+The worker inventories the checkout and reads the declared mx project dependencies and local Visualizer Maven modules. It asks javac to resolve source-backed types, fields, and methods on demand. Find All References builds a reusable in-memory spelling index. For methods, it parses candidate files to rule out incompatible argument counts and implicit receivers before loading project dependencies. It verifies the remaining references against the exact compiler-selected declaration. Compiler facts stay warm across queries. Unsaved buffers overlay disk sources, including when the declaration is in a different project.
 
 The VS Code Java language status shows workspace readiness, long-running reference searches, and partial results. **Rote: Show Graal Navigation Log** gives the reason for a partial result. **Rote: Restart Graal Navigation** reloads the project model. Generated sources and third-party classes can require existing local build outputs. Go to Definition and references target the selected source declaration. Searching override hierarchies, completion, diagnostics, and debugging are outside this extension’s scope. This prototype computes facts locally. Published Rote index attachment retrieval and IntelliJ integration are separate work.
 
@@ -37,4 +47,4 @@ bazel build //editors/vscode:vsix
 python3 editors/vscode/test/run.py /tmp/graal-editor-test
 ```
 
-Use `--vscode /path/to/Code` to select another desktop executable or `--java-home /path/to/jdk` to test a specific JDK.
+Use `--vscode /path/to/Code` to select another desktop executable, `--java-home /path/to/jdk` to test a specific JDK, or `--native-worker /path/to/rote-nav` to run the same assertions on the native worker.

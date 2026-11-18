@@ -1,0 +1,11 @@
+<idea-plugin>
+  <id>dev.rote.experiments.stock-window-observer</id>
+  <name>Stock IDEA Window Observer</name>
+  <version>0.1</version>
+  <vendor>Rote</vendor>
+  <depends>com.intellij.modules.java</depends>
+  <extensions defaultExtensionNs="com.intellij">
+    <postStartupActivity implementation="rote17.index.StockSetup"/>
+    <postStartupActivity implementation="rote17.index.OnlyWindowProbe"/>
+  </extensions>
+</idea-plugin>

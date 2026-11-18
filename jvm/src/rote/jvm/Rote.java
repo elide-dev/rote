@@ -15,6 +15,7 @@ public final class Rote {
   private static final String USAGE = """
       produce BINARY SOURCES_OR_DASH INDEX [DEPENDENCY_JAR ...]
       query BINARY INDEX declaration|prefix|references TERM
+      workspace CHECKOUT REPOSITORY_URL MANIFEST CACHE FILE LINE COLUMN definition|usages|index|docs
       navigate FILE LINE COLUMN BINARY INDEX [BINARY INDEX ...]
       closure-references SYMBOL BINARY INDEX [BINARY INDEX ...]
       stub BINARY INDEX OUTPUT_JAR
@@ -52,6 +53,26 @@ public final class Rote {
           default -> throw new IllegalArgumentException(USAGE);
         };
         out.println(ReleaseIndex.open(path(args[1]), path(args[2])).query(operation, args[4]));
+      }
+      case "workspace" -> {
+        if (args.length != 9) throw new IllegalArgumentException(USAGE);
+        var reader = new WorkspaceNavigation(path(args[1]), java.net.URI.create(args[2]), args[3], path(args[4]));
+        boolean usages = switch (args[8]) {
+          case "definition", "index", "docs" -> false;
+          case "usages" -> true;
+          default -> throw new IllegalArgumentException(USAGE);
+        };
+        String input = Path.of(args[5]).isAbsolute() ? reader.relative(Path.of(args[5])) : args[5];
+        var result = reader.lookup(input, Integer.parseInt(args[6]), Integer.parseInt(args[7]), usages);
+        for (var hit : result.getAsJsonArray("usages")) reader.verifySource(hit.getAsJsonObject().get("file").getAsString());
+        if (result.getAsJsonObject("definition").has("source")) {
+          String file = result.getAsJsonObject("definition").getAsJsonObject("source")
+            .getAsJsonObject("span").get("file").getAsString();
+          if (args[8].equals("docs")) result.addProperty("docs", reader.documentation(file, result.get("target").getAsString()));
+          if (usages || args[8].equals("definition")) result.addProperty("sourcePath", reader.verifySource(file).toString());
+        } else if (args[8].equals("docs")) throw new IOException("No documentation attachment");
+        result.addProperty("manifest", args[3]);
+        out.println(result);
       }
       case "navigate" -> {
         if (args.length < 6 || args.length % 2 != 0) throw new IllegalArgumentException(USAGE);

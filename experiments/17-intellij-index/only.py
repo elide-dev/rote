@@ -15,6 +15,39 @@ from zipfile import ZipFile
 from experiment import BUILD, build, ide_home, launch
 
 
+def browsing_project(work, checkout):
+    host = work / "workspace"
+    config = host / ".idea"
+    config.mkdir(parents=True)
+    (config / "modules.xml").write_text('<project version="4"><component name="ProjectModuleManager"><modules>'
+        '<module fileurl="file://$PROJECT_DIR$/checkout.iml" filepath="$PROJECT_DIR$/checkout.iml"/>'
+        '</modules></component></project>')
+    (host / "checkout.iml").write_text('<module type="EMPTY_MODULE" version="4"><component name="NewModuleRootManager">'
+        '<content url=' + quoteattr("file://" + str(checkout)) + '/></component></module>')
+    return host
+
+
+def indexing_evidence(work, since_ns=0):
+    scans = []
+    for diagnostic in (work / "log/indexing-diagnostic").rglob("diagnostic-*.json"):
+        if diagnostic.stat().st_mtime_ns < since_ns:
+            continue
+        history = json.loads(diagnostic.read_text()).get("projectIndexingActivityHistory", {})
+        counts = history.get("fileCount", {})
+        if "numberOfFilesScheduledForIndexingAfterScan" in counts:
+            if counts["numberOfScannedFiles"] or "idea.skip.indices.initialization" not in history["times"].get("cancellationReason", ""):
+                raise SystemExit(f"Native scan was not suppressed: {diagnostic}")
+            scans.append(dict(scanned=counts["numberOfScannedFiles"], scheduled=counts["numberOfFilesScheduledForIndexingAfterScan"],
+                              cancellation=history["times"]["cancellationReason"]))
+    if not scans or any(row["scheduled"] for row in scans):
+        raise SystemExit(f"Native indexing audit failed: {scans}")
+    return scans
+
+
+def audit_indexing(work, since_ns=0):
+    return [row["scheduled"] for row in indexing_evidence(work, since_ns)]
+
+
 def main():
     cli = argparse.ArgumentParser(description=__doc__)
     cli.add_argument("mode", choices=["open", "bench"])
@@ -32,14 +65,7 @@ def main():
     ide = ide_home()
     build(ide, only=True)
     work = Path(tempfile.mkdtemp(dir=BUILD, prefix="only-"))
-    host = work / "workspace"
-    config = host / ".idea"
-    config.mkdir(parents=True)
-    (config / "modules.xml").write_text('<project version="4"><component name="ProjectModuleManager"><modules>'
-        '<module fileurl="file://$PROJECT_DIR$/checkout.iml" filepath="$PROJECT_DIR$/checkout.iml"/>'
-        '</modules></component></project>')
-    (host / "checkout.iml").write_text('<module type="EMPTY_MODULE" version="4"><component name="NewModuleRootManager">'
-        '<content url=' + quoteattr("file://" + str(checkout)) + '/></component></module>')
+    host = browsing_project(work, checkout)
     options = dict(project=checkout, snapshot=snapshot, binary=binary, sources=sources, only=True)
     print(f"Session {work}", flush=True)
     if args.mode == "open":
@@ -91,16 +117,7 @@ def main():
                    attachmentOpenMs=result["attachmentOpenMs"], processWallSeconds=wall)
     if "firstAnswerEpochMs" in result:
         summary["launchToFirstAnswerMs"] = round(result["firstAnswerEpochMs"] - epoch_ms, 1)
-    scheduled = []
-    for diagnostic in (work / "log/indexing-diagnostic").rglob("diagnostic-*.json"):
-        history = json.loads(diagnostic.read_text()).get("projectIndexingActivityHistory", {})
-        counts = history.get("fileCount", {})
-        if "numberOfFilesScheduledForIndexingAfterScan" in counts:
-            if counts["numberOfScannedFiles"] or "idea.skip.indices.initialization" not in history["times"].get("cancellationReason", ""):
-                raise SystemExit(f"Native scan was not suppressed: {diagnostic}")
-            scheduled.append(counts["numberOfFilesScheduledForIndexingAfterScan"])
-    if not scheduled or any(scheduled):
-        raise SystemExit(f"Native indexing scheduled files: {scheduled}")
+    scheduled = audit_indexing(work)
     summary["nativeScanScheduledCounts"] = scheduled
     (work / "summary.json").write_text(json.dumps(summary, indent=2))
     print(json.dumps(summary, indent=2))

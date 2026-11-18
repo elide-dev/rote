@@ -6,6 +6,7 @@
   <idea-version since-build="263.7307.200" until-build="263.7307.200"/>
   <depends>com.intellij.modules.platform</depends>
   <extensions defaultExtensionNs="com.intellij">
+    <postStartupActivity implementation="rote17.index.OnlyWindowProbe"/>
     <projectService serviceImplementation="rote17.index.OnlyNavigation"/>
     <globalIndexFilter implementation="rote17.index.OnlyFilter"/>
     <appStarter id="rote17-only" implementation="rote17.index.OnlyProbe"/>
@@ -17,6 +18,9 @@
     <action id="RoteOnly.Navigate" class="rote17.index.OnlyAction" text="Rote: Definition and Published Usages">
       <add-to-group group-id="EditorPopupMenu" anchor="first"/>
       <keyboard-shortcut keymap="$default" first-keystroke="alt shift R"/>
+    </action>
+    <action id="RoteOnly.Documentation" class="rote17.index.OnlyAction" text="Rote: Show Documentation">
+      <add-to-group group-id="EditorPopupMenu" anchor="last"/>
     </action>
     <action id="GotoDeclaration" overrides="true" class="rote17.index.OnlyAction" text="Rote: Go to Definition"/>
     <action id="FindUsages" overrides="true" class="rote17.index.OnlyAction" text="Rote: Published Usages"/>

@@ -85,7 +85,7 @@ def build(ide, only=False):
     return distribution
 
 
-def launch(ide, sandbox, args, *, project=None, snapshot=None, binary=None, sources=None, only=False, timeout=600):
+def launch(ide, sandbox, args, *, project=None, snapshot=None, binary=None, sources=None, only=False, workspace=None, observer=None, timeout=600):
     sandbox = Path(sandbox).resolve()
     sandbox.mkdir(parents=True, exist_ok=True)
     paths = {key: sandbox / key for key in ("config", "system", "log", "home")}
@@ -94,13 +94,13 @@ def launch(ide, sandbox, args, *, project=None, snapshot=None, binary=None, sour
     artifact = BUILD / "only-plugin/lib/rote-only.jar" if only else JAR
     plugin = sandbox / "plugins" / PLUGIN / "lib" / JAR.name
     plugin.parent.mkdir(parents=True, exist_ok=True)
-    for lib in artifact.parent.glob("*.jar"):
+    for lib in ([observer] if observer is not None else artifact.parent.glob("*.jar")):
         shutil.copyfile(lib, plugin.parent / lib.name)
     props = sandbox / "idea.properties"
     props.write_text("".join(f"idea.{key}.path={paths[key]}\n" for key in ("config", "system", "log"))
                      + f"idea.plugins.path={sandbox / 'plugins'}\n")
     headless = args[0] in ("rote17-probe", "rote17-only")
-    disabled = PIN["flags"]["disabled_plugins"] if headless else []
+    disabled = PIN["flags"]["disabled_plugins"] if headless or (workspace and "windowProbe" in workspace) else []
     if only:
         disabled = [*disabled, "com.intellij.java", "intellij.indexing.shared.core", "org.jetbrains.kotlin"]
     (paths["config"] / "disabled_plugins.txt").write_text("\n".join(disabled) + "\n")
@@ -110,12 +110,14 @@ def launch(ide, sandbox, args, *, project=None, snapshot=None, binary=None, sour
     base = ide / ("bin/idea.vmoptions" if mac else "bin/idea64.vmoptions")
     flags = [f"-Duser.home={paths['home']}", f"-Xbootclasspath/a:{PREFS}",
              "-Djava.util.prefs.PreferencesFactory=rote15.prefs.MemoryPreferencesFactory"]
-    if headless:
+    if headless or (workspace and "windowProbe" in workspace):
         flags += PIN["flags"]["common"] + PIN["terms"]["user_agreement_assertion"]
     if project is not None and snapshot is not None:
         flags += [f"-Drote17.project={Path(project).resolve(strict=True)}",
                   f"-Drote17.binary={binary.resolve(strict=True)}", f"-Drote17.sources={sources.resolve(strict=True)}",
                   f"-Drote17.snapshot={Path(snapshot).resolve(strict=True)}"]
+    if workspace:
+        flags.extend(f"-Drote17.{key}={value}" for key, value in workspace.items())
     if only:
         flags.append("-Didea.skip.indices.initialization=true")
         options = paths["config"] / "options"
@@ -125,7 +127,10 @@ def launch(ide, sandbox, args, *, project=None, snapshot=None, binary=None, sour
         flags.append(f"-Drote17.checkout={project.resolve(strict=True)}")
     vm.write_text(base.read_text() + "\n" + "\n".join(flags) + "\n")
     env = dict(os.environ, HOME=str(paths["home"]), IDEA_PROPERTIES=str(props), IDEA_VM_OPTIONS=str(vm))
-    return subprocess.run([exe, *args], cwd=sandbox, env=env, check=True, timeout=timeout)
+    command = [exe, *args]
+    if workspace and "windowProbe" in workspace and mac:
+        command = ["/usr/bin/time", "-lp", "-o", str(sandbox / "resource-usage.txt"), *command]
+    return subprocess.run(command, cwd=sandbox, env=env, check=True, timeout=timeout)
 
 
 def main():

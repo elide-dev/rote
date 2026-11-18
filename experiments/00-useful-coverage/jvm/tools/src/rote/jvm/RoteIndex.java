@@ -54,6 +54,8 @@ public final class RoteIndex implements Plugin, TaskListener {
     private Types types;
     private Path out;
     private Path root;
+    private Map<String, List<Object>> declarations;
+    private final Map<String, String> sourceDigests = new TreeMap<>();
     private final Set<CompilationUnitTree> importsDone = new HashSet<>();
     private final List<Object> occurrences = new ArrayList<>();
     private final Map<String, Integer> origins = new TreeMap<>();
@@ -71,6 +73,7 @@ public final class RoteIndex implements Plugin, TaskListener {
     @Override
     public void init(JavacTask task, String... args) {
         for (String a : args) {
+            if (a.equals("declarations")) declarations = new TreeMap<>();
             if (a.startsWith("out=")) out = Path.of(a.substring(4));
             if (a.startsWith("root=")) root = Path.of(a.substring(5));
         }
@@ -82,6 +85,19 @@ public final class RoteIndex implements Plugin, TaskListener {
 
     @Override
     public void finished(TaskEvent e) {
+        if (declarations != null && e.getKind() == TaskEvent.Kind.PARSE) {
+            var source = e.getSourceFile();
+            Path path = Path.of(source.toUri());
+            try {
+                byte[] bytes = source.getCharContent(false).toString().getBytes(StandardCharsets.UTF_8);
+                String sha = java.util.HexFormat.of().formatHex(java.security.MessageDigest.getInstance("SHA-256").digest(bytes));
+                sourceDigests.put(root.relativize(path).toString(), sha);
+            } catch (IOException failure) {
+                throw new UncheckedIOException(failure);
+            } catch (java.security.NoSuchAlgorithmException impossible) {
+                throw new AssertionError(impossible);
+            }
+        }
         if (e.getKind() == TaskEvent.Kind.ANALYZE && e.getTypeElement() != null) {
             CompilationUnitTree cu = e.getCompilationUnit();
             Scanner s = new Scanner(cu);
@@ -102,6 +118,10 @@ public final class RoteIndex implements Plugin, TaskListener {
         Map<String, Object> result = new TreeMap<>();
         result.put("occurrences", occurrences);
         result.put("origins", originTable);
+        if (declarations != null) {
+            result.put("declarationSites", declarations);
+            result.put("sourceDigests", sourceDigests);
+        }
         result.put("classes_analyzed", classesAnalyzed);
         result.put("package_references", packageRefs);
         result.put("static_import_references", staticImportRefs);
@@ -143,7 +163,7 @@ public final class RoteIndex implements Plugin, TaskListener {
     private String[] symbol(Element e) {
         if (e instanceof TypeElement te) {
             if (inLocalType(te)) return null;
-            return new String[] {elements.getBinaryName(te).toString(), RoteDoclet.kind(te)};
+            return new String[] {elements.getBinaryName(te).toString(), JavaSymbols.kind(te)};
         }
         TypeElement owner = owningType(e);
         if (owner == null || inLocalType(owner)) return null;
@@ -157,7 +177,7 @@ public final class RoteIndex implements Plugin, TaskListener {
                     && outer.getKind() != ElementKind.INTERFACE && outer.getKind() != ElementKind.ANNOTATION_TYPE) {
                 ps.add(elements.getBinaryName(outer).toString());
             }
-            for (VariableElement p : ex.getParameters()) ps.add(RoteDoclet.erased(p.asType(), types, elements));
+            for (VariableElement p : ex.getParameters()) ps.add(JavaSymbols.erased(p.asType(), types, elements));
             String name = ctor ? "<init>" : e.getSimpleName().toString();
             return new String[] {o + "#" + name + "(" + String.join(",", ps) + ")", ctor ? "constructor" : "method"};
         }
@@ -245,7 +265,12 @@ public final class RoteIndex implements Plugin, TaskListener {
         private void declare(Tree t, String name) {
             Element e = trees.getElement(getCurrentPath());
             long start = pos.getStartPosition(cu, t);
-            if (e != null && start >= 0) localDecls.putIfAbsent(e, at(start));
+            if (e == null || start < 0) return;
+            localDecls.putIfAbsent(e, at(start));
+            if (declarations != null && !isLocalKind(e.getKind())) {
+                String[] key = symbol(e);
+                if (key != null) declarations.put(key[0], List.of(file, lines.getLineNumber(start), lines.getColumnNumber(start)));
+            }
         }
 
         @Override

@@ -1,0 +1,115 @@
+{
+  "manifest": "cfba591da6b9ee972d57a364f917681717ceaf713a88c41722ce020494b3772a",
+  "suites": {
+    "@generated": {
+      "ambiguous": 4,
+      "binary only": 15,
+      "missing declaration": 11,
+      "source": 479
+    },
+    "compiler": {
+      "ambiguous": 28394,
+      "binary only": 1175434,
+      "missing declaration": 3192541,
+      "missing origin": 34942,
+      "source": 11629806
+    },
+    "espresso": {
+      "ambiguous": 19286,
+      "binary only": 158891,
+      "missing declaration": 1071754,
+      "missing origin": 7195,
+      "source": 4894679
+    },
+    "espresso-compiler-stub": {
+      "binary only": 9860,
+      "missing declaration": 19016,
+      "missing origin": 251,
+      "source": 84350
+    },
+    "espresso-shared": {
+      "ambiguous": 1140,
+      "binary only": 10076,
+      "missing declaration": 101734,
+      "missing origin": 1282,
+      "source": 327076
+    },
+    "regex": {
+      "ambiguous": 2021,
+      "binary only": 38478,
+      "missing declaration": 230809,
+      "missing origin": 3495,
+      "source": 1053190
+    },
+    "sandbox-toolchains": {
+      "binary only": 503,
+      "missing declaration": 1249,
+      "missing origin": 72,
+      "source": 2680
+    },
+    "sdk": {
+      "ambiguous": 8803,
+      "binary only": 117432,
+      "missing declaration": 520118,
+      "missing origin": 5485,
+      "source": 1385984
+    },
+    "substratevm": {
+      "ambiguous": 37026,
+      "binary only": 516229,
+      "missing declaration": 2059567,
+      "missing origin": 18797,
+      "source": 9502763
+    },
+    "sulong": {
+      "ambiguous": 27602,
+      "binary only": 158763,
+      "missing declaration": 1609894,
+      "missing origin": 4957,
+      "source": 5082530
+    },
+    "tools": {
+      "ambiguous": 2762,
+      "binary only": 96163,
+      "missing declaration": 248059,
+      "missing origin": 1474,
+      "source": 1021492
+    },
+    "truffle": {
+      "ambiguous": 64983,
+      "binary only": 1996521,
+      "missing declaration": 13291346,
+      "missing origin": 157138,
+      "source": 45648989
+    },
+    "visualizer": {
+      "ambiguous": 803,
+      "binary only": 494987,
+      "missing declaration": 221202,
+      "missing origin": 1951,
+      "source": 808019
+    },
+    "vm": {
+      "ambiguous": 42,
+      "binary only": 4280,
+      "missing declaration": 4062,
+      "missing origin": 36,
+      "source": 11778
+    },
+    "wasm": {
+      "ambiguous": 3638,
+      "binary only": 59715,
+      "missing declaration": 368340,
+      "missing origin": 4056,
+      "source": 1268766
+    },
+    "web-image": {
+      "ambiguous": 2296,
+      "binary only": 68632,
+      "missing declaration": 161789,
+      "missing origin": 2384,
+      "source": 963323
+    }
+  },
+  "unit": "published cursor columns"
+}

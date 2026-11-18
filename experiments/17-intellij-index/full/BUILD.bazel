@@ -1,0 +1,22 @@
+load("@rules_java//java:defs.bzl", "java_library")
+
+java_library(
+    name = "platform_tools",
+    srcs = [
+        "CompilerTruth.java",
+        "ImageDeclarations.java",
+        "PlatformModules.java",
+        "PlatformTypes.java",
+        "ResolveTypeOracle.java",
+        "SourceNames.java",
+    ],
+    add_exports = ["jdk.compiler/com.sun.tools.javac.tree"],
+)
+
+java_library(
+    name = "listener",
+    srcs = ["MxListener.java"],
+    resources = ["resources/META-INF/services/com.sun.source.util.Plugin"],
+    resource_strip_prefix = "experiments/17-intellij-index/full/resources",
+    deps = ["//experiments/00-useful-coverage/jvm/tools:extractors"],
+)

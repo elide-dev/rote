@@ -1,0 +1,1220 @@
+{
+  "manifest": "cfba591da6b9ee972d57a364f917681717ceaf713a88c41722ce020494b3772a",
+  "counts": {
+    "correct": 145,
+    "no explicit call": 8,
+    "unavailable": 2
+  },
+  "cases": [
+    {
+      "file": "compiler/src/jdk.graal.compiler.test/src/jdk/graal/compiler/core/test/FindUniqueConcreteMethodBugTest.java",
+      "line": 37,
+      "column": 51,
+      "expected": "java.lang.Integer#getInteger(java.lang.String,int)",
+      "actual": "java.lang.Integer#getInteger(java.lang.String,int)",
+      "outcome": "correct"
+    },
+    {
+      "file": "compiler/src/jdk.graal.compiler.test/src/jdk/graal/compiler/core/test/FindUniqueConcreteMethodBugTest.java",
+      "line": 47,
+      "column": 42,
+      "expected": "jdk.graal.compiler.core.test.GraalCompilerTest#getMetaAccess()",
+      "actual": "jdk.graal.compiler.core.test.GraalCompilerTest#getMetaAccess()",
+      "outcome": "correct"
+    },
+    {
+      "file": "compiler/src/jdk.graal.compiler.test/src/jdk/graal/compiler/core/test/FindUniqueConcreteMethodBugTest.java",
+      "line": 47,
+      "column": 58,
+      "expected": "jdk.vm.ci.meta.MetaAccessProvider#lookupJavaMethod(java.lang.reflect.Executable)",
+      "actual": "jdk.vm.ci.meta.MetaAccessProvider#lookupJavaMethod(java.lang.reflect.Executable)",
+      "outcome": "correct"
+    },
+    {
+      "file": "compiler/src/jdk.graal.compiler.test/src/jdk/graal/compiler/jtt/hotpath/HP_field02.java",
+      "line": 57,
+      "column": 32,
+      "expected": "jdk.graal.compiler.jtt.hotpath.HP_field02$TestClass#run(int)",
+      "actual": "jdk.graal.compiler.jtt.hotpath.HP_field02$TestClass#run(int)",
+      "outcome": "correct"
+    },
+    {
+      "file": "compiler/src/jdk.graal.compiler.test/src/jdk/graal/compiler/jtt/hotpath/HP_field02.java",
+      "line": 62,
+      "column": 9,
+      "expected": "jdk.graal.compiler.jtt.JTTTest#runTest(java.lang.String,java.lang.Object[])",
+      "actual": "jdk.graal.compiler.jtt.JTTTest#runTest(java.lang.String,java.lang.Object[])",
+      "outcome": "correct"
+    },
+    {
+      "file": "compiler/src/jdk.graal.compiler.test/src/jdk/graal/compiler/jtt/lang/Class_forName03.java",
+      "line": 58,
+      "column": 26,
+      "expected": "java.lang.Class#forName(java.lang.String,boolean,java.lang.ClassLoader)",
+      "actual": "java.lang.Class#forName(java.lang.String,boolean,java.lang.ClassLoader)",
+      "outcome": "correct"
+    },
+    {
+      "file": "compiler/src/jdk.graal.compiler.test/src/jdk/graal/compiler/jtt/lang/Class_forName03.java",
+      "line": 58,
+      "column": 83,
+      "expected": "java.lang.Class#getClassLoader()",
+      "actual": "java.lang.Class#getClassLoader()",
+      "outcome": "correct"
+    },
+    {
+      "file": "compiler/src/jdk.graal.compiler.test/src/jdk/graal/compiler/jtt/lang/Class_forName03.java",
+      "line": 58,
+      "column": 102,
+      "expected": "java.lang.Class#toString()",
+      "actual": "java.lang.Class#toString()",
+      "outcome": "correct"
+    },
+    {
+      "file": "compiler/src/jdk.graal.compiler/src/jdk/graal/compiler/util/args/Flag.java",
+      "outcome": "no explicit call"
+    },
+    {
+      "file": "espresso-compiler-stub/src/com.oracle.truffle.espresso.graal/src/com/oracle/truffle/espresso/graal/EspressoSnippetReflectionProvider.java",
+      "line": 50,
+      "column": 43,
+      "expected": "com.oracle.truffle.espresso.jvmci.meta.EspressoConstantReflectionProvider#forObject(java.lang.Object)",
+      "actual": "com.oracle.truffle.espresso.jvmci.meta.EspressoConstantReflectionProvider#forObject(java.lang.Object)",
+      "outcome": "correct"
+    },
+    {
+      "file": "espresso-compiler-stub/src/com.oracle.truffle.espresso.graal/src/com/oracle/truffle/espresso/graal/EspressoSnippetReflectionProvider.java",
+      "line": 55,
+      "column": 22,
+      "expected": "jdk.vm.ci.meta.JavaConstant#isNull()",
+      "actual": "jdk.vm.ci.meta.JavaConstant#isNull()",
+      "outcome": "correct"
+    },
+    {
+      "file": "espresso-compiler-stub/src/com.oracle.truffle.espresso.graal/src/com/oracle/truffle/espresso/graal/EspressoSnippetReflectionProvider.java",
+      "line": 59,
+      "column": 47,
+      "expected": "com.oracle.truffle.espresso.jvmci.meta.EspressoConstantReflectionProvider#asObject(java.lang.Class,com.oracle.truffle.espresso.jvmci.meta.EspressoObjectConstant)",
+      "actual": "com.oracle.truffle.espresso.jvmci.meta.EspressoConstantReflectionProvider#asObject(java.lang.Class,com.oracle.truffle.espresso.jvmci.meta.EspressoObjectConstant)",
+      "outcome": "correct"
+    },
+    {
+      "file": "espresso-compiler-stub/src/com.oracle.truffle.espresso.vmaccess/src/com/oracle/truffle/espresso/vmaccess/EspressoExternalResolvedJavaField.java",
+      "line": 54,
+      "column": 36,
+      "expected": "org.graalvm.polyglot.Value#getMember(java.lang.String)",
+      "actual": "org.graalvm.polyglot.Value#getMember(java.lang.String)",
+      "outcome": "correct"
+    },
+    {
+      "file": "espresso-compiler-stub/src/com.oracle.truffle.espresso.vmaccess/src/com/oracle/truffle/espresso/vmaccess/EspressoExternalResolvedJavaField.java",
+      "line": 54,
+      "column": 55,
+      "expected": "org.graalvm.polyglot.Value#asInt()",
+      "actual": "org.graalvm.polyglot.Value#asInt()",
+      "outcome": "correct"
+    },
+    {
+      "file": "espresso-compiler-stub/src/com.oracle.truffle.espresso.vmaccess/src/com/oracle/truffle/espresso/vmaccess/EspressoExternalResolvedJavaField.java",
+      "line": 58,
+      "column": 77,
+      "expected": "com.oracle.truffle.espresso.vmaccess.EspressoExternalResolvedInstanceType#getAccess()",
+      "actual": "com.oracle.truffle.espresso.vmaccess.EspressoExternalResolvedInstanceType#getAccess()",
+      "outcome": "correct"
+    },
+    {
+      "file": "espresso-compiler-stub/src/com.oracle.truffle.espresso.vmaccess/src/com/oracle/truffle/espresso/vmaccess/EspressoExternalResolvedJavaMethod.java",
+      "line": 65,
+      "column": 78,
+      "expected": "org.graalvm.polyglot.Value#getMember(java.lang.String)",
+      "actual": "org.graalvm.polyglot.Value#getMember(java.lang.String)",
+      "outcome": "correct"
+    },
+    {
+      "file": "espresso-compiler-stub/src/com.oracle.truffle.espresso.vmaccess/src/com/oracle/truffle/espresso/vmaccess/EspressoExternalResolvedJavaMethod.java",
+      "line": 69,
+      "column": 38,
+      "expected": "org.graalvm.polyglot.Value#getMember(java.lang.String)",
+      "actual": "org.graalvm.polyglot.Value#getMember(java.lang.String)",
+      "outcome": "correct"
+    },
+    {
+      "file": "espresso-compiler-stub/src/com.oracle.truffle.espresso.vmaccess/src/com/oracle/truffle/espresso/vmaccess/EspressoExternalResolvedJavaMethod.java",
+      "line": 69,
+      "column": 61,
+      "expected": "org.graalvm.polyglot.Value#asBoolean()",
+      "actual": "org.graalvm.polyglot.Value#asBoolean()",
+      "outcome": "correct"
+    },
+    {
+      "file": "espresso-compiler-stub/src/com.oracle.truffle.espresso.vmaccess/src/com/oracle/truffle/espresso/vmaccess/EspressoExternalResolvedJavaModuleLayer.java",
+      "line": 42,
+      "column": 31,
+      "expected": "java.util.Objects#requireNonNull(java.lang.Object,java.lang.String)",
+      "actual": "java.util.Objects#requireNonNull(java.lang.Object,java.lang.String)",
+      "outcome": "correct"
+    },
+    {
+      "file": "espresso-compiler-stub/src/com.oracle.truffle.espresso.vmaccess/src/com/oracle/truffle/espresso/vmaccess/EspressoExternalResolvedJavaModuleLayer.java",
+      "line": 43,
+      "column": 41,
+      "expected": "java.util.Objects#requireNonNull(java.lang.Object,java.lang.String)",
+      "actual": "java.util.Objects#requireNonNull(java.lang.Object,java.lang.String)",
+      "outcome": "correct"
+    },
+    {
+      "file": "espresso-compiler-stub/src/com.oracle.truffle.espresso.vmaccess/src/com/oracle/truffle/espresso/vmaccess/EspressoExternalResolvedJavaModuleLayer.java",
+      "line": 45,
+      "column": 60,
+      "expected": "org.graalvm.polyglot.Value#getMetaQualifiedName()",
+      "actual": "org.graalvm.polyglot.Value#getMetaQualifiedName()",
+      "outcome": "correct"
+    },
+    {
+      "file": "espresso-shared/src/com.oracle.truffle.espresso.classfile/src/com/oracle/truffle/espresso/classfile/JavaVersion.java",
+      "line": 35,
+      "column": 63,
+      "expected": "com.oracle.truffle.espresso.classfile.JavaVersion$VersionRange#lower(int)",
+      "actual": "com.oracle.truffle.espresso.classfile.JavaVersion$VersionRange#lower(int)",
+      "outcome": "correct"
+    },
+    {
+      "file": "espresso-shared/src/com.oracle.truffle.espresso.classfile/src/com/oracle/truffle/espresso/classfile/JavaVersion.java",
+      "line": 36,
+      "column": 64,
+      "expected": "com.oracle.truffle.espresso.classfile.JavaVersion$VersionRange#higher(int)",
+      "actual": "com.oracle.truffle.espresso.classfile.JavaVersion$VersionRange#higher(int)",
+      "outcome": "correct"
+    },
+    {
+      "file": "espresso-shared/src/com.oracle.truffle.espresso.classfile/src/com/oracle/truffle/espresso/classfile/JavaVersion.java",
+      "line": 37,
+      "column": 65,
+      "expected": "com.oracle.truffle.espresso.classfile.JavaVersion$VersionRange#higher(int)",
+      "actual": "com.oracle.truffle.espresso.classfile.JavaVersion$VersionRange#higher(int)",
+      "outcome": "correct"
+    },
+    {
+      "file": "espresso-shared/src/com.oracle.truffle.espresso.classfile/src/com/oracle/truffle/espresso/classfile/attributes/Attribute.java",
+      "line": 40,
+      "column": 47,
+      "expected": "com.oracle.truffle.espresso.classfile.attributes.Attribute#createRaw(com.oracle.truffle.espresso.classfile.descriptors.Symbol,byte[])",
+      "actual": "com.oracle.truffle.espresso.classfile.attributes.Attribute#createRaw(com.oracle.truffle.espresso.classfile.descriptors.Symbol,byte[])",
+      "outcome": "correct"
+    },
+    {
+      "file": "espresso-shared/src/com.oracle.truffle.espresso.classfile/src/com/oracle/truffle/espresso/classfile/attributes/Attribute.java",
+      "line": 63,
+      "column": 30,
+      "expected": "java.lang.Object#getClass()",
+      "actual": "java.lang.Object#getClass()",
+      "outcome": "correct"
+    },
+    {
+      "file": "espresso-shared/src/com.oracle.truffle.espresso.classfile/src/com/oracle/truffle/espresso/classfile/attributes/Attribute.java",
+      "line": 63,
+      "column": 50,
+      "expected": "java.lang.Object#getClass()",
+      "actual": "java.lang.Object#getClass()",
+      "outcome": "correct"
+    },
+    {
+      "file": "espresso-shared/src/com.oracle.truffle.espresso.classfile/src/com/oracle/truffle/espresso/classfile/descriptors/ModifiedUTF8.java",
+      "line": 57,
+      "column": 16,
+      "expected": "com.oracle.truffle.espresso.classfile.descriptors.ModifiedUTF8#utfLength(java.lang.String,int,int)",
+      "actual": "com.oracle.truffle.espresso.classfile.descriptors.ModifiedUTF8#utfLength(java.lang.String,int,int)",
+      "outcome": "correct"
+    },
+    {
+      "file": "espresso-shared/src/com.oracle.truffle.espresso.classfile/src/com/oracle/truffle/espresso/classfile/descriptors/ModifiedUTF8.java",
+      "line": 57,
+      "column": 38,
+      "expected": "java.lang.String#length()",
+      "actual": "java.lang.String#length()",
+      "outcome": "correct"
+    },
+    {
+      "file": "espresso-shared/src/com.oracle.truffle.espresso.classfile/src/com/oracle/truffle/espresso/classfile/descriptors/ModifiedUTF8.java",
+      "line": 66,
+      "column": 25,
+      "expected": "java.lang.String#charAt(int)",
+      "actual": "java.lang.String#charAt(int)",
+      "outcome": "correct"
+    },
+    {
+      "file": "espresso-shared/src/com.oracle.truffle.espresso.shared/src/com/oracle/truffle/espresso/shared/vtable/PartialType.java",
+      "outcome": "no explicit call"
+    },
+    {
+      "file": "espresso/src/com.oracle.truffle.espresso.jdwp/src/com/oracle/truffle/espresso/jdwp/api/JDWPOptions.java",
+      "outcome": "no explicit call"
+    },
+    {
+      "file": "espresso/src/com.oracle.truffle.espresso.libjavavm/src/com/oracle/truffle/espresso/libjavavm/arghelper/Native.java",
+      "line": 53,
+      "column": 17,
+      "expected": "java.lang.String#startsWith(java.lang.String)",
+      "actual": "java.lang.String#startsWith(java.lang.String)",
+      "outcome": "correct"
+    },
+    {
+      "file": "espresso/src/com.oracle.truffle.espresso.libjavavm/src/com/oracle/truffle/espresso/libjavavm/arghelper/Native.java",
+      "line": 54,
+      "column": 13,
+      "expected": "com.oracle.truffle.espresso.libjavavm.arghelper.Native#setGraalStyleRuntimeOption(java.lang.String)",
+      "actual": "com.oracle.truffle.espresso.libjavavm.arghelper.Native#setGraalStyleRuntimeOption(java.lang.String)",
+      "outcome": "correct"
+    },
+    {
+      "file": "espresso/src/com.oracle.truffle.espresso.libjavavm/src/com/oracle/truffle/espresso/libjavavm/arghelper/Native.java",
+      "line": 54,
+      "column": 44,
+      "expected": "java.lang.String#substring(int)",
+      "actual": "java.lang.String#substring(int)",
+      "outcome": "correct"
+    },
+    {
+      "file": "espresso/src/com.oracle.truffle.espresso.libjavavm/src/com/oracle/truffle/espresso/libjavavm/jniapi/JNIJavaVM.java",
+      "outcome": "no explicit call"
+    },
+    {
+      "file": "espresso/src/com.oracle.truffle.espresso/src/com/oracle/truffle/espresso/analysis/liveness/LoadStoreFinder.java",
+      "line": 89,
+      "column": 47,
+      "expected": "com.oracle.truffle.espresso.analysis.graph.Graph#totalBlocks()",
+      "actual": "com.oracle.truffle.espresso.analysis.graph.Graph#totalBlocks()",
+      "outcome": "correct"
+    },
+    {
+      "file": "espresso/src/com.oracle.truffle.espresso/src/com/oracle/truffle/espresso/analysis/liveness/LoadStoreFinder.java",
+      "line": 90,
+      "column": 45,
+      "expected": "com.oracle.truffle.espresso.impl.Method#getOriginalCode()",
+      "actual": "com.oracle.truffle.espresso.impl.Method#getOriginalCode()",
+      "outcome": "correct"
+    },
+    {
+      "file": "espresso/src/com.oracle.truffle.espresso/src/com/oracle/truffle/espresso/analysis/liveness/LoadStoreFinder.java",
+      "line": 95,
+      "column": 35,
+      "expected": "com.oracle.truffle.espresso.analysis.graph.Graph#totalBlocks()",
+      "actual": "com.oracle.truffle.espresso.analysis.graph.Graph#totalBlocks()",
+      "outcome": "correct"
+    },
+    {
+      "file": "regex/src/com.oracle.truffle.regex/src/com/oracle/truffle/regex/tregex/nodes/dfa/DFACaptureGroupLazyTransition.java",
+      "line": 147,
+      "column": 81,
+      "expected": "com.oracle.truffle.api.memory.ByteArraySupport#littleEndian()",
+      "actual": "com.oracle.truffle.api.memory.ByteArraySupport#littleEndian()",
+      "outcome": "correct"
+    },
+    {
+      "file": "regex/src/com.oracle.truffle.regex/src/com/oracle/truffle/regex/tregex/nodes/dfa/DFACaptureGroupLazyTransition.java",
+      "line": 158,
+      "column": 25,
+      "expected": "com.oracle.truffle.api.CompilerAsserts#partialEvaluationConstant(int)",
+      "actual": "com.oracle.truffle.api.CompilerAsserts#partialEvaluationConstant(int)",
+      "outcome": "correct"
+    },
+    {
+      "file": "regex/src/com.oracle.truffle.regex/src/com/oracle/truffle/regex/tregex/nodes/dfa/DFACaptureGroupLazyTransition.java",
+      "line": 159,
+      "column": 9,
+      "expected": "com.oracle.truffle.regex.tregex.nodes.dfa.DFACaptureGroupLazyTransition#apply(int,com.oracle.truffle.regex.tregex.nodes.dfa.TRegexDFAExecutorLocals,com.oracle.truffle.regex.tregex.nodes.dfa.TRegexDFAExecutorNode,boolean)",
+      "actual": "com.oracle.truffle.regex.tregex.nodes.dfa.DFACaptureGroupLazyTransition#apply(int,com.oracle.truffle.regex.tregex.nodes.dfa.TRegexDFAExecutorLocals,com.oracle.truffle.regex.tregex.nodes.dfa.TRegexDFAExecutorNode,boolean)",
+      "outcome": "correct"
+    },
+    {
+      "file": "regex/src/com.oracle.truffle.regex/src/com/oracle/truffle/regex/tregex/nodes/dfa/TRegexLazyBackwardSimpleCGRootNode.java",
+      "line": 55,
+      "column": 26,
+      "expected": "com.oracle.truffle.api.nodes.Node#insert(com.oracle.truffle.api.nodes.Node)",
+      "actual": "com.oracle.truffle.api.nodes.Node#insert(com.oracle.truffle.api.nodes.Node)",
+      "outcome": "correct"
+    },
+    {
+      "file": "regex/src/com.oracle.truffle.regex/src/com/oracle/truffle/regex/tregex/nodes/dfa/TRegexLazyBackwardSimpleCGRootNode.java",
+      "line": 60,
+      "column": 37,
+      "expected": "com.oracle.truffle.api.frame.Frame#getArguments()",
+      "actual": "com.oracle.truffle.api.frame.Frame#getArguments()",
+      "outcome": "correct"
+    },
+    {
+      "file": "regex/src/com.oracle.truffle.regex/src/com/oracle/truffle/regex/tregex/nodes/dfa/TRegexLazyBackwardSimpleCGRootNode.java",
+      "line": 63,
+      "column": 42,
+      "expected": "com.oracle.truffle.regex.tregex.nodes.TRegexExecutorEntryNode#execute(com.oracle.truffle.api.frame.VirtualFrame,com.oracle.truffle.api.strings.TruffleString,int,int,int,int,int)",
+      "actual": "com.oracle.truffle.regex.tregex.nodes.TRegexExecutorEntryNode#execute(com.oracle.truffle.api.frame.VirtualFrame,com.oracle.truffle.api.strings.TruffleString,int,int,int,int,int)",
+      "outcome": "correct"
+    },
+    {
+      "file": "regex/src/com.oracle.truffle.regex/src/com/oracle/truffle/regex/tregex/nodes/input/InputOps.java",
+      "line": 51,
+      "column": 54,
+      "expected": "com.oracle.truffle.regex.tregex.string.Encoding#getTStringEncoding()",
+      "actual": "com.oracle.truffle.regex.tregex.string.Encoding#getTStringEncoding()",
+      "outcome": "correct"
+    },
+    {
+      "file": "regex/src/com.oracle.truffle.regex/src/com/oracle/truffle/regex/tregex/nodes/input/InputOps.java",
+      "line": 52,
+      "column": 31,
+      "expected": "com.oracle.truffle.regex.tregex.string.Encoding#getStride()",
+      "actual": "com.oracle.truffle.regex.tregex.string.Encoding#getStride()",
+      "outcome": "correct"
+    },
+    {
+      "file": "regex/src/com.oracle.truffle.regex/src/com/oracle/truffle/regex/tregex/nodes/input/InputOps.java",
+      "line": 53,
+      "column": 25,
+      "expected": "com.oracle.truffle.api.CompilerAsserts#partialEvaluationConstant(java.lang.Object)",
+      "actual": "com.oracle.truffle.api.CompilerAsserts#partialEvaluationConstant(java.lang.Object)",
+      "outcome": "correct"
+    },
+    {
+      "file": "regex/src/com.oracle.truffle.regex/src/com/oracle/truffle/regex/tregex/parser/ast/Term.java",
+      "line": 87,
+      "column": 24,
+      "expected": "com.oracle.truffle.regex.tregex.parser.ast.RegexASTNode#getParent()",
+      "actual": "com.oracle.truffle.regex.tregex.parser.ast.RegexASTNode#getParent()",
+      "outcome": "correct"
+    },
+    {
+      "file": "regex/src/com.oracle.truffle.regex/src/com/oracle/truffle/regex/tregex/parser/ast/Term.java",
+      "line": 89,
+      "column": 25,
+      "expected": "com.oracle.truffle.regex.tregex.parser.ast.RegexASTNode#getParent()",
+      "actual": "com.oracle.truffle.regex.tregex.parser.ast.RegexASTNode#getParent()",
+      "outcome": "correct"
+    },
+    {
+      "file": "regex/src/com.oracle.truffle.regex/src/com/oracle/truffle/regex/tregex/parser/ast/Term.java",
+      "line": 90,
+      "column": 58,
+      "expected": "com.oracle.truffle.regex.tregex.parser.ast.RegexASTNode#getParent()",
+      "actual": "com.oracle.truffle.regex.tregex.parser.ast.RegexASTNode#getParent()",
+      "outcome": "correct"
+    },
+    {
+      "file": "sandbox-toolchains/src/com.oracle.truffle.llvm.toolchain.launchers.sandboxed/src/com/oracle/truffle/llvm/toolchain/launchers/sandboxed/SandboxedCxxFilt.java",
+      "line": 52,
+      "column": 32,
+      "expected": "com.oracle.truffle.llvm.toolchain.launchers.sandboxed.SandboxedDriver#run(java.util.List)",
+      "actual": "com.oracle.truffle.llvm.toolchain.launchers.sandboxed.SandboxedDriver#run(java.util.List)",
+      "outcome": "correct"
+    },
+    {
+      "file": "sandbox-toolchains/src/com.oracle.truffle.llvm.toolchain.launchers.sandboxed/src/com/oracle/truffle/llvm/toolchain/launchers/sandboxed/SandboxedCxxFilt.java",
+      "line": 52,
+      "column": 41,
+      "expected": "java.util.List#of(java.lang.Object[])",
+      "actual": "java.util.List#of(java.lang.Object[])",
+      "outcome": "correct"
+    },
+    {
+      "file": "sandbox-toolchains/src/com.oracle.truffle.llvm.toolchain.launchers.sandboxed/src/com/oracle/truffle/llvm/toolchain/launchers/sandboxed/SandboxedDriver.java",
+      "line": 53,
+      "column": 19,
+      "expected": "com.oracle.truffle.llvm.toolchain.launchers.sandboxed.SandboxedDriver#getLLVMRoot()",
+      "actual": "com.oracle.truffle.llvm.toolchain.launchers.sandboxed.SandboxedDriver#getLLVMRoot()",
+      "outcome": "correct"
+    },
+    {
+      "file": "sandbox-toolchains/src/com.oracle.truffle.llvm.toolchain.launchers.sandboxed/src/com/oracle/truffle/llvm/toolchain/launchers/sandboxed/SandboxedDriver.java",
+      "line": 57,
+      "column": 45,
+      "expected": "java.nio.file.Path#resolve(java.lang.String)",
+      "actual": "java.nio.file.Path#resolve(java.lang.String)",
+      "outcome": "correct"
+    },
+    {
+      "file": "sandbox-toolchains/src/com.oracle.truffle.llvm.toolchain.launchers.sandboxed/src/com/oracle/truffle/llvm/toolchain/launchers/sandboxed/SandboxedDriver.java",
+      "line": 57,
+      "column": 58,
+      "expected": "java.nio.file.Path#toString()",
+      "actual": "java.nio.file.Path#toString()",
+      "outcome": "correct"
+    },
+    {
+      "file": "sandbox-toolchains/src/com.oracle.truffle.llvm.toolchain.launchers.sandboxed/src/com/oracle/truffle/llvm/toolchain/launchers/sandboxed/SandboxedLinker.java",
+      "line": 56,
+      "column": 35,
+      "expected": "com.oracle.truffle.llvm.toolchain.launchers.sandboxed.SandboxedLinker#findSysroot(java.lang.String[])",
+      "actual": "com.oracle.truffle.llvm.toolchain.launchers.sandboxed.SandboxedLinker#findSysroot(java.lang.String[])",
+      "outcome": "correct"
+    },
+    {
+      "file": "sandbox-toolchains/src/com.oracle.truffle.llvm.toolchain.launchers.sandboxed/src/com/oracle/truffle/llvm/toolchain/launchers/sandboxed/SandboxedLinker.java",
+      "line": 57,
+      "column": 43,
+      "expected": "java.lang.System#getenv(java.lang.String)",
+      "actual": "java.lang.System#getenv(java.lang.String)",
+      "outcome": "correct"
+    },
+    {
+      "file": "sandbox-toolchains/src/com.oracle.truffle.llvm.toolchain.launchers.sandboxed/src/com/oracle/truffle/llvm/toolchain/launchers/sandboxed/SandboxedLinker.java",
+      "line": 58,
+      "column": 75,
+      "expected": "java.lang.String#isBlank()",
+      "actual": "java.lang.String#isBlank()",
+      "outcome": "correct"
+    },
+    {
+      "file": "sandbox-toolchains/src/com.oracle.truffle.llvm.toolchain.launchers.sandboxed/src/com/oracle/truffle/llvm/toolchain/launchers/sandboxed/SandboxedRustc.java",
+      "line": 51,
+      "column": 48,
+      "expected": "com.oracle.truffle.llvm.toolchain.launchers.sandboxed.SandboxedRustc#getRequiredProperty(java.lang.String)",
+      "actual": "com.oracle.truffle.llvm.toolchain.launchers.sandboxed.SandboxedRustc#getRequiredProperty(java.lang.String)",
+      "outcome": "correct"
+    },
+    {
+      "file": "sandbox-toolchains/src/com.oracle.truffle.llvm.toolchain.launchers.sandboxed/src/com/oracle/truffle/llvm/toolchain/launchers/sandboxed/SandboxedRustc.java",
+      "line": 52,
+      "column": 47,
+      "expected": "com.oracle.truffle.llvm.toolchain.launchers.sandboxed.SandboxedRustc#getRequiredProperty(java.lang.String)",
+      "actual": "com.oracle.truffle.llvm.toolchain.launchers.sandboxed.SandboxedRustc#getRequiredProperty(java.lang.String)",
+      "outcome": "correct"
+    },
+    {
+      "file": "sandbox-toolchains/src/com.oracle.truffle.llvm.toolchain.launchers.sandboxed/src/com/oracle/truffle/llvm/toolchain/launchers/sandboxed/SandboxedRustc.java",
+      "line": 59,
+      "column": 25,
+      "expected": "com.oracle.truffle.llvm.toolchain.launchers.sandboxed.SandboxedRustc#analyzeTarget(java.lang.String[])",
+      "actual": "com.oracle.truffle.llvm.toolchain.launchers.sandboxed.SandboxedRustc#analyzeTarget(java.lang.String[])",
+      "outcome": "correct"
+    },
+    {
+      "file": "sdk/src/org.graalvm.nativebridge.benchmark/src/org/graalvm/nativebridge/benchmark/ProcessIsolate.java",
+      "line": 54,
+      "column": 64,
+      "expected": "org.graalvm.nativebridge.ProcessIsolateConfig#newTargetBuilder(java.nio.file.Path)",
+      "actual": "org.graalvm.nativebridge.ProcessIsolateConfig#newTargetBuilder(java.nio.file.Path)",
+      "outcome": "correct"
+    },
+    {
+      "file": "sdk/src/org.graalvm.nativebridge.benchmark/src/org/graalvm/nativebridge/benchmark/ProcessIsolate.java",
+      "line": 54,
+      "column": 86,
+      "expected": "java.nio.file.Path#of(java.lang.String,java.lang.String[])",
+      "actual": "java.nio.file.Path#of(java.lang.String,java.lang.String[])",
+      "outcome": "correct"
+    },
+    {
+      "file": "sdk/src/org.graalvm.nativebridge.benchmark/src/org/graalvm/nativebridge/benchmark/ProcessIsolate.java",
+      "line": 54,
+      "column": 99,
+      "expected": "org.graalvm.nativebridge.ProcessIsolateConfig$Builder#build()",
+      "actual": "org.graalvm.nativebridge.ProcessIsolateConfig$Builder#build()",
+      "outcome": "correct"
+    },
+    {
+      "file": "sdk/src/org.graalvm.nativebridge.processor.test/src/org/graalvm/nativebridge/processor/test/common/InvalidIsolateDeathHandler7Test.java",
+      "outcome": "no explicit call"
+    },
+    {
+      "file": "sdk/src/org.graalvm.nativeimage.libgraal/src/org/graalvm/nativeimage/libgraal/package-info.java",
+      "outcome": "no explicit call"
+    },
+    {
+      "file": "sdk/src/org.graalvm.polyglot/src/org/graalvm/polyglot/management/ExecutionListener.java",
+      "line": 208,
+      "column": 38,
+      "expected": "java.util.Objects#requireNonNull(java.lang.Object)",
+      "actual": "java.util.Objects#requireNonNull(java.lang.Object)",
+      "outcome": "correct"
+    },
+    {
+      "file": "sdk/src/org.graalvm.polyglot/src/org/graalvm/polyglot/management/ExecutionListener.java",
+      "line": 231,
+      "column": 18,
+      "expected": "org.graalvm.polyglot.impl.AbstractPolyglotImpl$AbstractExecutionListenerDispatch#closeExecutionListener(java.lang.Object)",
+      "actual": "org.graalvm.polyglot.impl.AbstractPolyglotImpl$AbstractExecutionListenerDispatch#closeExecutionListener(java.lang.Object)",
+      "outcome": "correct"
+    },
+    {
+      "file": "sdk/src/org.graalvm.polyglot/src/org/graalvm/polyglot/management/ExecutionListener.java",
+      "line": 241,
+      "column": 50,
+      "expected": "java.lang.Integer#toHexString(int)",
+      "actual": "java.lang.Integer#toHexString(int)",
+      "outcome": "correct"
+    },
+    {
+      "file": "substratevm/src/com.oracle.objectfile/src/com/oracle/objectfile/io/AssemblyBuffer.java",
+      "line": 79,
+      "column": 25,
+      "expected": "java.nio.ByteBuffer#allocate(int)",
+      "actual": "java.nio.ByteBuffer#allocate(int)",
+      "outcome": "correct"
+    },
+    {
+      "file": "substratevm/src/com.oracle.objectfile/src/com/oracle/objectfile/io/AssemblyBuffer.java",
+      "line": 79,
+      "column": 38,
+      "expected": "java.nio.ByteBuffer#order(java.nio.ByteOrder)",
+      "actual": "java.nio.ByteBuffer#order(java.nio.ByteOrder)",
+      "outcome": "correct"
+    },
+    {
+      "file": "substratevm/src/com.oracle.objectfile/src/com/oracle/objectfile/io/AssemblyBuffer.java",
+      "line": 83,
+      "column": 24,
+      "expected": "java.nio.ByteOrder#nativeOrder()",
+      "actual": "java.nio.ByteOrder#nativeOrder()",
+      "outcome": "correct"
+    },
+    {
+      "file": "substratevm/src/com.oracle.svm.core/src/com/oracle/svm/core/identityhashcode/IdentityHashCodeSupport.java",
+      "line": 56,
+      "column": 93,
+      "expected": "jdk.graal.compiler.nodes.NamedLocationIdentity#mutable(java.lang.String)",
+      "actual": "jdk.graal.compiler.nodes.NamedLocationIdentity#mutable(java.lang.String)",
+      "outcome": "correct"
+    },
+    {
+      "file": "substratevm/src/com.oracle.svm.core/src/com/oracle/svm/core/identityhashcode/IdentityHashCodeSupport.java",
+      "line": 63,
+      "column": 98,
+      "expected": "jdk.graal.compiler.nodes.NamedLocationIdentity#mutable(java.lang.String)",
+      "actual": "jdk.graal.compiler.nodes.NamedLocationIdentity#mutable(java.lang.String)",
+      "outcome": "correct"
+    },
+    {
+      "file": "substratevm/src/com.oracle.svm.core/src/com/oracle/svm/core/identityhashcode/IdentityHashCodeSupport.java",
+      "line": 65,
+      "column": 111,
+      "expected": "com.oracle.svm.guest.staging.core.threadlocal.FastThreadLocalFactory#createObject(java.lang.Class,java.lang.String)",
+      "actual": "com.oracle.svm.guest.staging.core.threadlocal.FastThreadLocalFactory#createObject(java.lang.Class,java.lang.String)",
+      "outcome": "correct"
+    },
+    {
+      "file": "substratevm/src/com.oracle.svm.core/src/com/oracle/svm/core/util/ByteFormattingUtil.java",
+      "line": 56,
+      "column": 20,
+      "expected": "com.oracle.svm.core.util.ByteFormattingUtil#toHuman(long,com.oracle.svm.core.util.ByteFormattingUtil$Unit)",
+      "actual": "com.oracle.svm.core.util.ByteFormattingUtil#toHuman(long,com.oracle.svm.core.util.ByteFormattingUtil$Unit)",
+      "outcome": "correct"
+    },
+    {
+      "file": "substratevm/src/com.oracle.svm.core/src/com/oracle/svm/core/util/ByteFormattingUtil.java",
+      "line": 58,
+      "column": 20,
+      "expected": "com.oracle.svm.core.util.ByteFormattingUtil#toHuman(long,com.oracle.svm.core.util.ByteFormattingUtil$Unit)",
+      "actual": "com.oracle.svm.core.util.ByteFormattingUtil#toHuman(long,com.oracle.svm.core.util.ByteFormattingUtil$Unit)",
+      "outcome": "correct"
+    },
+    {
+      "file": "substratevm/src/com.oracle.svm.core/src/com/oracle/svm/core/util/ByteFormattingUtil.java",
+      "line": 60,
+      "column": 20,
+      "expected": "com.oracle.svm.core.util.ByteFormattingUtil#bytesToHumanGB(long)",
+      "actual": "com.oracle.svm.core.util.ByteFormattingUtil#bytesToHumanGB(long)",
+      "outcome": "correct"
+    },
+    {
+      "file": "substratevm/src/com.oracle.svm.hosted/src/com/oracle/svm/hosted/EmbeddedResourceExporter.java",
+      "line": 58,
+      "column": 21,
+      "expected": "jdk.graal.compiler.util.json.JsonPrinter#printCollection(jdk.graal.compiler.util.json.JsonWriter,java.util.Collection,java.util.Comparator,jdk.graal.compiler.util.json.JsonPrinter)",
+      "actual": "jdk.graal.compiler.util.json.JsonPrinter#printCollection(jdk.graal.compiler.util.json.JsonWriter,java.util.Collection,java.util.Comparator,jdk.graal.compiler.util.json.JsonPrinter)",
+      "outcome": "correct"
+    },
+    {
+      "file": "substratevm/src/com.oracle.svm.hosted/src/com/oracle/svm/hosted/EmbeddedResourceExporter.java",
+      "line": 59,
+      "column": 25,
+      "expected": "com.oracle.svm.hosted.EmbeddedResourceExporter#getResourceReportEntryList(java.util.concurrent.ConcurrentHashMap)",
+      "actual": "com.oracle.svm.hosted.EmbeddedResourceExporter#getResourceReportEntryList(java.util.concurrent.ConcurrentHashMap)",
+      "outcome": "correct"
+    },
+    {
+      "file": "substratevm/src/com.oracle.svm.hosted/src/com/oracle/svm/hosted/EmbeddedResourceExporter.java",
+      "line": 59,
+      "column": 86,
+      "expected": "com.oracle.svm.hosted.EmbeddedResourcesInfo#getRegisteredResources()",
+      "actual": "com.oracle.svm.hosted.EmbeddedResourcesInfo#getRegisteredResources()",
+      "outcome": "correct"
+    },
+    {
+      "file": "sulong/projects/com.oracle.truffle.llvm.parser/src/com/oracle/truffle/llvm/parser/model/enums/SynchronizationScope.java",
+      "line": 37,
+      "column": 58,
+      "expected": "com.oracle.truffle.llvm.parser.model.enums.SynchronizationScope#values()",
+      "actual": null,
+      "outcome": "unavailable",
+      "reason": "rote: Missing declaration for com.oracle.truffle.llvm.parser.model.enums.SynchronizationScope#values()"
+    },
+    {
+      "file": "sulong/projects/com.oracle.truffle.llvm.parser/src/com/oracle/truffle/llvm/parser/model/enums/SynchronizationScope.java",
+      "line": 51,
+      "column": 38,
+      "expected": "com.oracle.truffle.llvm.parser.model.enums.SynchronizationScope#getEncodedValue()",
+      "actual": "com.oracle.truffle.llvm.parser.model.enums.SynchronizationScope#getEncodedValue()",
+      "outcome": "correct"
+    },
+    {
+      "file": "sulong/projects/com.oracle.truffle.llvm.runtime/src/com/oracle/truffle/llvm/runtime/interop/LLVMForeignConstructorCallNode.java",
+      "line": 54,
+      "column": 36,
+      "expected": "com.oracle.truffle.llvm.runtime.LLVMFunctionCode#getLLVMFunction()",
+      "actual": "com.oracle.truffle.llvm.runtime.LLVMFunctionCode#getLLVMFunction()",
+      "outcome": "correct"
+    },
+    {
+      "file": "sulong/projects/com.oracle.truffle.llvm.runtime/src/com/oracle/truffle/llvm/runtime/interop/LLVMForeignConstructorCallNode.java",
+      "line": 54,
+      "column": 54,
+      "expected": "com.oracle.truffle.llvm.runtime.LLVMFunction#getType()",
+      "actual": "com.oracle.truffle.llvm.runtime.LLVMFunction#getType()",
+      "outcome": "correct"
+    },
+    {
+      "file": "sulong/projects/com.oracle.truffle.llvm.runtime/src/com/oracle/truffle/llvm/runtime/interop/LLVMForeignConstructorCallNode.java",
+      "line": 54,
+      "column": 64,
+      "expected": "com.oracle.truffle.llvm.runtime.types.FunctionType#getArgumentType(int)",
+      "actual": "com.oracle.truffle.llvm.runtime.types.FunctionType#getArgumentType(int)",
+      "outcome": "correct"
+    },
+    {
+      "file": "sulong/projects/com.oracle.truffle.llvm.runtime/src/com/oracle/truffle/llvm/runtime/nodes/memory/load/LLVMI8LoadNode.java",
+      "line": 48,
+      "column": 34,
+      "expected": "com.oracle.truffle.llvm.runtime.nodes.memory.load.LLVMI8LoadNodeGen#create(com.oracle.truffle.llvm.runtime.nodes.api.LLVMExpressionNode)",
+      "actual": "com.oracle.truffle.llvm.runtime.nodes.memory.load.LLVMI8LoadNodeGen#create(com.oracle.truffle.llvm.runtime.nodes.api.LLVMExpressionNode)",
+      "outcome": "correct"
+    },
+    {
+      "file": "sulong/projects/com.oracle.truffle.llvm.runtime/src/com/oracle/truffle/llvm/runtime/nodes/memory/load/LLVMI8LoadNode.java",
+      "line": 57,
+      "column": 44,
+      "expected": "com.oracle.truffle.llvm.runtime.nodes.memory.load.LLVMI8LoadNodeGen$LLVMI8OffsetLoadNodeGen#create()",
+      "actual": "com.oracle.truffle.llvm.runtime.nodes.memory.load.LLVMI8LoadNodeGen$LLVMI8OffsetLoadNodeGen#create()",
+      "outcome": "correct"
+    },
+    {
+      "file": "sulong/projects/com.oracle.truffle.llvm.runtime/src/com/oracle/truffle/llvm/runtime/nodes/memory/load/LLVMI8LoadNode.java",
+      "line": 64,
+      "column": 50,
+      "expected": "com.oracle.truffle.llvm.runtime.memory.LLVMMemory#getI8(com.oracle.truffle.api.nodes.Node,long)",
+      "actual": "com.oracle.truffle.llvm.runtime.memory.LLVMMemory#getI8(com.oracle.truffle.api.nodes.Node,long)",
+      "outcome": "correct"
+    },
+    {
+      "file": "sulong/tests/com.oracle.truffle.llvm.tests.internal/src/com/oracle/truffle/llvm/tests/internal/types/floating/LLVM80BitFromLongTest.java",
+      "line": 42,
+      "column": 45,
+      "expected": "com.oracle.truffle.llvm.runtime.floating.LLVM80BitFloat#fromLong(long)",
+      "actual": "com.oracle.truffle.llvm.runtime.floating.LLVM80BitFloat#fromLong(long)",
+      "outcome": "correct"
+    },
+    {
+      "file": "sulong/tests/com.oracle.truffle.llvm.tests.internal/src/com/oracle/truffle/llvm/tests/internal/types/floating/LLVM80BitFromLongTest.java",
+      "line": 43,
+      "column": 50,
+      "expected": "com.oracle.truffle.llvm.runtime.floating.LLVM80BitFloat#fromRawValues(boolean,int,long)",
+      "actual": "com.oracle.truffle.llvm.runtime.floating.LLVM80BitFloat#fromRawValues(boolean,int,long)",
+      "outcome": "correct"
+    },
+    {
+      "file": "sulong/tests/com.oracle.truffle.llvm.tests.internal/src/com/oracle/truffle/llvm/tests/internal/types/floating/LLVM80BitFromLongTest.java",
+      "line": 44,
+      "column": 9,
+      "expected": "org.junit.Assert#assertEquals(java.lang.Object,java.lang.Object)",
+      "actual": "org.junit.Assert#assertEquals(java.lang.Object,java.lang.Object)",
+      "outcome": "correct"
+    },
+    {
+      "file": "tools/src/com.oracle.truffle.tools.agentscript/src/com/oracle/truffle/tools/agentscript/impl/RegexNameFilter.java",
+      "line": 37,
+      "column": 34,
+      "expected": "java.util.regex.Pattern#compile(java.lang.String)",
+      "actual": "java.util.regex.Pattern#compile(java.lang.String)",
+      "outcome": "correct"
+    },
+    {
+      "file": "tools/src/com.oracle.truffle.tools.agentscript/src/com/oracle/truffle/tools/agentscript/impl/RegexNameFilter.java",
+      "line": 39,
+      "column": 36,
+      "expected": "com.oracle.truffle.tools.agentscript.impl.InsightException#raise(java.lang.Exception)",
+      "actual": "com.oracle.truffle.tools.agentscript.impl.InsightException#raise(java.lang.Exception)",
+      "outcome": "correct"
+    },
+    {
+      "file": "tools/src/com.oracle.truffle.tools.agentscript/src/com/oracle/truffle/tools/agentscript/impl/RegexNameFilter.java",
+      "line": 49,
+      "column": 40,
+      "expected": "java.util.regex.Matcher#matches()",
+      "actual": "java.util.regex.Matcher#matches()",
+      "outcome": "correct"
+    },
+    {
+      "file": "tools/src/com.oracle.truffle.tools.chromeinspector/src/com/oracle/truffle/tools/chromeinspector/ScriptsHandler.java",
+      "line": 59,
+      "column": 70,
+      "expected": "org.graalvm.collections.EconomicSet#create()",
+      "actual": "org.graalvm.collections.EconomicSet#create()",
+      "outcome": "correct"
+    },
+    {
+      "file": "tools/src/com.oracle.truffle.tools.chromeinspector/src/com/oracle/truffle/tools/chromeinspector/ScriptsHandler.java",
+      "line": 64,
+      "column": 36,
+      "expected": "com.oracle.truffle.api.instrumentation.TruffleInstrument$Env#getInstrumenter()",
+      "actual": "com.oracle.truffle.api.instrumentation.TruffleInstrument$Env#getInstrumenter()",
+      "outcome": "correct"
+    },
+    {
+      "file": "tools/src/com.oracle.truffle.tools.chromeinspector/src/com/oracle/truffle/tools/chromeinspector/ScriptsHandler.java",
+      "line": 64,
+      "column": 54,
+      "expected": "com.oracle.truffle.api.instrumentation.Instrumenter#attachContextsListener(com.oracle.truffle.api.instrumentation.ContextsListener,boolean)",
+      "actual": "com.oracle.truffle.api.instrumentation.Instrumenter#attachContextsListener(com.oracle.truffle.api.instrumentation.ContextsListener,boolean)",
+      "outcome": "correct"
+    },
+    {
+      "file": "tools/src/org.graalvm.tools.insight.test/src/org/graalvm/tools/insight/test/DoubleEnterTest.java",
+      "line": 42,
+      "column": 30,
+      "expected": "org.graalvm.tools.insight.test.InsightObjectFactory#cleanAgentObject()",
+      "actual": "org.graalvm.tools.insight.test.InsightObjectFactory#cleanAgentObject()",
+      "outcome": "correct"
+    },
+    {
+      "file": "tools/src/org.graalvm.tools.insight.test/src/org/graalvm/tools/insight/test/DoubleEnterTest.java",
+      "line": 47,
+      "column": 47,
+      "expected": "org.graalvm.tools.insight.test.InsightObjectFactory#newContext()",
+      "actual": "org.graalvm.tools.insight.test.InsightObjectFactory#newContext()",
+      "outcome": "correct"
+    },
+    {
+      "file": "tools/src/org.graalvm.tools.insight.test/src/org/graalvm/tools/insight/test/DoubleEnterTest.java",
+      "line": 48,
+      "column": 48,
+      "expected": "org.graalvm.tools.insight.test.InsightObjectFactory#readInsight(org.graalvm.polyglot.Context,java.lang.Object[])",
+      "actual": "org.graalvm.tools.insight.test.InsightObjectFactory#readInsight(org.graalvm.polyglot.Context,java.lang.Object[])",
+      "outcome": "correct"
+    },
+    {
+      "file": "tools/src/org.graalvm.tools.lsp/src/org/graalvm/tools/lsp/server/ContextAwareExecutor.java",
+      "line": 59,
+      "column": 16,
+      "expected": "org.graalvm.tools.lsp.server.ContextAwareExecutor#executeWithNestedContext(java.util.concurrent.Callable,boolean)",
+      "actual": "org.graalvm.tools.lsp.server.ContextAwareExecutor#executeWithNestedContext(java.util.concurrent.Callable,boolean)",
+      "outcome": "correct"
+    },
+    {
+      "file": "truffle/src/com.oracle.truffle.api.profiles/src/com/oracle/truffle/api/profiles/CountingConditionProfile.java",
+      "line": 111,
+      "column": 36,
+      "expected": "com.oracle.truffle.api.CompilerDirectives#transferToInterpreterAndInvalidate()",
+      "actual": "com.oracle.truffle.api.CompilerDirectives#transferToInterpreterAndInvalidate()",
+      "outcome": "correct"
+    },
+    {
+      "file": "truffle/src/com.oracle.truffle.api.profiles/src/com/oracle/truffle/api/profiles/CountingConditionProfile.java",
+      "line": 117,
+      "column": 36,
+      "expected": "com.oracle.truffle.api.CompilerDirectives#inInterpreter()",
+      "actual": "com.oracle.truffle.api.CompilerDirectives#inInterpreter()",
+      "outcome": "correct"
+    },
+    {
+      "file": "truffle/src/com.oracle.truffle.api.profiles/src/com/oracle/truffle/api/profiles/CountingConditionProfile.java",
+      "line": 124,
+      "column": 36,
+      "expected": "com.oracle.truffle.api.CompilerDirectives#transferToInterpreterAndInvalidate()",
+      "actual": "com.oracle.truffle.api.CompilerDirectives#transferToInterpreterAndInvalidate()",
+      "outcome": "correct"
+    },
+    {
+      "file": "truffle/src/com.oracle.truffle.api.strings.test/src/com/oracle/truffle/api/strings/test/ops/TStringLastIndexOfCodePointTest.java",
+      "line": 64,
+      "column": 23,
+      "expected": "java.util.Arrays#asList(java.lang.Object[])",
+      "actual": "java.util.Arrays#asList(java.lang.Object[])",
+      "outcome": "correct"
+    },
+    {
+      "file": "truffle/src/com.oracle.truffle.api.strings.test/src/com/oracle/truffle/api/strings/test/ops/TStringLastIndexOfCodePointTest.java",
+      "line": 64,
+      "column": 69,
+      "expected": "com.oracle.truffle.api.strings.TruffleString$LastIndexOfCodePointNode#create()",
+      "actual": "com.oracle.truffle.api.strings.TruffleString$LastIndexOfCodePointNode#create()",
+      "outcome": "correct"
+    },
+    {
+      "file": "truffle/src/com.oracle.truffle.api.strings.test/src/com/oracle/truffle/api/strings/test/ops/TStringLastIndexOfCodePointTest.java",
+      "line": 64,
+      "column": 118,
+      "expected": "com.oracle.truffle.api.strings.TruffleString$LastIndexOfCodePointNode#getUncached()",
+      "actual": "com.oracle.truffle.api.strings.TruffleString$LastIndexOfCodePointNode#getUncached()",
+      "outcome": "correct"
+    },
+    {
+      "file": "truffle/src/com.oracle.truffle.dsl.processor/src/com/oracle/truffle/dsl/processor/java/compiler/CompilerFactory.java",
+      "line": 52,
+      "column": 31,
+      "expected": "com.oracle.truffle.dsl.processor.java.compiler.GeneratedCompiler#isValidElement(javax.lang.model.element.Element)",
+      "actual": "com.oracle.truffle.dsl.processor.java.compiler.GeneratedCompiler#isValidElement(javax.lang.model.element.Element)",
+      "outcome": "correct"
+    },
+    {
+      "file": "truffle/src/com.oracle.truffle.dsl.processor/src/com/oracle/truffle/dsl/processor/java/compiler/CompilerFactory.java",
+      "line": 57,
+      "column": 34,
+      "expected": "com.oracle.truffle.dsl.processor.java.compiler.JavaCCompiler#isValidElement(javax.lang.model.element.Element)",
+      "actual": "com.oracle.truffle.dsl.processor.java.compiler.JavaCCompiler#isValidElement(javax.lang.model.element.Element)",
+      "outcome": "correct"
+    },
+    {
+      "file": "truffle/src/com.oracle.truffle.dsl.processor/src/com/oracle/truffle/dsl/processor/java/compiler/CompilerFactory.java",
+      "line": 62,
+      "column": 32,
+      "expected": "com.oracle.truffle.dsl.processor.java.compiler.JDTCompiler#isValidElement(javax.lang.model.element.Element)",
+      "actual": "com.oracle.truffle.dsl.processor.java.compiler.JDTCompiler#isValidElement(javax.lang.model.element.Element)",
+      "outcome": "correct"
+    },
+    {
+      "file": "truffle/src/org.graalvm.truffle.benchmark/src/org/graalvm/truffle/benchmark/interop/JavaInteropSpeedBench.java",
+      "line": 66,
+      "column": 15,
+      "expected": "org.graalvm.truffle.benchmark.interop.JavaInteropSpeedBench#initArray(int)",
+      "actual": "org.graalvm.truffle.benchmark.interop.JavaInteropSpeedBench#initArray(int)",
+      "outcome": "correct"
+    },
+    {
+      "file": "truffle/src/org.graalvm.truffle.benchmark/src/org/graalvm/truffle/benchmark/interop/JavaInteropSpeedBench.java",
+      "line": 73,
+      "column": 24,
+      "expected": "java.util.Random#nextInt(int)",
+      "actual": "java.util.Random#nextInt(int)",
+      "outcome": "correct"
+    },
+    {
+      "file": "truffle/src/org.graalvm.truffle.benchmark/src/org/graalvm/truffle/benchmark/interop/JavaInteropSpeedBench.java",
+      "line": 82,
+      "column": 24,
+      "expected": "java.lang.Math#max(int,int)",
+      "actual": "java.lang.Math#max(int,int)",
+      "outcome": "correct"
+    },
+    {
+      "file": "visualizer/IdealGraphVisualizer/Data/src/main/java/jdk/graal/compiler/graphio/parsing/SkipRootException.java",
+      "line": 59,
+      "column": 74,
+      "expected": "java.lang.Integer#toHexString(int)",
+      "actual": "java.lang.Integer#toHexString(int)",
+      "outcome": "correct"
+    },
+    {
+      "file": "visualizer/IdealGraphVisualizer/Data/src/main/java/jdk/graal/compiler/graphio/parsing/SkipRootException.java",
+      "line": 59,
+      "column": 120,
+      "expected": "java.lang.System#identityHashCode(java.lang.Object)",
+      "actual": "java.lang.System#identityHashCode(java.lang.Object)",
+      "outcome": "correct"
+    },
+    {
+      "file": "visualizer/IdealGraphVisualizer/Data/src/main/java/org/graalvm/visualizer/data/serialization/lazy/CancelableSource.java",
+      "line": 61,
+      "column": 22,
+      "expected": "jdk.graal.compiler.graphio.parsing.BinarySource#getMarkRelative()",
+      "actual": "jdk.graal.compiler.graphio.parsing.BinarySource#getMarkRelative()",
+      "outcome": "correct"
+    },
+    {
+      "file": "visualizer/IdealGraphVisualizer/Data/src/main/java/org/graalvm/visualizer/data/serialization/lazy/CancelableSource.java",
+      "line": 67,
+      "column": 22,
+      "expected": "jdk.graal.compiler.graphio.parsing.model.Group$Feedback#reportProgress(int,int,java.lang.String)",
+      "actual": "jdk.graal.compiler.graphio.parsing.model.Group$Feedback#reportProgress(int,int,java.lang.String)",
+      "outcome": "correct"
+    },
+    {
+      "file": "visualizer/IdealGraphVisualizer/Data/src/main/java/org/graalvm/visualizer/data/serialization/lazy/CancelableSource.java",
+      "line": 67,
+      "column": 37,
+      "expected": "org.graalvm.visualizer.data.serialization.lazy.CancelableSource#pos()",
+      "actual": "org.graalvm.visualizer.data.serialization.lazy.CancelableSource#pos()",
+      "outcome": "correct"
+    },
+    {
+      "file": "visualizer/IdealGraphVisualizer/FilterProfiles/src/main/java/org/graalvm/visualizer/filter/profiles/spi/ProfileGraphMatcher.java",
+      "outcome": "no explicit call"
+    },
+    {
+      "file": "visualizer/IdealGraphVisualizer/GraphSearch/src/test/java/org/graalvm/visualizer/search/quicksearch/MockViewerLocator.java",
+      "line": 55,
+      "column": 43,
+      "expected": "org.graalvm.visualizer.search.quicksearch.MockViewerLocator#getViewers()",
+      "actual": "org.graalvm.visualizer.search.quicksearch.MockViewerLocator#getViewers()",
+      "outcome": "correct"
+    },
+    {
+      "file": "visualizer/IdealGraphVisualizer/GraphSearch/src/test/java/org/graalvm/visualizer/search/quicksearch/MockViewerLocator.java",
+      "line": 55,
+      "column": 56,
+      "expected": "java.util.Collection#stream()",
+      "actual": "java.util.Collection#stream()",
+      "outcome": "correct"
+    },
+    {
+      "file": "visualizer/IdealGraphVisualizer/GraphSearch/src/test/java/org/graalvm/visualizer/search/quicksearch/MockViewerLocator.java",
+      "line": 61,
+      "column": 54,
+      "expected": "java.util.Collections#emptyList()",
+      "actual": "java.util.Collections#emptyList()",
+      "outcome": "correct"
+    },
+    {
+      "file": "vm/tests/all/agentscript/agent-embedding/src/main/java/EmbeddingDoubled.java",
+      "line": 39,
+      "column": 49,
+      "expected": "org.graalvm.polyglot.Context$Builder#out(java.io.OutputStream)",
+      "actual": "org.graalvm.polyglot.Context$Builder#out(java.io.OutputStream)",
+      "outcome": "correct"
+    },
+    {
+      "file": "vm/tests/all/agentscript/agent-embedding/src/main/java/EmbeddingDoubled.java",
+      "line": 39,
+      "column": 58,
+      "expected": "org.graalvm.polyglot.Context$Builder#err(java.io.OutputStream)",
+      "actual": "org.graalvm.polyglot.Context$Builder#err(java.io.OutputStream)",
+      "outcome": "correct"
+    },
+    {
+      "file": "vm/tests/all/agentscript/agent-embedding/src/main/java/EmbeddingDoubled.java",
+      "line": 39,
+      "column": 67,
+      "expected": "org.graalvm.polyglot.Context$Builder#build()",
+      "actual": "org.graalvm.polyglot.Context$Builder#build()",
+      "outcome": "correct"
+    },
+    {
+      "file": "vm/tests/all/agentscript/agent-python/src/main/java/AgentPythonMain.java",
+      "line": 42,
+      "column": 37,
+      "expected": "org.graalvm.polyglot.Engine#newBuilder()",
+      "actual": "org.graalvm.polyglot.Engine#newBuilder()",
+      "outcome": "correct"
+    },
+    {
+      "file": "vm/tests/all/agentscript/agent-python/src/main/java/AgentPythonMain.java",
+      "line": 42,
+      "column": 50,
+      "expected": "org.graalvm.polyglot.Engine$Builder#allowExperimentalOptions(boolean)",
+      "actual": "org.graalvm.polyglot.Engine$Builder#allowExperimentalOptions(boolean)",
+      "outcome": "correct"
+    },
+    {
+      "file": "vm/tests/all/agentscript/agent-python/src/main/java/AgentPythonMain.java",
+      "line": 42,
+      "column": 81,
+      "expected": "org.graalvm.polyglot.Engine$Builder#build()",
+      "actual": "org.graalvm.polyglot.Engine$Builder#build()",
+      "outcome": "correct"
+    },
+    {
+      "file": "vm/tests/all/polyglot/maven/src/main/java/maven/test/Main.java",
+      "line": 12,
+      "column": 35,
+      "expected": "maven.test.Main$Options#parse(java.lang.String[])",
+      "actual": "maven.test.Main$Options#parse(java.lang.String[])",
+      "outcome": "correct"
+    },
+    {
+      "file": "vm/tests/all/polyglot/maven/src/main/java/maven/test/Main.java",
+      "line": 14,
+      "column": 17,
+      "expected": "java.util.List#isEmpty()",
+      "actual": "java.util.List#isEmpty()",
+      "outcome": "correct"
+    },
+    {
+      "file": "vm/tests/all/polyglot/maven/src/main/java/maven/test/Main.java",
+      "line": 18,
+      "column": 21,
+      "expected": "maven.test.Main$Options#isolated()",
+      "actual": null,
+      "outcome": "unavailable",
+      "reason": "rote: Missing declaration for maven.test.Main$Options#isolated()"
+    },
+    {
+      "file": "vm/tests/gh_workflows/CDTInspectorTest/src/main/java/com/oracle/truffle/tools/chromeinspector/workflowtest/CDTLib.java",
+      "line": 53,
+      "column": 51,
+      "expected": "org.openqa.selenium.support.ui.FluentWait#until(java.util.function.Function)",
+      "actual": "org.openqa.selenium.support.ui.FluentWait#until(java.util.function.Function)",
+      "outcome": "correct"
+    },
+    {
+      "file": "vm/tests/gh_workflows/CDTInspectorTest/src/main/java/com/oracle/truffle/tools/chromeinspector/workflowtest/CDTLib.java",
+      "line": 57,
+      "column": 56,
+      "expected": "org.openqa.selenium.support.ui.ExpectedConditions#presenceOfElementLocated(org.openqa.selenium.By)",
+      "actual": "org.openqa.selenium.support.ui.ExpectedConditions#presenceOfElementLocated(org.openqa.selenium.By)",
+      "outcome": "correct"
+    },
+    {
+      "file": "vm/tests/gh_workflows/CDTInspectorTest/src/main/java/com/oracle/truffle/tools/chromeinspector/workflowtest/CDTLib.java",
+      "line": 57,
+      "column": 115,
+      "expected": "java.util.function.Function#apply(java.lang.Object)",
+      "actual": "java.util.function.Function#apply(java.lang.Object)",
+      "outcome": "correct"
+    },
+    {
+      "file": "wasm/src/org.graalvm.wasm.test/src/org/graalvm/wasm/test/suites/arithmetic/ReferenceTypeSuite.java",
+      "line": 58,
+      "column": 15,
+      "expected": "org.graalvm.wasm.test.WasmFileSuite#test()",
+      "actual": "org.graalvm.wasm.test.WasmFileSuite#test()",
+      "outcome": "correct"
+    },
+    {
+      "file": "wasm/src/org.graalvm.wasm/src/org/graalvm/wasm/exception/WasmRuntimeException.java",
+      "line": 107,
+      "column": 38,
+      "expected": "org.graalvm.wasm.exception.WasmRuntimeException#getArraySize()",
+      "actual": "org.graalvm.wasm.exception.WasmRuntimeException#getArraySize()",
+      "outcome": "correct"
+    },
+    {
+      "file": "wasm/src/org.graalvm.wasm/src/org/graalvm/wasm/exception/WasmRuntimeException.java",
+      "line": 112,
+      "column": 14,
+      "expected": "org.graalvm.wasm.exception.WasmRuntimeException#isArrayElementReadable(long)",
+      "actual": "org.graalvm.wasm.exception.WasmRuntimeException#isArrayElementReadable(long)",
+      "outcome": "correct"
+    },
+    {
+      "file": "wasm/src/org.graalvm.wasm/src/org/graalvm/wasm/exception/WasmRuntimeException.java",
+      "line": 113,
+      "column": 46,
+      "expected": "com.oracle.truffle.api.interop.InvalidArrayIndexException#create(long)",
+      "actual": "com.oracle.truffle.api.interop.InvalidArrayIndexException#create(long)",
+      "outcome": "correct"
+    },
+    {
+      "file": "wasm/src/org.graalvm.wasm/src/org/graalvm/wasm/predefined/emscripten/EmscriptenNotifyMemoryGrowthNode.java",
+      "outcome": "no explicit call"
+    },
+    {
+      "file": "wasm/src/org.graalvm.wasm/src/org/graalvm/wasm/predefined/wasi/fd/OutputStreamFd.java",
+      "line": 63,
+      "column": 48,
+      "expected": "org.graalvm.wasm.predefined.wasi.FlagUtils#flags(java.lang.Enum[])",
+      "actual": "org.graalvm.wasm.predefined.wasi.FlagUtils#flags(java.lang.Enum[])",
+      "outcome": "correct"
+    },
+    {
+      "file": "wasm/src/org.graalvm.wasm/src/org/graalvm/wasm/predefined/wasi/fd/OutputStreamFd.java",
+      "line": 65,
+      "column": 43,
+      "expected": "org.graalvm.wasm.predefined.wasi.FlagUtils#flagsShort(java.lang.Enum[])",
+      "actual": "org.graalvm.wasm.predefined.wasi.FlagUtils#flagsShort(java.lang.Enum[])",
+      "outcome": "correct"
+    },
+    {
+      "file": "wasm/src/org.graalvm.wasm/src/org/graalvm/wasm/predefined/wasi/fd/OutputStreamFd.java",
+      "line": 76,
+      "column": 14,
+      "expected": "org.graalvm.wasm.predefined.wasi.FlagUtils#isSet(long,java.lang.Enum)",
+      "actual": "org.graalvm.wasm.predefined.wasi.FlagUtils#isSet(long,java.lang.Enum)",
+      "outcome": "correct"
+    },
+    {
+      "file": "web-image/src/com.oracle.svm.webimage.jtt/src/com/oracle/svm/webimage/jtt/bytecode/BC_fcmp06.java",
+      "line": 40,
+      "column": 20,
+      "expected": "java.io.PrintStream#println(boolean)",
+      "actual": "java.io.PrintStream#println(boolean)",
+      "outcome": "correct"
+    },
+    {
+      "file": "web-image/src/com.oracle.svm.webimage.jtt/src/com/oracle/svm/webimage/jtt/bytecode/BC_fcmp06.java",
+      "line": 40,
+      "column": 28,
+      "expected": "com.oracle.svm.webimage.jtt.bytecode.BC_fcmp06#test(float)",
+      "actual": "com.oracle.svm.webimage.jtt.bytecode.BC_fcmp06#test(float)",
+      "outcome": "correct"
+    },
+    {
+      "file": "web-image/src/com.oracle.svm.webimage.jtt/src/com/oracle/svm/webimage/jtt/bytecode/BC_fcmp06.java",
+      "line": 45,
+      "column": 20,
+      "expected": "java.io.PrintStream#println(boolean)",
+      "actual": "java.io.PrintStream#println(boolean)",
+      "outcome": "correct"
+    },
+    {
+      "file": "web-image/src/com.oracle.svm.webimage.jtt/src/com/oracle/svm/webimage/jtt/bytecode/BC_i2b.java",
+      "line": 40,
+      "column": 20,
+      "expected": "java.io.PrintStream#println(int)",
+      "actual": "java.io.PrintStream#println(int)",
+      "outcome": "correct"
+    },
+    {
+      "file": "web-image/src/com.oracle.svm.webimage.jtt/src/com/oracle/svm/webimage/jtt/bytecode/BC_i2b.java",
+      "line": 40,
+      "column": 28,
+      "expected": "com.oracle.svm.webimage.jtt.bytecode.BC_i2b#test(int)",
+      "actual": "com.oracle.svm.webimage.jtt.bytecode.BC_i2b#test(int)",
+      "outcome": "correct"
+    },
+    {
+      "file": "web-image/src/com.oracle.svm.webimage.jtt/src/com/oracle/svm/webimage/jtt/bytecode/BC_i2b.java",
+      "line": 45,
+      "column": 20,
+      "expected": "java.io.PrintStream#println(int)",
+      "actual": "java.io.PrintStream#println(int)",
+      "outcome": "correct"
+    },
+    {
+      "file": "web-image/src/com.oracle.svm.webimage/src/com/oracle/svm/webimage/functionintrinsics/JSGenericFunctionDefinition.java",
+      "line": 75,
+      "column": 40,
+      "expected": "com.oracle.svm.webimage.hightiercodegen.CodeGenTool#getCodeBuffer()",
+      "actual": "com.oracle.svm.webimage.hightiercodegen.CodeGenTool#getCodeBuffer()",
+      "outcome": "correct"
+    },
+    {
+      "file": "web-image/src/com.oracle.svm.webimage/src/com/oracle/svm/webimage/functionintrinsics/JSGenericFunctionDefinition.java",
+      "line": 78,
+      "column": 18,
+      "expected": "com.oracle.svm.webimage.hightiercodegen.CodeBuffer#emitText(java.lang.String)",
+      "actual": "com.oracle.svm.webimage.hightiercodegen.CodeBuffer#emitText(java.lang.String)",
+      "outcome": "correct"
+    },
+    {
+      "file": "web-image/src/com.oracle.svm.webimage/src/com/oracle/svm/webimage/functionintrinsics/JSGenericFunctionDefinition.java",
+      "line": 79,
+      "column": 18,
+      "expected": "com.oracle.svm.webimage.hightiercodegen.CodeBuffer#emitText(java.lang.String)",
+      "actual": "com.oracle.svm.webimage.hightiercodegen.CodeBuffer#emitText(java.lang.String)",
+      "outcome": "correct"
+    },
+    {
+      "file": "web-image/src/com.oracle.svm.webimage/src/com/oracle/svm/webimage/wasm/WasmLMJSConversion.java",
+      "line": 46,
+      "column": 23,
+      "expected": "com.oracle.svm.shared.util.VMError#unsupportedFeature(java.lang.String)",
+      "actual": "com.oracle.svm.shared.util.VMError#unsupportedFeature(java.lang.String)",
+      "outcome": "correct"
+    },
+    {
+      "file": "web-image/src/com.oracle.svm.webimage/src/com/oracle/svm/webimage/wasm/WasmLMJSConversion.java",
+      "line": 51,
+      "column": 23,
+      "expected": "com.oracle.svm.shared.util.VMError#unsupportedFeature(java.lang.String)",
+      "actual": "com.oracle.svm.shared.util.VMError#unsupportedFeature(java.lang.String)",
+      "outcome": "correct"
+    }
+  ]
+}

@@ -1,5 +1,8 @@
 # Java Find Usages with a portable Rote attachment
 
+The full-project prototype publishes 334 compilation contexts for the pinned Graal checkout. Its launcher, publication recipe, verification commands and measurements are in the [full-project guide](full/README.md).
+
+
 The plugin reads the same JVM release attachment as the Rote CLI. The ordinary producer builds one artifact for a binary, its matching sources and producer classpath. The editor contributes no input to that build. There is no IDEA export step.
 
 From this directory, run the fixture or probe a modeled Graal checkout on IDEA IU-263.7307.200. Set `ROTE_IDEA_HOME` to the IDEA installation or use experiment 15’s local installation. The build needs Python 3.11+, Bazel and the repo’s Java toolchain.

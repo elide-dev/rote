@@ -1,0 +1,690 @@
+{
+  "mxProjectsBySuite": {
+    "compiler": {
+      "declaredProjects": 17,
+      "declaredJava": 17,
+      "capturedDeclaredJava": 17
+    },
+    "espresso-compiler-stub": {
+      "declaredProjects": 2,
+      "declaredJava": 2,
+      "capturedDeclaredJava": 2
+    },
+    "espresso-shared": {
+      "declaredProjects": 3,
+      "declaredJava": 3,
+      "capturedDeclaredJava": 3
+    },
+    "espresso": {
+      "declaredProjects": 25,
+      "declaredJava": 16,
+      "capturedDeclaredJava": 15
+    },
+    "regex": {
+      "declaredProjects": 3,
+      "declaredJava": 3,
+      "capturedDeclaredJava": 3
+    },
+    "sandbox-toolchains": {
+      "declaredProjects": 31,
+      "declaredJava": 2,
+      "capturedDeclaredJava": 2
+    },
+    "sdk": {
+      "declaredProjects": 29,
+      "declaredJava": 27,
+      "capturedDeclaredJava": 27
+    },
+    "substratevm": {
+      "declaredProjects": 70,
+      "declaredJava": 63,
+      "capturedDeclaredJava": 63
+    },
+    "sulong": {
+      "declaredProjects": 77,
+      "declaredJava": 22,
+      "capturedDeclaredJava": 22
+    },
+    "tools": {
+      "declaredProjects": 18,
+      "declaredJava": 18,
+      "capturedDeclaredJava": 17
+    },
+    "truffle": {
+      "declaredProjects": 69,
+      "declaredJava": 63,
+      "capturedDeclaredJava": 63
+    },
+    "visualizer": {
+      "declaredProjects": 2
+    },
+    "wasm": {
+      "declaredProjects": 15,
+      "declaredJava": 9,
+      "capturedDeclaredJava": 9
+    },
+    "web-image": {
+      "declaredProjects": 8,
+      "declaredJava": 8,
+      "capturedDeclaredJava": 8
+    }
+  },
+  "additionalInputsByPathPrefix": {
+    "compiler": 966,
+    "truffle": 3715,
+    "sulong": 521,
+    "espresso-shared": 109,
+    "substratevm": 908,
+    "espresso": 1604,
+    "web-image": 93,
+    "wasm": 69,
+    "sdk": 199,
+    "tools": 158,
+    "regex": 58,
+    "visualizer": 36,
+    "vm": 1,
+    "@generated": 1
+  },
+  "navigationPageStorage": {
+    "objects": 154549,
+    "bytes": 3026416246,
+    "largestObjectBytes": 25261008
+  },
+  "sourceStorage": {
+    "objects": 40043,
+    "bytes": 572463131,
+    "largestObjectBytes": 5653166
+  },
+  "documentationStorage": {
+    "objects": 70830,
+    "bytes": 22019805,
+    "largestObjectBytes": 85207
+  },
+  "platformModules": 64,
+  "platformSourceFiles": 14581,
+  "releaseViews": [
+    "17",
+    "system-image"
+  ],
+  "bindingGaps": {},
+  "revision": "b8f15b0730d7dc74225bb16d6e214c0ab25afc9b",
+  "manifest": "cfba591da6b9ee972d57a364f917681717ceaf713a88c41722ce020494b3772a",
+  "platform": "25.0.4.1.1+1-jvmci-25.4-b23",
+  "suites": {
+    "compiler": {
+      "partial": 4476
+    },
+    "espresso-compiler-stub": {
+      "partial": 32
+    },
+    "espresso-shared": {
+      "partial": 109
+    },
+    "espresso": {
+      "partial": 941,
+      "outside configuration": 3
+    },
+    "regex": {
+      "partial": 308
+    },
+    "sandbox-toolchains": {
+      "partial": 9
+    },
+    "sdk": {
+      "partial": 533
+    },
+    "substratevm": {
+      "partial": 4079
+    },
+    "sulong": {
+      "partial": 1150
+    },
+    "tools": {
+      "partial": 599
+    },
+    "truffle": {
+      "partial": 2175
+    },
+    "visualizer": {
+      "partial": 800
+    },
+    "vm": {
+      "partial": 15
+    },
+    "wasm": {
+      "partial": 407
+    },
+    "web-image": {
+      "partial": 753
+    }
+  },
+  "tracked": 16389,
+  "compiledTracked": 16386,
+  "additionalInputs": {
+    "generated source directories": 8189,
+    "other compiler inputs": 140,
+    "other mx build outputs": 109
+  },
+  "capturedContexts": 334,
+  "dependencyBinaryViews": 98,
+  "dependencyViewsWithSources": 13,
+  "outsideConfiguration": [
+    "espresso/src/com.oracle.truffle.espresso.io.jdk21/src/sun/nio/ch/DefaultPollerProvider.java",
+    "espresso/src/com.oracle.truffle.espresso.io.jdk21/src/sun/nio/ch/TrufflePoller.java",
+    "espresso/src/com.oracle.truffle.espresso.io.jdk21/src/sun/nio/fs/NewFileChannelHelper.java"
+  ],
+  "certificates": {
+    "com.oracle.truffle.compiler": {
+      "com.oracle.truffle.compiler.TruffleCompilerRuntime#resolveType(jdk.vm.ci.meta.MetaAccessProvider,java.lang.String)": {
+        "allTrackedCandidatesVerified": true,
+        "complete": true,
+        "documentationLinks": 0,
+        "extraSites": [],
+        "failedContexts": [],
+        "missingCandidateFiles": [],
+        "missingSites": [],
+        "siteCount": 2
+      },
+      "com.oracle.truffle.compiler.TruffleCompilerRuntime#resolveType(jdk.vm.ci.meta.MetaAccessProvider,java.lang.String,boolean)": {
+        "allTrackedCandidatesVerified": true,
+        "complete": true,
+        "documentationLinks": 0,
+        "extraSites": [],
+        "failedContexts": [],
+        "missingCandidateFiles": [],
+        "missingSites": [],
+        "siteCount": 2
+      }
+    }
+  },
+  "trials": [
+    {
+      "profile": "stock",
+      "cache": "cold",
+      "pair": 0,
+      "manifest": null,
+      "events": [
+        [
+          "visibleEditor",
+          3292
+        ],
+        [
+          "verifiedJump",
+          16890
+        ],
+        [
+          "visibleEditor",
+          17100
+        ],
+        [
+          "stockUsages",
+          17502
+        ]
+      ],
+      "cpuAndMemory": [
+        "real 18.74",
+        "user 176.60",
+        "sys 20.52",
+        "          3928162304  maximum resident set size"
+      ],
+      "requestCount": 0,
+      "payloadBytes": 0,
+      "nativeScans": null,
+      "reader": null
+    },
+    {
+      "profile": "stock",
+      "cache": "warm",
+      "pair": 0,
+      "manifest": null,
+      "events": [
+        [
+          "visibleEditor",
+          2906
+        ],
+        [
+          "verifiedJump",
+          3125
+        ],
+        [
+          "visibleEditor",
+          3324
+        ],
+        [
+          "stockUsages",
+          4038
+        ]
+      ],
+      "cpuAndMemory": [
+        "real 5.01",
+        "user 34.63",
+        "sys 5.04",
+        "          2599829504  maximum resident set size"
+      ],
+      "requestCount": 0,
+      "payloadBytes": 0,
+      "nativeScans": null,
+      "reader": null
+    },
+    {
+      "profile": "stock",
+      "cache": "cold",
+      "pair": 1,
+      "manifest": null,
+      "events": [
+        [
+          "visibleEditor",
+          3601
+        ],
+        [
+          "verifiedJump",
+          17360
+        ],
+        [
+          "visibleEditor",
+          17569
+        ],
+        [
+          "stockUsages",
+          17971
+        ]
+      ],
+      "cpuAndMemory": [
+        "real 19.45",
+        "user 181.63",
+        "sys 22.41",
+        "          3950608384  maximum resident set size"
+      ],
+      "requestCount": 0,
+      "payloadBytes": 0,
+      "nativeScans": null,
+      "reader": null
+    },
+    {
+      "profile": "stock",
+      "cache": "warm",
+      "pair": 1,
+      "manifest": null,
+      "events": [
+        [
+          "visibleEditor",
+          3016
+        ],
+        [
+          "verifiedJump",
+          3236
+        ],
+        [
+          "visibleEditor",
+          3432
+        ],
+        [
+          "stockUsages",
+          4152
+        ]
+      ],
+      "cpuAndMemory": [
+        "real 5.22",
+        "user 35.24",
+        "sys 4.67",
+        "          2743255040  maximum resident set size"
+      ],
+      "requestCount": 0,
+      "payloadBytes": 0,
+      "nativeScans": null,
+      "reader": null
+    },
+    {
+      "profile": "loopback",
+      "cache": "cold",
+      "pair": 0,
+      "manifest": "cfba591da6b9ee972d57a364f917681717ceaf713a88c41722ce020494b3772a",
+      "events": [
+        [
+          "visibleEditor",
+          3348
+        ],
+        [
+          "verifiedJump",
+          3663
+        ],
+        [
+          "visibleEditor",
+          3853
+        ],
+        [
+          "completeUsages",
+          4169
+        ]
+      ],
+      "cpuAndMemory": [
+        "real 5.23",
+        "user 25.89",
+        "sys 3.67",
+        "          1937997824  maximum resident set size"
+      ],
+      "requestCount": 10,
+      "payloadBytes": 282539,
+      "nativeScans": [
+        {
+          "scanned": 0,
+          "scheduled": 0,
+          "cancellation": "'idea.skip.indices.initialization' flag is set"
+        }
+      ],
+      "reader": {
+        "objectRequests": 9,
+        "objectPayloadBytes": 282474,
+        "jsonBytesDecoded": 282474
+      }
+    },
+    {
+      "profile": "loopback",
+      "cache": "warm",
+      "pair": 0,
+      "manifest": "cfba591da6b9ee972d57a364f917681717ceaf713a88c41722ce020494b3772a",
+      "events": [
+        [
+          "visibleEditor",
+          3170
+        ],
+        [
+          "verifiedJump",
+          3282
+        ],
+        [
+          "visibleEditor",
+          3478
+        ],
+        [
+          "completeUsages",
+          3805
+        ]
+      ],
+      "cpuAndMemory": [
+        "real 4.72",
+        "user 23.79",
+        "sys 3.31",
+        "          1856733184  maximum resident set size"
+      ],
+      "requestCount": 1,
+      "payloadBytes": 65,
+      "nativeScans": [
+        {
+          "scanned": 0,
+          "scheduled": 0,
+          "cancellation": "'idea.skip.indices.initialization' flag is set"
+        }
+      ],
+      "reader": {
+        "objectRequests": 0,
+        "objectPayloadBytes": 0,
+        "jsonBytesDecoded": 282474
+      }
+    },
+    {
+      "profile": "loopback",
+      "cache": "cold",
+      "pair": 1,
+      "manifest": "cfba591da6b9ee972d57a364f917681717ceaf713a88c41722ce020494b3772a",
+      "events": [
+        [
+          "visibleEditor",
+          3123
+        ],
+        [
+          "verifiedJump",
+          3337
+        ],
+        [
+          "visibleEditor",
+          3533
+        ],
+        [
+          "completeUsages",
+          3840
+        ]
+      ],
+      "cpuAndMemory": [
+        "real 4.91",
+        "user 24.51",
+        "sys 3.81",
+        "          2177171456  maximum resident set size"
+      ],
+      "requestCount": 10,
+      "payloadBytes": 282539,
+      "nativeScans": [
+        {
+          "scanned": 0,
+          "scheduled": 0,
+          "cancellation": "'idea.skip.indices.initialization' flag is set"
+        }
+      ],
+      "reader": {
+        "objectRequests": 9,
+        "objectPayloadBytes": 282474,
+        "jsonBytesDecoded": 282474
+      }
+    },
+    {
+      "profile": "loopback",
+      "cache": "warm",
+      "pair": 1,
+      "manifest": "cfba591da6b9ee972d57a364f917681717ceaf713a88c41722ce020494b3772a",
+      "events": [
+        [
+          "visibleEditor",
+          3104
+        ],
+        [
+          "verifiedJump",
+          3225
+        ],
+        [
+          "visibleEditor",
+          3411
+        ],
+        [
+          "completeUsages",
+          3734
+        ]
+      ],
+      "cpuAndMemory": [
+        "real 5.01",
+        "user 24.14",
+        "sys 3.48",
+        "          1856864256  maximum resident set size"
+      ],
+      "requestCount": 1,
+      "payloadBytes": 65,
+      "nativeScans": [
+        {
+          "scanned": 0,
+          "scheduled": 0,
+          "cancellation": "'idea.skip.indices.initialization' flag is set"
+        }
+      ],
+      "reader": {
+        "objectRequests": 0,
+        "objectPayloadBytes": 0,
+        "jsonBytesDecoded": 282474
+      }
+    },
+    {
+      "profile": "broadband",
+      "cache": "cold",
+      "pair": 0,
+      "manifest": "cfba591da6b9ee972d57a364f917681717ceaf713a88c41722ce020494b3772a",
+      "events": [
+        [
+          "visibleEditor",
+          3069
+        ],
+        [
+          "verifiedJump",
+          3524
+        ],
+        [
+          "visibleEditor",
+          3684
+        ],
+        [
+          "completeUsages",
+          4094
+        ]
+      ],
+      "cpuAndMemory": [
+        "real 5.14",
+        "user 26.50",
+        "sys 3.95",
+        "          1919926272  maximum resident set size"
+      ],
+      "requestCount": 10,
+      "payloadBytes": 282539,
+      "nativeScans": [
+        {
+          "scanned": 0,
+          "scheduled": 0,
+          "cancellation": "'idea.skip.indices.initialization' flag is set"
+        }
+      ],
+      "reader": {
+        "objectRequests": 9,
+        "objectPayloadBytes": 282474,
+        "jsonBytesDecoded": 282474
+      }
+    },
+    {
+      "profile": "broadband",
+      "cache": "warm",
+      "pair": 0,
+      "manifest": "cfba591da6b9ee972d57a364f917681717ceaf713a88c41722ce020494b3772a",
+      "events": [
+        [
+          "visibleEditor",
+          2872
+        ],
+        [
+          "verifiedJump",
+          2997
+        ],
+        [
+          "visibleEditor",
+          3190
+        ],
+        [
+          "completeUsages",
+          3452
+        ]
+      ],
+      "cpuAndMemory": [
+        "real 4.46",
+        "user 22.97",
+        "sys 3.34",
+        "          1863516160  maximum resident set size"
+      ],
+      "requestCount": 1,
+      "payloadBytes": 65,
+      "nativeScans": [
+        {
+          "scanned": 0,
+          "scheduled": 0,
+          "cancellation": "'idea.skip.indices.initialization' flag is set"
+        }
+      ],
+      "reader": {
+        "objectRequests": 0,
+        "objectPayloadBytes": 0,
+        "jsonBytesDecoded": 282474
+      }
+    },
+    {
+      "profile": "broadband",
+      "cache": "cold",
+      "pair": 1,
+      "manifest": "cfba591da6b9ee972d57a364f917681717ceaf713a88c41722ce020494b3772a",
+      "events": [
+        [
+          "visibleEditor",
+          2815
+        ],
+        [
+          "verifiedJump",
+          3227
+        ],
+        [
+          "visibleEditor",
+          3417
+        ],
+        [
+          "completeUsages",
+          3822
+        ]
+      ],
+      "cpuAndMemory": [
+        "real 4.92",
+        "user 24.82",
+        "sys 4.09",
+        "          1896398848  maximum resident set size"
+      ],
+      "requestCount": 10,
+      "payloadBytes": 282539,
+      "nativeScans": [
+        {
+          "scanned": 0,
+          "scheduled": 0,
+          "cancellation": "'idea.skip.indices.initialization' flag is set"
+        }
+      ],
+      "reader": {
+        "objectRequests": 9,
+        "objectPayloadBytes": 282474,
+        "jsonBytesDecoded": 282474
+      }
+    },
+    {
+      "profile": "broadband",
+      "cache": "warm",
+      "pair": 1,
+      "manifest": "cfba591da6b9ee972d57a364f917681717ceaf713a88c41722ce020494b3772a",
+      "events": [
+        [
+          "visibleEditor",
+          2954
+        ],
+        [
+          "verifiedJump",
+          3087
+        ],
+        [
+          "visibleEditor",
+          3264
+        ],
+        [
+          "completeUsages",
+          3519
+        ]
+      ],
+      "cpuAndMemory": [
+        "real 4.46",
+        "user 22.18",
+        "sys 3.41",
+        "          1857945600  maximum resident set size"
+      ],
+      "requestCount": 1,
+      "payloadBytes": 65,
+      "nativeScans": [
+        {
+          "scanned": 0,
+          "scheduled": 0,
+          "cancellation": "'idea.skip.indices.initialization' flag is set"
+        }
+      ],
+      "reader": {
+        "objectRequests": 0,
+        "objectPayloadBytes": 0,
+        "jsonBytesDecoded": 282474
+      }
+    }
+  ]
+}

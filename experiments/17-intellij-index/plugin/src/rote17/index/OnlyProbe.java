@@ -44,10 +44,19 @@ public final class OnlyProbe implements ApplicationStarter {
         start = System.nanoTime();
         try {
           var result = ReadAction.compute(() -> store.lookup(Path.of(q.get("path").getAsString()),
-              q.get("line").getAsInt(), q.get("column").getAsInt()));
+              q.get("line").getAsInt(), q.get("column").getAsInt(), !q.has("gotoOnly"), q.has("docsOnly")));
+          if (q.has("docsOnly") && result.get("documentation").getAsString().isBlank())
+            throw new AssertionError("Empty documentation at " + q);
           record.add("target", result.get("target"));
+          if (result.has("complete")) record.add("complete", result.get("complete"));
+          if (q.has("expectedUsages")) record.add("sites", result.get("usages"));
           record.addProperty("usages", result.getAsJsonArray("usages").size());
           if (!output.has("firstAnswerEpochMs")) output.addProperty("firstAnswerEpochMs", System.currentTimeMillis());
+          if (q.has("definitionPath")) {
+            String actual = result.getAsJsonObject("definition").getAsJsonObject("source")
+                .getAsJsonObject("span").get("file").getAsString();
+            if (!actual.equals(q.get("definitionPath").getAsString())) throw new AssertionError("Wrong destination: " + result);
+          }
           if (q.has("definitionLine")) {
             int actual = result.getAsJsonObject("definition").getAsJsonObject("source")
                 .getAsJsonObject("span").getAsJsonArray("begin").get(0).getAsInt();
@@ -57,6 +66,39 @@ public final class OnlyProbe implements ApplicationStarter {
         record.addProperty("ms", (System.nanoTime() - start) / 1e6);
         rows.add(record);
       }
+      if (System.getProperty("rote17.editProbe") != null) {
+        var query = input.get(0).getAsJsonObject();
+        Path path = Path.of(query.get("path").getAsString());
+        Path changed = Path.of(System.getProperty("rote17.editProbe"));
+        var vf = com.intellij.openapi.vfs.LocalFileSystem.getInstance().refreshAndFindFileByNioFile(changed);
+        var documents = com.intellij.openapi.fileEditor.FileDocumentManager.getInstance();
+        var edits = new JsonArray();
+        com.intellij.openapi.application.ApplicationManager.getApplication().invokeAndWait(() -> {
+          var doc = documents.getDocument(vf);
+          var editors = com.intellij.openapi.fileEditor.FileEditorManager.getInstance(project);
+          var opened = editors.openFile(vf, true);
+          com.intellij.openapi.command.WriteCommandAction.runWriteCommandAction(project, () -> doc.insertString(0, "// Rote test edit\n"));
+          for (String phase : List.of("unsaved", "saved", "undo")) {
+            if (phase.equals("saved")) documents.saveDocument(doc);
+            if (phase.equals("undo")) {
+              var undo = com.intellij.openapi.command.undo.UndoManager.getInstance(project);
+              if (!undo.isUndoAvailable(opened[0])) throw new AssertionError("Undo unavailable");
+              undo.undo(opened[0]);
+              documents.saveDocument(doc);
+            }
+            try {
+              store.lookup(path, query.get("line").getAsInt(), query.get("column").getAsInt());
+              if (!phase.equals("undo")) throw new AssertionError("Dirty inbound answer during " + phase);
+              edits.add("undo restored answer");
+            } catch (java.io.IOException missing) {
+              if (phase.equals("undo")) throw new AssertionError(missing);
+              edits.add(phase + ": " + missing.getMessage());
+            }
+          }
+        });
+        output.add("editChecks", edits);
+      }
+      if (store.workspace != null) output.add("reader", store.workspace.metrics());
       output.add("queries", rows);
       output.addProperty("editorFileType", javaType);
       output.addProperty("sourceRoots", roots.getContentSourceRoots().length);

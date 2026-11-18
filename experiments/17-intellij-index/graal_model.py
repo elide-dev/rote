@@ -17,8 +17,8 @@ def xml(file, element):
     X.ElementTree(element).write(file, encoding="utf-8", xml_declaration=True)
 
 
-def generate(root):
-    dest = root / ".idea"
+def generate(root, destination=None):
+    dest = destination if destination is not None else root / ".idea"
     if dest.exists():
         raise SystemExit(f"IDEA project already exists at {dest}. Use it or run this on a fresh checkout.")
     projects = json.loads(subprocess.check_output([sys.executable, "-I", MODEL, root, "25"]))
@@ -42,7 +42,7 @@ def generate(root):
     if extras:
         projects.append(dict(roots=sorted(map(str, extras)), sources=[], binaries=[]))
     names = [f"{Path(p['roots'][0]).parent.name}-{i}" for i, p in enumerate(projects)]
-    with tempfile.TemporaryDirectory(dir=root, prefix=".rote17-model-") as tmp:
+    with tempfile.TemporaryDirectory(dir=dest.parent, prefix=".rote17-model-") as tmp:
         stage = Path(tmp) / ".idea"
         (stage / "modules").mkdir(parents=True)
         config = X.Element("project", version="4")

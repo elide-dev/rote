@@ -14,7 +14,7 @@ import java.util.ArrayList;
 /** Navigation in an isolated text workspace, including while IDEA is in dumb mode. */
 public final class OnlyAction extends DumbAwareAction {
   private record Site(String file, int line, int column, String kind) {
-    public String toString() { return kind + "  " + file + ":" + line + ":" + column; }
+    public String toString() { return file.isEmpty() ? kind : kind + "  " + file + ":" + line + ":" + column; }
   }
 
   @Override public void actionPerformed(AnActionEvent e) {
@@ -35,7 +35,9 @@ public final class OnlyAction extends DumbAwareAction {
     int column = OnlyNavigation.column(doc, doc.getLineStartOffset(line), off);
     com.intellij.openapi.application.ReadAction.nonBlocking(() -> {
       try {
-        return p.getService(OnlyNavigation.class).lookup(file.toNioPath(), line + 1, column);
+        boolean documentation = "RoteOnly.Documentation".equals(action);
+        return p.getService(OnlyNavigation.class).lookup(file.toNioPath(), line + 1, column,
+            !documentation && !"GotoDeclaration".equals(action), documentation);
       } catch (java.io.IOException gap) {
         var miss = new com.google.gson.JsonObject();
         miss.addProperty("miss", gap.getMessage());
@@ -46,11 +48,27 @@ public final class OnlyAction extends DumbAwareAction {
         Messages.showInfoMessage(p, result.get("miss").getAsString(), "Rote Coverage");
         return;
       }
+      if (result.has("documentation")) {
+        var text = new javax.swing.JTextArea(result.get("documentation").getAsString(), 20, 70);
+        text.setEditable(false);
+        text.setLineWrap(true);
+        text.setWrapStyleWord(true);
+        text.setCaretPosition(0);
+        JBPopupFactory.getInstance().createComponentPopupBuilder(new javax.swing.JScrollPane(text), text)
+            .setTitle(result.get("target").getAsString()).setResizable(true).createPopup().showInBestPositionFor(editor);
+        return;
+      }
       var store = p.getService(OnlyNavigation.class);
       var sites = new ArrayList<Site>();
-      var span = result.getAsJsonObject("definition").getAsJsonObject("source").getAsJsonObject("span");
-      var begin = span.getAsJsonArray("begin");
       if (!"FindUsages".equals(action)) {
+        var def = result.getAsJsonObject("definition");
+        if (!def.has("source")) {
+          Messages.showInfoMessage(p, result.get("target").getAsString() + "\n" + def.get("origin").getAsString(),
+              "Binary Declaration · Source Unavailable");
+          return;
+        }
+        var span = def.getAsJsonObject("source").getAsJsonObject("span");
+        var begin = span.getAsJsonArray("begin");
         sites.add(new Site(span.get("file").getAsString(), begin.get(0).getAsInt(), begin.get(1).getAsInt(), "Definition"));
       }
       if (!"GotoDeclaration".equals(action)) {
@@ -60,11 +78,23 @@ public final class OnlyAction extends DumbAwareAction {
         }
       }
       if (editor.isDisposed()) return;
-      if (sites.size() == 1) {
+      boolean partial = result.has("complete") && !result.get("complete").getAsBoolean();
+      if (partial) sites.add(new Site("", 0, 0, "Coverage details"));
+      if (sites.size() == 1 && !partial) {
         navigate(p, store, sites.getFirst());
       } else {
-        JBPopupFactory.getInstance().createPopupChooserBuilder(sites).setTitle(result.get("target").getAsString())
-            .setItemChosenCallback(site -> navigate(p, store, site)).createPopup().showInBestPositionFor(editor);
+        JBPopupFactory.getInstance().createPopupChooserBuilder(sites).setTitle((partial ? "Partial project usages · " : "") + result.get("target").getAsString())
+            .setItemChosenCallback(site -> {
+              if (!site.file().isEmpty()) { navigate(p, store, site); return; }
+              var gaps = result.getAsJsonObject("missingUnits");
+              var message = new StringBuilder("Compiler references in the published units. Documentation links and unresolved targets have incomplete coverage.\n");
+              for (var gap : gaps.entrySet()) message.append("\n").append(gap.getKey()).append(" (").append(gap.getValue()).append(" files)");
+              Messages.showInfoMessage(p, message.toString(), "Partial Project Usages");
+            }).createPopup().showInBestPositionFor(editor);
+        if ("FindUsages".equals(action) && System.getProperty("rote17.windowProbe") != null) {
+          result.add("reader", store.workspace.metrics());
+          OnlyWindowProbe.usagePopup = result;
+        }
       }
     }).submit(com.intellij.util.concurrency.AppExecutorUtil.getAppExecutorService());
   }

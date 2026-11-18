@@ -1,5 +1,8 @@
 package rote.jvm;
 
+import static rote.jvm.JavaSymbols.erased;
+import static rote.jvm.JavaSymbols.kind;
+
 import com.sun.source.tree.CompilationUnitTree;
 import com.sun.source.tree.LineMap;
 import com.sun.source.util.DocTrees;
@@ -25,9 +28,6 @@ import javax.lang.model.element.Modifier;
 import javax.lang.model.element.NestingKind;
 import javax.lang.model.element.TypeElement;
 import javax.lang.model.element.VariableElement;
-import javax.lang.model.type.ArrayType;
-import javax.lang.model.type.DeclaredType;
-import javax.lang.model.type.TypeMirror;
 import javax.lang.model.util.ElementFilter;
 import javax.lang.model.util.Elements;
 import javax.lang.model.util.Types;
@@ -103,26 +103,6 @@ public final class RoteDoclet implements Doclet {
             throw new UncheckedIOException(e);
         }
         return true;
-    }
-
-    static String kind(TypeElement te) {
-        return switch (te.getKind()) {
-            case ANNOTATION_TYPE -> "annotation";
-            case INTERFACE -> "interface";
-            case ENUM -> "enum";
-            case RECORD -> "record";
-            default -> "class";
-        };
-    }
-
-    static String erased(TypeMirror t, Types types, Elements el) {
-        TypeMirror e = types.erasure(t);
-        return switch (e.getKind()) {
-            case ARRAY -> erased(((ArrayType) e).getComponentType(), types, el) + "[]";
-            case DECLARED -> el.getBinaryName((TypeElement) ((DeclaredType) e).asElement()).toString();
-            case ERROR -> "?" + e;
-            default -> e.toString();
-        };
     }
 
     private void emit(Map<String, Object> facts, String path, String kind, Element e, DocTrees trees, Elements el) {

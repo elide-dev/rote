@@ -3,6 +3,7 @@ load("@rules_java//java:defs.bzl", "java_binary", "java_library", "java_test")
 READER_SOURCES = [
     "src/rote/jvm/Archives.java",
     "src/rote/jvm/ReleaseIndex.java",
+    "src/rote/jvm/WorkspaceNavigation.java",
 ]
 
 java_library(

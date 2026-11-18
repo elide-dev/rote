@@ -21,13 +21,28 @@ import java.util.List;
 public final class OnlyNavigation {
   final Path sources;
   final ReleaseIndex release;
+  final rote.jvm.WorkspaceNavigation workspace;
   public OnlyNavigation() throws IOException {
+    if (System.getProperty("rote17.repository") != null) {
+      sources = Path.of(System.getProperty("rote17.checkout")).toRealPath();
+      workspace = new rote.jvm.WorkspaceNavigation(sources, java.net.URI.create(System.getProperty("rote17.repository")),
+          System.getProperty("rote17.manifest"), Path.of(System.getProperty("rote17.cache")));
+      release = null;
+      return;
+    }
+    workspace = null;
     sources = Path.of(System.getProperty("rote17.sources")).toRealPath();
     release = ReleaseIndex.open(Path.of(System.getProperty("rote17.binary")),
         Path.of(System.getProperty("rote17.snapshot")));
   }
 
   Path verify(String name) throws IOException {
+    if (workspace != null) {
+      Path path = workspace.verifySource(name);
+      VirtualFile vf = LocalFileSystem.getInstance().findFileByNioFile(path);
+      if (vf != null && FileDocumentManager.getInstance().isFileModified(vf)) throw new IOException("Unsaved source: " + name);
+      return path;
+    }
     String expected = release.sourceDigest(name);
     Path path = sources.resolve(name).normalize();
     if (expected == null || !path.startsWith(sources) || !Files.isRegularFile(path)
@@ -43,12 +58,35 @@ public final class OnlyNavigation {
   }
 
   JsonObject lookup(Path path, int line, int column) throws IOException {
-    if (!path.startsWith(sources)) throw new IOException("Outside the indexed source root");
-    String name = sources.relativize(path).toString().replace(java.io.File.separatorChar, '/');
+    return lookup(path, line, column, true);
+  }
+
+  JsonObject lookup(Path path, int line, int column, boolean usages) throws IOException {
+    return lookup(path, line, column, usages, false);
+  }
+
+  JsonObject lookup(Path path, int line, int column, boolean usages, boolean documentation) throws IOException {
+    if (workspace == null && !path.startsWith(sources)) throw new IOException("Outside the indexed source root");
+    String name = workspace != null ? workspace.relative(path) : sources.relativize(path).toString().replace(java.io.File.separatorChar, '/');
+    if (workspace != null) {
+      var documents = FileDocumentManager.getInstance();
+      for (var document : documents.getUnsavedDocuments()) {
+        var file = documents.getFile(document);
+        if (file != null && file.toNioPath().startsWith(sources)) throw new IOException("Unsaved project source: " + file.getName());
+      }
+    }
     verify(name);
-    var result = ReleaseIndex.navigate(List.of(release), name, line, column);
+    var result = workspace == null ? ReleaseIndex.navigate(List.of(release), name, line, column)
+        : workspace.lookup(name, line, column, usages);
+    if (documentation) {
+      var definition = result.getAsJsonObject("definition");
+      if (workspace == null || !definition.has("source")) throw new IOException("Documentation unavailable");
+      var source = definition.getAsJsonObject("source").getAsJsonObject("span").get("file").getAsString();
+      result.addProperty("documentation", workspace.documentation(source, result.get("target").getAsString()));
+      return result;
+    }
     var files = new HashSet<String>();
-    files.add(result.getAsJsonObject("definition").getAsJsonObject("source").getAsJsonObject("span").get("file").getAsString());
+    if (result.getAsJsonObject("definition").has("source")) files.add(result.getAsJsonObject("definition").getAsJsonObject("source").getAsJsonObject("span").get("file").getAsString());
     for (var hit : result.getAsJsonArray("usages")) files.add(hit.getAsJsonObject().get("file").getAsString());
     files.remove(name);
     for (String file : files) verify(file);

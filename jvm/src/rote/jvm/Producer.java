@@ -30,8 +30,10 @@ import javax.tools.ToolProvider;
 import rote11.jvm.OwnDecls;
 import rote11.jvm.StubJar;
 
-final class Producer {
-  static void produce(Path binary, Path sources, Path output, List<Path> dependencies) throws Exception {
+/** Builds whole-release JVM attachments for a binary and its ordered producer classpath. */
+public final class Producer {
+  /** Write the index atomically. A null sources path selects binary-only production. */
+  public static void produce(Path binary, Path sources, Path output, List<Path> dependencies) throws Exception {
     Path work = Files.createTempDirectory("rote-produce-");
     try {
       // Stable paths and byte identities for the full extraction, even if the input is replaced.

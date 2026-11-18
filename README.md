@@ -36,7 +36,9 @@ version and open the downloaded index with the matching binary JAR.
 See the [JVM reader API](jvm/README.md) and the
 [Maven publication and retrieval example](integrations/README.md).
 
-The [Graal IDE feasibility plan](experiments/15-time-to-ready/GRAAL-IDE-PLAN.md)
+Run `bazel run //pilot/navigation:demo` to follow a call between two modules,
+change its overload in an unsaved buffer, and undo. The [navigation example](pilot/navigation/README.md)
+also runs on two real Graal SDK modules. The [Graal IDE feasibility plan](experiments/15-time-to-ready/GRAAL-IDE-PLAN.md)
 describes the cold-open and edit benchmarks for deciding whether to build an editor integration.
 
 ## How it compares

@@ -25,6 +25,7 @@ java_library(
         ["src/**/*.java"],
         exclude = READER_SOURCES,
     ),
+    visibility = ["//pilot/navigation:__pkg__"],
     deps = [
         ":reader",
         "//experiments/00-useful-coverage/jvm/tools:extractors",

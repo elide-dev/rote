@@ -1,0 +1,35 @@
+load("@rules_java//java:defs.bzl", "java_binary", "java_library", "java_test")
+
+java_library(
+    name = "navigation_example",
+    srcs = glob(["src/**/*.java"]),
+    deps = [
+        "//jvm:library",
+        "//jvm:reader",
+    ],
+)
+
+DEMO_DATA = [
+    "fixtures/library/example/WordFactory.java",
+    "fixtures/application/example/Memory.java",
+]
+
+DEMO_ARGS = ["$(rootpath %s)" % label for label in DEMO_DATA]
+
+java_binary(
+    name = "demo",
+    args = DEMO_ARGS,
+    data = DEMO_DATA,
+    main_class = "rote.pilot.navigation.NavigationDemo",
+    runtime_deps = [":navigation_example"],
+)
+
+java_test(
+    name = "navigation_test",
+    size = "medium",
+    args = DEMO_ARGS,
+    data = DEMO_DATA,
+    main_class = "rote.pilot.navigation.NavigationDemo",
+    use_testrunner = False,
+    runtime_deps = [":navigation_example"],
+)

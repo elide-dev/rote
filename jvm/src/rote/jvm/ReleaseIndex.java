@@ -11,6 +11,7 @@ import java.io.IOException;
 import java.io.StringReader;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Objects;
 import java.util.zip.ZipFile;
@@ -105,6 +106,107 @@ public final class ReleaseIndex {
     }
   }
 
+  /**
+   * Resolve a cursor on a recorded reference in the first release, then find its definition and
+   * all recorded uses in this exact producer classpath chain. The file is relative to the source
+   * archive. Lines and columns are 1-based javac LineMap coordinates, with an exclusive token end.
+   * Returned JSON belongs to the caller.
+   *
+   * @throws IOException for incomplete or ambiguous binding, cursor, reference, or source data
+   */
+  public static JsonObject navigate(List<ReleaseIndex> closure, String file, int line, int column) throws IOException {
+    if (closure.isEmpty()) throw new IOException("Missing source release");
+    if (file.isEmpty() || line < 1 || column < 1) throw new IOException("Expected a source file and positive line and column");
+    var releases = List.copyOf(closure);
+    var ids = releases.stream().map(ReleaseIndex::artifactSha256).toList();
+    checkDistinct(ids);
+    for (int i = 0; i < releases.size(); i++) releases.get(i).checkBinding(ids, i);
+    try {
+      Target target = releases.get(0).targetAt(file, line, column);
+      int owner = ids.indexOf(target.origin);
+      if (owner < 0) throw new IOException("Target origin outside supplied releases: " + target.origin);
+      JsonObject definition = releases.get(owner).definition(target);
+      var sites = new LinkedHashSet<JsonObject>();
+      for (var release : releases) {
+        for (var hit : release.query(Operation.REFERENCES, target.symbol)) {
+          JsonObject row = hit.getAsJsonObject();
+          if (row.get("origin").getAsString().equals(target.origin) && row.get("kind").getAsString().equals(target.kind)) {
+            sites.add(row);
+          }
+        }
+      }
+      var usages = new JsonArray(sites.size());
+      sites.forEach(usages::add);
+      var result = new JsonObject();
+      result.addProperty("target", target.symbol);
+      result.addProperty("origin", target.origin);
+      result.add("definition", definition);
+      result.add("usages", usages);
+      return result;
+    } catch (RuntimeException e) {
+      throw new IOException("Invalid index facts", e);
+    }
+  }
+
+  static void checkDistinct(List<String> ids) throws IOException {
+    if (ids.stream().distinct().count() != ids.size()) throw new IOException("Duplicate closure artifact");
+  }
+
+  void checkBinding(List<String> ids, int index) throws IOException {
+    if (!artifact.equals(ids.get(index)) || !classpath.equals(ids.subList(index + 1, ids.size()))) {
+      throw new IOException("Unbound producer classpath for " + artifact);
+    }
+  }
+
+  private record Target(String symbol, String kind, String origin) {}
+
+  private Target targetAt(String file, int line, int column) throws IOException {
+    Target match = null;
+    for (var item : references()) {
+      JsonArray row = item.getAsJsonArray();
+      if (!file.equals(row.get(0).getAsString()) || line != row.get(1).getAsInt()) continue;
+      int start = row.get(2).getAsInt();
+      long end = (long) start + row.get(3).getAsInt();
+      if (column < start || column >= end) continue;
+      var target = new Target(row.get(4).getAsString(), row.get(5).getAsString(), row.get(6).getAsString());
+      if (match != null && !match.equals(target)) throw new IOException("Ambiguous cursor at " + file + ":" + line + ":" + column);
+      match = target;
+    }
+    if (match == null) throw new IOException("No recorded reference at " + file + ":" + line + ":" + column);
+    return match;
+  }
+
+  private JsonObject definition(Target target) throws IOException {
+    JsonObject match = null;
+    for (var item : query(Operation.DECLARATION, target.symbol)) {
+      JsonObject declaration = item.getAsJsonObject();
+      if (!declaration.get("kind").getAsString().equals(target.kind)) continue;
+      if (match != null) throw new IOException("Ambiguous declaration for " + target.symbol);
+      match = declaration;
+    }
+    if (match == null) throw new IOException("Missing declaration for " + target.symbol);
+    JsonObject source = match.getAsJsonObject("source");
+    JsonObject span = source != null && source.has("span") && source.get("span").isJsonObject()
+        ? source.getAsJsonObject("span") : null;
+    if (span == null || !span.has("file") || span.get("file").getAsString().isEmpty()
+        || !span.has("begin") || !span.get("begin").isJsonArray()) {
+      throw new IOException("Missing source span for " + target.symbol);
+    }
+    JsonArray start = span.getAsJsonArray("begin");
+    if (start.size() != 2 || start.get(0).getAsInt() < 1 || start.get(1).getAsInt() < 1) {
+      throw new IOException("Invalid source span for " + target.symbol);
+    }
+    return match;
+  }
+
+  private JsonArray references() throws IOException {
+    if (!facts.get("javaReferences").getAsBoolean()) throw new IOException(
+        "Java references not produced: " + facts.get("sourceStatus").getAsString());
+    if (facts.get("unresolvedJavaReferences").getAsBoolean()) throw new IOException(
+        "Incomplete Java references: unresolved compiler targets");
+    return facts.getAsJsonArray("references");
+  }
+
   static byte[] readStub(Path artifact, Path index) throws IOException {
     return load(artifact, index, true).stub;
   }
@@ -157,11 +259,7 @@ public final class ReleaseIndex {
         }
       }
       case REFERENCES -> {
-        if (!facts.get("javaReferences").getAsBoolean()) throw new IOException(
-            "Java references not produced: " + facts.get("sourceStatus").getAsString());
-        if (facts.get("unresolvedJavaReferences").getAsBoolean()) throw new IOException(
-            "Incomplete Java references: unresolved compiler targets");
-        for (JsonElement occurrence : facts.getAsJsonArray("references")) {
+        for (JsonElement occurrence : references()) {
           JsonArray row = occurrence.getAsJsonArray();
           if (!row.get(4).getAsString().equals(term)) continue;
           var ref = new JsonObject();

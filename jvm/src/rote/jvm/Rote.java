@@ -15,6 +15,7 @@ public final class Rote {
   private static final String USAGE = """
       produce BINARY SOURCES_OR_DASH INDEX [DEPENDENCY_JAR ...]
       query BINARY INDEX declaration|prefix|references TERM
+      navigate FILE LINE COLUMN BINARY INDEX [BINARY INDEX ...]
       closure-references SYMBOL BINARY INDEX [BINARY INDEX ...]
       stub BINARY INDEX OUTPUT_JAR
       own JAVA_SOURCE_DIR BINARY INDEX [BINARY INDEX ...]""";
@@ -52,18 +53,23 @@ public final class Rote {
         };
         out.println(ReleaseIndex.open(path(args[1]), path(args[2])).query(operation, args[4]));
       }
+      case "navigate" -> {
+        if (args.length < 6 || args.length % 2 != 0) throw new IllegalArgumentException(USAGE);
+        int line = Integer.parseInt(args[2]);
+        int column = Integer.parseInt(args[3]);
+        List<ReleaseIndex> releases = new ArrayList<>();
+        for (int i = 4; i < args.length; i += 2) releases.add(ReleaseIndex.open(path(args[i]), path(args[i + 1])));
+        out.println(ReleaseIndex.navigate(releases, args[1], line, column));
+      }
       case "closure-references" -> {
         requirePairs(args);
         List<String> closure = new ArrayList<>();
         for (int i = 2; i < args.length; i += 2) closure.add(Archives.digest(path(args[i])));
-        if (closure.stream().distinct().count() != closure.size()) throw new IOException("Duplicate closure artifact");
+        ReleaseIndex.checkDistinct(closure);
         JsonArray answer = new JsonArray();
         for (int i = 0; i < closure.size(); i++) {
           ReleaseIndex bundle = ReleaseIndex.open(path(args[2 + 2 * i]), path(args[3 + 2 * i]));
-          var expected = bundle.producerClasspath();
-          if (!bundle.artifactSha256().equals(closure.get(i)) || !expected.equals(closure.subList(i + 1, closure.size()))) {
-            throw new IOException("Unbound producer classpath for " + bundle.artifactSha256());
-          }
+          bundle.checkBinding(closure, i);
           answer.addAll(bundle.query(ReleaseIndex.Operation.REFERENCES, args[1]));
         }
         out.println(answer);

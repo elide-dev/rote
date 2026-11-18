@@ -44,6 +44,8 @@ var navigation = ReleaseIndex.navigate(java.util.List.of(consumer, release), "de
 
 Supply `Path` values and the lowercase SHA-256 from the client's accepted publication or trusted inventory. The two-argument `open(binaryJar, installedIndex)` checks the binary binding and trusts the configured repository to supply the index bytes. File, digest, format and unsupported-reference errors propagate as `IOException`. Successful queries return caller-owned Gson JSON arrays. Check freshness and withdrawal under the client's admission policy before using a cached snapshot.
 
+Attachments with matched Java sources include project-relative SHA-256 values in `sourceDigests` and a `referenceOrder` of `target`. All editors can binary-search the same occurrence array after opening the attachment. The reader scans older arrays without the ordering marker.
+
 ## Scope and data
 
 Experiment 00's ClassFacts reads class files and Kotlin metadata for declarations and exports, selecting the multi-release entries visible to Java 21. Its RoteIndex javac plugin and RoteDoclet provide Java source facts. Experiment 11's StubJar builds the embedded ABI, and OwnDecls records consumer declarations.

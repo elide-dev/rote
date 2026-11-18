@@ -1,0 +1,6 @@
+{
+  "name": "rote-artifact-compatibility-test",
+  "publisher": "rote",
+  "version": "0.0.1",
+  "engines": { "vscode": "^1.85.0" }
+}

@@ -51,6 +51,10 @@ def package(jar, directories):
 
 def build(ide):
     JAR.parent.mkdir(parents=True, exist_ok=True)
+    repo = HERE.parents[1]
+    subprocess.run(["bazel", "build", "//jvm:rote"], cwd=repo, check=True)
+    binary = repo / "bazel-bin/jvm"
+    libraries = [binary / "libreader.jar", next((binary / "rote.runfiles").glob("*rote_gson/jar/downloaded.jar"))]
     # Use this IDE's javac and full platform/Java SDK; no network dependency resolution.
     javac = runtime(ide) / "bin/javac"
     jars = [str(p) for base in (ide / "lib", ide / "plugins/java/lib") for p in sorted(base.rglob("*.jar"))]
@@ -58,11 +62,14 @@ def build(ide):
         stage = Path(name)
         classes = stage / "classes"
         classes.mkdir()
-        subprocess.run([javac, "--release", "21", "-proc:none", "-cp", os.pathsep.join(jars),
+        subprocess.run([javac, "--release", "21", "-proc:none", "-cp", os.pathsep.join([*map(str, libraries), *jars]),
                         "-d", classes, *sorted((HERE / "plugin/src").rglob("*.java"))], check=True)
         jar = stage / JAR.name
         package(jar, [classes, HERE / "plugin/resources"])
         with ZipFile(stage / ZIP.name, "w", ZIP_DEFLATED) as dist:
+            for lib in libraries:
+                shutil.copyfile(lib, JAR.parent / lib.name)
+                dist.write(lib, f"{PLUGIN}/lib/{lib.name}")
             dist.write(jar, f"{PLUGIN}/lib/{JAR.name}")
         prefs = stage / "prefs"
         prefs.mkdir()
@@ -75,7 +82,7 @@ def build(ide):
     return ZIP
 
 
-def launch(ide, sandbox, args, *, project=None, snapshot=None, timeout=600):
+def launch(ide, sandbox, args, *, project=None, snapshot=None, binary=None, sources=None, timeout=600):
     sandbox = Path(sandbox).resolve()
     sandbox.mkdir(parents=True, exist_ok=True)
     paths = {key: sandbox / key for key in ("config", "system", "log", "home")}
@@ -83,11 +90,12 @@ def launch(ide, sandbox, args, *, project=None, snapshot=None, timeout=600):
         path.mkdir(exist_ok=True)
     plugin = sandbox / "plugins" / PLUGIN / "lib" / JAR.name
     plugin.parent.mkdir(parents=True, exist_ok=True)
-    shutil.copyfile(JAR, plugin)
+    for lib in JAR.parent.glob("*.jar"):
+        shutil.copyfile(lib, plugin.parent / lib.name)
     props = sandbox / "idea.properties"
     props.write_text("".join(f"idea.{key}.path={paths[key]}\n" for key in ("config", "system", "log"))
                      + f"idea.plugins.path={sandbox / 'plugins'}\n")
-    headless = args[0] in ("rote17-export", "rote17-probe")
+    headless = args[0] == "rote17-probe"
     disabled = PIN["flags"]["disabled_plugins"] if headless else []
     (paths["config"] / "disabled_plugins.txt").write_text("\n".join(disabled) + "\n")
     mac = platform.system() == "Darwin"
@@ -100,6 +108,7 @@ def launch(ide, sandbox, args, *, project=None, snapshot=None, timeout=600):
         flags += PIN["flags"]["common"] + PIN["terms"]["user_agreement_assertion"]
     if project is not None and snapshot is not None:
         flags += [f"-Drote17.project={Path(project).resolve(strict=True)}",
+                  f"-Drote17.binary={binary.resolve(strict=True)}", f"-Drote17.sources={sources.resolve(strict=True)}",
                   f"-Drote17.snapshot={Path(snapshot).resolve(strict=True)}"]
     vm.write_text(base.read_text() + "\n" + "\n".join(flags) + "\n")
     env = dict(os.environ, HOME=str(paths["home"]), IDEA_PROPERTIES=str(props), IDEA_VM_OPTIONS=str(vm))
@@ -110,13 +119,11 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     commands = parser.add_subparsers(dest="command", required=True)
     commands.add_parser("build", help="write the installable plugin ZIP")
-    export = commands.add_parser("export", help="produce an IDEA identifier-index snapshot")
-    export.add_argument("project", type=Path)
-    export.add_argument("output", type=Path)
-    export.add_argument("files", nargs="*", help="optional project-relative Java source paths")
     gui = commands.add_parser("open", help="open a project and its snapshot in an isolated IDEA")
     gui.add_argument("project", type=Path)
     gui.add_argument("snapshot", type=Path)
+    gui.add_argument("binary", type=Path)
+    gui.add_argument("sources", type=Path)
     opts = parser.parse_args()
     ide = ide_home()
     print(build(ide), flush=True)
@@ -125,15 +132,10 @@ def main():
     project = opts.project.expanduser().resolve(strict=True)
     if not project.is_dir():
         parser.error(f"project must be a directory: {project}")
-    if opts.command == "export":
-        output = opts.output.expanduser().resolve()
-        output.parent.mkdir(parents=True, exist_ok=True)
-        with tempfile.TemporaryDirectory(dir=BUILD, prefix="export-") as box:
-            launch(ide, box, ["rote17-export", str(project), str(output), *opts.files], timeout=None)
-    else:
-        sandbox = Path(tempfile.mkdtemp(dir=BUILD, prefix="desktop-"))
-        print(f"IDE logs and caches: {sandbox}", flush=True)
-        launch(ide, sandbox, [str(project)], project=project, snapshot=opts.snapshot, timeout=None)
+    sandbox = Path(tempfile.mkdtemp(dir=BUILD, prefix="desktop-"))
+    print(f"IDE logs and caches: {sandbox}", flush=True)
+    launch(ide, sandbox, [str(project)], project=project, snapshot=opts.snapshot,
+           binary=opts.binary, sources=opts.sources, timeout=None)
 
 
 if __name__ == "__main__":

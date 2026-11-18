@@ -18,6 +18,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardOpenOption;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
@@ -103,7 +104,13 @@ public final class Producer {
           row.set(6, new com.google.gson.JsonPrimitive(origins.get(row.get(6).getAsInt())));
         }
         facts.addProperty("unresolvedJavaReferences", origins.contains("unresolved"));
-        facts.add("references", result.getAsJsonArray("occurrences"));
+        JsonArray rows = result.getAsJsonArray("occurrences");
+        rows.asList().sort(Comparator.comparing(row -> row.getAsJsonArray().get(4).getAsString()));
+        facts.addProperty("referenceOrder", "target");
+        facts.add("references", rows);
+        JsonObject digests = new JsonObject();
+        for (Path file : java) digests.addProperty(root.relativize(file).toString().replace(file.getFileSystem().getSeparator(), "/"), Archives.digest(file));
+        facts.add("sourceDigests", digests);
       }
       Path stub = work.resolve("abi.jar");
       Path request = work.resolve("stub.tsv");

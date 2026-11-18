@@ -199,6 +199,12 @@ public final class ReleaseIndex {
     return match;
   }
 
+  /** Source identity for validating checkout positions. Older attachments may omit it. */
+  public String sourceDigest(String path) {
+    JsonObject digests = facts.getAsJsonObject("sourceDigests");
+    return digests != null && digests.has(path) ? digests.get(path).getAsString() : null;
+  }
+
   private JsonArray references() throws IOException {
     if (!facts.get("javaReferences").getAsBoolean()) throw new IOException(
         "Java references not produced: " + facts.get("sourceStatus").getAsString());
@@ -259,9 +265,23 @@ public final class ReleaseIndex {
         }
       }
       case REFERENCES -> {
-        for (JsonElement occurrence : references()) {
-          JsonArray row = occurrence.getAsJsonArray();
-          if (!row.get(4).getAsString().equals(term)) continue;
+        JsonArray rows = references();
+        boolean sorted = facts.has("referenceOrder") && "target".equals(facts.get("referenceOrder").getAsString());
+        int start = 0;
+        if (sorted) {
+          int end = rows.size();
+          while (start < end) {
+            int mid = (start + end) >>> 1;
+            if (rows.get(mid).getAsJsonArray().get(4).getAsString().compareTo(term) < 0) start = mid + 1;
+            else end = mid;
+          }
+        }
+        for (int irow = start; irow < rows.size(); irow++) {
+          JsonArray row = rows.get(irow).getAsJsonArray();
+          if (!row.get(4).getAsString().equals(term)) {
+            if (sorted) break;
+            continue;
+          }
           var ref = new JsonObject();
           ref.addProperty("unit", artifact);
           String[] columns = {"file", "line", "column", "length", "target", "kind", "origin"};

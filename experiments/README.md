@@ -289,7 +289,7 @@ benchmarks or treat skipped experiments as measurements.
 | [14-usage-sites](14-usage-sites/BRIEFING.md) | Can closure-wide usage sites be answered from producer shards alone? |
 | [15-time-to-ready](15-time-to-ready/BRIEFING.md) | How much faster is a consumer ready than with rust-analyzer, JDT LS or tsserver? |
 | [16-demand-scaling](16-demand-scaling/BRIEFING.md) | Does consumer cost scale with what it uses, not with dependency size? |
-| [17-intellij-index](17-intellij-index/README.md) | Can IDEA use precomputed Rote identifier postings for unchanged Java files during ordinary indexing and Find Usages? |
+| [17-intellij-index](17-intellij-index/README.md) | Can stock Java Find Usages consume the portable JVM release attachment and handle edits? |
 
 Experiments 10–15 implement [PLAN-consumer-impact.md](PLAN-consumer-impact.md):
 consumers index only their own code, and every dependency fact comes from

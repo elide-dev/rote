@@ -5,7 +5,11 @@ from pathlib import Path
 import shutil
 import tempfile
 
-from experiment import build, ide_home, launch
+import hashlib
+import os
+import subprocess
+from zipfile import ZipFile
+from experiment import runtime, build, ide_home, launch
 
 
 HERE = Path(__file__).resolve().parent
@@ -35,50 +39,72 @@ def fixture(project):
     )
 
 
-def run(work, graal, full, native):
+def run(work, graal, native, vscode):
     ide = ide_home()
     build(ide)
+    project = graal.resolve() if graal else work / "fixture"
+    if native:
+        launch(ide, work / "consumer", ["rote17-probe", "graal-native", str(project)])
+        return
     if graal:
-        project = graal.resolve()
-        files = [] if full else [GRAAL_DECL, GRAAL_CALLS]
-        if not (project / ".idea/modules.xml").is_file():
-            raise SystemExit("--graal requires a Graal checkout with its IntelliJ module model")
-        if native:
-            launch(ide, work / "consumer", ["rote17-probe", "graal-native", str(project)])
-            return
+        sources = project / "sdk/src/org.graalvm.word/src"
+        files = list(sources.rglob("*.java"))
     else:
-        project = work / "fixture"
         fixture(project)
-        files = ["src/demo/Calls.java", "src/demo/Covered.java", "src/demo/Stale.java"]
-    output = work / "snapshot.rote"
-    print(f"Exporting {len(files) if files else 'all'} Java files from {project}", flush=True)
-    launch(ide, work / "producer", ["rote17-export", str(project), str(output), *files])
+        sources = project / "src"
+        files = [sources / "demo" / name for name in ("Calls.java", "Covered.java", "Stale.java")]
+    classes = work / "classes"
+    classes.mkdir()
+    subprocess.run([runtime(ide) / "bin/javac", "--release", "21", "-g", "-d", classes, *files], check=True)
+    binary = work / "library.jar"
+    src = work / "library-sources.jar"
+    index = work / "library-rote-index.jar"
+    for dest, root, paths in [(src, sources, files), (binary, classes, classes.rglob("*.class"))]:
+        with ZipFile(dest, "w") as archive:
+            for path in sorted(paths):
+                archive.write(path, path.relative_to(root))
+    cli = HERE.parents[1] / "bazel-bin/jvm/rote"
+    subprocess.run([cli, "produce", binary, src, index], check=True)
+    digest = hashlib.sha256(index.read_bytes()).hexdigest()
+    print(f"Shared attachment SHA-256 {digest}", flush=True)
+    if vscode:
+        result = work / "vscode-result"
+        env = {**os.environ, "ROTE_FIXTURE": str(work), "ROTE_CLI": str(cli),
+               "ROTE_INDEX_SHA": digest, "ROTE_RESULT": str(result)}
+        for key in ("VSCODE_IPC_HOOK_CLI", "ELECTRON_RUN_AS_NODE"):
+            env.pop(key, None)
+        with tempfile.TemporaryDirectory(prefix="r17-") as profile:
+            subprocess.run([vscode, "--disable-workspace-trust", "--skip-welcome", "--disable-updates",
+                            "--user-data-dir", profile, "--extensions-dir", work / "extensions",
+                            "--extensionDevelopmentPath=" + str(HERE / "compatibility"),
+                            "--extensionTestsPath=" + str(HERE / "compatibility/host.cjs"), project],
+                           env=env, check=True, timeout=180)
+        if result.read_text() != digest:
+            raise ValueError("VS Code did not verify the shared attachment")
+    opts = dict(project=project, binary=binary, sources=sources, snapshot=index)
+    launch(ide, work / "consumer", ["rote17-probe", "graal" if graal else "fixture", str(project)], **opts)
+    if hashlib.sha256(index.read_bytes()).hexdigest() != digest:
+        raise ValueError("Attachment changed during the consumer run")
     if not graal:
-        stale = project / "src/demo/Stale.java"
-        stale.write_text(stale.read_text().replace("originalRoteToken", "changedBeforeOpen"))
-    mode = "graal" if graal else "fixture"
-    launch(ide, work / "consumer", ["rote17-probe", mode, str(project)],
-           project=project, snapshot=output)
-    if not graal:
-        launch(ide, work / "consumer", ["rote17-probe", "fixture-warm", str(project)],
-               project=project, snapshot=output)
+        launch(ide, work / "consumer", ["rote17-probe", "fixture-warm", str(project)], **opts)
         launch(ide, work / "consumer", ["rote17-probe", "fixture-native", str(project)])
 
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--graal", type=Path, help="run the Graal probe on an imported checkout")
-    variants = parser.add_mutually_exclusive_group()
-    variants.add_argument("--full", action="store_true", help="project every Java source in --graal")
-    variants.add_argument("--native", action="store_true", help="probe --graal with Rote disabled")
+    parser.add_argument("--native", action="store_true", help="probe --graal with Rote disabled")
     parser.add_argument("--work", type=Path, help="keep logs in this new directory")
+    parser.add_argument("--vscode", type=Path, help="also open the fixture attachment in this VS Code desktop host")
     args = parser.parse_args()
-    if (args.full or args.native) and not args.graal:
-        parser.error("--full and --native apply only to --graal")
+    if args.vscode and args.graal:
+        parser.error("--vscode applies to the overload fixture")
+    if args.native and not args.graal:
+        parser.error("--native applies only to --graal")
     if args.work:
         work = args.work.resolve()
         work.mkdir(parents=True, exist_ok=False)
-        run(work, args.graal, args.full, args.native)
+        run(work, args.graal, args.native, args.vscode)
     else:
         with tempfile.TemporaryDirectory(prefix="rote17-test-") as tmp:
-            run(Path(tmp).resolve(), args.graal, args.full, args.native)
+            run(Path(tmp).resolve(), args.graal, args.native, args.vscode)

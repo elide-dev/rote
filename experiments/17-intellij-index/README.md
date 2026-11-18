@@ -1,62 +1,28 @@
-# Rote inside IntelliJ's identifier index
+# Java Find Usages with a portable Rote attachment
 
-This plugin serves precomputed Java identifier postings through IDEA's built-in `IdIndex`. Open the normal Java editor and use **Find Usages** on a method. IDEA uses the word index to find candidate files, then resolves the references against Java PSI to distinguish overloads.
+The plugin reads the same JVM release attachment as the Rote CLI. The ordinary producer builds one artifact for a binary, its matching sources and producer classpath. The editor contributes no input to that build. There is no IDEA export step.
 
-The experiment targets **IntelliJ IDEA IU-263.7307.200** and uses a JetBrains-internal extension point. The producer runs that exact build's Java identifier mapper once and stores its word hashes and usage contexts alongside each file's project-relative path and SHA-256. This is an experimental IDEA-specific projection. The portable Maven `rote-index` attachment carries different facts. [IDEA index extension](https://github.com/JetBrains/intellij-community/blob/idea/263.7307.200/platform/indexing-impl/src/com/intellij/util/indexing/FileBasedIndexInfrastructureExtension.java#L19-L59) · [Rote JVM attachment](../../jvm/README.md)
-
-## Build and test
-
-Run these commands from `experiments/17-intellij-index` with Python 3.11 or newer. By default the build uses [experiment 15's pinned IDEA installation](../15-time-to-ready/config/baseline-intellij-v1.toml). For another local installation of that build, set `ROTE_IDEA_HOME` to the IDEA app or unpacked IDE directory. The bundled JBR supplies `javac`. The launcher has been exercised on macOS arm64.
+From this directory, run the fixture or probe a modeled Graal checkout on IDEA IU-263.7307.200. Set `ROTE_IDEA_HOME` to the IDEA installation or use experiment 15’s local installation. The build needs Python 3.11+, Bazel and the repo’s Java toolchain.
 
 ```sh
-python3 experiment.py build
-python3 test.py
+python3 test.py --work build/portable-fixture
+# Check both overloads against exactly the same attachment in the VS Code extension host and IDEA.
+python3 test.py --vscode "/Applications/Visual Studio Code.app/Contents/MacOS/Code"
+# For a fresh Graal checkout without an IDEA model, first run python3 graal_model.py /path/to/graal
+python3 test.py --graal /path/to/graal --work build/portable-graal
+python3 experiment.py open /path/to/graal build/portable-graal/library-rote-index.jar build/portable-graal/library.jar /path/to/graal/sdk/src/org.graalvm.word/src
 ```
 
-The installable plugin is `build/rote-intellij-index.zip`. The test starts separate producer and consumer IDE processes with isolated caches. Its disposable Java project has unchanged covered files, a file changed between export and open, and an uncovered file. It checks word contexts and the exact overload results before editing, with an unsaved edit, and after saving. It also reopens the same cache with the snapshot enabled and disabled. Use `--work /path/to/new-directory` to retain the snapshot and IDE logs.
+Use a new directory for each test run. The desktop launcher installs the plugin in an isolated profile. For manual installation, build with `python3 experiment.py build`, install `build/rote-intellij-index.zip`, and set the absolute paths in the JVM properties `rote17.project`, `rote17.snapshot` (release attachment), `rote17.binary` and `rote17.sources` (checkout directory corresponding to the root of the published sources JAR).
 
-## Open Graal
+## How the lookup works
 
-Use an existing Graal checkout with its IDEA modules configured, or create the source model in a fresh checkout. The probe's expected call sites are pinned to revision `b8f15b0730d7dc74225bb16d6e214c0ab25afc9b`. The model helper reads the same mx metadata as the VS Code experiment and includes Java sources outside the mx modules. Run it once at the checkout's final location. It writes a new `.idea` directory and refuses to overwrite an existing one.
+New JVM attachments carry file digests and store occurrences ordered by resolved target. The shared reader binary-searches those rows after opening the JSON payload. Older readers can scan the same rows. The current reader retains its scan path for older attachments. The plugin contributes only positions with a matching source digest. Opening still parses the release into memory.
 
-```sh
-git clone https://github.com/elide-dev/graal.git build/graal
-git -C build/graal checkout b8f15b0730d7dc74225bb16d6e214c0ab25afc9b
-python3 graal_model.py build/graal
-python3 test.py --graal build/graal --full --work build/graal-run
-python3 experiment.py open build/graal build/graal-run/snapshot.rote
-```
+IDEA’s Java method-search extension receives the selected overload, looks up its erased JVM signature, checks the search scope and verifies that each candidate resolves to that method in the current project. Unsaved buffers, stale files, missing coverage and constructors use the ordinary IDEA search. The extension adds results to stock Find Usages. It writes zero Rote postings on the client. IDEA still builds its own indexes and also runs its normal search.
 
-The last command launches a desktop IDE with a fresh cache and the plugin already enabled for that project and snapshot. In `TruffleCompilerRuntime.java`, use **Find Usages** on the two-argument `resolveType`. The stock Java search should return lines 67 and 89 in `AbstractKnownTruffleTypes.java`. The three-argument overload has a caller at line 73 and a delegating call in the interface at line 300. The headless probe exercises the same Java method-search API. In a fresh desktop profile, select JDK 25 as the project SDK if IDEA prompts.
+## Coverage
 
-For a shorter test, omit `--full` to project only the caller and declaration files. To run the same search with the native index, use `python3 test.py --graal build/graal --native`. To reuse a snapshot across checkouts or try another Java project, export it separately and pass it to the same desktop launcher.
+The fixture checks published and uncovered callers of two overloads, dirty-buffer fallback, saved edits and warm reopen. The Graal test opens the complete project and produces an attachment for the Java 21-compatible Graal SDK Word module. Search for `LocationIdentity.isAny()` to exercise the portable path. The compiler/Truffle `resolveType` probes exercise native fallback outside that module. This experiment configures one source root and release at a time. It measures correctness and does not establish a cold-open speedup.
 
-```sh
-python3 experiment.py export /path/to/project build/project.r17
-python3 experiment.py open /path/to/project build/project.r17
-```
-
-For manual installation, use **Settings → Plugins → Install Plugin from Disk** with the ZIP. Set both of the following lines in **Help → Edit Custom VM Options**, substitute absolute paths, and restart IDEA. A cold sandbox is the easiest way to exercise imports. On a warm cache IDEA can continue using the postings it already has.
-
-```text
--Drote17.project=/absolute/path/to/project
--Drote17.snapshot=/absolute/path/to/project.r17
-```
-
-## What the consumer does
-
-* The plugin verifies the snapshot checksum, IDEA build, and Java indexer version. For a candidate Java file it checks the path, UTF-8 encoding and content digest before supplying the postings. Verifying a covered file still reads its bytes. The local snapshot is an explicitly trusted input.
-* The plugin serves accepted postings under the ordinary IDE index ID and keeps a durable copy in IDEA's storage so native edits, uncovered files and later opens can use the same index. IDEA continues to build class stubs and its other indexes.
-* A full project open also pays for source verification, importing the projection, and the rest of IDEA's indexing. Warm caches can answer from IDEA's durable copy without rebuilding the in-memory Rote postings.
-
-## Graal result
-
-On November 18, 2026, a fresh checkout at the revision above produced **16,389 Java rows** in a **32,619,979-byte** snapshot. The project model contained 306 modules. We ran the native and Rote probes in that order with separate empty IDEA caches on the same macOS arm64 machine. The bundled JDK shared index was enabled in both.
-
-| Measure | Native IDEA | IDEA with Rote |
-| --- | ---: | ---: |
-| Distinct files supplied by Rote during scanning | 0 | 16,379 |
-| Rote posting reads during the two stock method searches | 0 | 38 |
-| Time on the IDE log clock to both correct search results | 13.61 s | 19.35 s |
-
-Both runs found the same four calls across the two overloads and a Javadoc reference to the three-argument method in `TruffleTypes.java` at line 45. The two-argument overload excluded that reference. The fixture also verified correct results on a warm reopen with zero Rote imports or reads. This first implementation was slower on the cold Graal run. The times are single observations, exclude snapshot production, and measure the headless search checkpoint.
+The optional VS Code interoperability probe runs the common reader through the CLI, checks both overloads against open editor documents and verifies the attachment digest. The production VS Code navigation provider remains source-backed.

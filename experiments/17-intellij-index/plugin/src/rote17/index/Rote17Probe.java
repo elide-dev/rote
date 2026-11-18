@@ -22,12 +22,8 @@ import com.intellij.psi.PsiManager;
 import com.intellij.psi.PsiMethod;
 import com.intellij.psi.PsiMethodCallExpression;
 import com.intellij.psi.PsiReference;
-import com.intellij.psi.impl.cache.impl.id.IdIndex;
-import com.intellij.psi.impl.cache.impl.id.IdIndexEntry;
 import com.intellij.psi.search.GlobalSearchScope;
-import com.intellij.psi.search.UsageSearchContext;
 import com.intellij.psi.search.searches.MethodReferencesSearch;
-import com.intellij.util.indexing.FileBasedIndex;
 
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -37,7 +33,7 @@ import java.util.List;
 import java.util.Objects;
 import java.util.concurrent.TimeUnit;
 
-/** Runs the ordinary Java method search and tests the built-in word index in a real IDE. */
+/** Runs the ordinary Java method search against portable semantic references in a real IDE. */
 public final class Rote17Probe implements ApplicationStarter {
   private static final String GRAAL_CALLS =
       "compiler/src/jdk.graal.compiler/src/jdk/graal/compiler/truffle/AbstractKnownTruffleTypes.java";
@@ -67,8 +63,6 @@ public final class Rote17Probe implements ApplicationStarter {
         case "graal", "graal-native" -> checkGraal(project, root, args.get(1).equals("graal"));
         default -> throw new IllegalArgumentException("Unknown probe " + args.get(1));
       }
-      System.out.printf("Rote distinct imported files=%d scanner imports=%d live posting reads=%d%n",
-          RoteInfrastructure.importedFiles(), RoteInfrastructure.scannerImports(), RoteInfrastructure.liveReads());
       System.exit(0);
     } catch (Throwable failure) {
       failure.printStackTrace(System.err);
@@ -114,24 +108,6 @@ public final class Rote17Probe implements ApplicationStarter {
     return file;
   }
 
-  private static boolean hasWord(Project project, VirtualFile file, String word, short context) {
-    boolean[] found = {false};
-    FileBasedIndex.getInstance().processValues(IdIndex.NAME, new IdIndexEntry(word, true), file,
-        (ignored, value) -> {
-          found[0] |= (value & context) != 0;
-          return true;
-        }, GlobalSearchScope.projectScope(project));
-    return found[0];
-  }
-
-  private static void checkLiveLookup(Project project, VirtualFile file, String word) {
-    long before = RoteInfrastructure.liveReads();
-    boolean found = FileBasedIndex.getInstance().getContainingFiles(IdIndex.NAME, new IdIndexEntry(word, true),
-        GlobalSearchScope.projectScope(project)).contains(file);
-    equal(found, true, "built-in IdIndex lookup for " + word);
-    equal(RoteInfrastructure.liveReads() > before, true, "lookup reached Rote");
-  }
-
   private record Sites(List<String> calls, List<String> otherReferences) {}
 
   private static Sites usages(Project project, Path root, String declaration, String name, int arity) {
@@ -166,25 +142,11 @@ public final class Rote17Probe implements ApplicationStarter {
     String decl = "src/demo/Calls.java";
     String caller = "src/demo/Covered.java";
     String uncovered = "src/demo/Uncovered.java";
-    await(project, "IdIndex import, local fallback, and exact overloads", () -> {
-      VirtualFile covered = file(root, caller);
-      VirtualFile stale = file(root, "src/demo/Stale.java");
-      equal(RoteInfrastructure.wasImported(covered), true, "covered import");
-      equal(RoteInfrastructure.wasImported(file(root, decl)), true, "declaration import");
-      equal(RoteInfrastructure.scannerImports() >= 2, true, "scanner supplied covered files");
-      equal(RoteInfrastructure.wasImported(stale), false, "stale import");
-      equal(RoteInfrastructure.wasImported(file(root, uncovered)), false, "uncovered import");
-      checkLiveLookup(project, covered, "beforeRoteEdit");
-      equal(hasWord(project, covered, "beforeRoteEdit", UsageSearchContext.IN_CODE), true, "code word");
-      equal(hasWord(project, covered, "roteCommentToken", UsageSearchContext.IN_COMMENTS), true, "comment");
-      equal(hasWord(project, covered, "roteCommentToken", UsageSearchContext.IN_CODE), false, "comment as code");
-      equal(hasWord(project, covered, "roteStringToken", UsageSearchContext.IN_STRINGS), true, "string");
-      equal(hasWord(project, stale, "changedBeforeOpen", UsageSearchContext.IN_CODE), true, "stale fallback");
-      equal(hasWord(project, stale, "originalRoteToken", UsageSearchContext.IN_CODE), false, "stale posting");
-      long beforeSearch = RoteInfrastructure.liveReads();
+    await(project, "Portable semantic references, local fallback, and exact overloads", () -> {
+      long beforeSearch = PortableSearch.hits.get();
       equal(usages(project, root, decl, "select", 2), new Sites(List.of(caller + ":7", uncovered + ":5"), List.of()), "two args");
       equal(usages(project, root, decl, "select", 3), new Sites(List.of(caller + ":8"), List.of()), "three args");
-      equal(RoteInfrastructure.liveReads() > beforeSearch, true, "Java method search reached Rote");
+      equal(PortableSearch.hits.get() - beforeSearch, 2L, "two verified published calls");
     });
 
     ApplicationManager.getApplication().invokeAndWait(() -> {
@@ -206,40 +168,35 @@ public final class Rote17Probe implements ApplicationStarter {
 
   private static void checkEditedFixture(Project project, Path root) {
     String caller = "src/demo/Covered.java", decl = "src/demo/Calls.java";
-    VirtualFile file = file(root, caller);
-    equal(hasWord(project, file, "afterRoteEdit", UsageSearchContext.IN_CODE), true, "new word");
-    equal(hasWord(project, file, "beforeRoteEdit", UsageSearchContext.IN_CODE), false, "old word");
+    long before = PortableSearch.hits.get();
     equal(usages(project, root, decl, "select", 2), new Sites(List.of("src/demo/Uncovered.java:5"), List.of()), "two args after edit");
     equal(usages(project, root, decl, "select", 3), new Sites(List.of(caller + ":7", caller + ":8"), List.of()), "three args after edit");
+    equal(PortableSearch.hits.get(), before, "edited source contributes no snapshot hits");
   }
 
   private static void checkWarmFixture(Project project, Path root, boolean projected) throws InterruptedException {
     await(project, projected ? "warm reopen, snapshot configured" : "warm reopen, Rote disabled", () -> {
-      VirtualFile decl = file(root, "src/demo/Calls.java");
-      equal(RoteInfrastructure.wasImported(file(root, "src/demo/Covered.java")), false, "edited file import on reopen");
-      if (!projected) equal(RoteInfrastructure.importedFiles(), 0L, "imports with Rote disabled");
-      if (RoteInfrastructure.wasImported(decl)) checkLiveLookup(project, decl, "select");
-      equal(hasWord(project, decl, "select", UsageSearchContext.IN_CODE), true, "unchanged declaration posting");
       checkEditedFixture(project, root);
     });
   }
 
   private static void checkGraal(Project project, Path root, boolean projected) throws InterruptedException {
-    await(project, "Graal " + (projected ? "Rote" : "native") + " IdIndex and both resolveType overloads", () -> {
-      equal(RoteInfrastructure.wasImported(file(root, GRAAL_CALLS)), projected, "caller import");
-      equal(RoteInfrastructure.wasImported(file(root, GRAAL_DECL)), projected, "declaration import");
-      if (projected) checkLiveLookup(project, file(root, GRAAL_CALLS), "resolveType");
-      equal(hasWord(project, file(root, GRAAL_CALLS), "resolveType", UsageSearchContext.IN_CODE), true, "resolveType");
-      long beforeSearch = RoteInfrastructure.liveReads();
+    await(project, "Graal " + (projected ? "Rote" : "native") + " search and both resolveType overloads", () -> {
+      long beforeSearch = PortableSearch.hits.get();
       Sites two = usages(project, root, GRAAL_DECL, "resolveType", 2);
       Sites three = usages(project, root, GRAAL_DECL, "resolveType", 3);
       equal(two.calls(), List.of(GRAAL_CALLS + ":67", GRAAL_CALLS + ":89"), "two-argument callers");
       equal(three.calls(), List.of(GRAAL_CALLS + ":73", GRAAL_DECL + ":300"), "three-argument callers");
-      long searchReads = RoteInfrastructure.liveReads() - beforeSearch;
+      if (projected) {
+        Sites sites = usages(project, root, "sdk/src/org.graalvm.word/src/org/graalvm/word/LocationIdentity.java", "isMutable", 0);
+        if (sites.calls().isEmpty()) throw new AssertionError("No Graal callers");
+        usages(project, root, "sdk/src/org.graalvm.word/src/org/graalvm/word/LocationIdentity.java", "isAny", 0);
+      }
+      long searchReads = PortableSearch.hits.get() - beforeSearch;
       equal(searchReads > 0, projected, "Java method search reached Rote");
       System.out.println("resolveType/2 " + two);
       System.out.println("resolveType/3 " + three);
-      System.out.println("Live posting reads during Java method search=" + searchReads);
+      System.out.println("Verified portable method references=" + searchReads);
     });
   }
 }

@@ -67,6 +67,7 @@ public final class RoteTest {
       check(uses.get(0).getAsJsonObject().get("unit").getAsString().equals(Archives.digest(consumer)), "wrong consumer unit");
       check(uses.get(2).getAsJsonObject().get("unit").getAsString().equals(owner), "wrong producer unit");
       var app = ReleaseIndex.open(consumer, appIndex);
+      check(Archives.digest(temp.resolve("App/src/fx/App.java")).equals(app.sourceDigest("fx/App.java")), "source digest mismatch");
       refusedNavigation(List.of(app, reader), call + 3, "No recorded reference");
       checkOverlappingOccurrences(temp, consumer, appIndex, reader, call);
       refusedNavigation(List.of(app, reader), appSource.indexOf("trim()") + 1, "outside supplied releases");
@@ -135,6 +136,9 @@ public final class RoteTest {
       int column) throws IOException {
     try (var zip = new ZipFile(index.toFile())) {
       var facts = JsonParser.parseString(Archives.decode(Archives.bytes(zip, zip.getEntry(ReleaseIndex.FACTS)))).getAsJsonObject();
+      // Exercise the legacy unordered layout when appending duplicate target rows.
+      facts.remove("referenceOrder");
+      facts.remove("sourceDigests");
       JsonArray references = facts.getAsJsonArray("references");
       JsonArray call = references.asList().stream().map(e -> e.getAsJsonArray())
           .filter(row -> row.get(4).getAsString().equals("fx.Api#use()")).findFirst().orElseThrow();

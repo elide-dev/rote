@@ -1,5 +1,5 @@
-# Experiment 17 · IntelliJ identifier index
+# Experiment 17 · Portable semantic references in IDEA
 
 **Status** — Local prototype, unscored.
 
-Can a Rote projection serve a built-in IntelliJ index on a cold project open? Use the pinned IDEA distribution from experiment 15. Produce identifier postings from a project snapshot, then start an independent consumer with empty IDE caches. Check whether IDEA accepts covered files for that index, whether the built-in Java usage search selects the right overload, and whether editing the source changes the results. Keep producer work and consumer work separate. See the [experiment guide](README.md) for the commands and measured coverage.
+Can stock Java Find Usages consume the JVM release artifact shared by other clients, retain exact overload semantics after edits, and avoid writing a second set of postings? See the [experiment guide](README.md) for the fixture and full-workspace Graal probe. Commit b3c0bae records the earlier identifier-index experiment.

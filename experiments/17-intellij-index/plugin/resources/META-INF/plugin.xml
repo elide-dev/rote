@@ -1,15 +1,14 @@
 <idea-plugin>
   <id>dev.rote.experiments.intellij.index</id>
-  <name>Rote Identifier Index Experiment</name>
-  <version>0.1.0</version>
+  <name>Rote Semantic References Experiment</name>
+  <version>0.2.0</version>
   <vendor>Rote</vendor>
-  <description>Use a precomputed Rote projection for IntelliJ's Java identifier index.</description>
+  <description>Find Java method references using portable Rote JVM release attachments.</description>
   <idea-version since-build="263.7307.200" until-build="263.7307.200"/>
   <depends>com.intellij.modules.java</depends>
   <extensions defaultExtensionNs="com.intellij">
-    <!-- The bundled shared-index scanner expects its own wrapper to be outermost. -->
-    <fileBasedIndexInfrastructureExtension order="first" implementation="rote17.index.RoteInfrastructure"/>
-    <appStarter id="rote17-export" implementation="rote17.index.RoteSnapshotStarter"/>
+    <projectService serviceImplementation="rote17.index.PortableSearch$Store"/>
+    <methodReferencesSearch implementation="rote17.index.PortableSearch" order="first"/>
     <appStarter id="rote17-probe" implementation="rote17.index.Rote17Probe"/>
   </extensions>
 </idea-plugin>

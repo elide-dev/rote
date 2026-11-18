@@ -5,6 +5,9 @@ Implements [BRIEFING.md](BRIEFING.md), experiment 15 of
 risks 0 and 6). The contract [`config/evaluation-v1.toml`](config/evaluation-v1.toml)
 is a **draft**, so every report says **UNSCORED**.
 
+The [Graal IDE navigation plan](GRAAL-IDE-PLAN.md) extends this benchmark to
+Go to Definition and Find Usages across projects in an edited workspace.
+
 ```sh
 (cd experiments/15-time-to-ready && mise trust && mise install)   # once
 mise exec -- make -C experiments run ONLY=15-time-to-ready      # build, check, run

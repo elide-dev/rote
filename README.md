@@ -36,6 +36,9 @@ version and open the downloaded index with the matching binary JAR.
 See the [JVM reader API](jvm/README.md) and the
 [Maven publication and retrieval example](integrations/README.md).
 
+The [Graal IDE feasibility plan](experiments/15-time-to-ready/GRAAL-IDE-PLAN.md)
+describes the cold-open and edit benchmarks for deciding whether to build an editor integration.
+
 ## How it compares
 
 A first, unscored comparison with existing tools on two Java projects

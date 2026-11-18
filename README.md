@@ -38,8 +38,14 @@ See the [JVM reader API](jvm/README.md) and the
 
 Run `bazel run //pilot/navigation:demo` to follow a call between two modules,
 change its overload in an unsaved buffer, and undo. The [navigation example](pilot/navigation/README.md)
-also runs on two real Graal SDK modules. The [Graal IDE feasibility plan](experiments/15-time-to-ready/GRAAL-IDE-PLAN.md)
-describes the cold-open and edit benchmarks for deciding whether to build an editor integration.
+also runs on two real Graal SDK modules.
+
+## Open the full Graal checkout in VS Code
+
+Install the [Rote for Graal extension](editors/vscode/README.md) and open the checkout root.
+Use Go to Definition and Find All References across mx projects and Visualizer Maven modules, including unsaved edits.
+The extension computes Java source facts locally. The [Graal IDE feasibility plan](experiments/15-time-to-ready/GRAAL-IDE-PLAN.md)
+covers the separate benchmarks for published indexes and IDE-wide time to ready.
 
 ## How it compares
 

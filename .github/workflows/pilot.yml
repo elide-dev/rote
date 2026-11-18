@@ -24,3 +24,23 @@ jobs:
       - run: bazel test --lockfile_mode=error //...
       - name: Verify Maven publication and retrieval
         run: uv run --locked --project experiments/05-trust-and-freshness python integrations/smoke.py
+      - name: Check out the full Graal editor test project
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: elide-dev/graal
+          ref: 370893e99663ea92e427818e6455f31a0230b29d
+          path: graal-editor-test
+          persist-credentials: false
+      - name: Verify desktop navigation on Graal
+        run: |
+          curl --fail --location --retry 3 -o "$RUNNER_TEMP/code.deb" \
+            https://update.code.visualstudio.com/1.145.2/linux-deb-x64/stable
+          echo "aa2bfc5a3db4f0971e8b50ce08d07b1849894a9caca2b0f8ea5b07ac8d68da8d  $RUNNER_TEMP/code.deb" | sha256sum --check
+          sudo env DEBIAN_FRONTEND=noninteractive apt-get install -y "$RUNNER_TEMP/code.deb"
+          xvfb-run -a python3 editors/vscode/test/run.py graal-editor-test --java-home "$JAVA_HOME_25_X64"
+      - name: Upload the installable VS Code extension
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: rote-graal-navigation
+          path: bazel-bin/editors/vscode/rote-graal-navigation.vsix
+          if-no-files-found: error

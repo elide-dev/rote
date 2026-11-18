@@ -2,6 +2,8 @@
 
 **Proposed benchmark, 2026-11-17.** Before building an editor plugin, test whether a developer opening Graal can jump from a compiler call site to its Truffle declaration and find all its callers. Repeat after an unsaved edit that changes the answer. Use the result to decide whether to integrate Rote into Elide Studio’s Java language server and, subsequently, IntelliJ IDEA.
 
+The [desktop VS Code prototype](../../editors/vscode/README.md) now opens the full Graal tree and exercises these queries and unsaved edits in an editor host. It attributes source locally. Comparing published-index reuse with Studio and IDEA on the cold-open and edit workloads below remains open.
+
 ## What the local probe established
 
 The probe used Rote commit `4b931da` and a loopback Maven repository. The compiler and Truffle API inputs were local `mx` 25.5.5-dev distributions indexed from bytecode. In three fresh JVMs with a warm filesystem, we timed opening each downloaded index, then issued 200 exact declaration queries over two symbols after 40 warm-ups. The table gives the median open time and the median of the three within-process query medians.

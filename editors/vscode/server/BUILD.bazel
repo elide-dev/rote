@@ -1,0 +1,46 @@
+load("@rules_java//java:defs.bzl", "java_binary", "java_library", "java_test")
+
+java_library(
+    name = "workspace",
+    srcs = glob(
+        ["*.java"],
+        exclude = ["*Test.java"],
+    ),
+    resource_strip_prefix = "editors/vscode/server",
+    resources = glob(["*.py"]),
+    deps = ["@rote_gson//jar"],
+)
+
+java_binary(
+    name = "server",
+    main_class = "rote.workspace.Main",
+    visibility = ["//visibility:public"],
+    runtime_deps = [":workspace"],
+)
+
+java_test(
+    name = "workspace_test",
+    size = "medium",
+    srcs = ["WorkspaceTest.java"],
+    main_class = "rote.workspace.WorkspaceTest",
+    use_testrunner = False,
+    deps = [":workspace"],
+)
+
+java_test(
+    name = "model_test",
+    size = "small",
+    srcs = ["WorkspaceModelTest.java"],
+    main_class = "rote.workspace.WorkspaceModelTest",
+    use_testrunner = False,
+    deps = [":workspace"],
+)
+
+java_test(
+    name = "workspace_candidates_test",
+    size = "small",
+    srcs = ["WorkspaceCandidatesTest.java"],
+    main_class = "rote.workspace.WorkspaceCandidatesTest",
+    use_testrunner = False,
+    deps = [":workspace"],
+)

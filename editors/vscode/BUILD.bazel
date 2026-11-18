@@ -1,0 +1,14 @@
+genrule(
+    name = "vsix",
+    srcs = [
+        "README.md",
+        "client.js",
+        "extension.js",
+        "package.json",
+        "//editors/vscode/server:server_deploy.jar",
+    ],
+    outs = ["rote-graal-navigation.vsix"],
+    cmd = "python3 $(location package.py) $@ $(SRCS)",
+    tools = ["package.py"],
+    visibility = ["//visibility:public"],
+)

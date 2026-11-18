@@ -4,8 +4,8 @@ Rote is a distributed software indexing system: publish immutable semantic
 facts about code once, compose them under exact dependency bindings and
 context, and retrieve only the verified information a tool needs.
 
-This repository holds the Rote specification, written in
-[Bikeshed](https://speced.github.io/bikeshed/). Drafts 0.15 and 0.16 record the decisions: those the evidence settles, and the owner's on admission, baselines, and gates. Draft 0.14 added the JVM language profile, written from the one implementation that works end to end. Draft 0.13 changed the model after the first experiment wave ([experiments/README.md](experiments/README.md)). Draft 0.12 rewrote
+This monorepo holds the [Bikeshed specification](spec/index.bs), the research
+experiments, and a Bazel-built JVM index producer and reader. Drafts 0.15 and 0.16 record the decisions: those the evidence settles, and the owner's on admission, baselines, and gates. Draft 0.14 added the JVM language profile, written from the one implementation that works end to end. Draft 0.13 changed the model after the first experiment wave ([experiments/README.md](experiments/README.md)). Draft 0.12 rewrote
 [specification 0.11](https://github.com/elide-dev/rote/blob/b5f2df388261244ee7442fd623d537994caffc4b/spec/index.bs)
 in plain language, merges overlapping requirements, and adds figures. It
 changes no wire layout or canonical rule.
@@ -13,8 +13,28 @@ The bounded launch profile, staged formal assurance, and experiments that test
 whether added complexity earns its cost remain in place.
 The [format comparison](https://elide-dev.github.io/rote/#format-tradeoffs) explains the
 storage, query, and interchange tradeoffs behind these choices.
-It is a design proposal, with no implementation, benchmark, conformance, or
-registration claim.
+The specification is a design proposal. The JVM prototype exercises release
+index production, optional Maven attachment delivery and local queries.
+Pilot acceptance and interoperability remain open.
+
+## Run the JVM prototype
+
+Bazelisk picks up the pinned Bazel version. Bazel downloads the JDK and
+checksum-pinned libraries. This example builds an index for a Java release,
+then looks up a declaration and its documentation.
+
+```sh
+bazel build //pilot:greeting-1.0
+bazel run //jvm:rote -- query bazel-bin/pilot/libgreeting.jar \
+    bazel-bin/pilot/greeting-1.0-rote-index.jar declaration org.example.greeting.Greeting
+bazel test //...
+```
+
+A publisher can attach the index to a Maven release with classifier
+`rote-index`. An IDE can request that classifier for an exact dependency
+version and open the downloaded index with the matching binary JAR.
+See the [JVM reader API](jvm/README.md) and the
+[Maven publication and retrieval example](integrations/README.md).
 
 ## How it compares
 
@@ -118,6 +138,9 @@ are explicitly skipped; strict mode rejects them. See the
 | Path | Contents |
 | --- | --- |
 | `spec/index.bs` | The specification source. |
+| `jvm/`, `bazel/rote.bzl` | JVM index producer, consumer and Bazel rule for a release attachment. |
+| `pilot/` | A Java release built and indexed by the integration test. |
+| `integrations/` | End-to-end test of publishing, fetching and querying a Maven index attachment. |
 | `spec/biblio.json` | References that Bikeshed's bibliography does not already know. Cite as `[[KEY]]`; RFCs resolve on their own (`[[RFC9110]]`). |
 | `spec/diagrams/*.mmd` | Mermaid diagram sources. The first `%%` comment is the diagram's accessible label; use a descriptive sentence. |
 | `spec/theme.include` | The specification style sheet: Elide's design tokens ([elide-dev/components](https://github.com/elide-dev/components), `packages/tokens`) mapped onto Bikeshed's palette, plus the figure, table, and requirement components below. Light and dark follow the reader's system setting (`?theme=light` or `?theme=dark` overrides it for testing). Text uses the system font; code uses JetBrains Mono from Google Fonts. |

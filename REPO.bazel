@@ -1,0 +1,10 @@
+# Corpus runs contain entire upstream source trees and their build outputs.
+ignore_directories([
+    ".dev",
+    ".venv",
+    "dist",
+    "node_modules",
+    "experiments/**/build",
+    "experiments/**/results",
+    "experiments/**/.venv",
+])

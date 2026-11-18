@@ -1,0 +1,10 @@
+load("@rules_java//java:defs.bzl", "java_library")
+
+java_library(
+    name = "interfaces",
+    srcs = [
+        "src/rote11/jvm/OwnDecls.java",
+        "src/rote11/jvm/StubJar.java",
+    ],
+    visibility = ["//jvm:__pkg__"],
+)

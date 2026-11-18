@@ -284,7 +284,7 @@ The key words MUST, MUST NOT, SHOULD, SHOULD NOT, and MAY are to be interpreted 
     <tr><th>Term</th><th>Definition</th></tr>
   </thead>
   <tbody>
-    <tr><td><dfn export>Operator</dfn></td><td>The authority that runs one public index and is its root of trust. A registry can be the operator for its own ecosystem. The reference deployment is pkg.st, run by Elide</td></tr>
+    <tr><td><dfn export>Operator</dfn></td><td>The authority that runs one public index and is its root of trust. A registry can be the operator for its own ecosystem.</td></tr>
     <tr><td><dfn export>Producer</dfn></td><td>A party that runs a recipe over a release and publishes the resulting unit: an operator's pipeline, a publisher through admission, or a realm for its own code</td></tr>
     <tr><td><dfn export>Consumer</dfn></td><td>A project or tool that reads published units for its own closure</td></tr>
     <tr><td><dfn export>Tier</dfn></td><td>Class of identity permitted to sign given record kinds: operator, publisher, realm</td></tr>
@@ -506,7 +506,7 @@ Its records name the release's artifact by digest and refer to the upstream's ow
     <tr><th>Tier</th><th>Identity</th><th>May sign</th><th>Status</th></tr>
   </thead>
   <tbody>
-    <tr><td>Operator</td><td>The operator of one public index; pkg.st in the reference deployment</td><td>Every record kind, for that public index</td><td>Active; sole publisher of its public objects and discovery, including admitted publisher data</td></tr>
+    <tr><td>Operator</td><td>The operator identified by the anchor for that public index</td><td>Every record kind, for that public index</td><td>Active; sole publisher of its public objects and discovery, including admitted publisher data</td></tr>
     <tr><td>Publisher</td><td>The identity a match rule ties to a package</td><td>Eligibility for index data about that exact package artifact</td><td>Operator-admitted path only; onboarding not started</td></tr>
     <tr><td>Realm</td><td>Identities in a realm anchor</td><td>Every record kind except Admission and Refusal, for that realm</td><td>Private authority; never enters the public index</td></tr>
   </tbody>
@@ -1593,13 +1593,14 @@ None is a requirement.
 
 # JVM language profile # {#jvm-profile}
 
-This section is the language profile of the pilot ecosystem ([[#bounded-launch-profile]]): Java and Kotlin releases published as jars and resolved with Maven or Elide.
+This section is the language profile of the pilot ecosystem ([[#bounded-launch-profile]]): Java and Kotlin releases published as jars and resolved by a Maven-compatible resolver.
 It states what [[#data-model-and-identity]] and [[#closures-and-binding]] leave to a language profile.
 Its rules are those of the first-wave JVM implementation (experiments 00, 11, 13, 14, 15, and 16), and each binding rule was needed to reach no bound-but-different fact on that corpus.
 The profile is a draft: its schemas are not written, and its evidence is unscored.
 
 Gradle variant selection is outside this profile.
-A consumer resolved by Maven or Elide gets one artifact for a coordinate, and a classifier names a different artifact, not a condition.
+A Maven-compatible resolver selects one artifact for each coordinate.
+A classifier identifies a distinct artifact.
 
 ## Units, conditions, and producer context ## {#jvm-units}
 
@@ -1633,7 +1634,7 @@ A consumer resolved by Maven or Elide gets one artifact for a coordinate, and a 
 ## Closure establishment and linkage ## {#jvm-closure}
 
 - <strong id="req-jvm-6">JVM-6</strong> A consumer establishes its closure (<a href="#req-closure-1">CLOSURE-1</a>) from its target JVM release and a lock that pins every artifact by digest.
-  The lock is an Elide lock, or the record of one Maven resolution, since Maven has no lockfile.
+  The consumer uses its package manager's lockfile or records the result of one Maven-compatible resolution as its lock.
   For each release a producer MUST publish these rows: the digests of the jar and of its sources artifact; its direct dependencies of compile and runtime scope that are not optional, read from its POM with the parent chain applied as Maven applies it; its multi-release versions; and its linkage target (<a href="#req-jvm-7">JVM-7</a>).
   A dependency declaration is identified by group, artifact, type, and classifier, and a child's declaration overrides its parent's.
   The rows MUST carry the exclusions a declaration states, and the walk MUST apply them as the consumer's build tool does.
@@ -3037,7 +3038,7 @@ Optional capabilities have correctness rules here but are not prerequisites.
 
 ## Bounded launch profile ## {#bounded-launch-profile}
 
-The first milestone is a useful end-to-end pilot on the JVM, for Java and Kotlin projects resolved with Maven or Elide.
+The first milestone is a useful end-to-end pilot on the JVM for Java and Kotlin projects using Maven-compatible dependency resolution.
 Its language profile is [[#jvm-profile]].
 Its baselines (<a href="#req-launch-2">LAUNCH-2</a>) are IntelliJ IDEA with JetBrains shared indexes, which is the existing practice of publishing indexes for dependencies; Eclipse JDT LS; and Kythe, as an existing precomputed cross-reference index.
 The first wave measured JDT LS only; draft runs of the other two followed (<a href="#table-tool-comparison">the tool comparison</a>).

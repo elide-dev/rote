@@ -1,0 +1,14 @@
+load("@rules_java//java:defs.bzl", "java_library")
+load("//bazel:rote.bzl", "rote_jvm_index")
+
+java_library(
+    name = "greeting",
+    srcs = ["java/org/example/greeting/Greeting.java"],
+    javacopts = ["-source", "21", "-target", "21"],
+)
+
+rote_jvm_index(
+    name = "greeting-1.0",
+    artifact = ":libgreeting.jar",
+    sources = ":libgreeting-src.jar",
+)

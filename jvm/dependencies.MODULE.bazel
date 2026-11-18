@@ -1,0 +1,20 @@
+# The Kotlin JARs use experiment 00's producer lock (jvm/config/evaluation-v1.toml).
+http_jar = use_repo_rule("@bazel_tools//tools/build_defs/repo:http.bzl", "http_jar")
+
+http_jar(
+    name = "rote_kotlin_metadata",
+    sha256 = "848e8db928d4265c0302ddb95544eb127b52b0be13bd724b31dbee6bc16d8223",
+    urls = ["https://repo.maven.apache.org/maven2/org/jetbrains/kotlin/kotlin-metadata-jvm/2.4.21/kotlin-metadata-jvm-2.4.21.jar"],
+)
+
+http_jar(
+    name = "rote_kotlin_stdlib",
+    sha256 = "bd8250210584cb659847dce9cda660f8e9906e5def7fbebcea93dc6dcb6a88a3",
+    urls = ["https://repo.maven.apache.org/maven2/org/jetbrains/kotlin/kotlin-stdlib/2.4.21/kotlin-stdlib-2.4.21.jar"],
+)
+
+http_jar(
+    name = "rote_gson",
+    sha256 = "dd0ce1b55a3ed2080cb70f9c655850cda86c206862310009dcb5e5c95265a5e0",
+    urls = ["https://repo.maven.apache.org/maven2/com/google/code/gson/gson/2.13.2/gson-2.13.2.jar"],
+)

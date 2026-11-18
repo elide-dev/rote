@@ -1,0 +1,11 @@
+load("@rules_java//java:defs.bzl", "java_library")
+
+java_library(
+    name = "extractors",
+    srcs = glob(["src/**/*.java"]),
+    visibility = ["//jvm:__pkg__"],
+    deps = [
+        "@rote_kotlin_metadata//jar",
+        "@rote_kotlin_stdlib//jar",
+    ],
+)

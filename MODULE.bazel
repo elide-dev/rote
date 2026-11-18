@@ -1,0 +1,5 @@
+module(name = "rote")
+
+bazel_dep(name = "rules_java", version = "9.9.0")
+
+include("//jvm:dependencies.MODULE.bazel")

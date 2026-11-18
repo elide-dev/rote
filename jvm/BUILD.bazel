@@ -1,0 +1,53 @@
+load("@rules_java//java:defs.bzl", "java_binary", "java_library", "java_test")
+
+READER_SOURCES = [
+    "src/rote/jvm/Archives.java",
+    "src/rote/jvm/ReleaseIndex.java",
+]
+
+java_library(
+    name = "reader",
+    srcs = READER_SOURCES,
+    javacopts = [
+        "-source",
+        "21",
+        "-target",
+        "21",
+    ],
+    visibility = ["//visibility:public"],
+    exports = ["@rote_gson//jar"],
+    deps = ["@rote_gson//jar"],
+)
+
+java_library(
+    name = "library",
+    srcs = glob(
+        ["src/**/*.java"],
+        exclude = READER_SOURCES,
+    ),
+    deps = [
+        ":reader",
+        "//experiments/00-useful-coverage/jvm/tools:extractors",
+        "//experiments/11-link-binding/interface/jvm:interfaces",
+        "@rote_gson//jar",
+    ],
+)
+
+java_binary(
+    name = "rote",
+    main_class = "rote.jvm.Rote",
+    visibility = ["//visibility:public"],
+    runtime_deps = [":library"],
+)
+
+java_test(
+    name = "rote_test",
+    size = "small",
+    srcs = glob(["test/**/*.java"]),
+    main_class = "rote.jvm.RoteTest",
+    use_testrunner = False,
+    deps = [
+        ":library",
+        ":reader",
+    ],
+)

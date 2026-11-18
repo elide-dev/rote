@@ -1,0 +1,4 @@
+[
+  {"path":"sdk/src/org.graalvm.word/src/org/graalvm/word/LocationIdentity.java","line":187,"column":16,"expected":"org.graalvm.word.LocationIdentity#isAny()","definitionLine":152},
+  {"path":"compiler/src/jdk.graal.compiler/src/jdk/graal/compiler/truffle/AbstractKnownTruffleTypes.java","line":67,"column":42,"expected":null}
+]

@@ -49,8 +49,10 @@ def package(jar, directories):
                     dest.write(path, path.relative_to(directory))
 
 
-def build(ide):
-    JAR.parent.mkdir(parents=True, exist_ok=True)
+def build(ide, only=False):
+    target = BUILD / "only-plugin/lib/rote-only.jar" if only else JAR
+    distribution = BUILD / "rote-only.zip" if only else ZIP
+    target.parent.mkdir(parents=True, exist_ok=True)
     repo = HERE.parents[1]
     subprocess.run(["bazel", "build", "//jvm:rote"], cwd=repo, check=True)
     binary = repo / "bazel-bin/jvm"
@@ -62,41 +64,45 @@ def build(ide):
         stage = Path(name)
         classes = stage / "classes"
         classes.mkdir()
+        sources = sorted(p for p in (HERE / "plugin/src").rglob("*.java") if p.name.startswith("Only") == only)
         subprocess.run([javac, "--release", "21", "-proc:none", "-cp", os.pathsep.join([*map(str, libraries), *jars]),
-                        "-d", classes, *sorted((HERE / "plugin/src").rglob("*.java"))], check=True)
-        jar = stage / JAR.name
-        package(jar, [classes, HERE / "plugin/resources"])
-        with ZipFile(stage / ZIP.name, "w", ZIP_DEFLATED) as dist:
+                        "-d", classes, *sources], check=True)
+        jar = stage / target.name
+        package(jar, [classes, HERE / ("only" if only else "plugin/resources")])
+        with ZipFile(stage / distribution.name, "w", ZIP_DEFLATED) as dist:
             for lib in libraries:
-                shutil.copyfile(lib, JAR.parent / lib.name)
+                shutil.copyfile(lib, target.parent / lib.name)
                 dist.write(lib, f"{PLUGIN}/lib/{lib.name}")
-            dist.write(jar, f"{PLUGIN}/lib/{JAR.name}")
+            dist.write(jar, f"{PLUGIN}/lib/{target.name}")
         prefs = stage / "prefs"
         prefs.mkdir()
         subprocess.run([javac, "--release", "21", "-d", prefs,
                         *sorted((BASELINE / "rote15/intellij/prefs").rglob("*.java"))], check=True)
         package(stage / PREFS.name, [prefs])
-        jar.replace(JAR)
+        jar.replace(target)
         (stage / PREFS.name).replace(PREFS)
-        (stage / ZIP.name).replace(ZIP)
-    return ZIP
+        (stage / distribution.name).replace(distribution)
+    return distribution
 
 
-def launch(ide, sandbox, args, *, project=None, snapshot=None, binary=None, sources=None, timeout=600):
+def launch(ide, sandbox, args, *, project=None, snapshot=None, binary=None, sources=None, only=False, timeout=600):
     sandbox = Path(sandbox).resolve()
     sandbox.mkdir(parents=True, exist_ok=True)
     paths = {key: sandbox / key for key in ("config", "system", "log", "home")}
     for path in paths.values():
         path.mkdir(exist_ok=True)
+    artifact = BUILD / "only-plugin/lib/rote-only.jar" if only else JAR
     plugin = sandbox / "plugins" / PLUGIN / "lib" / JAR.name
     plugin.parent.mkdir(parents=True, exist_ok=True)
-    for lib in JAR.parent.glob("*.jar"):
+    for lib in artifact.parent.glob("*.jar"):
         shutil.copyfile(lib, plugin.parent / lib.name)
     props = sandbox / "idea.properties"
     props.write_text("".join(f"idea.{key}.path={paths[key]}\n" for key in ("config", "system", "log"))
                      + f"idea.plugins.path={sandbox / 'plugins'}\n")
-    headless = args[0] == "rote17-probe"
+    headless = args[0] in ("rote17-probe", "rote17-only")
     disabled = PIN["flags"]["disabled_plugins"] if headless else []
+    if only:
+        disabled = [*disabled, "com.intellij.java", "intellij.indexing.shared.core", "org.jetbrains.kotlin"]
     (paths["config"] / "disabled_plugins.txt").write_text("\n".join(disabled) + "\n")
     mac = platform.system() == "Darwin"
     exe = ide / ("MacOS/idea" if mac else "bin/idea")
@@ -110,6 +116,13 @@ def launch(ide, sandbox, args, *, project=None, snapshot=None, binary=None, sour
         flags += [f"-Drote17.project={Path(project).resolve(strict=True)}",
                   f"-Drote17.binary={binary.resolve(strict=True)}", f"-Drote17.sources={sources.resolve(strict=True)}",
                   f"-Drote17.snapshot={Path(snapshot).resolve(strict=True)}"]
+    if only:
+        flags.append("-Didea.skip.indices.initialization=true")
+        options = paths["config"] / "options"
+        options.mkdir(exist_ok=True)
+        (options / "filetypes.xml").write_text('<application><component name="FileTypeManager" version="18">'
+            '<extensionMap><mapping ext="java" type="PLAIN_TEXT"/></extensionMap></component></application>')
+        flags.append(f"-Drote17.checkout={project.resolve(strict=True)}")
     vm.write_text(base.read_text() + "\n" + "\n".join(flags) + "\n")
     env = dict(os.environ, HOME=str(paths["home"]), IDEA_PROPERTIES=str(props), IDEA_VM_OPTIONS=str(vm))
     return subprocess.run([exe, *args], cwd=sandbox, env=env, check=True, timeout=timeout)

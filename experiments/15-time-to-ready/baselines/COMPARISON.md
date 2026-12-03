@@ -43,3 +43,6 @@ is cold, at the broadband profile. Bold marks a clear winner.
   helper, which is not yet fixed.
 - The IntelliJ and Kythe baselines are drafts and are not yet wired into
   experiment 15's report.
+- **Apache NetBeans's Java LSP server** is implemented as a further JVM
+  baseline wired into the report ([NETBEANS.md](NETBEANS.md), 2026-12-03) but
+  not yet run on these consumers; no column here until it is.

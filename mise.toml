@@ -10,6 +10,7 @@
 uv = "0.13.7"
 # Elide runs the TypeScript tooling under tools/ and serves local previews.
 "github:elide-dev/elide" = "1.6.3+20261111"
+bazel = "latest"
 
 [env]
 UV_PYTHON = "3.14"

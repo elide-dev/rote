@@ -8,14 +8,14 @@
    that reads one dependency file must be refused by the sandbox and counted
    by the open logger. A run whose log lacks the shim's line is refused.
 4. The baselines' tools are present at their pins (rust-analyzer commit,
-   tsserver versions, JDT LS sha256).
+   tsserver versions, JDT LS sha256, NetBeans build id).
 """
 
 import json
 import os
 import subprocess
 
-from . import baselines, common, kits, rote, select, snap
+from . import baselines, common, kits, netbeans, rote, select, snap
 
 
 def walk_strings(x):
@@ -88,6 +88,12 @@ def check(cfg, ecos, log=print):
     jd = baselines.JDTLS / cfg["tools"]["jdtls_version"] / ".complete"
     if "jvm" in ecos and (not jd.is_file() or jd.read_text() != cfg["tools"]["jdtls_sha256"]):
         fails.append("JDT LS missing or not at the pinned sha256; run make build")
+    if "jvm" in ecos:
+        nb_home, nb_build, problem = netbeans.verify(cfg)
+        if problem:
+            fails.append(problem + "; run make build or set ROTE15_NETBEANS_HOME")
+        else:
+            log(f"  NetBeans {nb_build} at {common.rel(nb_home)}")
     for f in fails:
         log(f"CHECK FAIL: {f}")
     log(f"check: {len(fails)} failures")

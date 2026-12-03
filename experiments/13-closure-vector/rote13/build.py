@@ -192,7 +192,7 @@ def merge_key_11(cid):
 
 def build(only, log=print):
     out = {}
-    store12.require()
+    store12.require(only)
     for eco in only:
         t0, c0 = time.time(), time.process_time()
         mod = {"rust": rust_inputs, "jvm": jvm, "ts": npm}[eco]

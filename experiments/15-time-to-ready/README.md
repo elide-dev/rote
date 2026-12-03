@@ -11,10 +11,11 @@ Go to Definition and Find Usages across projects in an edited workspace.
 ```sh
 (cd experiments/15-time-to-ready && mise trust && mise install)   # once
 mise exec -- make -C experiments run ONLY=15-time-to-ready      # build, check, run
-make build   # snapshots, query set + truth, kits, baseline inventories, JDT LS (network: see below)
+make build   # snapshots, query set + truth, kits, baseline inventories, JDT LS, NetBeans (network: see below)
 make check   # unit tests + data checks + audit self-test
 make run     # offline: Rote client and baselines per configuration; results/<utc>-<commit>/
 make run ONLY=ts CONFIGS=checkout/repo   # one configuration
+make run ONLY=jvm SKIP=extras             # JVM without the NetBeans baseline
 ```
 
 Requirements:
@@ -25,9 +26,14 @@ Requirements:
 - TypeScript 5.9.3 / 6.0.3 from 00's `ts/tools` (npm-installed by 00).
 - Eclipse JDT LS 1.63.0-202610191322, downloaded by `build` from
   `download.eclipse.org` and verified against the sha256 in the config.
+- Apache NetBeans 32 (build `32-fc5046fd…`): a local install (`[tools]
+  netbeans_home`, or `ROTE15_NETBEANS_HOME`), else downloaded by `build` from
+  `downloads.apache.org` (sha512 in the config); `check` verifies the build id
+  of its Java LSP module.
 - macOS `sandbox-exec`, `/usr/bin/cc` (11/interface's open logger).
 
-Network, in `build` only: `download.eclipse.org` (JDT LS) and
+Network, in `build` only: `download.eclipse.org` (JDT LS),
+`downloads.apache.org` (NetBeans, only without a local install) and
 `codeload.github.com` (11/interface's TypeScript consumer sources, pinned
 sha256, fetched by its own build). `run` is offline. Every tool runs with an
 allowlisted environment (`PATH`, `USER`, `LOGNAME`, `SHELL`, `TMPDIR`, `TERM`,
@@ -125,6 +131,7 @@ any subset.
 | --- | --- | --- |
 | Rust | rust-analyzer 1.101.0-nightly (a30aa9064), 00's toolchain, over LSP | fresh copy of the crate; `CARGO_HOME` with 00's index and `.crate` cache (copy-on-write clones) and an empty `registry/src` (cold: `cargo metadata` unpacks every crate) or the cold session's (warm); fresh target dir; build scripts and proc macros through rust-analyzer's own `cargo check`; dependency symbols searched (`workspace.symbol.search.scope = workspace_and_dependencies`, `all_symbols`); cache priming and check-on-save off; `cargo.sysrootQueryMetadata = none` (std's own dependencies are not in the offline registry) |
 | JVM | Eclipse JDT LS 1.63.0 over LSP | an Eclipse project (`.project`/`.classpath`) whose classpath is 00's resolved closure, each jar with its sources jar attached; JDT LS's Gradle and Maven import off; fresh workspace each session. The resolution is 00's recorded cost for the configuration (wall in TTR, CPU in CPU): Elide's for the `elide-jvm21` configurations (the first run: Gradle's) |
+| JVM, further | Apache NetBeans 32's Java LSP server (`--start-java-language-server`, headless, features-on-demand off) over LSP on a loopback socket | a Maven project whose `pom.xml` lists every component of 00's resolved closure as a direct dependency at its exact version, own sources under `src/main/java`, offline `settings.xml` pointing at the Maven-layout repository that holds the closure (00's Elide repository); fresh `userdir`/`cachedir` each session; NetBeans resolves the project with its embedded Maven in-session, so no resolution cost is charged from 00. Reported beside JDT LS (not a gate figure); [baselines/NETBEANS.md](baselines/NETBEANS.md) |
 | TS | tsserver 5.9.3 / 6.0.3 (00's) | a `tsconfig.json` with the configuration's compiler options over the own files, 00's installed `node_modules`; ATA off |
 
 **IntelliJ IDEA headless is unmeasured.** It has no headless query interface
@@ -195,8 +202,8 @@ whole pipeline.
     values; these were removed or re-rooted.
 - **Audit self-test.** A sandboxed client that opens a Cargo.lock under 00's
   build tree is refused (`PermissionError`) and counted (1 dependency open).
-- **Pins.** The rust-analyzer commit, the TypeScript versions and the JDT LS
-  sha256 are checked.
+- **Pins.** The rust-analyzer commit, the TypeScript versions, the JDT LS
+  sha256 and the NetBeans build id are checked.
 
 ## First run (2026-11-16, UNSCORED, dirty tree on `b65a8604`; `results/20261116T062349Z-b65a8604`)
 
@@ -370,6 +377,8 @@ differs from ground truth:
 - npm extraction for the baseline: charged as 00's recorded unpack CPU, not
   re-measured.
 - More than 2 repetitions, and an idle machine.
+- NetBeans on the corpus: the session is implemented and verified on a
+  synthetic inventory only ([baselines/NETBEANS.md](baselines/NETBEANS.md)).
 
 ## Kotlin consumers (code added 2026-11-16; not yet run)
 
@@ -518,6 +527,7 @@ rote15/client.py            the Rote client (one sandboxed, audited process per 
 rote15/rote.py              launches it under sandbox-exec + open logger, audits, compares with truth
 rote15/lsp.py sessions.py   LSP / tsserver clients and the time-to-ready driver
 rote15/baselines.py         rust-analyzer, JDT LS, tsserver sessions; download inventories; 00 references
+rote15/netbeans.py          NetBeans Java LSP server session (further JVM baseline): launch, Maven project, queries
 rote15/run.py report.py     `make run`; aggregation, TTR model, gates, report.md
 rote15/check.py             `make check` data checks and the audit self-test
 tests/                      unit tests with hand-computed expectations

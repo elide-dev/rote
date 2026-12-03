@@ -4,6 +4,7 @@
 | --- | --- | --- |
 | Rust | rust-analyzer (00's nightly-2026-10-09 component) over LSP | `cargo metadata`, build scripts and proc macros (rust-analyzer's own `cargo check`), then lazy indexing; dependency symbols searched (`workspace.symbol.search.scope = workspace_and_dependencies`) |
 | JVM | Eclipse JDT LS 1.63.0 over LSP | an Eclipse project whose classpath is the resolved closure (jars with their sources jars attached); Maven/Elide resolution is 00's recorded cost |
+| JVM (second baseline) | Apache NetBeans 32's Java LSP server over LSP (netbeans.py) | a Maven project listing every closure component at its exact version, resolved offline by NetBeans's embedded Maven from the local repository that holds the jars (that cost is measured in-session); sources jars attached by NetBeans |
 | TS | tsserver (00's TypeScript 5.9.3 / 6.0.3) | configured project with the configuration's compiler options over the installed `node_modules` |
 
 **Cold**: the dependency downloads a fresh machine makes are modeled with the
@@ -37,7 +38,7 @@ import urllib.request
 from collections import Counter
 from pathlib import Path
 
-from . import common, kits, lsp, select, sessions, snap
+from . import common, kits, lsp, netbeans, select, sessions, snap
 
 BASE = common.BUILD / "baselines"
 CARGO_BASE = BASE / "cargo-base"
@@ -249,6 +250,8 @@ def build(cfg, ecos, runs, log=print):
         cargo_base()
     if "jvm" in ecos:
         jdtls_install(cfg, log)
+        nb = netbeans.install(cfg, log)
+        log(f"  NetBeans {netbeans.installed_build(nb)} at {common.rel(nb)}")
 
 
 # ------------------------------------------------------------------ positions
@@ -792,6 +795,9 @@ def jdt_session(cfg, run, qs, own, mode, work, log=print):
 
 
 SESSION = {"ts": ts_session, "rust": ra_session, "jvm": jdt_session}
+# Further baselines per ecosystem, reported beside the primary one (the gates use the primary).
+EXTRA = {"jvm": {"netbeans": netbeans.session}}
+EXTRA_LABEL = {"netbeans": "NetBeans LSP"}
 
 
 def kotlin_consumer(eco, run):
@@ -801,29 +807,49 @@ def kotlin_consumer(eco, run):
     return kit.is_file() and json.loads(kit.read_text()).get("language") == "kotlin"
 
 
+def run_sessions(cfg, eco, run, qs, own, session, label, workname, log=print):
+    """Cold then warm, `repetitions` times; the session's work directory is pruned after each."""
+    out = []
+    for rep in range(cfg["run"]["repetitions"]):
+        for mode in ("cold", "warm"):
+            work = common.WORK / workname / eco / run.replace("/", "__") / mode
+            if work.exists():
+                shutil.rmtree(work)
+            work.mkdir(parents=True)
+            r = session(cfg, run, qs, own, mode, work, log)
+            r.update(mode=mode, rep=rep)
+            n = sum(1 for v in r["answers"].values() if v["t"] is not None)
+            ts_ = [v["t"] for v in r["answers"].values() if v["t"] is not None]
+            log(f"  {label} {eco} {run} {mode} rep {rep}: answered {n}/{len(r['answers'])}, "
+                f"last answer {max(ts_) if ts_ else float('nan'):.1f} s, session {r['session_s']:.1f} s, "
+                f"CPU {r['cpu_s']:.1f} s")
+            out.append(r)
+            for p in ("proj", "target", "jdtls-data", "jdtls-config", "userdir", "cachedir"):
+                shutil.rmtree(work / p, ignore_errors=True)
+            if eco == "rust":
+                shutil.rmtree(work / "cargo-home", ignore_errors=True)
+    return out
+
+
 def run_config(cfg, eco, run, qs, own, log=print):
     if kotlin_consumer(eco, run):
         # JDT LS has no Kotlin front end: it cannot open the consumer's own .kt files, and sees
         # Kotlin libraries at the JVM level only. A Kotlin language server baseline is unmeasured.
         log(f"  baseline {eco} {run}: unmeasured (Kotlin consumer; JDT LS cannot analyse Kotlin sources)")
         return None
-    out = []
-    for rep in range(cfg["run"]["repetitions"]):
-        for mode in ("cold", "warm"):
-            work = common.WORK / "baseline" / eco / run.replace("/", "__") / mode
-            if work.exists():
-                shutil.rmtree(work)
-            work.mkdir(parents=True)
-            r = SESSION[eco](cfg, run, qs, own, mode, work, log)
-            r.update(mode=mode, rep=rep)
-            n = sum(1 for v in r["answers"].values() if v["t"] is not None)
-            ts_ = [v["t"] for v in r["answers"].values() if v["t"] is not None]
-            log(f"  baseline {eco} {run} {mode} rep {rep}: answered {n}/{len(r['answers'])}, "
-                f"last answer {max(ts_) if ts_ else float('nan'):.1f} s, session {r['session_s']:.1f} s, "
-                f"CPU {r['cpu_s']:.1f} s")
-            out.append(r)
-            for p in ("proj", "target", "jdtls-data", "jdtls-config"):
-                shutil.rmtree(work / p, ignore_errors=True)
-            if eco == "rust":
-                shutil.rmtree(work / "cargo-home", ignore_errors=True)
+    return run_sessions(cfg, eco, run, qs, own, SESSION[eco], "baseline", "baseline", log)
+
+
+def run_extras(cfg, eco, run, qs, own, log=print, only=None):
+    """The ecosystem's further baselines (EXTRA): name -> runs (None when unmeasured)."""
+    out = {}
+    for name, session in EXTRA.get(eco, {}).items():
+        if only is not None and name not in only:
+            continue
+        if kotlin_consumer(eco, run):
+            # NetBeans has no Kotlin front end either.
+            log(f"  {EXTRA_LABEL[name]} {eco} {run}: unmeasured (Kotlin consumer)")
+            out[name] = None
+            continue
+        out[name] = run_sessions(cfg, eco, run, qs, own, session, EXTRA_LABEL[name], f"baseline-{name}", log)
     return out

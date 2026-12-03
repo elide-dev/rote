@@ -30,9 +30,11 @@ def require_inputs(ecos):
                  common.EXP14 / "build" / "store" / eco,
                  common.L11 / "build" / eco / "shards"]
     common.require(need, f"{common.MAKE['12']}; {common.MAKE['13']}; {common.MAKE['14']}")
-    common.require([common.EXP00 / "build" / "facts", common.EXP00 / "jvm" / "build" / "facts",
-                    common.EXP00 / "ts" / "build" / "facts"],
-                   f"{common.MAKE['00rust']}; {common.MAKE['00jvm']}; {common.MAKE['00ts']}")
+    facts = {"rust": (common.EXP00 / "build" / "facts", common.MAKE["00rust"]),
+             "jvm": (common.EXP00 / "jvm" / "build" / "facts", common.MAKE["00jvm"]),
+             "ts": (common.EXP00 / "ts" / "build" / "facts", common.MAKE["00ts"])}
+    for eco in ecos:
+        common.require([facts[eco][0]], facts[eco][1])
 
 
 def link_bytes(eco, log=print):

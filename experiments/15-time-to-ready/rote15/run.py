@@ -11,7 +11,7 @@ import sys
 import time
 from datetime import datetime, timezone
 
-from . import baselines, common, kits, report, rote, select
+from . import baselines, common, kits, netbeans, report, rote, select
 
 
 def git(*args):
@@ -34,6 +34,7 @@ def environment(cfg):
             "load_avg_start": os.getloadavg(),
             "rust_analyzer": ver([ra, "--version"]), "java": ver(["java", "-version"]),
             "node": ver(["node", "--version"]), "jdtls": cfg["tools"]["jdtls_version"],
+            "netbeans": netbeans.installed_build(netbeans.home(cfg)),
             "typescript": cfg["tools"]["typescript"], "revision": cfg["revision"], "status": cfg["status"],
             "seed": 20261113, "nice": cfg["run"]["nice"]}
 
@@ -60,6 +61,8 @@ def run(cfg, ecos, only_runs, skip, log=print):
                 rec["rote"] = rote.run_config(cfg, eco, runid, qs, own, out, log)
             if "baselines" not in skip:
                 rec["baseline"] = baselines.run_config(cfg, eco, runid, qs, own, log)
+                rec["baselines"] = baselines.run_extras(cfg, eco, runid, qs, own, log,
+                                                        only=None if "extras" not in skip else ())
             common.zsave(out / "raw" / eco / f"{runid.replace('/', '__')}.json.zst", rec)
     env["load_avg_end"] = os.getloadavg()
     env["run_wall_s"] = time.perf_counter() - t0

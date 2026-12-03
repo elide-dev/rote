@@ -3,7 +3,7 @@
 import time
 import unittest
 
-from rote15 import baselines, common, report, rote, select, sessions
+from rote15 import baselines, common, netbeans, report, rote, select, sessions
 
 
 class NetworkModel(unittest.TestCase):
@@ -96,6 +96,69 @@ class Answers(unittest.TestCase):
                             '(deny file-read* (subpath "/c"))')
 
 
+class NetBeans(unittest.TestCase):
+    def test_coordinates_and_repo_root(self):
+        self.assertEqual(netbeans.coordinates("com.google.guava:guava:32.1.2-jre"),
+                         ("com.google.guava", "guava", "32.1.2-jre", None))
+        self.assertEqual(netbeans.coordinates("io.netty:netty-tcnative:2.0.65.Final:osx-aarch_64")[3], "osx-aarch_64")
+        f = "/x/elide-m2/com/google/guava/guava/32.1.2-jre/guava-32.1.2-jre.jar"
+        self.assertEqual(netbeans.repo_root(f, "com.google.guava:guava:32.1.2-jre"), "/x/elide-m2")
+        self.assertIsNone(netbeans.repo_root("/x/other/guava.jar", "com.google.guava:guava:32.1.2-jre"))
+        with self.assertRaises(ValueError):
+            netbeans.coordinates("guava")
+
+    def test_pom_lists_every_closure_component_once(self):
+        inv = {"root": "org.example:consumer:1", "jvm": 21, "jars": [
+            {"file": "/r/org/example/consumer/1/consumer-1.jar", "component": "org.example:consumer:1"},
+            {"file": "/r/com/google/guava/guava/32.1.2-jre/guava-32.1.2-jre.jar", "component": "com.google.guava:guava:32.1.2-jre"},
+            {"file": "/r/com/google/guava/guava/32.1.2-jre/guava-32.1.2-jre.jar", "component": "com.google.guava:guava:32.1.2-jre"},
+            {"file": "/r/io/netty/netty-tcnative/2.0.65.Final/netty-tcnative-2.0.65.Final-osx-aarch_64.jar",
+             "component": "io.netty:netty-tcnative:2.0.65.Final:osx-aarch_64"}]}
+        x = netbeans.pom(inv, 21)
+        self.assertEqual(x.count("<dependency>"), 2)
+        self.assertNotIn("<artifactId>consumer</artifactId><version>1</version>", x)
+        self.assertIn("<artifactId>guava</artifactId><version>32.1.2-jre</version></dependency>", x)
+        self.assertIn("<version>2.0.65.Final</version><classifier>osx-aarch_64</classifier>", x)
+        self.assertIn("<maven.compiler.release>21</maven.compiler.release>", x)
+        self.assertIn("<offline>true</offline>", netbeans.settings_xml("/r"))
+
+    def test_jar_entry_uri(self):
+        u = "jar:file:/r/com/google/guava/guava/32.1.2-jre/guava-32.1.2-jre-sources.jar!/com/google/common/net/HttpHeaders.java"
+        jar, entry = netbeans.jar_entry_of(u)
+        self.assertEqual(entry, "com/google/common/net/HttpHeaders.java")
+        self.assertTrue(jar.endswith("/guava-32.1.2-jre-sources.jar"))
+        self.assertEqual(netbeans.jar_entry_of("jar:file:/r/with%20space/a-sources.jar!/p/A.java")[1], "p/A.java")
+        self.assertIsNone(netbeans.jar_entry_of("file:///tmp/A.java"))
+        self.assertIsNone(netbeans.jar_entry_of("nbjrt:file:/jdk/!/modules/java.base/?CLASS#java.lang.String"))
+        self.assertEqual(netbeans.src_uri("/r/a b-sources.jar", "p/A.java"), "jar:file:/r/a%20b-sources.jar!/p/A.java")
+
+    def test_ps_time(self):
+        self.assertAlmostEqual(netbeans.cpu_seconds("0:40.81"), 40.81)
+        self.assertAlmostEqual(netbeans.cpu_seconds("1:02:03.50"), 3723.5)
+        self.assertAlmostEqual(netbeans.cpu_seconds("1-00:00:01"), 86401.0)
+
+    def test_launcher_inputs(self):
+        import tempfile
+        from pathlib import Path
+        with tempfile.TemporaryDirectory() as d:
+            h = Path(d)
+            (h / "etc").mkdir()
+            (h / "etc" / "netbeans.clusters").write_text("# platform first\nplatform\nnb\nergonomics\nide\njava\nmissing\n")
+            for c in ("platform", "nb", "ergonomics", "ide", "java"):
+                (h / c).mkdir()
+            (h / "etc" / "netbeans.conf").write_text(
+                'netbeans_default_userdir="x"\n'
+                'netbeans_default_options="-J-Xss2m -J-Dfoo=bar -J-javaagent:\\"${BASEDIR}/ide/agent.jar\\""\n')
+            # platform (nbexec adds it) and ergonomics (features on demand) are left out; missing dirs too.
+            self.assertEqual(netbeans.clusters(h), [str(h / "nb"), str(h / "ide"), str(h / "java")])
+            self.assertEqual(netbeans.default_options(h), ["-J-Xss2m", "-J-Dfoo=bar", f"-J-javaagent:{h}/ide/agent.jar"])
+            av = netbeans.argv(h, h / "work", "/jdk")
+            self.assertIn("--nogui", av)
+            self.assertEqual(av[-1], "--start-java-language-server=listen:0")
+            self.assertEqual(av[av.index("--clusters") + 1], f"{h}/nb:{h}/ide:{h}/java")
+            self.assertEqual(av[av.index("--jdkhome") + 1], "/jdk")
+
+
 class TimeToReady(unittest.TestCase):
     def _run(self):
         stages = {s: {"wall_s": w, "cpu_s": w, "children_cpu_s": 0.0, "bytes": b, "rtts": n}
@@ -132,6 +195,54 @@ class TimeToReady(unittest.TestCase):
         self.assertAlmostEqual(b["cold"]["ttr_s"]["both"]["bb"], 3.0 + 0.5 + 0.06 + 0.8, places=9)
         self.assertAlmostEqual(b["warm"]["ttr_s"]["both"]["bb"], 2.0 + 0.5, places=9)
         self.assertEqual(b["cold"]["cpu_s"], 5.5)
+        # JVM: 00's resolution is charged to a baseline on a pre-resolved classpath (JDT LS),
+        # not to one that resolves in-session (NetBeans over Maven).
+        inv = {"bytes": 10**7, "rtts": 3, "resolution_wall_s": 2.0, "resolution_cpu_s": 6.0}
+        j = report.baseline_side("jvm", runs, inv, p, {"both": ["d0"], "baseline": ["d0"]})
+        self.assertAlmostEqual(j["cold"]["ttr_s"]["both"]["bb"], 3.0 + 2.0 + 0.06 + 0.8, places=9)
+        self.assertEqual(j["cold"]["cpu_s"], 11.0)
+        n = report.baseline_side("jvm", runs, inv, p, {"both": ["d0"], "baseline": ["d0"]}, charge_resolution=False)
+        self.assertAlmostEqual(n["cold"]["ttr_s"]["both"]["bb"], 3.0 + 0.06 + 0.8, places=9)
+        self.assertEqual(n["cold"]["cpu_s"], 5.0)
+
+    def test_summary_with_a_second_baseline(self):
+        profiles = [{"name": "bb", "rtt_ms": 20.0, "mbit_s": 100.0}]
+        cfg = {"revision": "test", "status": "draft",
+               "network_model": {"profiles": profiles, "headline_profile": "bb"},
+               "gates": {"declaration_coverage_min": 0.99, "bound_references_min": {"jvm": 0.95},
+                         "dependency_cpu_ratio_min": {"jvm": 10.0}, "ttr_wall_ratio_min": {"jvm": 4.0},
+                         "ts_first_dependency_answer_ratio_min": 3.0, "cold_p95_ms_tier3_max": 50.0,
+                         "cold_p95_ms_cached_manifest_max": 20.0, "bytes_fetched_max_fraction_of_baseline": 0.25}}
+        run = TimeToReady._run(self)
+        run["rows"] = [{"id": "d0", "op": "declaration", "verdict": "equal"},
+                       {"id": "r0", "op": "references", "verdict": "equal"}]
+        run["answers"]["r0"] = {"local_s": 0.01, "bytes": 1000, "rtts": 1}
+        rote_runs = [run, {**run, "tier": 3}]
+
+        def base(t_d0, t_r0, cpu):
+            return [{"mode": m, "cpu_s": cpu, "session_s": 9.0,
+                     "answers": {"d0": {"t": t_d0, "detail": None}, "r0": {"t": t_r0, "detail": "x"}}}
+                    for m in ("cold", "warm")]
+        rec = {"eco": "jvm", "run": "p/c", "queries": [{"id": "d0", "op": "declaration"}, {"id": "r0", "op": "references"}],
+               "own": [], "inventory": {"bytes": 10**6, "rtts": 2, "resolution_wall_s": 1.0, "resolution_cpu_s": 1.0},
+               "rote": rote_runs, "baseline": base(3.0, None, 20.0),
+               "baselines": {"netbeans": [dict(r, charges_resolution=False) for r in base(4.0, 6.0, 30.0)],
+                             "other": None}}
+        row = report.summarize_config(cfg, rec)
+        self.assertEqual(row["sets"]["both"], ["d0"])
+        self.assertEqual(row["baselines"]["netbeans"]["sets"]["both"], ["d0", "r0"])
+        self.assertNotIn("other", row["baselines"])
+        # JDT LS is charged the 1.0 s resolution, NetBeans is not.
+        self.assertAlmostEqual(row["baseline"]["cold"]["ttr_s"]["both"]["bb"], 3.0 + 1.0 + 0.04 + 0.08, places=9)
+        self.assertAlmostEqual(row["baselines"]["netbeans"]["side"]["cold"]["ttr_s"]["both"]["bb"], 6.0 + 0.04 + 0.08, places=9)
+        agg = report.aggregate(cfg, [row])["jvm"]
+        self.assertEqual(agg["baseline"]["both"], 1)
+        self.assertEqual(agg["baselines"]["netbeans"]["both"], 2)
+        self.assertEqual(agg["baselines"]["netbeans"]["answered"]["references"], 1.0)
+        self.assertEqual(agg["baselines"]["netbeans"]["configs"], 1)
+        md = report.markdown(cfg, {}, {"jvm": agg}, [row])
+        self.assertIn("NetBeans LSP (Maven project) (on Q_both)", md)
+        self.assertIn("## Further baselines, per configuration", md)
 
 
 class Driver(unittest.TestCase):

@@ -146,12 +146,12 @@ def unit_releases(eco, client):
     return out
 
 
-def build(cfg, log=print):
+def build(cfg, log=print, ecos=common.ECOSYSTEMS):
     mods = l11_modules()
     qcfg = cfg["queries"]
     jvm_rel = jvm_object_release()
     summary = {}
-    for eco in common.ECOSYSTEMS:
+    for eco in ecos:
         rs, wl, t14 = runs(eco, cfg)
         by_run = {}
         for i, q in enumerate(wl["queries"]):

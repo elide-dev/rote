@@ -24,9 +24,16 @@ from . import common
 
 IFACE_PIN = "14f0b8aa3dc41f9a86c0e14539fb8e1738a69628"  # Kotlin consumers + abi-v2 stubz + lazy pages, Maven/Elide corpus (was b65a8604)
 IFACE_PATH = "experiments/11-link-binding/interface"
-IFACE_PATCH = ("EXP11 = HERE.parent\nEXPERIMENTS = EXP11.parent\n",
-               "EXPERIMENTS = HERE.parents[2]  # rote15 snapshot: build/l11i -> experiments\n"
-               "EXP11 = EXPERIMENTS / \"11-link-binding\"\n")
+IFACE_PATCHES = (
+    ("rote11i/paths.py",
+     "EXP11 = HERE.parent\nEXPERIMENTS = EXP11.parent\n",
+     "EXPERIMENTS = HERE.parents[2]  # rote15 snapshot: build/l11i -> experiments\n"
+     "EXP11 = EXPERIMENTS / \"11-link-binding\"\n"),
+    # 00's doclet and index gained a helper after the pin (JavaSymbols); compile it too.
+    ("rote11i/jvm.py",
+     "(\"RoteIndex.java\", \"RoteDoclet.java\", \"Json.java\")]\n",
+     "(\"RoteIndex.java\", \"RoteDoclet.java\", \"Json.java\", \"JavaSymbols.java\")]  # rote15 snapshot\n"),
+)
 L11_PIN = "9dd1884f53b95178a72b4437fa96676043d5e8c0"  # was c6b646b
 
 
@@ -38,7 +45,8 @@ def _git(*args):
 def iface_stamp():
     commit = _git("rev-parse", IFACE_PIN).decode().strip()
     tree = _git("rev-parse", f"{commit}:{IFACE_PATH}").decode().strip()
-    return {"pin": commit, "interface_tree": tree, "patch": IFACE_PATCH[1].strip()}
+    return {"pin": commit, "interface_tree": tree,
+            "patch": "\n".join(new.strip() for _, _, new in IFACE_PATCHES)}
 
 
 def iface_snapshot():
@@ -62,11 +70,12 @@ def iface_snapshot():
             dest.parent.mkdir(parents=True, exist_ok=True)
             dest.write_bytes(tar.extractfile(m).read())
             os.chmod(dest, m.mode & 0o755 | 0o600)
-    pp = common.L11I / "rote11i" / "paths.py"
-    text = pp.read_text()
-    if text.count(IFACE_PATCH[0]) != 1:
-        raise SystemExit("11/interface snapshot: path constants to patch not found exactly once")
-    pp.write_text(text.replace(IFACE_PATCH[0], IFACE_PATCH[1]))
+    for rel, old, new in IFACE_PATCHES:
+        pp = common.L11I / rel
+        text = pp.read_text()
+        if text.count(old) != 1:
+            raise SystemExit(f"11/interface snapshot: text to patch in {rel} not found exactly once")
+        pp.write_text(text.replace(old, new))
     common.save_json(sp, stamp)
     return stamp
 

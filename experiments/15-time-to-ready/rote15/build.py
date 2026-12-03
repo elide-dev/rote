@@ -71,7 +71,7 @@ def build(cfg, ecos, log=print):
     snap.iface_build(list(ecos), log)
     require_inputs(ecos)
     log("== query set")
-    select.build(cfg, log)
+    select.build(cfg, log, ecos)
     log("== link-input bytes")
     for eco in ecos:
         link_bytes(eco, log)

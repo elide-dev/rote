@@ -615,11 +615,17 @@ def jdt_session(cfg, run, qs, own, mode, work, log=print):
     inv = jvm_inventory(run)
     kd = kits.kit_dir("jvm", run)
     proj = work / "proj"
-    shutil.copytree(kd / "clone", proj, symlinks=True)
-    eclipse_project(proj, inv)
+    if mode == "restart":
+        # The warm session's project, configuration area and workspace data (its index)
+        # are reused as they are; `work` is the warm session's directory.
+        assert proj.is_dir() and (work / "jdtls-data").is_dir()
+    else:
+        shutil.copytree(kd / "clone", proj, symlinks=True)
+        eclipse_project(proj, inv)
     home = jdtls_install(cfg)
     conf = work / "jdtls-config"
-    shutil.copytree(home / "config_mac_arm", conf)
+    if not conf.is_dir():
+        shutil.copytree(home / "config_mac_arm", conf)
     launcher = next((home / "plugins").glob("org.eclipse.equinox.launcher_*.jar"))
     env = common.tool_env(work / "home")
     java = shutil.which("java", path=env["PATH"])
@@ -641,7 +647,8 @@ def jdt_session(cfg, run, qs, own, mode, work, log=print):
         jar_of[j["component"]] = os.path.basename(j["file"])
     t0 = time.perf_counter()
     c0 = sessions.children_cpu()
-    cl = lsp.Client(argv, cwd=work, env=env, log=work / "jdtls.log", settings=settings)
+    cl = lsp.Client(argv, cwd=work, env=env, log=work / f"jdtls{'-restart' if mode == 'restart' else ''}.log",
+                    settings=settings)
     cl.request("initialize", {
         "processId": os.getpid(), "rootUri": lsp.uri(proj), "workspaceFolders": [{"uri": lsp.uri(proj),
                                                                                   "name": "consumer"}],
@@ -807,23 +814,39 @@ def kotlin_consumer(eco, run):
     return kit.is_file() and json.loads(kit.read_text()).get("language") == "kotlin"
 
 
+# Ecosystems whose language servers keep an index on disk between starts (JDT LS's
+# workspace data, NetBeans's cachedir/userdir): after the warm session, a "restart"
+# session starts the server again over the same project, caches and index (the
+# "Restart" case of https://wiki.apidesign.org/wiki/Startup: application caches
+# persisted, OS I/O cache warm; cold and warm are its "post-install initial launch").
+# rust-analyzer and tsserver persist nothing: a restart would be the warm session again.
+RESTART = {"jvm"}
+
+
 def run_sessions(cfg, eco, run, qs, own, session, label, workname, log=print):
-    """Cold then warm, `repetitions` times; the session's work directory is pruned after each."""
+    """Cold, warm and (RESTART ecosystems) restart over the warm session's state, `repetitions`
+    times; the session's work directory is pruned after each."""
     out = []
+
+    def one(mode, rep, work):
+        r = session(cfg, run, qs, own, mode, work, log)
+        r.update(mode=mode, rep=rep)
+        n = sum(1 for v in r["answers"].values() if v["t"] is not None)
+        ts_ = [v["t"] for v in r["answers"].values() if v["t"] is not None]
+        log(f"  {label} {eco} {run} {mode} rep {rep}: answered {n}/{len(r['answers'])}, "
+            f"last answer {max(ts_) if ts_ else float('nan'):.1f} s, session {r['session_s']:.1f} s, "
+            f"CPU {r['cpu_s']:.1f} s")
+        out.append(r)
+
     for rep in range(cfg["run"]["repetitions"]):
         for mode in ("cold", "warm"):
             work = common.WORK / workname / eco / run.replace("/", "__") / mode
             if work.exists():
                 shutil.rmtree(work)
             work.mkdir(parents=True)
-            r = session(cfg, run, qs, own, mode, work, log)
-            r.update(mode=mode, rep=rep)
-            n = sum(1 for v in r["answers"].values() if v["t"] is not None)
-            ts_ = [v["t"] for v in r["answers"].values() if v["t"] is not None]
-            log(f"  {label} {eco} {run} {mode} rep {rep}: answered {n}/{len(r['answers'])}, "
-                f"last answer {max(ts_) if ts_ else float('nan'):.1f} s, session {r['session_s']:.1f} s, "
-                f"CPU {r['cpu_s']:.1f} s")
-            out.append(r)
+            one(mode, rep, work)
+            if mode == "warm" and eco in RESTART:
+                one("restart", rep, work)
             for p in ("proj", "target", "jdtls-data", "jdtls-config", "userdir", "cachedir"):
                 shutil.rmtree(work / p, ignore_errors=True)
             if eco == "rust":

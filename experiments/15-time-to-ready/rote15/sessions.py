@@ -1,8 +1,10 @@
 """Baseline sessions and the time-to-ready driver shared by every baseline.
 
 A baseline is a stock analyzer started on a fresh clone whose dependencies
-are installed (cold: their download is modeled, see baselines.py). It is asked
-the same query set as the Rote client. Lazy indexers answer some queries
+are installed (cold: their download is modeled, see baselines.py; restart: the
+server started again over the warm session's project, caches and index, for
+servers that keep one on disk, see baselines.RESTART). It is asked the same
+query set as the Rote client. Lazy indexers answer some queries
 before indexing finishes, so time to ready is defined on answers, not on
 "indexing finished" (plan risk 6):
 

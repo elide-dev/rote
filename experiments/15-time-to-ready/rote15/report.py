@@ -27,6 +27,9 @@ from pathlib import Path
 from . import common
 
 OPS = ("declaration", "prefix", "references", "own")
+# Baseline session modes: cold (empty caches, modeled downloads), warm (populated caches,
+# fresh server state), restart (the warm session's server state kept: its index on disk).
+MODES = ("cold", "warm", "restart")
 DEP_OPS = ("declaration", "prefix", "references")
 BASELINE_NAME = {"rust": "rust-analyzer", "jvm": "JDT LS", "ts": "tsserver"}
 EXTRA_NAME = {"netbeans": "NetBeans LSP (Maven project)"}
@@ -121,10 +124,13 @@ def baseline_side(eco, runs, inv, profiles, sets, charge_resolution=True):
     elif eco == "jvm" and charge_resolution:
         extra_wall = inv.get("resolution_wall_s") or inv.get("resolution_cpu_s") or 0.0
         extra_cpu = inv.get("resolution_cpu_s") or 0.0
-    for mode in ("cold", "warm"):
+    for mode in MODES:
         rs = [r for r in runs if r["mode"] == mode]
         if not rs:
             continue
+        if mode == "restart":
+            # Resolution and unpacking were done before the previous start of the server.
+            extra_wall = extra_cpu = 0.0
         answered = set.intersection(*[{k for k, v in r["answers"].items() if v["t"] is not None} for r in rs])
         row = {"answered": sorted(answered), "cpu_s": common.median([r["cpu_s"] for r in rs]) + extra_cpu,
                "session_cpu_s": common.median([r["cpu_s"] for r in rs]),
@@ -305,8 +311,10 @@ def baseline_block(br, head, get):
          "baseline_only": sum(len(get(r)[0]["baseline_only"]) for r in br),
          "neither": sum(len(get(r)[0]["neither"]) for r in br),
          "queries": sum(len(r["ops"]) for r in br)}
-    for mode in ("cold", "warm"):
+    for mode in MODES:
         m = [get(r)[1][mode] for r in br if mode in get(r)[1]]
+        if not m:
+            continue
         both = [x["ttr_s"]["both"] for x in m if x["ttr_s"].get("both")]
         own = [x["ttr_s"]["baseline"] for x in m if x["ttr_s"].get("baseline")]
         b[mode] = {"ttr_both_s": {n: common.median([x[n] for x in both]) for n in both[0]} if both else None,
@@ -337,17 +345,21 @@ def baseline_block(br, head, get):
         ratios_bytes.append(rt["bytes"] / bc["bytes"] if bc["bytes"] else None)
         fb, fr = bc["first_dependency_answer_s"][head], rt["first_dependency_answer_s"][head]
         ratios_first.append(fb / fr if fb and fr else None)
-    warm_ratios = []
+    # Warm and restart sessions against Rote's warm tier (the Rote client with its caches).
+    warm_ratios, restart_ratios = [], []
     for r in br:
         if not r.get("rote"):
             continue
-        w = get(r)[1].get("warm")
-        if w and w["ttr_s"].get("both"):
-            warm_ratios.append(w["ttr_s"]["both"][head] / r["rote"][1]["ttr_warm_s"])
+        for mode, acc in (("warm", warm_ratios), ("restart", restart_ratios)):
+            w = get(r)[1].get(mode)
+            if w and w["ttr_s"].get("both"):
+                acc.append(w["ttr_s"]["both"][head] / r["rote"][1]["ttr_warm_s"])
     b["ratio_ttr_cold"] = {n: {"median": common.median(v), "min": min(v), "max": max(v)}
                            for n, v in ratios_ttr.items() if n != "warm" and v}
     b["ratio_ttr_warm"] = {"median": common.median(warm_ratios), "min": min(warm_ratios),
                            "max": max(warm_ratios)} if warm_ratios else None
+    b["ratio_ttr_restart"] = {"median": common.median(restart_ratios), "min": min(restart_ratios),
+                              "max": max(restart_ratios)} if restart_ratios else None
     b["ratio_dependency_cpu"] = {"median": common.median(ratios_cpu),
                                  "min": min((x for x in ratios_cpu if x is not None), default=None)}
     b["ratio_bytes"] = {"median": common.median(ratios_bytes),
@@ -433,10 +445,11 @@ def markdown(cfg, env, agg, rows):
          ""]
     L += ["## Time to ready", "",
           f"Medians over configurations. TTR in seconds; cold = empty caches with modeled downloads, warm = "
-          f"populated caches. \"Q_both\" = queries both sides answer correctly.", ""]
+          f"populated caches, restart (language servers that keep an index on disk) = the warm session's "
+          f"server state kept, the server started again. \"Q_both\" = queries both sides answer correctly.", ""]
     L += ["| Ecosystem | Side | Answered (all / decl / prefix / refs / own) | TTR cold " + " / ".join(profs)
-          + " | TTR warm | CPU s | dependency CPU s | own CPU s | bytes MiB |",
-          "| --- | --- | --- | --- | ---: | ---: | ---: | ---: | ---: |"]
+          + " | TTR warm | TTR restart | CPU s | dependency CPU s | own CPU s | bytes MiB |",
+          "| --- | --- | --- | --- | ---: | ---: | ---: | ---: | ---: | ---: |"]
     for eco, a in agg.items():
         for t in (1, 3):
             r = a.get(f"rote{t}")
@@ -445,22 +458,24 @@ def markdown(cfg, env, agg, rows):
             an = r["answered"]
             L.append(f"| {eco} ({a['configs']}) | Rote tier {t} | {_f(r['answered_all'])} / "
                      + " / ".join(_f(an[o]) for o in OPS) + " | "
-                     + " / ".join(_f(r["ttr_cold_s"][n]) for n in profs) + f" | {_f(r['ttr_warm_s'])} | "
+                     + " / ".join(_f(r["ttr_cold_s"][n]) for n in profs) + f" | {_f(r['ttr_warm_s'])} | – | "
                      f"{_f(r['cpu_s'])} | {_f(r['dependency_cpu_s'])} | {_f(r['own_cpu_s'])} | {_mib(r['bytes'])} |")
         blocks = [(BASELINE_NAME[eco.split("-")[0]], a["baseline"])] if a.get("baseline") else []
         blocks += [(EXTRA_NAME.get(n, n), x) for n, x in (a.get("baselines") or {}).items()]
         for label, b in blocks:
             an = b["answered"]
-            c, w = b["cold"], b.get("warm") or {}
+            c, w, rs = b["cold"], b.get("warm") or {}, b.get("restart") or {}
             ttrc = c["ttr_both_s"] or {}
             L.append(f"| {eco} | {label} (on Q_both) | {_f(b['answered_all'])} / "
                      + " / ".join(_f(an[o]) for o in OPS) + " | "
                      + " / ".join(_f(ttrc.get(n)) for n in profs)
-                     + f" | {_f((w.get('ttr_both_s') or {}).get(head))} | {_f(c['cpu_s'])} | – | – | {_mib(c['bytes'])} |")
-    L += ["", "Ratios, baseline / Rote tier 1, per configuration (median, min–max):", "",
+                     + f" | {_f((w.get('ttr_both_s') or {}).get(head))} | {_f((rs.get('ttr_both_s') or {}).get(head))}"
+                     f" | {_f(c['cpu_s'])} | – | – | {_mib(c['bytes'])} |")
+    L += ["", "Ratios, baseline / Rote tier 1, per configuration (median, min–max); warm and restart "
+          "against Rote's warm tier:", "",
           "| Ecosystem | Baseline | Q_both / rote-only / baseline-only / neither | TTR cold " + " / ".join(profs)
-          + " | TTR warm | dependency CPU | Rote bytes / baseline bytes | first dependency answer |",
-          "| --- | --- | --- | --- | --- | --- | --- | --- |"]
+          + " | TTR warm | TTR restart | dependency CPU | Rote bytes / baseline bytes | first dependency answer |",
+          "| --- | --- | --- | --- | --- | --- | --- | --- | --- |"]
     for eco, a in agg.items():
         blocks = [(BASELINE_NAME[eco.split("-")[0]], a["baseline"])] if a.get("baseline") else []
         blocks += [(EXTRA_NAME.get(n, n), x) for n, x in (a.get("baselines") or {}).items()]
@@ -470,7 +485,9 @@ def markdown(cfg, env, agg, rows):
                      + " / ".join(f"{_f(rt[n]['median'], 1)}× ({_f(rt[n]['min'], 1)}–{_f(rt[n]['max'], 1)})"
                                   if n in rt else "–" for n in profs)
                      + f" | {_f((b['ratio_ttr_warm'] or {}).get('median'), 1)}× | "
-                     f"{_f(b['ratio_dependency_cpu']['median'], 1)}× (min {_f(b['ratio_dependency_cpu']['min'], 1)}) | "
+                     + (f"{_f(b['ratio_ttr_restart']['median'], 1)}× ({_f(b['ratio_ttr_restart']['min'], 1)}–"
+                        f"{_f(b['ratio_ttr_restart']['max'], 1)})" if b.get("ratio_ttr_restart") else "–")
+                     + f" | {_f(b['ratio_dependency_cpu']['median'], 1)}× (min {_f(b['ratio_dependency_cpu']['min'], 1)}) | "
                      f"{_f(b['ratio_bytes']['median'], 3)} (max {_f(b['ratio_bytes']['max'], 3)}) | "
                      f"{_f(b['ratio_first_dependency_answer']['median'], 1)}× |")
     L += ["", "00's full local extraction of the same closures, for reference (not a time to ready; "
@@ -499,32 +516,35 @@ def markdown(cfg, env, agg, rows):
     L += ["", "Stage wall in seconds (local, measured); bytes in MiB (modeled transfer).", ""]
     L += ["## Per configuration", "",
           f"| Configuration | Queries | Rote t1 answered | wrong | Rote TTR cold {head} / warm | Rote CPU | "
-          f"{'baseline'} answered | baseline TTR(Q_both) cold {head} / warm | baseline CPU | Q_both | download MiB / RTTs |",
+          f"{'baseline'} answered | baseline TTR(Q_both) cold {head} / warm / restart | baseline CPU | Q_both | download MiB / RTTs |",
           "| --- | ---: | ---: | ---: | --- | ---: | ---: | --- | ---: | ---: | --- |"]
     for r in rows:
         rt = r.get("rote", {}).get(1)
         b = r.get("baseline") or {}
-        bc, bw = b.get("cold") or {}, b.get("warm") or {}
+        bc, bw, bs = b.get("cold") or {}, b.get("warm") or {}, b.get("restart") or {}
         L.append(f"| {r['eco']} {r['run']} | {r['queries']} | {len(rt['answered']) if rt else '–'} | "
                  f"{rt['wrong'] if rt else '–'} | {_f(rt['ttr_cold_s'][head]) if rt else '–'} / "
                  f"{_f(rt['ttr_warm_s']) if rt else '–'} | {_f(rt['cpu_s']) if rt else '–'} | "
                  f"{len(bc.get('answered') or [])} | "
                  f"{_f(((bc.get('ttr_s') or {}).get('both') or {}).get(head))} / "
-                 f"{_f(((bw.get('ttr_s') or {}).get('both') or {}).get(head))} | {_f(bc.get('cpu_s'))} | "
+                 f"{_f(((bw.get('ttr_s') or {}).get('both') or {}).get(head))} / "
+                 f"{_f(((bs.get('ttr_s') or {}).get('both') or {}).get(head))} | {_f(bc.get('cpu_s'))} | "
                  f"{len((r.get('sets') or {}).get('both') or [])} | {_mib(r['inventory']['bytes'])} / "
                  f"{r['inventory']['rtts']} |")
     extra_rows = [(r, n, x) for r in rows for n, x in (r.get("baselines") or {}).items()]
     if extra_rows:
         L += ["", "## Further baselines, per configuration", "",
-              f"| Configuration | Baseline | answered | TTR(Q_both) cold {head} / warm | session cold s | CPU | Q_both | notes |",
+              f"| Configuration | Baseline | answered | TTR(Q_both) cold {head} / warm / restart | session cold s | "
+              f"CPU cold / restart | Q_both | notes |",
               "| --- | --- | ---: | --- | ---: | ---: | ---: | --- |"]
         for r, n, x in extra_rows:
-            bc, bw = x["side"].get("cold") or {}, x["side"].get("warm") or {}
+            bc, bw, bs = x["side"].get("cold") or {}, x["side"].get("warm") or {}, x["side"].get("restart") or {}
             notes = "; ".join(f"{k} {v}" for k, v in (x.get("notes") or {}).items() if v not in (None, 0, False, ""))
             L.append(f"| {r['eco']} {r['run']} | {EXTRA_NAME.get(n, n)} | {len(bc.get('answered') or [])} | "
                      f"{_f(((bc.get('ttr_s') or {}).get('both') or {}).get(head))} / "
-                     f"{_f(((bw.get('ttr_s') or {}).get('both') or {}).get(head))} | {_f(bc.get('session_s'))} | "
-                     f"{_f(bc.get('cpu_s'))} | {len(x['sets']['both'])} | {notes} |")
+                     f"{_f(((bw.get('ttr_s') or {}).get('both') or {}).get(head))} / "
+                     f"{_f(((bs.get('ttr_s') or {}).get('both') or {}).get(head))} | {_f(bc.get('session_s'))} | "
+                     f"{_f(bc.get('cpu_s'))} / {_f(bs.get('cpu_s'))} | {len(x['sets']['both'])} | {notes} |")
     L += ["", "## Unanswered by Rote (tier 1), largest causes", ""]
     for eco, a in agg.items():
         r = a.get("rote1")

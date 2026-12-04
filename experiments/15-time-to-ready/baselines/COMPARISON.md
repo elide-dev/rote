@@ -13,12 +13,14 @@ NetBeans 32's Java LSP server, Maven project, cold session, first repetition).
 | **google-java-format** | | | | | |
 | Time to ready, cold | **1.71 s** | 11.85 s | 7.27 s | 27.6 s (64.5 s without precomputed entries) | 17.60 s |
 | Time to ready, warm | **1.56 s** | 6.66 s | 6.55 s | not measured | 18.01 s |
+| Time to ready, restart | (warm tier) | not measured | 4.41 s | not measured | 9.28 s |
 | Queries answered, of 25 | 25 | 25 (24 warm) | 18 | 17 | 21 |
 | Client CPU | **1.45 s** (0.17 s for dependencies) | 119.8 s | 33.8 s | 42.6 s | 69.2 s |
 | Bytes fetched | **0.61 MiB** | 5.74 MiB | 5.74 MiB | 33.2 MiB | 5.74 MiB |
 | **jib-core** | | | | | |
 | Time to ready, cold | **2.05 s** | 12.58 s | 9.32 s | 80.5 s (253.9 s without precomputed entries) | 19.39 s |
 | Time to ready, warm | **1.83 s** | 6.93 s | 7.54 s | not measured | 17.47 s |
+| Time to ready, restart | (warm tier) | not measured | 5.29 s | not measured | 9.35 s |
 | Queries answered, of 25 | 25 | 25 | 18 | 20 | 21 |
 | Client CPU | **1.59 s** (0.21 s for dependencies) | 104.2 s | 38.2 s | 101.6 s | 66.9 s |
 | Bytes fetched | **1.44 MiB** | 19.93 MiB | 19.93 MiB | 121.5 MiB | 19.93 MiB |
@@ -49,3 +51,8 @@ is cold, at the broadband profile. Bold marks a clear winner.
   Rote and JDT LS figures; its times to ready are over the queries it and Rote
   both answer. On the whole JVM corpus it answers slightly more than JDT LS at
   about twice the time to ready and CPU ([NETBEANS.md](NETBEANS.md)).
+- **Restart** rows (JDT LS and NetBeans, from `results/20261204T065639Z-f1d2d38b`)
+  are the server started again over the previous session's kept state, the
+  [Startup](https://wiki.apidesign.org/wiki/Startup) essay's "restart" case and
+  the one comparable with Rote's warm tier, whose figure is the warm row
+  ([NETBEANS.md](NETBEANS.md), "Which startup is measured").

@@ -188,13 +188,19 @@ class TimeToReady(unittest.TestCase):
         runs = [{"mode": "cold", "cpu_s": 5.0, "session_s": 9.0,
                  "answers": {"d0": {"t": 3.0, "detail": None}, "r0": {"t": None, "detail": "x"}}},
                 {"mode": "warm", "cpu_s": 4.0, "session_s": 8.0,
-                 "answers": {"d0": {"t": 2.0, "detail": None}, "r0": {"t": None, "detail": "x"}}}]
+                 "answers": {"d0": {"t": 2.0, "detail": None}, "r0": {"t": None, "detail": "x"}}},
+                {"mode": "restart", "cpu_s": 1.0, "session_s": 2.0,
+                 "answers": {"d0": {"t": 0.5, "detail": None}, "r0": {"t": None, "detail": "x"}}}]
         inv = {"bytes": 10**7, "rtts": 3, "unpack_cpu_s": 0.5}
         b = report.baseline_side("ts", runs, inv, p, {"both": ["d0"], "baseline": ["d0"]})
         # Cold: 3.0 s session + 0.5 s unpack + 0.06 s RTT + 0.8 s for 10 MB.
         self.assertAlmostEqual(b["cold"]["ttr_s"]["both"]["bb"], 3.0 + 0.5 + 0.06 + 0.8, places=9)
         self.assertAlmostEqual(b["warm"]["ttr_s"]["both"]["bb"], 2.0 + 0.5, places=9)
         self.assertEqual(b["cold"]["cpu_s"], 5.5)
+        # Restart: the server's state kept; no download, no unpacking or resolution charged.
+        self.assertAlmostEqual(b["restart"]["ttr_s"]["both"]["bb"], 0.5, places=9)
+        self.assertEqual(b["restart"]["cpu_s"], 1.0)
+        self.assertEqual(b["restart"]["bytes"], 0)
         # JVM: 00's resolution is charged to a baseline on a pre-resolved classpath (JDT LS),
         # not to one that resolves in-session (NetBeans over Maven).
         inv = {"bytes": 10**7, "rtts": 3, "resolution_wall_s": 2.0, "resolution_cpu_s": 6.0}
@@ -222,7 +228,10 @@ class TimeToReady(unittest.TestCase):
         def base(t_d0, t_r0, cpu):
             return [{"mode": m, "cpu_s": cpu, "session_s": 9.0,
                      "answers": {"d0": {"t": t_d0, "detail": None}, "r0": {"t": t_r0, "detail": "x"}}}
-                    for m in ("cold", "warm")]
+                    for m in ("cold", "warm")] + \
+                [{"mode": "restart", "cpu_s": cpu / 4, "session_s": 3.0,
+                  "answers": {"d0": {"t": t_d0 / 4, "detail": None},
+                              "r0": {"t": None if t_r0 is None else t_r0 / 4, "detail": "x"}}}]
         rec = {"eco": "jvm", "run": "p/c", "queries": [{"id": "d0", "op": "declaration"}, {"id": "r0", "op": "references"}],
                "own": [], "inventory": {"bytes": 10**6, "rtts": 2, "resolution_wall_s": 1.0, "resolution_cpu_s": 1.0},
                "rote": rote_runs, "baseline": base(3.0, None, 20.0),
@@ -238,6 +247,14 @@ class TimeToReady(unittest.TestCase):
         agg = report.aggregate(cfg, [row])["jvm"]
         self.assertEqual(agg["baseline"]["both"], 1)
         self.assertEqual(agg["baselines"]["netbeans"]["both"], 2)
+        # Restart: no resolution charged (JDT LS: 3.0 / 4 only), the ratio against Rote's warm
+        # tier (2.0 s): 0.375; NetBeans's restart TTR on its Q_both is 6.0 / 4 = 1.5 s.
+        self.assertAlmostEqual(row["baseline"]["restart"]["ttr_s"]["both"]["bb"], 0.75, places=9)
+        self.assertAlmostEqual(agg["baseline"]["restart"]["ttr_both_s"]["bb"], 0.75, places=9)
+        self.assertAlmostEqual(agg["baseline"]["ratio_ttr_restart"]["median"], 0.375, places=9)
+        self.assertAlmostEqual(agg["baselines"]["netbeans"]["restart"]["ttr_both_s"]["bb"], 1.5, places=9)
+        md = report.markdown(cfg, {}, report.aggregate(cfg, [row]), [row])
+        self.assertIn("TTR restart", md)
         self.assertEqual(agg["baselines"]["netbeans"]["answered"]["references"], 1.0)
         self.assertEqual(agg["baselines"]["netbeans"]["configs"], 1)
         md = report.markdown(cfg, {}, {"jvm": agg}, [row])

@@ -93,7 +93,10 @@ parallel_downloads = "unbounded (HTTP/2): bytes / bandwidth plus the round trips
 
 [run]
 # Written before the first run.
-repetitions = 2          # each measured path is run cold then warm; repeated `repetitions` times
+repetitions = 2          # each measured path is run cold then warm; repeated `repetitions` times.
+                         # Added 2026-12-04: language servers that keep an index on disk (JVM:
+                         # JDT LS, NetBeans) are also started again over the warm session's
+                         # state ("restart"), reported beside cold and warm, not gated.
 nice = 10
 lsp_timeout_s = 900      # per baseline session
 quiet_s = 3.0            # a baseline is re-queried after this long without server activity

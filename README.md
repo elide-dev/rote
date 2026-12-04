@@ -90,7 +90,8 @@ is cold, at the broadband profile. Bold marks a clear winner.
 - The IntelliJ and Kythe baselines are drafts and are not yet wired into
   experiment 15's report. Apache NetBeans's Java LSP server is a further JVM
   baseline in experiment 15, measured on 2026-12-04: it answers slightly more
-  queries than JDT LS at about twice JDT LS's time to ready and CPU
+  queries than JDT LS at about twice JDT LS's time to ready and CPU, and a
+  restart over its kept caches halves both while keeping the ranking
   ([details](experiments/15-time-to-ready/baselines/NETBEANS.md)).
 
 ## Revision history

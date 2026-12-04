@@ -55,7 +55,8 @@ Reading, with the same lenient checks for both servers:
   are alike for both: each session starts from an empty workspace, and NetBeans's
   start-up without the window system (3 s to the port) and its classpath scan
   (JDK + every dependency jar, until `Indexing completed.`) are the same every time.
-  The `cachedir` kept between sessions, NetBeans's real warm start, is not measured.
+  The `cachedir` kept between sessions, NetBeans's real warm start, is the restart
+  session of the second run (below).
 - **hibernate-core** (32.8 MiB closure): 85 s to the last answer, a 137 s session,
   272 CPU-s. JDT LS: 31 s / 76 CPU-s. (Rote's 195 s there is its own-code javac of
   hibernate, not dependency work.)
@@ -175,6 +176,114 @@ writes `build.xml`, `build-impl.xml` and `private/` into the project; Maven is c
 | prefix | `workspace/symbol` with the prefix, every truth leaf among the names | Types only, like JDT LS on binaries: `newBuilder` or `asInt` return no methods; `Polyglot` returns the three polyglot types (and JDK types from `nbjrt:` roots) |
 | references | definition at the first truth site (anchor in the sources jar), then `textDocument/references` at it; every truth `(jar, file, line)` must be in the result | Results inside dependencies come back as positions in the **sources jar** (mapped to the binary jar's name for the site key); own code as `file:` URIs. Find usages of `polyglot.Context` returned 31 sites: the consumer's 5 and 26 inside `Engine.java` of the sources jar, i.e. closure-wide usages are found |
 | own | the same, anchored at the consumer's own use | |
+
+## Which startup is measured
+
+[Startup](https://wiki.apidesign.org/wiki/Startup) classifies an application's
+start by what is already cached. The same classification applies to a language
+server opening a project, and it says which of experiment 15's sessions is
+comparable with Rote's premise (the dependency indexes are precomputed and
+published, so a consumer's machine never computes them):
+
+| Startup case (Startup essay) | What is cached | Experiment 15 session | Rote's counterpart |
+| --- | --- | --- | --- |
+| Post-install initial launch | OS I/O cache warm, no application caches | **cold** and **warm** baseline sessions: `userdir`, `cachedir` (NetBeans) and the workspace data (JDT LS) are empty, the server rebuilds its start caches and scans the JDK and every dependency jar; cold additionally models the dependency downloads | cold tier: no local state, the precomputed indexes fetched over the modeled network |
+| Restart | OS I/O cache warm, application caches persisted | **restart** baseline session (added 2026-12-04): the server started again over the warm session's project, `userdir`, `cachedir` or workspace data | warm tier: the indexes already on disk, only the own code is new work |
+| Morning launch | OS I/O cache cold | not measured (dropping the cache needs root on macOS; `purge`) | not measured |
+| Multi-user initial launch | an administrator's install, each user's first start after boot | not measured | not applicable: the published indexes are per release, not per user |
+| Configuration change | application caches partly invalidated | not measured; the case where one dependency is bumped is the one to add next | fetching one release's index instead of a rescan |
+
+The first corpus run (above) measured the initial launch only, which the essay
+calls the case not worth optimizing: the NetBeans rows there pay for the platform
+start caches and for the project scan every time. The restart session is the
+subsequent start the essay's "Restart" case means, and the one that matches
+Rote's warm tier. It is reported beside cold and warm (a third column in the
+report's tables, `restart` in `summary.json`), for JDT LS and NetBeans alike;
+rust-analyzer and tsserver keep nothing on disk, so their restart would be the
+warm session again and is not run.
+
+## Restart run (2026-12-04, UNSCORED; `results/20261204T065639Z-f1d2d38b`)
+
+The same 9 Java configurations and 2 repetitions as the corpus run above, with a
+restart session after every warm session for both language servers (`make run
+ONLY=jvm` on the tree with the restart mode added). Cold and warm reproduce the
+first run within 0.5 s; the restart column is new. Medians over configurations,
+TTR over Q_both, seconds:
+
+| Side | TTR cold broadband | TTR warm | TTR restart | CPU cold / restart | first dependency answer cold / restart | restart vs Rote warm tier (min–max) |
+| --- | ---: | ---: | ---: | --- | --- | --- |
+| Rote tier 1 | 2.29 | 2.14 | (warm tier) | 2.08 | – | – |
+| JDT LS | 10.15 | 8.19 | 5.42 | 34.23 / 24.28 | 6.76 / 1.67 | 2.4× (0.1–3.5) |
+| NetBeans LSP | 19.33 | 17.60 | 9.35 | 67.53 / 46.30 | 7.86 / 2.87 | 4.2× (0.2–9.6) |
+
+Per configuration (TTR(Q_both) cold broadband / warm / restart; CPU of the cold
+and the restart session; Rote tier 1 cold / warm for scale):
+
+| Configuration | NetBeans TTR cold / warm / restart | NetBeans CPU cold / restart | NetBeans first dependency answer cold / restart | JDT LS TTR cold / warm / restart | JDT LS CPU cold / restart | Rote t1 cold / warm |
+| --- | --- | --- | --- | --- | --- | --- |
+| google-java-format-1.37.0 | 18.20 / 17.60 / 9.28 | 67.53 / 46.30 | 6.62 / 2.87 | 7.44 / 6.82 / 4.41 | 28.47 / 19.80 | 2.29 / 2.14 |
+| jib-core-0.28.2 | 19.33 / 17.56 / 9.35 | 67.35 / 45.36 | 7.86 / 2.72 | 10.11 / 8.19 / 5.29 | 34.23 / 24.28 | 2.45 / 2.24 |
+| retrofit-3.0.0 | 12.88 / 12.44 / 3.76 | 46.55 / 26.73 | 12.65 / 3.44 | 6.23 / 5.61 / 3.35 | 22.68 / 14.82 | 1.18 / 1.02 |
+| swagger-parser-v3-2.1.48 | 16.91 / 16.17 / 8.42 | 61.64 / 39.49 | 6.94 / 2.82 | 8.73 / 7.95 / 5.42 | 31.26 / 22.31 | 2.63 / 2.45 |
+| hibernate-core-7.4.16.Final | 82.59 / 80.02 / 46.31 | 248.24 / 183.66 | 11.01 / 3.15 | 30.90 / 28.05 / 16.17 | 75.84 / 47.35 | 192.88 / 192.68 |
+| s3-transfer-manager-2.58.0 | 29.47 / 27.39 / 18.91 | 86.93 / 65.26 | 8.10 / 2.31 | 12.53 / 10.07 / 7.01 | 39.41 / 29.67 | 2.19 / 1.98 |
+| spring-boot-4.1.2 | 20.88 / 19.74 / 10.85 | 73.27 / 46.80 | 7.27 / 2.94 | 10.17 / 9.01 / 5.72 | 37.05 / 24.99 | 6.21 / 6.04 |
+| springdoc-openapi-starter-webmvc-api-3.1.1 | 17.73 / 14.39 / 6.45 | 64.53 / 38.68 | 9.24 / 2.79 | 11.14 / 7.79 / 4.40 | 27.12 / 16.57 | 1.63 / 1.32 |
+| grpc-netty-1.85.1 | 20.71 / 19.16 / 11.25 | 77.89 / 57.02 | 7.73 / 2.98 | 10.15 / 8.75 / 6.01 | 34.58 / 26.98 | 2.27 / 2.08 |
+
+Reading:
+
+- **Restart halves NetBeans and takes a third off JDT LS.** NetBeans: 17.6 s warm
+  to 9.4 s restart (median), CPU 68 s to 46 s; JDT LS: 8.2 s to 5.4 s, CPU 34 s to
+  24 s. Answered queries are the same in all three sessions of a configuration
+  (swagger-parser varies by one query between repetitions, in every mode). The
+  ranking stays: NetBeans's restart is 1.7× JDT LS's restart and 4.2× Rote's warm
+  tier, the tier the restart is comparable with; JDT LS's restart is 2.4× it.
+- **What the kept state buys NetBeans.** The port opens in about 1.3 s instead of
+  2.6 s (platform start caches), and the first dependency answer comes at 2.9 s
+  instead of 7.9 s (the class-path index exists). What it does not buy: the
+  remaining 6 s to the last answer, `Indexing completed.` is still sent, and the
+  restart session still burns 46 CPU-s against JDT LS's 24.
+- **Where a restart's time goes, and the timestamp check.** `userdir/var/log/messages.log`
+  of a warm and a restart session of google-java-format (a rerun of that configuration
+  alone, `results/20261204T075431Z-f1d2d38b`, which otherwise repeats the figures
+  above) shows RepositoryUpdater's work. Warm: `Resolving dependencies took: 170 ms`,
+  `Complete indexing of 78 binary roots took: 2 765 ms`, `Indexing of: …/src/main/java
+  took: 813 ms (New or modified files: 53, Deleted files: 0)`. Restart: 294 ms, `78
+  binary roots took: 717 ms`, `src/main/java took: 603 ms (New or modified files: 0,
+  Deleted files: 0)`. The kept `cachedir` saves the binary indexing and the indexing
+  of the 53 own files, but not the walk: `FileObjectCrawler` visits every file of every
+  source root and compares its `lastModified` with the stored one
+  (`TimeStamps.isUpToDate` in `ide/parsing.indexing`), and for every binary root the
+  jar's `lastModified` is compared with `ArchiveTimeStamps` before the binary indexers
+  are still called and decide for themselves what to skip. The 603 ms over 53
+  unchanged files is that check; Eclipse loads its saved workspace state without
+  validating it against the file system, which is why JDT LS's restart has no such
+  pass (stated from experience with both platforms, not verified in JDT's sources
+  here). The check is small, though: of the 9.3 s restart TTR, the port opens at
+  1.3 s, RepositoryUpdater's three steps are about 1.6 s, the first answer comes at
+  2.9 s, and the remaining 6.4 s are the 21 answers themselves (7 passes; the warm
+  session's answers took 8–11 s after the first, JDT LS's 18 answers take 2.8 s).
+  After a restart, NetBeans's gap to JDT LS is mostly per-query latency (javac over
+  the opened sources-jar entries, the reference searches), not start-up work.
+  Also in that code: `RepositoryUpdater.getRemoteIndexURL` asks `IndexDownloader`
+  providers for a prebuilt index of a source root before crawling it; nothing
+  registers one in NetBeans 32, but the hook for Rote's idea exists.
+- **Quality is unchanged, and one of the unanswered queries is the harness's.**
+  google-java-format's `d1603` (declaration of `ForwardingDeque#pollLast()` in
+  guava's sources jar) fails for both servers with "member pollLast (line 109) not
+  among the file's symbols": the truth span starts at the first of two annotation
+  lines, both servers put the symbol's selection range on the identifier two lines
+  below, and the harness accepts a match only within one line. It is the only
+  declaration in the corpus with two annotation lines. The other three
+  (`p2000`, `p2001`, `p2003`: member-name prefixes `com`, `new`, `exp` over guava
+  and commonmark) are the `workspace/symbol` limit: NetBeans's
+  `WorkspaceServiceImpl.symbol` takes types from `JavaTypeProvider` over the whole
+  class path but members from `JavaSymbolProvider.doComputeSymbols`, which queries
+  `ClassPath.SOURCE` roots only, so members declared in dependency jars never
+  appear (JDT LS behaves the same). The matcher tolerance is not changed in this
+  run, so the scores stay comparable with the first run; widening it would give
+  both servers one more answer on google-java-format.
 
 ## Smoke results (synthetic inventory, 1 dependency, 2026-12-03, single runs)
 

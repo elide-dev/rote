@@ -258,8 +258,9 @@ def maven_project(proj, inv, clone, log=print):
     if outside:
         log(f"    {outside} components are not under {common.rel(local)}: Maven offline cannot see them")
     src = proj / "src" / "main" / "java"
-    shutil.copytree(clone, src, symlinks=True)
-    (proj / "pom.xml").write_text(pom(inv, inv["jvm"]))
+    if not src.exists():  # a restart keeps the warm session's project as it is
+        shutil.copytree(clone, src, symlinks=True)
+        (proj / "pom.xml").write_text(pom(inv, inv["jvm"]))
     return local, outside
 
 
@@ -310,7 +311,12 @@ def session(cfg, run, qs, own, mode, work, log=print):
     inv = baselines.jvm_inventory(run)
     kd = kits.kit_dir("jvm", run)
     proj = work / "proj"
-    proj.mkdir(parents=True)
+    if mode == "restart":
+        # The warm session's project, userdir and cachedir (NetBeans's start caches and
+        # its index) are reused as they are; `work` is the warm session's directory.
+        assert proj.is_dir() and (work / "cachedir").is_dir()
+    else:
+        proj.mkdir(parents=True)
     local_repo, outside = maven_project(proj, inv, kd / "clone", log)
     env = common.tool_env(work / "home")
     (work / "home" / ".m2").mkdir(parents=True, exist_ok=True)
@@ -328,7 +334,8 @@ def session(cfg, run, qs, own, mode, work, log=print):
             jar_of_sources[os.path.realpath(j["sources"])] = os.path.basename(j["file"])
     src_root = proj / "src" / "main" / "java"
     t0 = time.perf_counter()
-    cl = lsp.Client(argv(nb, work, jdk), cwd=work, env=env, log=work / "netbeans.log",
+    cl = lsp.Client(argv(nb, work, jdk), cwd=work, env=env,
+                    log=work / f"netbeans{'-restart' if mode == 'restart' else ''}.log",
                     port_pattern=PORT_PATTERN, port_timeout=cfg["run"]["lsp_timeout_s"], start_new_session=True)
     t_port = time.perf_counter() - t0
     cl.request("initialize", {
@@ -494,6 +501,12 @@ def session(cfg, run, qs, own, mode, work, log=print):
     t_end = time.perf_counter() - t0
     cpu = tree_cpu(cl.proc.pid)
     cl.shutdown(kill_descendants=True)
+    # NetBeans's own log (RepositoryUpdater's "Complete indexing of N source roots took ...
+    # (New or modified files: ...)" lines say what a start scanned), kept beside the
+    # session's stderr: the userdir is pruned after the session.
+    ml = work / "userdir" / "var" / "log" / "messages.log"
+    if ml.is_file():
+        shutil.copyfile(ml, work / f"netbeans-messages{'-restart' if mode == 'restart' else ''}.log")
     return {"answers": res, "passes": passes, "session_s": t_end, "cpu_s": cpu, "port_s": t_port,
             "indexed": indexed(), "messages": [m.get("message") for m in cl.messages][:20],
             "resolution": "in-session (NetBeans's embedded Maven, offline, local repository)",

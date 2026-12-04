@@ -383,8 +383,10 @@ differs from ground truth:
 - npm extraction for the baseline: charged as 00's recorded unpack CPU, not
   re-measured.
 - More than 2 repetitions, and an idle machine.
-- NetBeans's kept `cachedir` (its real warm start): every session starts
-  from an empty one ([baselines/NETBEANS.md](baselines/NETBEANS.md)).
+- The language servers' "morning launch" (cold OS cache) and the start after
+  a dependency bump; their restart over kept state is measured since
+  2026-12-04 ([baselines/NETBEANS.md](baselines/NETBEANS.md), "Which startup
+  is measured").
 
 ## NetBeans baseline run (2026-12-04, UNSCORED; `results/20261204T012042Z-ed5373f0`)
 
@@ -404,6 +406,27 @@ NetBeans answers slightly more queries than JDT LS (more dependency
 references, fewer own references: retrofit's own references come back
 empty) at about twice JDT LS's time to ready and CPU. Per configuration,
 the unanswered queries and the conditions: [baselines/NETBEANS.md](baselines/NETBEANS.md).
+
+### Restart sessions (2026-12-04, UNSCORED; `results/20261204T065639Z-f1d2d38b`)
+
+The cold and warm sessions above are what the [Startup](https://wiki.apidesign.org/wiki/Startup)
+essay calls the post-install initial launch: the server rebuilds its caches
+and scans every dependency jar each time. Rote's premise (the dependency
+indexes are precomputed) corresponds to the essay's *restart*, so the run was
+repeated with a third session per configuration for JDT LS and NetBeans: the
+warm session's project and server state (`userdir`, `cachedir`, JDT LS's
+workspace data) kept, the server started again. Medians over the same 9
+configurations; cold and warm reproduced the first run within 0.5 s.
+
+| Side | TTR warm | TTR restart | CPU cold / restart | restart vs Rote warm tier (min–max) |
+| --- | ---: | ---: | --- | --- |
+| Rote tier 1 | 2.14 | (warm tier) | 2.08 | – |
+| JDT LS (on Q_both) | 8.19 | 5.42 | 34.23 / 24.28 | 2.4× (0.1–3.5) |
+| NetBeans LSP (on Q_both) | 17.60 | 9.35 | 67.53 / 46.30 | 4.2× (0.2–9.6) |
+
+Restart halves NetBeans's time to ready and CPU and takes a third off JDT
+LS's; the ranking does not change. What each server does with its kept state,
+per configuration: [baselines/NETBEANS.md](baselines/NETBEANS.md), "Restart run".
 
 ## Kotlin consumers (code added 2026-11-16; not yet run)
 

@@ -217,16 +217,17 @@ def analyze(corpus, evaluation):
         "interface_projection": {"keys": len(projection), "conflicts_by_part": projection_conflicts},
     }
 
-    unit_facts, unit_source = {}, {}
+    # Reference target kinds, counted one unit at a time: holding every unit's facts at
+    # once took over 20 GiB on this corpus (the references lists), and nothing below
+    # needs them; the per-run loop loads its own closure and the store's copies lazily.
+    unit_source = {}
+    target_kinds = Counter()
     for r in good:
         for u in r["summary"]["units"]:
-            if is_dep(u) and u.get("facts") and u["key"] not in unit_facts:
-                unit_facts[u["key"]] = load_facts(r, u)
+            if is_dep(u) and u.get("facts") and u["key"] not in unit_source:
                 unit_source[u["key"]] = (r, u)
-    target_kinds = Counter()
-    for f in unit_facts.values():
-        for o in f["references"] or ():
-            target_kinds[target_kind(o["target"])] += 1
+                for o in load_facts(r, u)["references"] or ():
+                    target_kinds[target_kind(o["target"])] += 1
 
     qcfg = evaluation["queries"]
     per_run, mismatches = [], []
@@ -322,6 +323,8 @@ def analyze(corpus, evaluation):
                 "declaration_or_export_part_mismatches": iface_mismatch},
             "_queries": queries, "_direct": [u["key"] for u in direct],
         })
+        local_facts.clear()   # this run's closure and the store's copies: released before the next run
+        store_cache.clear()
     latency = measure_latency(good, graphs, per_run, unit_source, evaluation)
     for row in per_run:
         row.pop("_queries", None)

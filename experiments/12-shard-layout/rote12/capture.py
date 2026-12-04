@@ -238,7 +238,7 @@ def capture_jvm():
     from rotejvm import analyze as v1, backfill, extract, manifest, producer
     got = {}
 
-    def cap(inputs, ev2):
+    def cap(inputs, ev2, *_):   # 00's analysis now passes a samples accumulator too
         got.update(inputs=inputs, ev2=ev2)
         raise Captured
 

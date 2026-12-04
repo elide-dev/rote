@@ -239,7 +239,9 @@ def build(only, log=print):
             rd.mkdir(parents=True, exist_ok=True)
             for dg, data in embedded.items():
                 p = rd / f"{dg}.r13r"
-                if not p.exists():
+                # Rewrite when the content changed: the digest names 12's object, whose
+                # manifest changes when 00's facts do (2026-12-04: declaration end positions).
+                if not p.exists() or p.read_bytes() != data:
                     p.write_bytes(data)
             stats.update({"config": cid, "binding": source, "lock_key": lk,
                           "has_queries": run_id(cid) in runs_with_queries,

@@ -31,6 +31,12 @@ Requirements:
   `downloads.apache.org` (sha512 in the config); `check` verifies the build id
   of its Java LSP module.
 - macOS `sandbox-exec`, `/usr/bin/cc` (11/interface's open logger).
+- Upstream builds: 00's harness of each ecosystem (`build` and `run`), 12, 13
+  and 14 (`make build ONLY=<eco>`), and for the JVM also 16's demand store
+  (`make -C experiments/16-demand-scaling build`), since 14's `[client]
+  jvm_link = "demand"` links dependencies through it: without it every
+  dependency unit is "release not produced" and Rote answers own queries
+  only. `build` refuses to start without them.
 
 Network, in `build` only: `download.eclipse.org` (JDT LS),
 `downloads.apache.org` (NetBeans, only without a local install) and
@@ -377,8 +383,27 @@ differs from ground truth:
 - npm extraction for the baseline: charged as 00's recorded unpack CPU, not
   re-measured.
 - More than 2 repetitions, and an idle machine.
-- NetBeans on the corpus: the session is implemented and verified on a
-  synthetic inventory only ([baselines/NETBEANS.md](baselines/NETBEANS.md)).
+- NetBeans's kept `cachedir` (its real warm start): every session starts
+  from an empty one ([baselines/NETBEANS.md](baselines/NETBEANS.md)).
+
+## NetBeans baseline run (2026-12-04, UNSCORED; `results/20261204T012042Z-ed5373f0`)
+
+JVM only (`make run ONLY=jvm`), the first run with Apache NetBeans 32's Java
+LSP server as a further baseline beside JDT LS, on 00's corpus v3 (9 Java
+configurations measured for both language servers; the 4 Kotlin consumers are
+unmeasured for both). Medians over configurations; "on Q_both" = over the
+queries both sides answer.
+
+| Side | Answered (all / decl / prefix / refs / own) | TTR cold broadband / far / lan | TTR warm | CPU s | TTR cold vs Rote tier 1 |
+| --- | --- | --- | ---: | ---: | --- |
+| Rote tier 1 | 1.00 / 1.00 / 1.00 / 1.00 / 1.00 | 2.33 / 2.68 / 2.19 | 2.18 | 2.13 | – |
+| JDT LS (on Q_both) | 0.60 / 0.77 / 0.33 / 0.38 / 0.78 | 10.20 / 11.90 / 8.48 | 8.25 | 34.28 | 4.0× (0.2–6.9) |
+| NetBeans LSP (on Q_both) | 0.63 / 0.76 / 0.33 / 0.64 / 0.67 | 19.39 / 21.49 / 17.76 | 18.01 | 69.18 | 7.7× (0.4–13.6) |
+
+NetBeans answers slightly more queries than JDT LS (more dependency
+references, fewer own references: retrofit's own references come back
+empty) at about twice JDT LS's time to ready and CPU. Per configuration,
+the unanswered queries and the conditions: [baselines/NETBEANS.md](baselines/NETBEANS.md).
 
 ## Kotlin consumers (code added 2026-11-16; not yet run)
 

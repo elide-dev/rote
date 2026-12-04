@@ -35,6 +35,21 @@ def require_inputs(ecos):
              "ts": (common.EXP00 / "ts" / "build" / "facts", common.MAKE["00ts"])}
     for eco in ecos:
         common.require([facts[eco][0]], facts[eco][1])
+    if "jvm" in ecos and jvm_link_mode() == "demand":
+        # 14's JVM link step is 16's demand binder: without 16's store every dependency
+        # unit is "release not produced" and Rote answers own queries only.
+        common.require([common.EXP16 / "build" / "store"], common.MAKE["16"])
+
+
+def jvm_link_mode():
+    """14's `[client] jvm_link` (ROTE_JVM_LINK overrides it), as 14's `l11.jvm_link_mode`."""
+    import os
+    import tomllib
+    mode = os.environ.get("ROTE_JVM_LINK")
+    if not mode:
+        cfg = tomllib.loads((common.EXP14 / "config" / "evaluation-v1.toml").read_text())
+        mode = cfg.get("client", {}).get("jvm_link", "whole")
+    return mode
 
 
 def link_bytes(eco, log=print):

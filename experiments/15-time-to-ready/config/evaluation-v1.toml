@@ -106,6 +106,17 @@ java = "corretto-25.0.4.8.1"
 jdtls_version = "1.63.0-202610191322"
 jdtls_url = "https://download.eclipse.org/jdtls/milestones/1.63.0/jdt-language-server-1.63.0-202610191322.tar.gz"
 jdtls_sha256 = "b1f2abe0b3cccb462cf64fb4a5587c7d09df60cf8be7748b152cbd89d018bdc4"
+# Second JVM baseline (added 2026-12-03, draft): Apache NetBeans 32's Java LSP server
+# (java.lsp.server module), run inside the IDE distribution with no window system
+# (netbeans.py). `netbeans_home` is a local distribution root (the directory holding
+# etc/, platform/ and java/; override with ROTE15_NETBEANS_HOME); when it is absent,
+# `make build` downloads the pinned binary zip into build/tools/netbeans and verifies
+# the sha512 published at downloads.apache.org. `check` verifies the LSP module's build id.
+netbeans_version = "32"
+netbeans_build = "32-fc5046fd498585541bc4319289bacced991054ec"   # OpenIDE-Module-Build-Version of java.lsp.server
+netbeans_home = "/Applications/Apache NetBeans.app/Contents/Resources/netbeans"
+netbeans_url = "https://downloads.apache.org/netbeans/netbeans/32/netbeans-32-bin.zip"
+netbeans_sha512 = "f4a7e6587492e5f88776e16a0d1c702fd82a83bfdc176d621e7764fb93318c22999371e00f06576053cad2a8aa28c85db4ef4ed125b4568948c9f1cd8f3f0c24"
 intellij = "unmeasured: on 2026-11-17 the owner decided to accept the JetBrains terms and add IntelliJ IDEA with shared indexes as a baseline, with Kythe as a second comparison; neither is implemented yet. Earlier assessment (2026-11-16, README 'IntelliJ IDEA with shared indexes'): JDK/Maven shared indexes need a JetBrains-licensed IDE build and an asserted download consent; even the open-source builds ship the JetBrains Open-Source Build Terms v1.3"
 
 [gates]

@@ -47,6 +47,7 @@ MAKE = {
     "12": "mise exec -- make -C experiments run ONLY=12-shard-layout",
     "13": "mise exec -- make -C experiments run ONLY=13-closure-vector",
     "14": "mise exec -- make -C experiments run ONLY=14-usage-sites",
+    "16": "mise exec -- make -C experiments/16-demand-scaling build",
 }
 
 # Mirrors rote00/fetch.py and 11/interface: only ambient variables tools need pass through.

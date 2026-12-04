@@ -24,7 +24,7 @@ def main(argv=None):
     ap.add_argument("stage", choices=["build", "check", "run", "client", "report"])
     ap.add_argument("--only", default=",".join(common.ECOSYSTEMS))
     ap.add_argument("--configs", default="", help="comma-separated run ids (default: config [corpus])")
-    ap.add_argument("--skip", default="", help="run: skip parts (rote,baselines)")
+    ap.add_argument("--skip", default="", help="run: skip parts (rote,baselines,extras)")
     ap.add_argument("--request", help="client: request JSON path")
     ap.add_argument("--results", help="report: re-render an existing results directory")
     args = ap.parse_args(argv)

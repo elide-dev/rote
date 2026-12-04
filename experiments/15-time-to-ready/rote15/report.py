@@ -29,6 +29,7 @@ from . import common
 OPS = ("declaration", "prefix", "references", "own")
 DEP_OPS = ("declaration", "prefix", "references")
 BASELINE_NAME = {"rust": "rust-analyzer", "jvm": "JDT LS", "ts": "tsserver"}
+EXTRA_NAME = {"netbeans": "NetBeans LSP (Maven project)"}
 
 
 def _profiles(cfg):
@@ -108,13 +109,16 @@ def rote_tier(runs, tier, profiles):
     return out
 
 
-def baseline_side(eco, runs, inv, profiles, sets):
-    """Per mode: TTR on each named query set, CPU, bytes; medians over repetitions."""
+def baseline_side(eco, runs, inv, profiles, sets, charge_resolution=True):
+    """Per mode: TTR on each named query set, CPU, bytes; medians over repetitions.
+    `charge_resolution`: add 00's recorded install/resolution work (JDT LS runs on a
+    pre-resolved classpath; a baseline that resolves in-session, like NetBeans over
+    Maven, is not charged twice)."""
     out = {}
     extra_wall = extra_cpu = 0.0
     if eco == "ts":
         extra_wall = extra_cpu = inv.get("unpack_cpu_s") or 0.0
-    elif eco == "jvm":
+    elif eco == "jvm" and charge_resolution:
         extra_wall = inv.get("resolution_wall_s") or inv.get("resolution_cpu_s") or 0.0
         extra_cpu = inv.get("resolution_cpu_s") or 0.0
     for mode in ("cold", "warm"):
@@ -195,15 +199,27 @@ def summarize_config(cfg, rec):
            {k: v for k, v in rec["inventory"].items() if k != "jars"}}
     if rec.get("rote"):
         res["rote"] = {t: rote_tier(rec["rote"], t, profiles) for t in (1, 3)}
-    if rec.get("baseline"):
-        a_rote = set(res["rote"][1]["answered"]) if "rote" in res else set()
-        cold = [r for r in rec["baseline"] if r["mode"] == "cold"]
+    a_rote = set(res["rote"][1]["answered"]) if "rote" in res else set()
+
+    def side(runs):
+        cold = [r for r in runs if r["mode"] == "cold"]
         a_base = set.intersection(*[{k for k, v in r["answers"].items() if v["t"] is not None} for r in cold]) \
             if cold else set()
         sets = {"both": sorted(a_rote & a_base), "baseline": sorted(a_base)}
-        res["sets"] = {"both": sets["both"], "rote_only": sorted(a_rote - a_base),
-                       "baseline_only": sorted(a_base - a_rote), "neither": sorted(set(ops) - a_rote - a_base)}
-        res["baseline"] = baseline_side(rec["eco"], rec["baseline"], rec["inventory"], profiles, sets)
+        parts = {"both": sets["both"], "rote_only": sorted(a_rote - a_base),
+                 "baseline_only": sorted(a_base - a_rote), "neither": sorted(set(ops) - a_rote - a_base)}
+        return parts, baseline_side(rec["eco"], runs, rec["inventory"], profiles, sets,
+                                    charge_resolution=runs[0].get("charges_resolution", True))
+    if rec.get("baseline"):
+        res["sets"], res["baseline"] = side(rec["baseline"])
+    # Further baselines (baselines.EXTRA), each with its own Q_both against Rote tier 1.
+    res["baselines"] = {}
+    for name, runs in (rec.get("baselines") or {}).items():
+        if runs:
+            parts, b = side(runs)
+            res["baselines"][name] = {"sets": parts, "side": b,
+                                      "notes": {k: runs[0].get(k) for k in ("resolution", "components_outside_repository",
+                                                                            "netbeans_build", "indexed") if k in runs[0]}}
     res["ops"] = ops
     return res
 
@@ -261,68 +277,85 @@ def aggregate(cfg, rows):
             a[f"rote{t}"]["top_causes"] = causes.most_common(8)
         br = [r for r in rs if r.get("baseline")]
         if br:
-            tot = Counter()
-            ans = Counter()
-            for r in br:
-                for k, op in r["ops"].items():
-                    tot[op] += 1
-                    ans[op] += k in set(r["baseline"]["cold"]["answered"])
-            b = {"answered": {op: frac(ans[op], tot[op]) for op in OPS},
-                 "answered_all": frac(sum(ans.values()), sum(tot.values())),
-                 "both": sum(len(r["sets"]["both"]) for r in br),
-                 "rote_only": sum(len(r["sets"]["rote_only"]) for r in br),
-                 "baseline_only": sum(len(r["sets"]["baseline_only"]) for r in br),
-                 "neither": sum(len(r["sets"]["neither"]) for r in br),
-                 "queries": sum(len(r["ops"]) for r in br)}
-            for mode in ("cold", "warm"):
-                m = [r["baseline"][mode] for r in br if mode in r["baseline"]]
-                both = [x["ttr_s"]["both"] for x in m if x["ttr_s"].get("both")]
-                own = [x["ttr_s"]["baseline"] for x in m if x["ttr_s"].get("baseline")]
-                b[mode] = {"ttr_both_s": {n: common.median([x[n] for x in both]) for n in both[0]} if both else None,
-                           "ttr_own_set_s": {n: common.median([x[n] for x in own]) for n in own[0]} if own else None,
-                           "cpu_s": common.median([x["cpu_s"] for x in m]),
-                           "bytes": common.median([x["bytes"] for x in m]),
-                           "first_dependency_answer_s": common.median(
-                               [x["first_dependency_answer_s"][head] for x in m
-                                if x["first_dependency_answer_s"][head] is not None])}
-            # Ratios per configuration (baseline / Rote tier 1), cold, on Q_both.
-            ratios_ttr, ratios_cpu, ratios_bytes, ratios_first = {}, [], [], []
-            for r in br:
-                rt = r["rote"][1]
-                bc = r["baseline"]["cold"]
-                if bc["ttr_s"].get("both"):
-                    for n in rt["ttr_cold_s"]:
-                        ratios_ttr.setdefault(n, []).append(bc["ttr_s"]["both"][n] / rt["ttr_cold_s"][n])
-                    ratios_ttr.setdefault("warm", []).append(
-                        r["baseline"]["warm"]["ttr_s"]["both"]["session_s"] if r["baseline"].get("warm") and
-                        r["baseline"]["warm"]["ttr_s"].get("both") else None)
-                # Baseline dependency CPU estimated as its total minus the Rote client's own-code
-                # indexer CPU (which also parses interface text): generous to the baseline's own share.
-                dep_b = max(0.0, bc["cpu_s"] - rt["own_cpu_s"])
-                ratios_cpu.append(dep_b / rt["dependency_cpu_s"] if rt["dependency_cpu_s"] else None)
-                ratios_bytes.append(rt["bytes"] / bc["bytes"] if bc["bytes"] else None)
-                fb, fr = bc["first_dependency_answer_s"][head], rt["first_dependency_answer_s"][head]
-                ratios_first.append(fb / fr if fb and fr else None)
-            warm_ratios = []
-            for r in br:
-                w = r["baseline"].get("warm")
-                if w and w["ttr_s"].get("both"):
-                    warm_ratios.append(w["ttr_s"]["both"][head] / r["rote"][1]["ttr_warm_s"])
-            b["ratio_ttr_cold"] = {n: {"median": common.median(v), "min": min(v), "max": max(v)}
-                                   for n, v in ratios_ttr.items() if n != "warm" and v}
-            b["ratio_ttr_warm"] = {"median": common.median(warm_ratios), "min": min(warm_ratios),
-                                   "max": max(warm_ratios)} if warm_ratios else None
-            b["ratio_dependency_cpu"] = {"median": common.median(ratios_cpu),
-                                         "min": min((x for x in ratios_cpu if x is not None), default=None)}
-            b["ratio_bytes"] = {"median": common.median(ratios_bytes),
-                                "max": max((x for x in ratios_bytes if x is not None), default=None)}
-            b["ratio_first_dependency_answer"] = {"median": common.median(ratios_first),
-                                                  "min": min((x for x in ratios_first if x is not None),
-                                                             default=None)}
-            a["baseline"] = b
+            a["baseline"] = baseline_block(br, head, lambda r: (r["sets"], r["baseline"]))
+        a["baselines"] = {}
+        for name in sorted({n for r in rs for n in (r.get("baselines") or {})}):
+            xr = [r for r in rs if (r.get("baselines") or {}).get(name)]
+            a["baselines"][name] = baseline_block(
+                xr, head, lambda r, name=name: (r["baselines"][name]["sets"], r["baselines"][name]["side"]))
+            a["baselines"][name]["configs"] = len(xr)
         a["gates"] = gates(cfg, eco.split("-")[0], a, rs)
         agg[eco] = a
     return agg
+
+
+def baseline_block(br, head, get):
+    """Answered fractions, Q_both counts, cold/warm medians and ratios against Rote tier 1
+    for one baseline over the configurations `br`; `get(row)` -> (sets, side)."""
+    tot = Counter()
+    ans = Counter()
+    for r in br:
+        for k, op in r["ops"].items():
+            tot[op] += 1
+            ans[op] += k in set(get(r)[1]["cold"]["answered"])
+    b = {"answered": {op: frac(ans[op], tot[op]) for op in OPS},
+         "answered_all": frac(sum(ans.values()), sum(tot.values())),
+         "both": sum(len(get(r)[0]["both"]) for r in br),
+         "rote_only": sum(len(get(r)[0]["rote_only"]) for r in br),
+         "baseline_only": sum(len(get(r)[0]["baseline_only"]) for r in br),
+         "neither": sum(len(get(r)[0]["neither"]) for r in br),
+         "queries": sum(len(r["ops"]) for r in br)}
+    for mode in ("cold", "warm"):
+        m = [get(r)[1][mode] for r in br if mode in get(r)[1]]
+        both = [x["ttr_s"]["both"] for x in m if x["ttr_s"].get("both")]
+        own = [x["ttr_s"]["baseline"] for x in m if x["ttr_s"].get("baseline")]
+        b[mode] = {"ttr_both_s": {n: common.median([x[n] for x in both]) for n in both[0]} if both else None,
+                   "ttr_own_set_s": {n: common.median([x[n] for x in own]) for n in own[0]} if own else None,
+                   "cpu_s": common.median([x["cpu_s"] for x in m]),
+                   "bytes": common.median([x["bytes"] for x in m]),
+                   "first_dependency_answer_s": common.median(
+                       [x["first_dependency_answer_s"][head] for x in m
+                        if x["first_dependency_answer_s"][head] is not None])}
+    # Ratios per configuration (baseline / Rote tier 1), cold, on Q_both.
+    ratios_ttr, ratios_cpu, ratios_bytes, ratios_first = {}, [], [], []
+    for r in br:
+        if not r.get("rote"):
+            continue
+        rt = r["rote"][1]
+        side = get(r)[1]
+        bc = side["cold"]
+        if bc["ttr_s"].get("both"):
+            for n in rt["ttr_cold_s"]:
+                ratios_ttr.setdefault(n, []).append(bc["ttr_s"]["both"][n] / rt["ttr_cold_s"][n])
+            ratios_ttr.setdefault("warm", []).append(
+                side["warm"]["ttr_s"]["both"]["session_s"] if side.get("warm") and
+                side["warm"]["ttr_s"].get("both") else None)
+        # Baseline dependency CPU estimated as its total minus the Rote client's own-code
+        # indexer CPU (which also parses interface text): generous to the baseline's own share.
+        dep_b = max(0.0, bc["cpu_s"] - rt["own_cpu_s"])
+        ratios_cpu.append(dep_b / rt["dependency_cpu_s"] if rt["dependency_cpu_s"] else None)
+        ratios_bytes.append(rt["bytes"] / bc["bytes"] if bc["bytes"] else None)
+        fb, fr = bc["first_dependency_answer_s"][head], rt["first_dependency_answer_s"][head]
+        ratios_first.append(fb / fr if fb and fr else None)
+    warm_ratios = []
+    for r in br:
+        if not r.get("rote"):
+            continue
+        w = get(r)[1].get("warm")
+        if w and w["ttr_s"].get("both"):
+            warm_ratios.append(w["ttr_s"]["both"][head] / r["rote"][1]["ttr_warm_s"])
+    b["ratio_ttr_cold"] = {n: {"median": common.median(v), "min": min(v), "max": max(v)}
+                           for n, v in ratios_ttr.items() if n != "warm" and v}
+    b["ratio_ttr_warm"] = {"median": common.median(warm_ratios), "min": min(warm_ratios),
+                           "max": max(warm_ratios)} if warm_ratios else None
+    b["ratio_dependency_cpu"] = {"median": common.median(ratios_cpu),
+                                 "min": min((x for x in ratios_cpu if x is not None), default=None)}
+    b["ratio_bytes"] = {"median": common.median(ratios_bytes),
+                        "max": max((x for x in ratios_bytes if x is not None), default=None)}
+    b["ratio_first_dependency_answer"] = {"median": common.median(ratios_first),
+                                          "min": min((x for x in ratios_first if x is not None),
+                                                     default=None)}
+    return b
 
 
 def gates(cfg, eco, a, rs):
@@ -395,7 +428,7 @@ def markdown(cfg, env, agg, rows):
          f"Commit `{env.get('commit', '')[:12]}`{' (dirty tree)' if env.get('dirty') else ''}; "
          f"{env.get('platform')}, {env.get('cpus')} CPUs; load average {env.get('load_avg_start')} at start, "
          f"{env.get('load_avg_end')} at end (shared machine). rust-analyzer `{env.get('rust_analyzer')}`, "
-         f"JDT LS {env.get('jdtls')}, node {env.get('node')}. Network is modeled "
+         f"JDT LS {env.get('jdtls')}, NetBeans {env.get('netbeans')}, node {env.get('node')}. Network is modeled "
          f"({', '.join(f'{p['name']} {p['rtt_ms']:g} ms / {p['mbit_s']:g} Mbit/s' for p in cfg['network_model']['profiles'])}).",
          ""]
     L += ["## Time to ready", "",
@@ -414,31 +447,32 @@ def markdown(cfg, env, agg, rows):
                      + " / ".join(_f(an[o]) for o in OPS) + " | "
                      + " / ".join(_f(r["ttr_cold_s"][n]) for n in profs) + f" | {_f(r['ttr_warm_s'])} | "
                      f"{_f(r['cpu_s'])} | {_f(r['dependency_cpu_s'])} | {_f(r['own_cpu_s'])} | {_mib(r['bytes'])} |")
-        b = a.get("baseline")
-        if b:
+        blocks = [(BASELINE_NAME[eco.split("-")[0]], a["baseline"])] if a.get("baseline") else []
+        blocks += [(EXTRA_NAME.get(n, n), x) for n, x in (a.get("baselines") or {}).items()]
+        for label, b in blocks:
             an = b["answered"]
             c, w = b["cold"], b.get("warm") or {}
             ttrc = c["ttr_both_s"] or {}
-            L.append(f"| {eco} | {BASELINE_NAME[eco.split('-')[0]]} (on Q_both) | {_f(b['answered_all'])} / "
+            L.append(f"| {eco} | {label} (on Q_both) | {_f(b['answered_all'])} / "
                      + " / ".join(_f(an[o]) for o in OPS) + " | "
                      + " / ".join(_f(ttrc.get(n)) for n in profs)
                      + f" | {_f((w.get('ttr_both_s') or {}).get(head))} | {_f(c['cpu_s'])} | – | – | {_mib(c['bytes'])} |")
     L += ["", "Ratios, baseline / Rote tier 1, per configuration (median, min–max):", "",
-          "| Ecosystem | Q_both / rote-only / baseline-only / neither | TTR cold " + " / ".join(profs)
+          "| Ecosystem | Baseline | Q_both / rote-only / baseline-only / neither | TTR cold " + " / ".join(profs)
           + " | TTR warm | dependency CPU | Rote bytes / baseline bytes | first dependency answer |",
-          "| --- | --- | --- | --- | --- | --- | --- |"]
+          "| --- | --- | --- | --- | --- | --- | --- | --- |"]
     for eco, a in agg.items():
-        b = a.get("baseline")
-        if not b:
-            continue
-        rt = b["ratio_ttr_cold"]
-        L.append(f"| {eco} | {b['both']} / {b['rote_only']} / {b['baseline_only']} / {b['neither']} of {b['queries']} | "
-                 + " / ".join(f"{_f(rt[n]['median'], 1)}× ({_f(rt[n]['min'], 1)}–{_f(rt[n]['max'], 1)})"
-                              if n in rt else "–" for n in profs)
-                 + f" | {_f((b['ratio_ttr_warm'] or {}).get('median'), 1)}× | "
-                 f"{_f(b['ratio_dependency_cpu']['median'], 1)}× (min {_f(b['ratio_dependency_cpu']['min'], 1)}) | "
-                 f"{_f(b['ratio_bytes']['median'], 3)} (max {_f(b['ratio_bytes']['max'], 3)}) | "
-                 f"{_f(b['ratio_first_dependency_answer']['median'], 1)}× |")
+        blocks = [(BASELINE_NAME[eco.split("-")[0]], a["baseline"])] if a.get("baseline") else []
+        blocks += [(EXTRA_NAME.get(n, n), x) for n, x in (a.get("baselines") or {}).items()]
+        for label, b in blocks:
+            rt = b["ratio_ttr_cold"]
+            L.append(f"| {eco} | {label} | {b['both']} / {b['rote_only']} / {b['baseline_only']} / {b['neither']} of {b['queries']} | "
+                     + " / ".join(f"{_f(rt[n]['median'], 1)}× ({_f(rt[n]['min'], 1)}–{_f(rt[n]['max'], 1)})"
+                                  if n in rt else "–" for n in profs)
+                     + f" | {_f((b['ratio_ttr_warm'] or {}).get('median'), 1)}× | "
+                     f"{_f(b['ratio_dependency_cpu']['median'], 1)}× (min {_f(b['ratio_dependency_cpu']['min'], 1)}) | "
+                     f"{_f(b['ratio_bytes']['median'], 3)} (max {_f(b['ratio_bytes']['max'], 3)}) | "
+                     f"{_f(b['ratio_first_dependency_answer']['median'], 1)}× |")
     L += ["", "00's full local extraction of the same closures, for reference (not a time to ready; "
           "dependency CPU s, median over configurations): "
           + "; ".join(f"{eco} {_f(common.median([(r['inventory'].get('reference_00') or {}).get('dependency_cpu_s') for r in rows if r.get('group', r['eco']) == eco]), 1)} "
@@ -479,6 +513,18 @@ def markdown(cfg, env, agg, rows):
                  f"{_f(((bw.get('ttr_s') or {}).get('both') or {}).get(head))} | {_f(bc.get('cpu_s'))} | "
                  f"{len((r.get('sets') or {}).get('both') or [])} | {_mib(r['inventory']['bytes'])} / "
                  f"{r['inventory']['rtts']} |")
+    extra_rows = [(r, n, x) for r in rows for n, x in (r.get("baselines") or {}).items()]
+    if extra_rows:
+        L += ["", "## Further baselines, per configuration", "",
+              f"| Configuration | Baseline | answered | TTR(Q_both) cold {head} / warm | session cold s | CPU | Q_both | notes |",
+              "| --- | --- | ---: | --- | ---: | ---: | ---: | --- |"]
+        for r, n, x in extra_rows:
+            bc, bw = x["side"].get("cold") or {}, x["side"].get("warm") or {}
+            notes = "; ".join(f"{k} {v}" for k, v in (x.get("notes") or {}).items() if v not in (None, 0, False, ""))
+            L.append(f"| {r['eco']} {r['run']} | {EXTRA_NAME.get(n, n)} | {len(bc.get('answered') or [])} | "
+                     f"{_f(((bc.get('ttr_s') or {}).get('both') or {}).get(head))} / "
+                     f"{_f(((bw.get('ttr_s') or {}).get('both') or {}).get(head))} | {_f(bc.get('session_s'))} | "
+                     f"{_f(bc.get('cpu_s'))} | {len(x['sets']['both'])} | {notes} |")
     L += ["", "## Unanswered by Rote (tier 1), largest causes", ""]
     for eco, a in agg.items():
         r = a.get("rote1")

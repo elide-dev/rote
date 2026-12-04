@@ -68,7 +68,7 @@ revision 3".
 
 | | Local baseline (per project configuration) | Exact-context reuse |
 | --- | --- | --- |
-| Declaration + docs | every dependency jar's class files (JDK `java.lang.classfile`; Kotlin classes through kotlin-metadata-jvm 2.4.21), joined to doc comments and spans from a javadoc doclet run over its sources jar | facts for the same unit key, produced by another project |
+| Declaration + docs | every dependency jar's class files (JDK `java.lang.classfile`; Kotlin classes through kotlin-metadata-jvm 2.4.21), joined to doc comments and spans (javac's start and end positions; javadoc records the end only under `-XD-Xjcov`, passed since 2026-12-04) from a javadoc doclet run over its sources jar | facts for the same unit key, produced by another project |
 | Exported-name prefix | the same class-file extraction: public API, restricted to `module-info` exports when present, Kotlin `internal` excluded | same |
 | References | `javac` over the sources jar's Java files with the `RoteIndex` plugin, and `kotlinc` 2.4.21 (K2) over its Kotlin files with the `RoteKotlinIndex` plugin: every compiler-resolved occurrence and the class file its target was loaded from | same |
 

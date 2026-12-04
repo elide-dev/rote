@@ -71,6 +71,7 @@ def rote_tier(runs, tier, profiles):
            "own_tool": r0.get("own_tool"),
            "answered": sorted(answered), "wrong": wrong, "reps_agree": agree,
            "verdicts": {k: v["verdict"] for k, v in verdicts.items()},
+           "javac_ranges": javacpos.tally(verdicts),
            "causes": {k: v.get("cause") for k, v in verdicts.items() if v["verdict"] != "equal"},
            "audit": {"dependency_opened": sum(r["audit"]["dependency_opened"] for r in rs),
                      "dependency_probed": sum(r["audit"]["dependency_probed"] for r in rs),
@@ -255,6 +256,9 @@ def aggregate(cfg, rows):
                 "answered": {op: frac(ans[op], tot[op]) for op in OPS},
                 "answered_all": frac(sum(ans.values()), sum(tot.values())),
                 "wrong": sum(x["wrong"] for x in tr),
+                "javac_ranges": {"agree": sum(x.get("javac_ranges", {}).get("agree", 0) for x in tr),
+                                 "differ": sum(x.get("javac_ranges", {}).get("differ", 0) for x in tr),
+                                 "examples": [e for x in tr for e in x.get("javac_ranges", {}).get("examples", [])][:3]},
                 "ttr_cold_s": {n: common.median([x["ttr_cold_s"][n] for x in tr]) for n in tr[0]["ttr_cold_s"]},
                 "ttr_warm_s": common.median([x["ttr_warm_s"] for x in tr]),
                 "cpu_s": common.median([x["cpu_s"] for x in tr]),
@@ -486,19 +490,21 @@ def markdown(cfg, env, agg, rows):
                       f"({(next((r['inventory'].get('reference_00') or {} for r in rows if r.get('group', r['eco']) == eco), {}).get('what') or '')})"
                       for eco in agg) + "."]
     jr = [(eco, label, b["javac_ranges"]) for eco, a in agg.items()
-          for label, b in ([(BASELINE_NAME[eco.split("-")[0]], a["baseline"])] if a.get("baseline") else [])
+          for label, b in [(f"Rote tier {t}", a[f"rote{t}"]) for t in (1, 3) if a.get(f"rote{t}")]
+          + ([(BASELINE_NAME[eco.split("-")[0]], a["baseline"])] if a.get("baseline") else [])
           + [(EXTRA_NAME.get(n, n), x) for n, x in (a.get("baselines") or {}).items()]
           if b.get("javac_ranges") and (b["javac_ranges"]["agree"] or b["javac_ranges"]["differ"])]
     if jr:
         L += ["", "## Declaration ranges against javac", "",
-              "For every declaration the language server found, its document symbol's `range` compared with "
-              "javac's `SourcePositions` of the declaration (`tools/JavacPositions.java`, the server's own JDK): "
-              "+1 when they are the same, -1 when they differ. Rote's spans are javac's by construction "
-              "(RoteDoclet) and are not scored. Cold sessions, first repetition, summed over configurations.", "",
-              "| Ecosystem | Baseline | agree | differ | score | differences (query: server, javac; line:column) |",
+              "For every declaration answered, the range reported compared with javac's `SourcePositions` of "
+              "the declaration (`tools/JavacPositions.java`, run by the session's JDK over the sources jar): "
+              "+1 when they are the same, -1 when they differ. Language servers: the document symbol's `range`; "
+              "Rote: the span its published facts carry (RoteDoclet's). Cold sessions, first repetition, "
+              "summed over configurations.", "",
+              "| Ecosystem | Side | agree | differ | score | differences (query: reported, javac; line:column) |",
               "| --- | --- | ---: | ---: | ---: | --- |"]
         for eco, label, j in jr:
-            L.append(f"| {eco} | {label} | {j['agree']} | {j['differ']} | {j['score']:+d} | "
+            L.append(f"| {eco} | {label} | {j['agree']} | {j['differ']} | {j['agree'] - j['differ']:+d} | "
                      + ("; ".join(j["examples"]) or "–") + " |")
     L += ["", "## Gates (plan, written before the first run)", "", "| Ecosystem | Gate | Value | Pass |",
           "| --- | --- | ---: | --- |"]

@@ -214,7 +214,8 @@ class TimeToReady(unittest.TestCase):
                          "ts_first_dependency_answer_ratio_min": 3.0, "cold_p95_ms_tier3_max": 50.0,
                          "cold_p95_ms_cached_manifest_max": 20.0, "bytes_fetched_max_fraction_of_baseline": 0.25}}
         run = TimeToReady._run(self)
-        run["rows"] = [{"id": "d0", "op": "declaration", "verdict": "equal"},
+        run["rows"] = [{"id": "d0", "op": "declaration", "verdict": "equal",
+                        "javac": {"agree": False, "server": [3, 3, None, None], "javac": [3, 3, 5, 2]}},
                        {"id": "r0", "op": "references", "verdict": "equal"}]
         run["answers"]["r0"] = {"local_s": 0.01, "bytes": 1000, "rtts": 1}
         rote_runs = [run, {**run, "tier": 3}]
@@ -248,6 +249,10 @@ class TimeToReady(unittest.TestCase):
         md = report.markdown(cfg, {}, {"jvm": agg}, [row])
         self.assertIn("| jvm | JDT LS | 0 | 1 | -1 | d0: server 1:0–5:1, javac 3:2–5:1 |", md)
         self.assertIn("| jvm | NetBeans LSP (Maven project) | 1 | 0 | +1 | – |", md)
+        # Rote's published span without an end position differs from javac's range too.
+        self.assertEqual(agg["rote1"]["javac_ranges"], {"agree": 0, "differ": 1,
+                                                         "examples": ["d0: server 3:3–(no end), javac 3:3–5:2"]})
+        self.assertIn("| jvm | Rote tier 1 | 0 | 1 | -1 | d0: server 3:3–(no end), javac 3:3–5:2 |", md)
         self.assertEqual(agg["baselines"]["netbeans"]["answered"]["references"], 1.0)
         self.assertEqual(agg["baselines"]["netbeans"]["configs"], 1)
         md = report.markdown(cfg, {}, {"jvm": agg}, [row])
@@ -257,8 +262,8 @@ class TimeToReady(unittest.TestCase):
 
 class JavacRanges(unittest.TestCase):
     def test_parse_and_verdict(self):
-        jp = javacpos.parse("OK 109 2 113 3")
-        self.assertEqual(jp, {"start": [109, 2], "end": [113, 3]})
+        jp = javacpos.parse("OK 109 2 113 3 3 4")
+        self.assertEqual(jp, {"start": [109, 2], "end": [113, 3], "linemap": [[109, 3], [113, 4]]})
         self.assertEqual(javacpos.parse("ERR member x not in Y"), {"error": "member x not in Y"})
         # The annotated method: javac starts at the annotation (line 109), the identifier is
         # on line 111; a selection range there is on a line of javac's range.
@@ -268,6 +273,11 @@ class JavacRanges(unittest.TestCase):
         doc = {"start": {"line": 105, "character": 2}, "end": {"line": 112, "character": 3}}
         self.assertEqual(javacpos.verdict(same, jp), {"agree": True, "server": [109, 2, 113, 3],
                                                       "javac": [109, 2, 113, 3]})
+        # Rote's published span (javac LineMap columns): begin only is not the range.
+        self.assertTrue(javacpos.span_verdict({"begin": [109, 3], "end": [113, 4]}, jp)["agree"])
+        self.assertEqual(javacpos.span_verdict({"begin": [109, 3], "end": None}, jp),
+                         {"agree": False, "server": [109, 3, None, None], "javac": [109, 3, 113, 4]})
+        self.assertIsNone(javacpos.span_verdict(None, jp))
         self.assertFalse(javacpos.verdict(doc, jp)["agree"])
         self.assertIsNone(javacpos.verdict(doc, {"error": "x"}))
         self.assertIsNone(javacpos.verdict(None, jp))

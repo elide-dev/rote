@@ -83,6 +83,16 @@ def verdict(rng, jpos):
     return {"agree": got == want, "server": got, "javac": want}
 
 
+def span_verdict(span, jpos):
+    """Compare a published declaration span (RoteDoclet's: 1-based lines, javac LineMap
+    columns, `end` None when the doclet had no end position) with javac's range."""
+    if not jpos or "error" in jpos or not span or not span.get("begin"):
+        return None
+    got = [*span["begin"], *(span.get("end") or [None, None])]
+    want = [*jpos["linemap"][0], *jpos["linemap"][1]]
+    return {"agree": got == want, "server": got, "javac": want}
+
+
 def tally(answers):
     """agree / differ counts over one session's answers, with up to three differences spelled out."""
     agree = differ = 0
@@ -101,4 +111,4 @@ def tally(answers):
 
 
 def fmt(r):
-    return f"{r[0]}:{r[1]}–{r[2]}:{r[3]}"
+    return f"{r[0]}:{r[1]}–{r[2]}:{r[3]}" if r[2] is not None else f"{r[0]}:{r[1]}–(no end)"

@@ -268,9 +268,13 @@ def run_source_tools(tc, evaluation, out, cp_jars, release, src, files, norm, en
     jflags = [f"-J{f}" for f in flags]
 
     def doclet(encoding):
+        # javadoc's javac records end positions only under -Xjcov or with a diagnostic
+        # listener (JavaCompiler.genEndPos); -XD passes the option through javadoc, so the
+        # doclet's spans carry javac's end as well as its start (2026-12-04; before, `end`
+        # was null for every Java declaration).
         return [tc.javadoc, *jflags, "-doclet", "rote.jvm.RoteDoclet", "-docletpath",
                 str(tools.MAIN_CLASSES), "--release", str(release), "-encoding", encoding, "-quiet",
-                "--ignore-source-errors", "-cp", cp, "-rote-out", str(out / "doclet.json"),
+                "--ignore-source-errors", "-XD-Xjcov", "-cp", cp, "-rote-out", str(out / "doclet.json"),
                 "-rote-root", str(src), f"@{out / 'files.txt'}"]
 
     def index(encoding):

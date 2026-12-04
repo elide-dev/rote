@@ -52,7 +52,7 @@ import zipfile
 from pathlib import Path
 from urllib.parse import quote, unquote
 
-from . import common, kits, lsp, select, sessions
+from . import common, javacpos, kits, lsp, select, sessions
 
 DEFAULT_HOME = "/Applications/Apache NetBeans.app/Contents/Resources/netbeans"
 LSP_MODULE = "java/modules/org-netbeans-modules-java-lsp-server.jar"
@@ -327,6 +327,14 @@ def session(cfg, run, qs, own, mode, work, log=print):
             sources_of[j["component"]] = j["sources"]
             jar_of_sources[os.path.realpath(j["sources"])] = os.path.basename(j["file"])
     src_root = proj / "src" / "main" / "java"
+
+    def component(ukey):
+        u = units.get(ukey)
+        return None if u is None else f"{u['name']}:{u['version']}"
+
+    # javac's range of every declaration (the reference the server's symbols are scored
+    # against), computed or read from the cache before the clock starts.
+    jpos = javacpos.positions(run, qs, lambda u: sources_of.get(component(u)), env, log)
     t0 = time.perf_counter()
     cl = lsp.Client(argv(nb, work, jdk), cwd=work, env=env, log=work / "netbeans.log",
                     port_pattern=PORT_PATTERN, port_timeout=cfg["run"]["lsp_timeout_s"], start_new_session=True)
@@ -344,10 +352,6 @@ def session(cfg, run, qs, own, mode, work, log=print):
 
     def indexed():
         return any("Indexing completed" in (m.get("message") or "") for m in cl.messages)
-
-    def component(ukey):
-        u = units.get(ukey)
-        return None if u is None else f"{u['name']}:{u['version']}"
 
     def open_entry(sources_jar, entry):
         """The entry's lines, opening the document once; None when the jar lacks it."""
@@ -427,18 +431,22 @@ def session(cfg, run, qs, own, mode, work, log=print):
                 target = member if member else path.split("#")[0].rsplit(".", 1)[-1].split("$")[-1]
                 syms = cl.request("textDocument/documentSymbol", {"textDocument": {"uri": uri}}, timeout=300) or []
                 want_line = span["begin"][0]
+                jp = jpos.get(q["id"])
                 stack = list(syms)
                 while stack:
                     s = stack.pop()
                     stack.extend(s.get("children") or [])
                     nm_ = s.get("name", "").split("(", 1)[0]
-                    rng = s.get("selectionRange") or s.get("range") or (s.get("location") or {}).get("range")
+                    full = s.get("range") or (s.get("location") or {}).get("range")
+                    rng = s.get("selectionRange") or full
                     if rng is None:
                         continue
-                    if nm_ == target and abs(rng["start"]["line"] + 1 - want_line) <= 1:
+                    here = javacpos.on_a_line_of(jp, rng["start"]["line"]) if jp and "error" not in jp \
+                        else abs(rng["start"]["line"] + 1 - want_line) <= 1
+                    if nm_ == target and here:
                         h = cl.request("textDocument/hover", {"textDocument": {"uri": uri},
                                                               "position": rng["start"]}, timeout=300)
-                        return bool(h and h.get("contents")), "found"
+                        return bool(h and h.get("contents")), "found", {"javac": javacpos.verdict(full, jp)}
                 return False, f"member {member} (line {want_line}) not among the file's symbols ({len(syms)} top-level)"
         elif q["op"] == "prefix":
             def a(q=q):

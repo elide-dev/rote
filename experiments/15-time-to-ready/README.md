@@ -553,9 +553,11 @@ rote15/rote.py              launches it under sandbox-exec + open logger, audits
 rote15/lsp.py sessions.py   LSP / tsserver clients and the time-to-ready driver
 rote15/baselines.py         rust-analyzer, JDT LS, tsserver sessions; download inventories; 00 references
 rote15/netbeans.py          NetBeans Java LSP server session (further JVM baseline): launch, Maven project, queries
+rote15/javacpos.py          javac's range of every declaration (tools/JavacPositions.java): the reference the servers' symbols are scored against
 rote15/run.py report.py     `make run`; aggregation, TTR model, gates, report.md
 rote15/check.py             `make check` data checks and the audit self-test
 tests/                      unit tests with hand-computed expectations
-build/                      ignored: l11i snapshot, query sets, kits, truth, inventories, tools, work
+tools/JavacPositions.java   javac (public API) prints a declaration's start and end; run from source by the session's JDK
+build/                      ignored: l11i snapshot, query sets, kits, truth, inventories, tools, javac positions, work
 results/<utc>-<commit>/     ignored: environment.json, summary.json, report.md, raw/<eco>/<config>.json.zst
 ```

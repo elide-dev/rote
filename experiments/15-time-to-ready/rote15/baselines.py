@@ -38,7 +38,7 @@ import urllib.request
 from collections import Counter
 from pathlib import Path
 
-from . import common, kits, lsp, netbeans, select, sessions, snap
+from . import common, javacpos, kits, lsp, netbeans, select, sessions, snap
 
 BASE = common.BUILD / "baselines"
 CARGO_BASE = BASE / "cargo-base"
@@ -636,9 +636,19 @@ def jdt_session(cfg, run, qs, own, mode, work, log=print):
                          "configuration": {"updateBuildConfiguration": "disabled"},
                          "sharedIndexes": {"enabled": "off"}}}
     units = unit_map("jvm", run)
-    jar_of = {}
+    jar_of, sources_of = {}, {}
     for j in inv["jars"]:
         jar_of[j["component"]] = os.path.basename(j["file"])
+        if j.get("sources"):
+            sources_of[j["component"]] = j["sources"]
+
+    def component(ukey):
+        u = units.get(ukey)
+        return None if u is None else f"{u['name']}:{u['version']}"
+
+    # javac's range of every declaration (the reference the server's symbols are scored
+    # against), computed or read from the cache before the clock starts.
+    jpos = javacpos.positions(run, qs, lambda u: sources_of.get(component(u)), env, log)
     t0 = time.perf_counter()
     c0 = sessions.children_cpu()
     cl = lsp.Client(argv, cwd=work, env=env, log=work / "jdtls.log", settings=settings)
@@ -731,19 +741,23 @@ def jdt_session(cfg, run, qs, own, mode, work, log=print):
                     member = path.split("#")[0].rsplit(".", 1)[-1].split("$")[-1]
                 syms = cl.request("textDocument/documentSymbol", {"textDocument": {"uri": uri}}, timeout=300) or []
                 want_line = span["begin"][0]
+                jp = jpos.get(q["id"])
                 stack = list(syms)
                 while stack:
                     s = stack.pop()
                     stack.extend(s.get("children") or [])
                     nm_ = s.get("name", "").split("(", 1)[0]
-                    rng = s.get("selectionRange") or s.get("range") or (s.get("location") or {}).get("range")
+                    full = s.get("range") or (s.get("location") or {}).get("range")
+                    rng = s.get("selectionRange") or full
                     if rng is None:
                         continue
                     target = member if member else path.split("#")[0].rsplit(".", 1)[-1].split("$")[-1]
-                    if nm_ == target and abs(rng["start"]["line"] + 1 - want_line) <= 1:
+                    here = javacpos.on_a_line_of(jp, rng["start"]["line"]) if jp and "error" not in jp \
+                        else abs(rng["start"]["line"] + 1 - want_line) <= 1
+                    if nm_ == target and here:
                         h = cl.request("textDocument/hover", {"textDocument": {"uri": uri},
                                                               "position": rng["start"]}, timeout=300)
-                        return bool(h and h.get("contents")), "found"
+                        return bool(h and h.get("contents")), "found", {"javac": javacpos.verdict(full, jp)}
                 return False, f"member {member} (line {want_line}) not among the class's symbols"
         elif q["op"] == "prefix":
             def a(q=q):

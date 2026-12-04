@@ -3,7 +3,7 @@
 import time
 import unittest
 
-from rote15 import baselines, common, netbeans, report, rote, select, sessions
+from rote15 import baselines, common, javacpos, netbeans, report, rote, select, sessions
 
 
 class NetworkModel(unittest.TestCase):
@@ -219,14 +219,17 @@ class TimeToReady(unittest.TestCase):
         run["answers"]["r0"] = {"local_s": 0.01, "bytes": 1000, "rtts": 1}
         rote_runs = [run, {**run, "tier": 3}]
 
-        def base(t_d0, t_r0, cpu):
+        def base(t_d0, t_r0, cpu, javac=None):
             return [{"mode": m, "cpu_s": cpu, "session_s": 9.0,
-                     "answers": {"d0": {"t": t_d0, "detail": None}, "r0": {"t": t_r0, "detail": "x"}}}
+                     "answers": {"d0": {"t": t_d0, "detail": None, "javac": javac}, "r0": {"t": t_r0, "detail": "x"}}}
                     for m in ("cold", "warm")]
         rec = {"eco": "jvm", "run": "p/c", "queries": [{"id": "d0", "op": "declaration"}, {"id": "r0", "op": "references"}],
                "own": [], "inventory": {"bytes": 10**6, "rtts": 2, "resolution_wall_s": 1.0, "resolution_cpu_s": 1.0},
-               "rote": rote_runs, "baseline": base(3.0, None, 20.0),
-               "baselines": {"netbeans": [dict(r, charges_resolution=False) for r in base(4.0, 6.0, 30.0)],
+               "rote": rote_runs,
+               "baseline": base(3.0, None, 20.0, {"agree": False, "server": [1, 0, 5, 1], "javac": [3, 2, 5, 1]}),
+               "baselines": {"netbeans": [dict(r, charges_resolution=False)
+                                         for r in base(4.0, 6.0, 30.0, {"agree": True, "server": [3, 2, 5, 1],
+                                                                        "javac": [3, 2, 5, 1]})],
                              "other": None}}
         row = report.summarize_config(cfg, rec)
         self.assertEqual(row["sets"]["both"], ["d0"])
@@ -238,11 +241,51 @@ class TimeToReady(unittest.TestCase):
         agg = report.aggregate(cfg, [row])["jvm"]
         self.assertEqual(agg["baseline"]["both"], 1)
         self.assertEqual(agg["baselines"]["netbeans"]["both"], 2)
+        # Declaration ranges against javac: JDT LS's symbol starts two lines early (-1),
+        # NetBeans's is javac's (+1).
+        self.assertEqual(agg["baseline"]["javac_ranges"]["score"], -1)
+        self.assertEqual(agg["baselines"]["netbeans"]["javac_ranges"]["score"], 1)
+        md = report.markdown(cfg, {}, {"jvm": agg}, [row])
+        self.assertIn("| jvm | JDT LS | 0 | 1 | -1 | d0: server 1:0–5:1, javac 3:2–5:1 |", md)
+        self.assertIn("| jvm | NetBeans LSP (Maven project) | 1 | 0 | +1 | – |", md)
         self.assertEqual(agg["baselines"]["netbeans"]["answered"]["references"], 1.0)
         self.assertEqual(agg["baselines"]["netbeans"]["configs"], 1)
         md = report.markdown(cfg, {}, {"jvm": agg}, [row])
         self.assertIn("NetBeans LSP (Maven project) (on Q_both)", md)
         self.assertIn("## Further baselines, per configuration", md)
+
+
+class JavacRanges(unittest.TestCase):
+    def test_parse_and_verdict(self):
+        jp = javacpos.parse("OK 109 2 113 3")
+        self.assertEqual(jp, {"start": [109, 2], "end": [113, 3]})
+        self.assertEqual(javacpos.parse("ERR member x not in Y"), {"error": "member x not in Y"})
+        # The annotated method: javac starts at the annotation (line 109), the identifier is
+        # on line 111; a selection range there is on a line of javac's range.
+        self.assertTrue(javacpos.on_a_line_of(jp, 110))
+        self.assertFalse(javacpos.on_a_line_of(jp, 113))
+        same = {"start": {"line": 108, "character": 2}, "end": {"line": 112, "character": 3}}
+        doc = {"start": {"line": 105, "character": 2}, "end": {"line": 112, "character": 3}}
+        self.assertEqual(javacpos.verdict(same, jp), {"agree": True, "server": [109, 2, 113, 3],
+                                                      "javac": [109, 2, 113, 3]})
+        self.assertFalse(javacpos.verdict(doc, jp)["agree"])
+        self.assertIsNone(javacpos.verdict(doc, {"error": "x"}))
+        self.assertIsNone(javacpos.verdict(None, jp))
+        tally = javacpos.tally({"d1": {"t": 1.0, "javac": javacpos.verdict(doc, jp)},
+                                "d2": {"t": 1.0, "javac": javacpos.verdict(same, jp)},
+                                "d3": {"t": None, "javac": None}, "r0": {"t": 2.0}})
+        self.assertEqual((tally["agree"], tally["differ"], tally["score"]), (1, 1, 0))
+        self.assertEqual(tally["examples"], ["d1: server 106:2–113:3, javac 109:2–113:3"])
+
+    def test_driver_records_extra_fields(self):
+        class Srv:
+            pass
+        res, passes = sessions.drive(Srv(), {"a": lambda: (True, "found", {"javac": {"agree": True}}),
+                                             "b": lambda: (False, "no")},
+                                     time.perf_counter(), 0.0, 1.0, lambda: True, poll_s=0.0)
+        self.assertEqual(res["a"]["javac"], {"agree": True})
+        self.assertIsNotNone(res["a"]["t"])
+        self.assertNotIn("javac", res["b"])
 
 
 class Driver(unittest.TestCase):

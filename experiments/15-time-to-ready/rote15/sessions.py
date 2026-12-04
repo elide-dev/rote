@@ -130,7 +130,10 @@ def drive(server, attempts, t0, quiet_s, limit_s, is_quiet, wait_quiet=None, log
                 print(f"      attempt {qid} at {time.perf_counter() - t0:.1f} s", flush=True)
             res[qid]["attempts"] += 1
             try:
-                ok, detail = attempts[qid]()
+                got = attempts[qid]()
+                ok, detail = got[0], got[1]
+                if len(got) > 2 and got[2]:   # extra fields, e.g. the javac range verdict
+                    res[qid].update(got[2])
             except Exception as e:  # noqa: BLE001 - a failing request is an unanswered query
                 ok, detail = False, f"error: {type(e).__name__}: {str(e)[:200]}"
             res[qid]["detail"] = detail

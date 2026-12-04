@@ -24,7 +24,7 @@ import sys
 from collections import Counter
 from pathlib import Path
 
-from . import common
+from . import common, javacpos
 
 OPS = ("declaration", "prefix", "references", "own")
 DEP_OPS = ("declaration", "prefix", "references")
@@ -130,7 +130,8 @@ def baseline_side(eco, runs, inv, profiles, sets, charge_resolution=True):
                "session_cpu_s": common.median([r["cpu_s"] for r in rs]),
                "extra_local_wall_s": extra_wall, "extra_cpu_s": extra_cpu,
                "session_s": common.median([r["session_s"] for r in rs]),
-               "details": {k: v["detail"] for k, v in rs[0]["answers"].items() if v["t"] is None}}
+               "details": {k: v["detail"] for k, v in rs[0]["answers"].items() if v["t"] is None},
+               "javac_ranges": javacpos.tally(rs[0]["answers"])}
         down = {n: net(inv["bytes"], inv["rtts"], p) for n, p in profiles.items()} if mode == "cold" else \
             {n: 0.0 for n in profiles}
         row["download_s"] = down
@@ -305,6 +306,12 @@ def baseline_block(br, head, get):
          "baseline_only": sum(len(get(r)[0]["baseline_only"]) for r in br),
          "neither": sum(len(get(r)[0]["neither"]) for r in br),
          "queries": sum(len(r["ops"]) for r in br)}
+    # Declaration ranges against javac's (cold session): +1 per symbol whose range is
+    # javac's, -1 per symbol whose range differs.
+    jt = [get(r)[1]["cold"].get("javac_ranges") or {} for r in br]
+    b["javac_ranges"] = {"agree": sum(x.get("agree", 0) for x in jt), "differ": sum(x.get("differ", 0) for x in jt),
+                         "examples": [e for x in jt for e in x.get("examples", [])][:3]}
+    b["javac_ranges"]["score"] = b["javac_ranges"]["agree"] - b["javac_ranges"]["differ"]
     for mode in ("cold", "warm"):
         m = [get(r)[1][mode] for r in br if mode in get(r)[1]]
         both = [x["ttr_s"]["both"] for x in m if x["ttr_s"].get("both")]
@@ -478,6 +485,21 @@ def markdown(cfg, env, agg, rows):
           + "; ".join(f"{eco} {_f(common.median([(r['inventory'].get('reference_00') or {}).get('dependency_cpu_s') for r in rows if r.get('group', r['eco']) == eco]), 1)} "
                       f"({(next((r['inventory'].get('reference_00') or {} for r in rows if r.get('group', r['eco']) == eco), {}).get('what') or '')})"
                       for eco in agg) + "."]
+    jr = [(eco, label, b["javac_ranges"]) for eco, a in agg.items()
+          for label, b in ([(BASELINE_NAME[eco.split("-")[0]], a["baseline"])] if a.get("baseline") else [])
+          + [(EXTRA_NAME.get(n, n), x) for n, x in (a.get("baselines") or {}).items()]
+          if b.get("javac_ranges") and (b["javac_ranges"]["agree"] or b["javac_ranges"]["differ"])]
+    if jr:
+        L += ["", "## Declaration ranges against javac", "",
+              "For every declaration the language server found, its document symbol's `range` compared with "
+              "javac's `SourcePositions` of the declaration (`tools/JavacPositions.java`, the server's own JDK): "
+              "+1 when they are the same, -1 when they differ. Rote's spans are javac's by construction "
+              "(RoteDoclet) and are not scored. Cold sessions, first repetition, summed over configurations.", "",
+              "| Ecosystem | Baseline | agree | differ | score | differences (query: server, javac; line:column) |",
+              "| --- | --- | ---: | ---: | ---: | --- |"]
+        for eco, label, j in jr:
+            L.append(f"| {eco} | {label} | {j['agree']} | {j['differ']} | {j['score']:+d} | "
+                     + ("; ".join(j["examples"]) or "–") + " |")
     L += ["", "## Gates (plan, written before the first run)", "", "| Ecosystem | Gate | Value | Pass |",
           "| --- | --- | ---: | --- |"]
     for eco, a in agg.items():

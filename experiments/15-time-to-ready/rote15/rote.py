@@ -26,7 +26,7 @@ import time
 from collections import Counter
 from pathlib import Path
 
-from . import common, kits, select, snap
+from . import common, javacpos, kits, select, snap
 
 
 def deny_roots():
@@ -134,7 +134,7 @@ def rust_own_answers(run, work, own):
     return out, {"references": cmp_["references"], "capped_examples": capped}
 
 
-def compare(eco, run, qs, own, rec, ts_stub_units=None, rust_own=None):
+def compare(eco, run, qs, own, rec, ts_stub_units=None, rust_own=None, jpos=None):
     rows = []
     for q in qs + own:
         a = rec["answers"].get(q["id"], {})
@@ -144,6 +144,9 @@ def compare(eco, run, qs, own, rec, ts_stub_units=None, rust_own=None):
         if q["op"] in ("declaration", "prefix"):
             if a.get("answered"):
                 row["verdict"] = "equal" if a["value"] == q["truth"] else "wrong"
+                if q["op"] == "declaration" and row["verdict"] == "equal" and jpos:
+                    # The span Rote publishes for the declaration against javac's range.
+                    row["javac"] = javacpos.span_verdict(q.get("span"), jpos.get(q["id"]))
             else:
                 row["verdict"] = "unbound"
         elif q["op"] == "references":
@@ -195,6 +198,18 @@ def run_config(cfg, eco, run, qs, own, out_dir, log=print):
         g = truth14.Graph("ts", run)
         stubs = t11.stubs(run)
         stub_units = {k for k, u in g.by_key.items() if u.get("facts") in stubs}
+    jpos = None
+    if eco == "jvm":
+        # javac's range of every declaration, the reference Rote's published spans are
+        # scored against (the same reference the language servers are held to).
+        from . import baselines
+        inv_, units_ = baselines.jvm_inventory(run), baselines.unit_map("jvm", run)
+        sources_of = {j["component"]: j["sources"] for j in inv_["jars"] if j.get("sources")}
+
+        def src_of(u, units=units_, sources_of=sources_of):
+            x = units.get(u)
+            return None if x is None else sources_of.get(f"{x['name']}:{x['version']}")
+        jpos = javacpos.positions(run, qs, src_of, common.tool_env(common.BUILD / "home"), log)
     for rep in range(cfg["run"]["repetitions"]):
         for tier in (1, 3):
             for mode in ("measured",):
@@ -216,7 +231,7 @@ def run_config(cfg, eco, run, qs, own, out_dir, log=print):
                 rust_own = None
                 if eco == "rust":
                     rust_own, rec["rust_own_compare"] = rust_own_answers(run, work, own)
-                rec["rows"] = compare(eco, run, qs, own, rec, stub_units, rust_own)
+                rec["rows"] = compare(eco, run, qs, own, rec, stub_units, rust_own, jpos)
                 rec["rep"] = rep
                 results.append(rec)
                 n_ok = sum(1 for r in rec["rows"] if r["verdict"] == "equal")

@@ -304,7 +304,7 @@ def analyze(corpus, evaluation, ev2, v1_result):
     cp_diffs = Counter()
     status_counts = Counter()
     decl_diff_fields = Counter()
-    per_run, lat_inputs = [], []
+    per_run, lat_samples = [], new_samples()
     for r in runs:
         rid = f"{r['project']}/{r['config']}"
         if not v1.ok(r):
@@ -521,8 +521,12 @@ def analyze(corpus, evaluation, ev2, v1_result):
                               "context_establishment_share": (v1row.get("work") or {}).get("context_establishment_share"),
                               "fetched_facts_bytes": v1row.get("fetched_facts_bytes")},
         })
-        lat_inputs.append((queries, graph, direct, served, local, applicable, r))
-    latency = measure_latency(lat_inputs, ev2)
+        # The latency pass runs per run: keeping every run's decoded local and served facts
+        # until one pass at the end took over 20 GiB on this corpus (2026-12-04).
+        measure_latency([(queries, graph, direct, served, local, applicable, r)], ev2, lat_samples)
+        served.cache.clear()
+        local = None
+    latency = latency_summary(lat_samples)
     return {"status": "ok", "runs": per_run,
             "by_language": {k: dict(v) for k, v in sorted(by_language.items())},
             "reference_targets": {k: {**dict(v), "missing_top": dict(target_missing[k].most_common(12))}
@@ -593,13 +597,21 @@ class Served:
         return self.cache[(key, mode)]
 
 
-def measure_latency(inputs, ev2):
+def new_samples():
+    return {op: {"warm": [], "cold": []} for op in OPS}
+
+
+def measure_latency(inputs, ev2, samples=None):
     """Warm (decoded in memory) and cold (decompress, merge, translate per query) answers.
 
     Units the store does not serve for the operation are answered from the
-    client's own local facts (partial answers), decompressed per query when cold."""
+    client's own local facts (partial answers), decompressed per query when cold.
+    With `samples` (from `new_samples`) the timings are added to it and the
+    summary is left to `latency_summary`, so the caller can pass one run at a time."""
     reps = ev2["simulation"]["repetitions"]
-    samples = {op: {"warm": [], "cold": []} for op in OPS}
+    own = samples is None
+    if own:
+        samples = new_samples()
     for queries, graph, direct, served, local, applicable, run in inputs:
         warm = {}
 
@@ -624,6 +636,10 @@ def measure_latency(inputs, ev2):
                 t0 = time.perf_counter()
                 answer(op, q, scope, lambda k: cold_load(k, op))
                 samples[op]["cold"].append((time.perf_counter() - t0) * 1000)
+    return latency_summary(samples) if own else None
+
+
+def latency_summary(samples):
     out = {}
     for op in OPS:
         out[op] = {}

@@ -234,10 +234,11 @@ def capture_ts():
 
 def capture_jvm():
     _import("jvm")
+    import dataclasses
     from rotejvm import analyze as v1, backfill, extract, manifest, producer
     got = {}
 
-    def cap(inputs, ev2):
+    def cap(inputs, ev2, *_):   # 00's analysis now passes a samples accumulator too
         got.update(inputs=inputs, ev2=ev2)
         raise Captured
 
@@ -245,10 +246,24 @@ def capture_jvm():
     evaluation = manifest.load_evaluation()
     ev2 = manifest.load_evaluation(manifest.EVALUATION_V2)
     corpus = manifest.load_corpus()
-    try:
-        backfill.analyze(corpus, evaluation, ev2, {"runs": []})
-    except Captured:
-        pass
+
+    def captured_runs():
+        # One configuration per analyze call: 00's analysis keeps every run's decoded
+        # local and served facts until its latency pass, which is several GB for the
+        # whole corpus. Queries are sampled per run (seeded by the run id), so the
+        # per-run inputs are the same as in one whole-corpus call.
+        for project, config in corpus.runs():
+            one = manifest.Corpus(corpus.revision,
+                                  (dataclasses.replace(project, configs=(config,)),))
+            got.clear()
+            try:
+                backfill.analyze(one, evaluation, ev2, {"runs": []})
+            except Captured:
+                pass
+            for inputs in got.get("inputs", ()):
+                yield inputs
+            got.clear()
+
     prod = producer.load_producer()
     by_sha = {x["jar_sha256"]: x for x in prod["releases"]}
     queries, excluded = [], Counter()
@@ -257,7 +272,7 @@ def capture_jvm():
     def part_path(release, fname):
         return rel(producer.PFACTS / extract.safe_id(release) / fname)
 
-    for queries_, graph, direct, served, local, applicable, r in got["inputs"]:
+    for queries_, graph, direct, served, local, applicable, r in captured_runs():
         rid = f"{r['project']}/{r['config']}"
         jvm = r["summary"]["jvm"]
         key_to_rel = {row["key"]: f"rel:{row['package']['checksum']}"
@@ -335,6 +350,8 @@ def capture_jvm():
                                 "expected": jsonable(expected)})
         served.cache.clear()
         parts.cache.clear()
+        print(f"  {rid}: {len(queries)} queries so far", flush=True)
+        del queries_, graph, direct, served, local, applicable, r  # freed before the next analyze
     return queries, excluded, {"evaluation": ev2["revision"],
                                "seed": evaluation["queries"]["seed"]}
 

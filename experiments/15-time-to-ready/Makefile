@@ -21,6 +21,7 @@
 PY = nice -n 10 uv run --locked --project . python -B -u -m rote15
 ONLY ?= rust,jvm,ts
 CONFIGS ?=
+SKIP ?=
 
 build:
 	$(PY) build --only $(ONLY)
@@ -30,7 +31,7 @@ check:
 	$(PY) check --only $(ONLY)
 
 run:
-	$(PY) run --only $(ONLY) $(if $(CONFIGS),--configs $(CONFIGS))
+	$(PY) run --only $(ONLY) $(if $(CONFIGS),--configs $(CONFIGS)) $(if $(SKIP),--skip $(SKIP))
 
 clean:
 	rm -rf build

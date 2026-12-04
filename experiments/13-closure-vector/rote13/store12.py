@@ -29,9 +29,9 @@ def layout():
     return lay
 
 
-def require():
+def require(ecos=common.ECOSYSTEMS):
     need = []
-    for eco in common.ECOSYSTEMS:
+    for eco in ecos:
         need += [common.EXP12 / "build" / "store" / eco / VARIANT / "index.json",
                  common.EXP12 / "build" / "store" / eco / "dict.zdict",
                  common.EXP12 / "build" / "workload" / f"{eco}.json.zst"]

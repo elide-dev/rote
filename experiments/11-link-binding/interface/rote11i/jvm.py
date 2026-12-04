@@ -104,8 +104,9 @@ def jvm_flags():
 
 
 def build_tools(tc):
+    # 00's ClassFacts needs the Kotlin metadata library; the doclet and index do not.
     sources = sorted(SRC.rglob("*.java")) + [J00_TOOLS_SRC / f for f in
-                                             ("RoteIndex.java", "RoteDoclet.java", "Json.java")]
+                                             ("RoteIndex.java", "RoteDoclet.java", "Json.java", "JavaSymbols.java")]
     if TOOLS.exists():
         shutil.rmtree(TOOLS)
     TOOLS.mkdir(parents=True)

@@ -21,6 +21,7 @@ after the last pass, so it includes background work up to that moment.
 import json
 import os
 import queue
+import re
 import resource
 import subprocess
 import threading
@@ -30,6 +31,15 @@ import time
 def children_cpu():
     r = resource.getrusage(resource.RUSAGE_CHILDREN)
     return r.ru_utime + r.ru_stime
+
+
+def symbol_name(name):
+    """The bare name of a document symbol: `renumberBci(IntList, Map)` -> `renumberBci`,
+    `EntityGraph<T>` -> `EntityGraph` (both servers name a generic type with its type
+    parameters; until 2026-12-07 only the parameter list was stripped, so the one generic
+    type declaration in the query set was "not among the symbols" for both)."""
+    m = re.match(r"[^(<]*", name or "")
+    return m.group(0).strip() if m else ""
 
 
 class TsServer:

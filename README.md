@@ -89,11 +89,11 @@ is cold, at the broadband profile. Bold marks a clear winner.
   helper, which is not yet fixed.
 - The IntelliJ and Kythe baselines are drafts and are not yet wired into
   experiment 15's report. Apache NetBeans's Java LSP server is a further JVM
-  baseline in experiment 15, measured on 2026-12-04: it answers slightly more
+  baseline in experiment 15, measured on 2026-12-07: it answers slightly more
   queries than JDT LS at about twice JDT LS's time to ready and CPU. Declaration
   ranges are scored against javac's there (+1 equal, −1 different): NetBeans,
-  which runs javac, agrees on every declaration it answers (+73), Rote on all 74
-  it answers (+74), JDT LS on 26 of 71 (−19)
+  which runs javac, and Rote both agree on all 74 Java declarations (+74 each),
+  JDT LS on 26 of the 72 it reports (−20)
   ([details](experiments/15-time-to-ready/baselines/NETBEANS.md)).
 
 ## Revision history

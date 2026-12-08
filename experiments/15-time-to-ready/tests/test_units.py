@@ -287,6 +287,13 @@ class JavacRanges(unittest.TestCase):
         self.assertEqual((tally["agree"], tally["differ"], tally["score"]), (1, 1, 0))
         self.assertEqual(tally["examples"], ["d1: server 106:2–113:3, javac 109:2–113:3"])
 
+    def test_symbol_name_strips_parameters_and_type_parameters(self):
+        self.assertEqual(sessions.symbol_name("renumberBci(IntList, Map)"), "renumberBci")
+        self.assertEqual(sessions.symbol_name("EntityGraph<T>"), "EntityGraph")
+        self.assertEqual(sessions.symbol_name("Map<K, V>.Entry"), "Map")
+        self.assertEqual(sessions.symbol_name("UNIMPLEMENTED"), "UNIMPLEMENTED")
+        self.assertEqual(sessions.symbol_name(None), "")
+
     def test_driver_records_extra_fields(self):
         class Srv:
             pass

@@ -436,7 +436,7 @@ def session(cfg, run, qs, own, mode, work, log=print):
                 while stack:
                     s = stack.pop()
                     stack.extend(s.get("children") or [])
-                    nm_ = s.get("name", "").split("(", 1)[0]
+                    nm_ = sessions.symbol_name(s.get("name"))
                     full = s.get("range") or (s.get("location") or {}).get("range")
                     rng = s.get("selectionRange") or full
                     if rng is None:

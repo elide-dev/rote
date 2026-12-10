@@ -9,7 +9,7 @@ over the same query set and the same lenient checks as JDT LS. Code in
 `baselines.run_extras`, `run.py` and the report as a **further baseline** beside JDT LS
 (the gates still use JDT LS).
 
-**Run on the corpus on 2026-12-04** (`results/20261204T143921Z-7f3d6cc5`, the 9 Java
+**Run on the corpus on 2026-12-07** (`results/20261207T081501Z-c5698ea1`, the 9 Java
 configurations, cold and warm, 2 repetitions, declaration ranges scored against javac; see
 "Corpus run" below). The session was
 first verified end to end on a synthetic one-dependency inventory
@@ -17,51 +17,54 @@ first verified end to end on a synthetic one-dependency inventory
 repository; "Smoke results" below). Every number here is from a shared laptop and is
 UNSCORED.
 
-## Corpus run (2026-12-04, UNSCORED; `results/20261204T143921Z-7f3d6cc5`)
+## Corpus run (2026-12-07, UNSCORED; `results/20261207T081501Z-c5698ea1`)
 
 Medians over the 9 Java configurations (the 4 Kotlin consumers are unmeasured for both
 language servers). "Q_both" = queries both the baseline and Rote tier 1 answer. This run
-supersedes `results/20261204T012042Z-ed5373f0` (same tree apart from the javac-range
-scoring below; its figures differ by noise and by the 3 declarations the new "found"
-rule accepts).
+supersedes `results/20261204T143921Z-7f3d6cc5` (same tree except the symbol-name match
+below, which gives both language servers one more declaration) and
+`results/20261204T012042Z-ed5373f0` (before the javac-range scoring).
 
 | Side | Answered (all / decl / prefix / refs / own) | TTR cold broadband / far / lan | TTR warm | CPU s | vs Rote tier 1, TTR cold (min–max) | Q_both of 225 |
 | --- | --- | --- | ---: | ---: | --- | ---: |
-| Rote tier 1 | 1.00 / 1.00 / 1.00 / 1.00 / 1.00 | 2.24 / 2.59 / 2.10 | 2.09 | 2.07 | – | – |
-| JDT LS | 0.61 / 0.79 / 0.33 / 0.38 / 0.78 | 10.13 / 11.91 / 8.48 | 8.18 | 34.37 | 4.2× (0.2–7.1) | 138 |
-| NetBeans LSP | 0.64 / 0.78 / 0.33 / 0.64 / 0.67 | 19.32 / 21.42 / 18.06 | 17.69 | 68.14 | 8.3× (0.4–13.7) | 144 |
+| Rote tier 1 | 1.00 / 1.00 / 1.00 / 1.00 / 1.00 | 2.47 / 2.89 / 2.28 | 2.26 | 2.15 | – | – |
+| JDT LS | 0.62 / 0.81 / 0.33 / 0.38 / 0.78 | 10.25 / 12.02 / 8.54 | 8.52 | 34.41 | 4.1× (0.2–6.8) | 140 |
+| NetBeans LSP | 0.64 / 0.79 / 0.33 / 0.64 / 0.67 | 19.37 / 21.46 / 17.73 | 17.59 | 68.16 | 7.8× (0.4–13.6) | 145 |
 
 Per configuration (answered of 25; TTR(Q_both) cold broadband / warm in seconds; CPU
 of the cold session; Rote tier 1 cold TTR for scale):
 
 | Configuration | NetBeans answered | NetBeans TTR cold / warm | NetBeans session cold s | NetBeans CPU s | JDT LS answered | JDT LS TTR cold / warm | JDT LS CPU s | Rote t1 cold |
 | --- | ---: | --- | ---: | ---: | ---: | --- | ---: | ---: |
-| google-java-format-1.37.0 | 22 | 18.55 / 17.69 | 22.17 | 68.14 | 19 | 7.55 / 6.86 | 28.19 | 2.24 |
-| jib-core-0.28.2 | 21 | 19.32 / 17.49 | 21.57 | 65.76 | 19 | 10.12 / 8.18 | 34.37 | 2.42 |
-| retrofit-3.0.0 | 2 | 13.03 / 12.42 | 18.17 | 47.09 | 7 | 6.21 / 5.59 | 22.21 | 1.16 |
-| swagger-parser-v3-2.1.48 | 20 | 17.07 / 16.20 | 20.16 | 63.85 | 16 | 8.84 / 7.97 | 31.08 | 2.62 |
-| hibernate-core-7.4.16.Final | 14 | 83.12 / 82.27 | 135.20 | 262.42 | 10 | 30.85 / 28.13 | 75.24 | 193.79 |
-| s3-transfer-manager-2.58.0 | 18 | 29.50 / 27.07 | 27.85 | 88.01 | 18 | 12.59 / 9.99 | 39.06 | 2.16 |
-| spring-boot-4.1.2 | 19 | 20.59 / 19.47 | 23.37 | 72.13 | 19 | 10.13 / 9.08 | 37.17 | 6.14 |
-| springdoc-openapi-starter-webmvc-api-3.1.1 | 13 | 17.47 / 14.39 | 19.01 | 61.45 | 12 | 11.04 / 7.70 | 27.50 | 1.55 |
-| grpc-netty-1.85.1 | 15 | 20.58 / 19.10 | 24.54 | 80.21 | 18 | 10.21 / 8.81 | 34.97 | 2.19 |
+| google-java-format-1.37.0 | 22 | 18.01 / 16.50 | 21.66 | 68.16 | 19 | 7.50 / 6.87 | 28.17 | 2.74 |
+| jib-core-0.28.2 | 21 | 19.37 / 17.59 | 22.18 | 67.84 | 19 | 10.18 / 8.29 | 34.41 | 2.47 |
+| retrofit-3.0.0 | 2 | 13.15 / 12.46 | 18.25 | 47.22 | 7 | 6.35 / 5.68 | 23.23 | 1.19 |
+| swagger-parser-v3-2.1.48 | 20 | 17.11 / 15.13 | 20.23 | 63.25 | 17 | 8.98 / – | 31.88 | 2.68 |
+| hibernate-core-7.4.16.Final | 15 | 84.72 / 82.54 | 135.81 | 262.18 | 11 | 31.00 / 28.17 | 75.86 | 194.96 |
+| s3-transfer-manager-2.58.0 | 18 | 29.67 / 27.34 | 28.01 | 85.96 | 18 | 12.81 / 10.18 | 39.41 | 2.18 |
+| spring-boot-4.1.2 | 19 | 20.51 / 19.51 | 23.31 | 71.73 | 19 | 10.25 / 9.03 | 37.47 | 6.29 |
+| springdoc-openapi-starter-webmvc-api-3.1.1 | 13 | 17.18 / 14.34 | 18.74 | 62.75 | 12 | 11.06 / 7.69 | 27.01 | 1.63 |
+| grpc-netty-1.85.1 | 15 | 20.81 / 19.38 | 24.67 | 79.75 | 18 | 10.32 / 8.75 | 35.37 | 2.26 |
+
+(JDT LS warm on swagger-parser: its warm session answered 16 of the 17 queries the cold
+one did, so no time to ready over Q_both is defined for it.)
 
 Reading, with the same lenient checks for both servers:
 
-- **Coverage.** NetBeans answers slightly more queries than JDT LS (144 vs 138 of 225
+- **Coverage.** NetBeans answers slightly more queries than JDT LS (145 vs 140 of 225
   on Q_both): the same declarations and the same prefix misses (its `workspace/symbol`
   is types only, so member-name prefixes are unanswered), clearly more dependency
   references (0.64 vs 0.38 of the references queries: its reference search over
   opened sources-jar entries finds the sites JDT LS misses), fewer own references
   (0.67 vs 0.78, all of the difference in retrofit, below).
-- **Time to ready.** About twice JDT LS's: median 19.3 s cold against 10.1 s, 17.7 s
-  warm against 8.2 s, and twice the CPU (68 s against 34 s per session). Cold and warm
+- **Time to ready.** About twice JDT LS's: median 19.4 s cold against 10.3 s, 17.6 s
+  warm against 8.5 s, and twice the CPU (68 s against 34 s per session). Cold and warm
   are alike for both: each session starts from an empty workspace, and NetBeans's
   start-up without the window system (3 s to the port) and its classpath scan
   (JDK + every dependency jar, until `Indexing completed.`) are the same every time.
   The `cachedir` kept between sessions, NetBeans's real warm start, is not measured.
-- **hibernate-core** (32.8 MiB closure): 83 s to the last answer, a 135 s session,
-  262 CPU-s. JDT LS: 31 s / 75 CPU-s. (Rote's 194 s there is its own-code javac of
+- **hibernate-core** (32.8 MiB closure): 85 s to the last answer, a 136 s session,
+  262 CPU-s. JDT LS: 31 s / 76 CPU-s. (Rote's 195 s there is its own-code javac of
   hibernate, not dependency work.)
 - **retrofit** answers 2 of 25: every own-references query returns an empty result
   (`textDocument/references` on the own-code anchor finds 0 sites where JDT LS finds
@@ -71,7 +74,7 @@ Reading, with the same lenient checks for both servers:
   references are unexplained: retrofit's own tree is Java (54 files) and its
   classpath is mostly Kotlin libraries, so a classpath or indexing problem in
   NetBeans's Maven project model is the likely cause. Not investigated.
-- **Unanswered otherwise** (cold, first repetition, 81 of 225): 15 dependency
+- **Unanswered otherwise** (cold, first repetition, 80 of 225): 15 dependency
   references and 6 own references with "no definition at anchor"
   (`textDocument/definition` on the anchor returned nothing, mostly in hibernate and
   springdoc), 4 declarations found by `documentSymbol` whose hover came back without
@@ -85,51 +88,58 @@ Reading, with the same lenient checks for both servers:
 
 NetBeans runs JDK's own `javac` for its model, so what it reports for a declaration is
 what the compiler sees (the owner's "WYSIWYG IDE"). From 2026-12-04 the session scores
-every answered declaration against that reference instead of tolerating a line of
-drift: `tools/JavacPositions.java` (javac's public API, run from source by the
+every declaration a side reports against that reference instead of tolerating a line
+of drift: `tools/JavacPositions.java` (javac's public API, run from source by the
 session's JDK over the sources-jar entry) prints `SourcePositions.getStartPosition`
 and `getEndPosition` of the declaration tree, the range from the first modifier or
 annotation to the closing brace or semicolon, without the doc comment. A language
 server's `documentSymbol` `range` that equals it scores +1, one that differs −1; Rote
 is scored by the same rule on the span its published facts carry (RoteDoclet's
-begin/end, in javac's `LineMap` columns). The "found" rule for declarations is now
-"the symbol of the member's name whose `selectionRange` starts on a line of javac's
-range" (before: within a line of the truth line, which missed declarations whose
-annotations put the name two lines below the truth; ±1 is kept as the fallback where
-javac has no position, i.e. Kotlin-level declarations and non-Java entries).
+begin/end, in javac's `LineMap` columns). The tally counts every declaration whose
+symbol the server reported, whether or not its hover then had contents (4 of
+NetBeans's have an empty hover and are not "answered"). The "found" rule for
+declarations is "the symbol of the member's name whose `selectionRange` starts on a
+line of javac's range" (before 2026-12-04: within a line of the truth line, which
+missed declarations whose annotations put the name two lines below the truth; ±1 is
+kept as the fallback where javac has no position, i.e. Kotlin-level declarations and
+non-Java entries), and the member's name is the symbol name before its parameter or
+type-parameter list (`sessions.symbol_name`; until 2026-12-07 `EntityGraph<T>` was
+"not among the symbols" for both servers).
 
 Cold sessions, first repetition, summed over the 9 Java configurations (74 Java
-declarations answered by Rote; the language servers answer fewer):
+declarations with a javac position; the other 16 are Kotlin-level):
 
 | Side | agree | differ | score |
 | --- | ---: | ---: | ---: |
 | Rote tier 1 (and tier 3) | 74 | 0 | **+74** |
-| NetBeans LSP | 73 | 0 | **+73** |
-| JDT LS | 26 | 45 | −19 |
+| NetBeans LSP | 74 | 0 | **+74** |
+| JDT LS | 26 | 46 | −20 |
 
 Per configuration (agree / differ, in the row order of the table above): NetBeans
-10/0, 10/0, 0/0 (retrofit: Kotlin-level), 10/0, 6/0, 8/0, 10/0, 9/0, 10/0; JDT LS 3/7,
-5/5, 0/0, 3/7, 0/5, 4/4, 5/5, 4/5, 2/7.
+10/0, 10/0, 0/0 (retrofit: Kotlin-level), 10/0, 7/0, 8/0, 10/0, 9/0, 10/0; JDT LS 3/7,
+5/5, 0/0, 3/7, 0/6, 4/4, 5/5, 4/5, 2/7.
 
-- **NetBeans** agrees with javac on every declaration it answers (its one missing
-  point against Rote's 74 is a declaration it does not answer).
-- **Rote** agrees on all 74, start and end. It did not before this run: RoteDoclet's
+- **NetBeans** reports every one of the 74 declarations with javac's range.
+- **Rote** agrees on all 74, start and end. It did not before 2026-12-04: RoteDoclet's
   spans had no end position, because javadoc's javac records end positions only
   under `-Xjcov` or with a diagnostic listener (`JavaCompiler.genEndPos`); 00's
   extraction now passes `-XD-Xjcov` to the doclet run
   ([00's README](../../00-useful-coverage/jvm/README.md)), and every downstream
-  build (12, 13, 14, 16, 15) was redone from those facts for this run. The RoteIndex
+  build (12, 13, 14, 16, 15) was redone from those facts. The RoteIndex
   (class-file) side records the start only and is not what the sessions serve for
   Java declarations.
-- **JDT LS** differs on 45 of 71: its `range` starts at the Javadoc or line comment
-  that precedes the declaration (e.g. d1600: server 604:2–621:3, javac 608:2–621:3),
-  and it answers fewer declarations (71 against NetBeans's 73) because its
-  `workspace/symbol` misses 11 classes.
+- **JDT LS** differs on 46 of the 72 it reports: its `range` starts at the Javadoc or
+  line comment that precedes the declaration (e.g. d1600: server 604:2–621:3, javac
+  608:2–621:3). The 2 declarations it does not report are nested ones, the enum
+  constant `io.grpc.Status.Code.UNIMPLEMENTED` and the constructor of
+  `AnnotationAppender.Target.OnRecordComponent` (byte-buddy): its `documentSymbol`
+  over the class-file URI has no symbol of that name on a line of javac's range.
+  Not investigated further.
 
-So on this corpus the most javac-compatible language server is NetBeans, with Rote
-level with it on every declaration both answer, and JDT LS behind. IntelliJ is not
-measured ([INTELLIJ.md](INTELLIJ.md), draft, ±1 rule), and Kythe reports no ranges
-for this check.
+So on this corpus the most javac-compatible language servers are NetBeans and Rote,
+level at +74 on every Java declaration, with JDT LS behind. IntelliJ is not measured
+([INTELLIJ.md](INTELLIJ.md), draft, ±1 rule, no ranges recorded), and Kythe reports
+no ranges for this check.
 
 Conditions: a 10-core, 16 GB laptop kept awake with `caffeinate`.
 

@@ -496,7 +496,9 @@ def markdown(cfg, env, agg, rows):
           if b.get("javac_ranges") and (b["javac_ranges"]["agree"] or b["javac_ranges"]["differ"])]
     if jr:
         L += ["", "## Declaration ranges against javac", "",
-              "For every declaration answered, the range reported compared with javac's `SourcePositions` of "
+              "For every declaration whose symbol the side reported (a language server's document symbol, "
+              "whether or not its hover then had contents; Rote's published fact), the range reported "
+              "compared with javac's `SourcePositions` of "
               "the declaration (`tools/JavacPositions.java`, run by the session's JDK over the sources jar): "
               "+1 when they are the same, -1 when they differ. Language servers: the document symbol's `range`; "
               "Rote: the span its published facts carry (RoteDoclet's). Cold sessions, first repetition, "

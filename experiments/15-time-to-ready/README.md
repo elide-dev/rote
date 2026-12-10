@@ -386,32 +386,35 @@ differs from ground truth:
 - NetBeans's kept `cachedir` (its real warm start): every session starts
   from an empty one ([baselines/NETBEANS.md](baselines/NETBEANS.md)).
 
-## NetBeans baseline run, declaration ranges scored against javac (2026-12-04, UNSCORED; `results/20261204T143921Z-7f3d6cc5`)
+## NetBeans baseline run, declaration ranges scored against javac (2026-12-07, UNSCORED; `results/20261207T081501Z-c5698ea1`)
 
-JVM only (`make run ONLY=jvm`), the first run with Apache NetBeans 32's Java
-LSP server as a further baseline beside JDT LS, on 00's corpus v3 (9 Java
-configurations measured for both language servers; the 4 Kotlin consumers are
-unmeasured for both), and the first run in which every answered declaration's
-range is scored against javac's (`tools/JavacPositions.java`; +1 equal, −1
-different; Rote by the same rule on the span its facts carry). Medians over
-configurations; "on Q_both" = over the queries both sides answer.
+JVM only (`make run ONLY=jvm`), with Apache NetBeans 32's Java LSP server as a
+further baseline beside JDT LS, on 00's corpus v3 (9 Java configurations
+measured for both language servers; the 4 Kotlin consumers are unmeasured for
+both), and with every reported declaration's range scored against javac's
+(`tools/JavacPositions.java`; +1 equal, −1 different; Rote by the same rule on
+the span its facts carry). Medians over configurations; "on Q_both" = over the
+queries both sides answer.
 
 | Side | Answered (all / decl / prefix / refs / own) | TTR cold broadband / far / lan | TTR warm | CPU s | TTR cold vs Rote tier 1 | Ranges = javac (agree / differ, score) |
 | --- | --- | --- | ---: | ---: | --- | --- |
-| Rote tier 1 | 1.00 / 1.00 / 1.00 / 1.00 / 1.00 | 2.24 / 2.59 / 2.10 | 2.09 | 2.07 | – | 74 / 0, **+74** |
-| JDT LS (on Q_both) | 0.61 / 0.79 / 0.33 / 0.38 / 0.78 | 10.13 / 11.91 / 8.48 | 8.18 | 34.37 | 4.2× (0.2–7.1) | 26 / 45, −19 |
-| NetBeans LSP (on Q_both) | 0.64 / 0.78 / 0.33 / 0.64 / 0.67 | 19.32 / 21.42 / 18.06 | 17.69 | 68.14 | 8.3× (0.4–13.7) | 73 / 0, **+73** |
+| Rote tier 1 | 1.00 / 1.00 / 1.00 / 1.00 / 1.00 | 2.47 / 2.89 / 2.28 | 2.26 | 2.15 | – | 74 / 0, **+74** |
+| JDT LS (on Q_both) | 0.62 / 0.81 / 0.33 / 0.38 / 0.78 | 10.25 / 12.02 / 8.54 | 8.52 | 34.41 | 4.1× (0.2–6.8) | 26 / 46, −20 |
+| NetBeans LSP (on Q_both) | 0.64 / 0.79 / 0.33 / 0.64 / 0.67 | 19.37 / 21.46 / 17.73 | 17.59 | 68.16 | 7.8× (0.4–13.6) | 74 / 0, **+74** |
 
 NetBeans answers slightly more queries than JDT LS (more dependency
 references, fewer own references: retrofit's own references come back
 empty) at about twice JDT LS's time to ready and CPU. On declaration ranges
-NetBeans, which runs javac itself, agrees with javac on every declaration it
-answers, Rote on all 74 (RoteDoclet's spans carry javac's start and end since
-00's extraction passes `-XD-Xjcov`; before this run they had no end), and JDT LS
-on 26 of 71 (its ranges start at the preceding Javadoc). Per configuration, the
-unanswered queries, the conditions and the javac-range reading:
-[baselines/NETBEANS.md](baselines/NETBEANS.md). This run supersedes
-`results/20261204T012042Z-ed5373f0`.
+NetBeans, which runs javac itself, and Rote both agree with javac on all 74
+Java declarations (RoteDoclet's spans carry javac's start and end since 00's
+extraction passes `-XD-Xjcov`; before 2026-12-04 they had no end), and JDT LS
+on 26 of the 72 it reports (its ranges start at the preceding Javadoc). Per
+configuration, the unanswered queries, the conditions and the javac-range
+reading: [baselines/NETBEANS.md](baselines/NETBEANS.md). This run supersedes
+`results/20261204T143921Z-7f3d6cc5` (one declaration, the generic interface
+`EntityGraph<T>`, was "not among the symbols" for both language servers until
+the symbol-name match stripped type parameters) and
+`results/20261204T012042Z-ed5373f0` (before the javac scoring).
 
 ## Kotlin consumers (code added 2026-11-16; not yet run)
 

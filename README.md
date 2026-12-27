@@ -19,6 +19,10 @@ Pilot acceptance and interoperability remain open.
 
 ## Run the JVM prototype
 
+Linux CI also tests the JVM pilot with [Banda Preview 8](https://github.com/elide-dev/banda/releases/tag/v9.4.0-trufflestar.8).
+To reproduce that check, put the native `bazel` on your path and run
+`bazel test --lockfile_mode=error //...` from the repository root.
+
 Bazelisk picks up the pinned Bazel version. Bazel downloads the JDK and
 checksum-pinned libraries. This example builds an index for a Java release,
 then looks up a declaration and its documentation.

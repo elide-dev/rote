@@ -239,3 +239,16 @@ rendered spec to the run as the `github-pages` artifact.
 - uv or Elide: change the version in `mise.toml`, then
   `mise lock --platform linux-x64,linux-arm64,macos-arm64`.
 - Diagram renderer: change the version in `package.json`, then `mise run install`.
+
+## Bazel execution
+
+Bazelisk selects [Banda Preview 11](https://github.com/elide-dev/banda/releases/tag/v9.4.0-trufflestar.11) for Bazel 9.4.0. Run `bazel --version` to check the selection.
+
+Builds run locally by default. For authenticated builds, add both headers to the ignored `user.bazelrc`.
+
+```text
+build:buildbuddy --remote_header=x-buildbuddy-api-key=<key>
+build:buildbuddy --bes_header=x-buildbuddy-api-key=<key>
+```
+
+Use `--config=buildbuddy` for the remote cache or, from a Linux x86-64 client, `--config=remote` for execution via `rbe.elide.dev`. Main-branch CI uses remote execution when the BuildBuddy key is available. Fork builds need no key.

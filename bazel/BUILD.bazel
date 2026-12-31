@@ -1,1 +1,15 @@
 exports_files(["rote.bzl"])
+
+platform(
+    name = "linux_amd64",
+    constraint_values = [
+        "@platforms//os:linux",
+        "@platforms//cpu:x86_64",
+    ],
+    exec_properties = {
+        "container-image": "docker://gcr.io/flame-public/rbe-ubuntu24-04@sha256:f7db0d4791247f032fdb4451b7c3ba90e567923a341cc6dc43abfc283436791a",
+        "network": "off",
+        "workload-isolation-type": "oci",
+    },
+    visibility = ["//visibility:public"],
+)

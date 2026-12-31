@@ -3,3 +3,5 @@ module(name = "rote")
 bazel_dep(name = "rules_java", version = "9.9.0")
 
 include("//jvm:dependencies.MODULE.bazel")
+
+bazel_dep(name = "platforms", version = "1.0.0")
